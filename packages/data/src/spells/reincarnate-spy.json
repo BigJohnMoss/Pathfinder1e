@@ -1,0 +1,30 @@
+{
+  "id": "reincarnate-spy",
+  "name": "Reincarnate Spy",
+  "school": "conjuration",
+  "levelByClass": {
+    "druid": 6,
+    "hunter": 6,
+    "shaman": 6,
+    "witch": 7
+  },
+  "summary": "Reincarnate someone in a body that resembles a particular creature.",
+  "description": "Use Reincarnate, shaping the new body to resemble a chosen creature. Match the chosen creature’s age category and sex, and reroll any race result that gives the wrong size category. The subject gets +5 on Disguise checks to impersonate the chosen creature, with applicable penalties for a different ancestry. You receive a fragment of the subject’s new body, such as a lock of hair.",
+  "components": [
+    "V",
+    "S",
+    "DF",
+    "M (oils worth 2,500 gp and a possession or piece of the body of the creature to resemble)"
+  ],
+  "castingTime": "10 minutes",
+  "range": "touch",
+  "target": "dead creature touched",
+  "duration": "instantaneous",
+  "savingThrow": "none (see text)",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Ultimate Intrigue",
+    "page": 223,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Reincarnate%20Spy"
+  }
+}

@@ -79,3 +79,19 @@ test("restored companion spells and wards have distinct catalogue IDs and source
   assert.equal(byId.get("raise-animal-companion").levelByClass.ranger, 4);
   assert.equal(byId.get("threefold-aspect").levelByClass.druid, 5);
 });
+
+test("restored summoning and recovery spells preserve the class ranks of their variants", () => {
+  for (const [id, classId, rank] of [
+    ["soulseeker", "medium", 4], ["rite-of-bodily-purity", "ranger", 1],
+    ["cave-fangs", "druid", 5], ["reincarnate-spy", "witch", 7],
+    ["kiss-of-the-first-world", "bard", 4], ["alleviate-corruption", "spiritualist", 6],
+    ["pox-pustules", "hunter", 2], ["entice-fey", "druid", 7],
+    ["entice-fey-greater", "shaman", 9], ["heroic-fortune-mass", "oracle", 5],
+  ]) {
+    const spell = byId.get(id);
+    assert.equal(spell?.levelByClass[classId], rank, id);
+    assert.ok(spell.description && spell.components?.length && spell.source?.url, id);
+  }
+  assert.match(byId.get("entice-fey-greater").effect, /18 Hit Dice/);
+  assert.equal(byId.get("heroic-fortune-mass").levelByClass.bard, 4);
+});

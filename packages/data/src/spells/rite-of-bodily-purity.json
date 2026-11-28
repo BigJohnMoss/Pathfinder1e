@@ -1,0 +1,31 @@
+{
+  "id": "rite-of-bodily-purity",
+  "name": "Rite of Bodily Purity",
+  "school": "abjuration",
+  "descriptors": [
+    "meditative"
+  ],
+  "levelByClass": {
+    "cleric": 1,
+    "druid": 1,
+    "paladin": 1,
+    "ranger": 1,
+    "shaman": 1,
+    "warpriest": 1
+  },
+  "summary": "Gain resistance to disease, drugs, and poison with one chance to reroll a failed save.",
+  "description": "Gain +2 resistance on saving throws against disease, drugs, and poisons. After failing such a save, you can spend an immediate action to reroll it with the same +2 bonus. Use the second result and end the spell.",
+  "components": [
+    "V",
+    "M (soothing incense worth 100 gp)"
+  ],
+  "castingTime": "1 hour",
+  "range": "personal",
+  "target": "you",
+  "duration": "24 hours or until discharged",
+  "source": {
+    "title": "Divine Anthology",
+    "page": 13,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Rite%20of%20Bodily%20Purity"
+  }
+}
