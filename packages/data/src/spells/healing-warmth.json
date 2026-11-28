@@ -1,0 +1,34 @@
+{
+  "id": "healing-warmth",
+  "name": "Healing Warmth",
+  "school": "abjuration",
+  "levelByClass": {
+    "alchemist": 4,
+    "cleric": 4,
+    "druid": 4,
+    "hunter": 4,
+    "inquisitor": 4,
+    "investigator": 4,
+    "oracle": 4,
+    "psychic": 4,
+    "warpriest": 4
+  },
+  "requiredAncestryIds": [
+    "ifrit"
+  ],
+  "summary": "Absorb fire damage and spend that protection to heal an ally.",
+  "description": "As with protection from energy, absorb up to 12 points of fire damage per caster level, capped at 120. As a standard action that provokes an attack of opportunity, spend 12 points of remaining absorption to heal a touched creature for 1d8 hit points. The spell ends when its absorption is depleted.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 minute/level",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 131,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Healing%20Warmth"
+  }
+}

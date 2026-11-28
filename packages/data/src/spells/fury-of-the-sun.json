@@ -1,0 +1,34 @@
+{
+  "id": "fury-of-the-sun",
+  "name": "Fury of the Sun",
+  "school": "transmutation",
+  "descriptors": [
+    "curse",
+    "fire"
+  ],
+  "levelByClass": {
+    "druid": 2,
+    "hunter": 2,
+    "witch": 2
+  },
+  "requiredAncestryIds": [
+    "ifrit"
+  ],
+  "summary": "Curse a creature with severe heat that comes from within.",
+  "description": "On a failed save, the target takes 1d4 nonlethal damage and becomes fatigued from heatstroke. It then attempts the usual severe heat saves every 10 minutes, starting at DC 15. Finding shade and other ordinary protections from environmental heat cannot stop this internal heat.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "target": "one creature",
+  "duration": "10 minutes/level",
+  "savingThrow": "Fortitude negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 131,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Fury%20of%20the%20Sun"
+  }
+}

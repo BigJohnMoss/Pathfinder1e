@@ -21099,6 +21099,54 @@
       "hunter": 5,
       "mesmerist": 4,
       "witch": 5
+    },
+    "delay-disease": {
+      "alchemist": 2,
+      "cleric": 2,
+      "druid": 2,
+      "hunter": 2,
+      "inquisitor": 2,
+      "investigator": 2,
+      "mesmerist": 2,
+      "oracle": 2,
+      "paladin": 2,
+      "ranger": 2,
+      "warpriest": 2,
+      "witch": 1
+    },
+    "sickening-strikes": {
+      "alchemist": 2,
+      "antipaladin": 2,
+      "druid": 2,
+      "hunter": 2,
+      "investigator": 2,
+      "magus": 3,
+      "ranger": 4,
+      "witch": 2
+    },
+    "death-candle": {
+      "antipaladin": 1,
+      "cleric": 2,
+      "inquisitor": 2,
+      "oracle": 2,
+      "warpriest": 2,
+      "witch": 2
+    },
+    "fury-of-the-sun": {
+      "druid": 2,
+      "hunter": 2,
+      "witch": 2
+    },
+    "healing-warmth": {
+      "alchemist": 4,
+      "cleric": 4,
+      "druid": 4,
+      "hunter": 4,
+      "inquisitor": 4,
+      "investigator": 4,
+      "oracle": 4,
+      "psychic": 4,
+      "warpriest": 4
     }
   }
 }

@@ -3515,6 +3515,7 @@
     },
     {
       "id": "firestream",
+      "requiredAncestryIds": ["ifrit"],
       "name": "Firestream",
       "levelByClass": {
         "arcanist": 3
@@ -7002,6 +7003,7 @@
     },
     {
       "id": "scorching-ash-form",
+      "requiredAncestryIds": ["ifrit"],
       "name": "Scorching Ash Form",
       "levelByClass": {
         "arcanist": 4
@@ -9549,6 +9551,7 @@
     },
     {
       "id": "chains-of-fire",
+      "requiredAncestryIds": ["ifrit"],
       "name": "Chains of Fire",
       "levelByClass": {
         "arcanist": 6

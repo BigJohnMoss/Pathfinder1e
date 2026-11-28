@@ -1,0 +1,38 @@
+{
+  "id": "death-candle",
+  "name": "Death Candle",
+  "school": "necromancy",
+  "descriptors": [
+    "death",
+    "evil",
+    "fire"
+  ],
+  "levelByClass": {
+    "antipaladin": 1,
+    "cleric": 2,
+    "inquisitor": 2,
+    "oracle": 2,
+    "warpriest": 2,
+    "witch": 2
+  },
+  "requiredAncestryIds": [
+    "ifrit"
+  ],
+  "summary": "Draw a Small fire elemental from a dying creature.",
+  "description": "Resolve the dying target as with death knell. Its life energy summons a Small fire elemental with the target’s likeness. The elemental acts immediately, follows the rules of summon monster II, and lasts 1 round per Hit Die of the slain creature.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 round",
+  "range": "touch",
+  "target": "living creature touched",
+  "duration": "instantaneous/1 round per HD of subject; see text",
+  "savingThrow": "Fortitude negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 131,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Death%20Candle"
+  }
+}

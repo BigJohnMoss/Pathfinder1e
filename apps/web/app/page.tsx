@@ -740,14 +740,17 @@ export default function Home() {
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
-  const selectedAlternateRacialTraits = (ancestry.alternateTraits ?? []).filter(
-    (trait) => selectedAlternateRacialTraitIds.includes(trait.id),
+  const effectiveRacialTraits = useMemo(() => {
+    const replacedIds = new Set((ancestry.alternateTraits ?? [])
+      .filter((trait) => selectedAlternateRacialTraitIds.includes(trait.id))
+      .flatMap((trait) => trait.replaces));
+    return ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
+  }, [ancestry, selectedAlternateRacialTraitIds]);
+  const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
+    sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
   );
-  const replacedRacialTraitIds = new Set(
-    selectedAlternateRacialTraits.flatMap((trait) => trait.replaces),
-  );
-  const effectiveRacialTraits = ancestry.traits.filter(
-    (trait) => !replacedRacialTraitIds.has(trait.id),
+  const ancestryDefenses = effectiveRacialTraits.flatMap(({ energyResistance }) =>
+    energyResistance ? [{ kind: "energyResistance" as const, qualifier: energyResistance.energy, value: energyResistance.value, source: ancestry.name }] : [],
   );
   const selectedTraitBonuses = useMemo(
     () =>
@@ -756,7 +759,7 @@ export default function Home() {
         classes,
         classId,
       }),
-    [classId, selectedTraitChoices, selectedTraitIds],
+    [classId, selectedTraitChoices, selectedTraitIds, spells],
   );
   const selectedBloodline = useMemo(
     () => bloodlineFromOptions(classId, selectedOptions),
@@ -1603,14 +1606,18 @@ export default function Home() {
   const wieldingBlackBlade = selectedArchetypes.some((archetype) => archetype.id === "arcanist-blade-adept") && (classLevelMap.arcanist ?? 0) >= 3 && Boolean(bladeAdeptWeaponKey) && inventory.some((entry) => entry.equipped && entry.itemId === bladeAdeptWeaponKey);
   const displayedSkills = useMemo(() => {
     const standardNames = new Set(skills.map((skill) => skill.name));
-    const specialized = [...new Set(allSelectedArchetypes.flatMap((archetype) =>
-      archetypeSkillBonusAdjustments(archetype).map((adjustment) => adjustment.skill),
-    ))].flatMap((name) => {
+    const specialized = [...new Set([
+      ...allSelectedArchetypes.flatMap((archetype) =>
+        archetypeSkillBonusAdjustments(archetype).map((adjustment) => adjustment.skill),
+      ),
+      ...effectiveRacialTraits.flatMap((trait) => Object.keys(trait.skillBonuses ?? {})),
+      ...Object.keys(skillRanks).filter((name) => skillRanks[name] > 0),
+    ])].flatMap((name) => {
       const ability = abilityForSpecializedSkill(name);
       return !standardNames.has(name as (typeof skills)[number]["name"]) && ability ? [{ name, ability }] : [];
     });
     return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
-  }, [allSelectedArchetypes]);
+  }, [allSelectedArchetypes, effectiveRacialTraits, skillRanks]);
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
     const ability = effectiveArchetypeSkillAbility(allSelectedArchetypes, classLevelMap, skill.name, skill.ability);
@@ -1627,6 +1634,7 @@ export default function Home() {
       ...result,
       total:
         result.total +
+        effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
@@ -4763,8 +4771,8 @@ export default function Home() {
               <CombatPanel
                 combat={combat}
                 landSpeed={landSpeed}
-                senses={[...selectedArchetypeSenses, ...oracleCurse.senses]}
-                defenses={[...selectedArchetypeDefenses, ...oracleCurse.defenses]}
+                senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
+                defenses={[...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses]}
                 modifierSources={selectedFeatBonuses.sources}
                 conditionalModifiers={[
                   ...(selectedTraitBonuses.conditionalModifiers ?? []),

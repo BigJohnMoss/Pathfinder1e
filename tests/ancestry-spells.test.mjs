@@ -32,6 +32,14 @@ test("both spell catalogues preserve ancestry eligibility separately from class 
     assert.ok(eligible("mass-blessing-of-luck-and-resolve", "halfling"));
     assert.ok(eligible("improve-trap", "kobold"));
     assert.ok(!eligible("improve-trap", "gnome"));
+    for (const id of ["alchemical-tinkering", "delay-disease", "sickening-strikes"]) {
+      assert.ok(eligible(id, "ratfolk"), id);
+      assert.ok(!eligible(id, "ifrit"), id);
+    }
+    for (const id of ["chains-of-fire", "death-candle", "firestream", "fury-of-the-sun", "healing-warmth", "scorching-ash-form", "touch-of-combustion"]) {
+      assert.ok(eligible(id, "ifrit"), id);
+      assert.ok(!eligible(id, "ratfolk"), id);
+    }
 
     const elfSpells = catalogue.filter((spell) => spellIsAvailableToAncestry(spell, races.get("elf")));
     const hasLore = (classId, maxRank) => spellsAvailableToClass(elfSpells, classId, maxRank)
