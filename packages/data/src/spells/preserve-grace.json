@@ -1,0 +1,33 @@
+{
+  "id": "preserve-grace",
+  "name": "Preserve Grace",
+  "school": "divination",
+  "descriptors": [
+    "good"
+  ],
+  "levelByClass": {
+    "cleric": 2,
+    "inquisitor": 1,
+    "oracle": 2,
+    "paladin": 1,
+    "warpriest": 2
+  },
+  "summary": "Warn a good creature of the moral consequences of an intended action.",
+  "description": "The subject can foresee moral consequences as though using a phylactery of faithfulness. The guidance emphasizes preserving beauty, peaceful solutions, and mercy.",
+  "components": [
+    "V",
+    "S",
+    "F (a silver hand mirror worth 50 gp)"
+  ],
+  "castingTime": "1 minute",
+  "range": "touch",
+  "target": "one good-aligned creature",
+  "duration": "1 day",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "no",
+  "source": {
+    "title": "Adventurer's Guide",
+    "page": 115,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Preserve%20Grace"
+  }
+}

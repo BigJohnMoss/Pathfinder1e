@@ -3,11 +3,11 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 const expectedCounts = {
-  alchemist: 386, arcanist: 1896, bloodrager: 320, hunter: 749,
-  inquisitor: 601, investigator: 382, magus: 462, medium: 374,
-  mesmerist: 547, occultist: 661, oracle: 1010, psychic: 1086,
-  shaman: 637, skald: 819, spiritualist: 401, summoner: 407,
-  warpriest: 874, witch: 1144
+  alchemist: 388, arcanist: 1897, bloodrager: 320, hunter: 750,
+  inquisitor: 603, investigator: 384, magus: 462, medium: 374,
+  mesmerist: 547, occultist: 663, oracle: 1015, psychic: 1088,
+  shaman: 638, skald: 820, spiritualist: 402, summoner: 407,
+  warpriest: 878, witch: 1146
 };
 
 test("later spellcasting classes use exact sourced list membership", async () => {
@@ -58,7 +58,7 @@ test("Cleric and Oracle both have their published ranks for source-marked divine
     assert.equal(spellById.get(id)?.levelByClass.cleric, rank, `${id} cleric rank`);
     assert.equal(spellById.get(id)?.levelByClass.oracle, rank, `${id} oracle rank`);
   }
-  assert.equal(data.spells.filter((spell) => spell.levelByClass.cleric !== undefined).length, 1020);
+  assert.equal(data.spells.filter((spell) => spell.levelByClass.cleric !== undefined).length, 1025);
 });
 
 test("both divine lists include the restored Core spells and the existing qualified names", async () => {

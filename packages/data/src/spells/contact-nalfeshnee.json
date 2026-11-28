@@ -1,0 +1,31 @@
+{
+  "id": "contact-nalfeshnee",
+  "name": "Contact Nalfeshnee",
+  "school": "divination",
+  "levelByClass": {
+    "arcanist": 6,
+    "cleric": 6,
+    "oracle": 6,
+    "sorcerer": 6,
+    "warpriest": 6,
+    "witch": 6,
+    "wizard": 6
+  },
+  "summary": "Consult an extraplanar expert on three Knowledge skills while in a vulnerable trance.",
+  "description": "Choose one Knowledge specialty other than arcana or planes. You are helpless while concentrating and can ask one question each round. The nalfeshnee answers using +23 on Knowledge (arcana) or Knowledge (planes), or +20 on the chosen specialty. A different specialty requires another casting.\n\nEach answer requires a DC 22 Will save. On failure, take 1d4 drain to a randomly chosen Intelligence, Wisdom, or Charisma score. Each additional question within 24 hours adds a cumulative −1 to this save. A chaotic evil caster gains +4 on the save.",
+  "components": [
+    "V",
+    "S",
+    "M (powdered sapphire worth 250 gp)",
+    "F (bejeweled cold iron mirror worth at least 2,000 gp)"
+  ],
+  "castingTime": "1 round",
+  "range": "personal",
+  "target": "you",
+  "duration": "concentration",
+  "source": {
+    "title": "Demons Revisited",
+    "page": 50,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Contact%20Nalfeshnee"
+  }
+}

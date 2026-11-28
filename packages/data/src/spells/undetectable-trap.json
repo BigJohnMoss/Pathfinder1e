@@ -1,0 +1,29 @@
+{
+  "id": "undetectable-trap",
+  "name": "Undetectable Trap",
+  "school": "illusion",
+  "levelByClass": {
+    "antipaladin": 2,
+    "hunter": 2,
+    "occultist": 3,
+    "ranger": 2
+  },
+  "summary": "Conceal one trap from magical detection and casual search.",
+  "description": "Detect Magic and similar spells reveal neither the trap’s aura nor this spell’s. Find Traps supplies neither its automatic check within 10 feet nor its Perception bonus against this trap. A searcher without trapfinding faces an increase of half your caster level to the Perception DC. A Ranger with the ranger traps feature can cast this during the action used to prepare one of those traps. Ordinary traps still take the listed casting time.",
+  "components": [
+    "V",
+    "S",
+    "M (a square of black silk worth 50 gp)"
+  ],
+  "castingTime": "10 minutes (see text)",
+  "range": "touch",
+  "target": "trap touched",
+  "duration": "1 day/level (D)",
+  "savingThrow": "none",
+  "spellResistance": "no",
+  "source": {
+    "title": "Ultimate Intrigue",
+    "page": 228,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Undetectable%20Trap"
+  }
+}

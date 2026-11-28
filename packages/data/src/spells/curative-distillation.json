@@ -1,0 +1,30 @@
+{
+  "id": "curative-distillation",
+  "name": "Curative Distillation",
+  "school": "conjuration",
+  "levelByClass": {
+    "alchemist": 2,
+    "cleric": 3,
+    "investigator": 2,
+    "oracle": 3,
+    "warpriest": 3
+  },
+  "summary": "Heal the target and also apply the benefit of the healing ingredient.",
+  "description": "Restore 1d8 hit points plus one per caster level, up to +10. The target also receives the ordinary benefit of the material component. Roll the healing from the spell and the ingredient separately.",
+  "components": [
+    "V",
+    "S",
+    "M (a healing herb, remedy, or healing potion worth at least 50 gp)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "target": "one living creature touched",
+  "duration": "instantaneous",
+  "savingThrow": "Will half (harmless)",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Healer's Handbook",
+    "page": 8,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Curative%20Distillation"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "elude-time",
+  "name": "Elude Time",
+  "school": "transmutation",
+  "levelByClass": {
+    "alchemist": 5,
+    "investigator": 5,
+    "psychic": 7
+  },
+  "summary": "Enter temporary stasis and become invulnerable while it lasts.",
+  "description": "Choose when the stasis will end when you cast, up to one minute per caster level. Time and bodily functions stop for you. You are protected from harm until the spell expires or an effect such as Dispel Magic removes it.",
+  "components": [
+    "V",
+    "S",
+    "M (powdered diamond, emerald, ruby, and sapphire dust worth 500 gp)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "up to 1 minute/level; see text",
+  "source": {
+    "title": "Advanced Player's Guide",
+    "page": 218,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Elude%20Time"
+  }
+}

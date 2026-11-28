@@ -95,3 +95,19 @@ test("restored summoning and recovery spells preserve the class ranks of their v
   assert.match(byId.get("entice-fey-greater").effect, /18 Hit Dice/);
   assert.equal(byId.get("heroic-fortune-mass").levelByClass.bard, 4);
 });
+
+test("restored utility and high-rank spells keep class-specific ranks and distinct identifiers", () => {
+  for (const [id, classId, rank] of [
+    ["curative-distillation", "alchemist", 2], ["elude-time", "psychic", 7],
+    ["undetectable-trap", "ranger", 2], ["spell-abeyance", "cleric", 2],
+    ["preserve-grace", "paladin", 1], ["ghost-brand", "occultist", 3],
+    ["contact-nalfeshnee", "arcanist", 6], ["judgment-undone", "oracle", 9],
+  ]) {
+    const spell = byId.get(id);
+    assert.equal(spell?.levelByClass[classId], rank, id);
+    assert.ok(spell.description && spell.components?.length && spell.source?.url, id);
+  }
+  assert.equal(byId.get("curative-distillation").levelByClass.cleric, 3);
+  assert.equal(byId.get("undetectable-trap").levelByClass.occultist, 3);
+  assert.ok(byId.get("judgment-undone").components.some(component => component.includes("50,000 gp")));
+});
