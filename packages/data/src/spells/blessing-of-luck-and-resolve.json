@@ -1,0 +1,35 @@
+{
+  "id": "blessing-of-luck-and-resolve",
+  "name": "Blessing of Luck and Resolve",
+  "school": "enchantment",
+  "descriptors": [
+    "mind-affecting"
+  ],
+  "levelByClass": {
+    "cleric": 2,
+    "inquisitor": 2,
+    "oracle": 2,
+    "paladin": 2,
+    "warpriest": 2
+  },
+  "requiredAncestryIds": [
+    "halfling"
+  ],
+  "summary": "Improve the target's saves against fear and allow a reroll.",
+  "description": "The target gains a +2 morale bonus on fear saves. A target with the fearless racial trait instead gains immunity to fear. When it fails a fear save, it can end the spell as an immediate action to reroll with a +4 morale bonus and must take the new result.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "target": "one living creature touched",
+  "duration": "1 minute/level (D), special see below",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 68,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Blessing%20of%20Luck%20and%20Resolve"
+  }
+}

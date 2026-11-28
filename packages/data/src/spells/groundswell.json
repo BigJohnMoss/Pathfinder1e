@@ -1,0 +1,35 @@
+{
+  "id": "groundswell",
+  "name": "Groundswell",
+  "school": "transmutation",
+  "descriptors": [
+    "earth"
+  ],
+  "levelByClass": {
+    "cleric": 2,
+    "druid": 2,
+    "hunter": 2,
+    "magus": 2,
+    "oracle": 2,
+    "ranger": 2,
+    "warpriest": 2
+  },
+  "requiredAncestryIds": [
+    "dwarf"
+  ],
+  "summary": "Raise the ground beneath the target and protect it from flanking from below.",
+  "description": "As a swift action, the target can lift its square 5 feet and make neighboring squares steep slopes. Creatures at a lower elevation cannot flank the target. The ground settles at the end of the turn if the target moves, or when the target lowers it as a swift action. The elevation cannot stack beyond 5 feet.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "target": "creature touched",
+  "duration": "1 minute/level",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 19,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Groundswell"
+  }
+}

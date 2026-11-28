@@ -1,0 +1,35 @@
+{
+  "id": "savage-maw",
+  "name": "Savage Maw",
+  "school": "transmutation",
+  "levelByClass": {
+    "antipaladin": 1,
+    "cleric": 2,
+    "druid": 2,
+    "hunter": 1,
+    "inquisitor": 2,
+    "magus": 2,
+    "oracle": 2,
+    "psychic": 2,
+    "ranger": 1,
+    "warpriest": 2
+  },
+  "requiredAncestryIds": [
+    "half-orc"
+  ],
+  "summary": "Gain a bite attack that inflicts bleeding on a critical hit.",
+  "description": "You gain a proficient bite that deals 1d4 damage plus Strength and causes 1 bleed on a confirmed critical hit. If you already have a bite, its critical hits cause 2 bleed. In a full attack, use the bite as a secondary attack at base attack bonus −5 and add half Strength to damage. End the spell with a swift-action roar to attempt one Intimidate check to demoralize foes within 30 feet who hear it.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 minute/level (D), special (see below)",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 59,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Savage%20Maw"
+  }
+}

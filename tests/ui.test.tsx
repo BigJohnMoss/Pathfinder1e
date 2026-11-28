@@ -592,6 +592,40 @@ test("switches and restores a third class spellbook", async () => {
   assert.equal(screen.getByLabelText("Entangle prepared").textContent, "1");
 });
 
+test("ancestry spells stay eligible through preparation and character restore", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "druid");
+  fireEvent.change(screen.getByLabelText("Character name"), { target: { value: "Aril" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "14" } });
+  await user.click(screen.getByRole("tab", { name: "Spells" }));
+  await user.selectOptions(screen.getByLabelText("Spell level filter"), "1");
+  fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "Whispering Lore" } });
+  assert.equal(screen.queryByRole("button", { name: "Add Whispering Lore" }), null);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "half-elf");
+  await user.click(screen.getByRole("tab", { name: "Spells" }));
+  await user.selectOptions(screen.getByLabelText("Spell level filter"), "1");
+  fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "Whispering Lore" } });
+  await user.click(screen.getByRole("button", { name: "Add Whispering Lore" }));
+  assert.equal(screen.getByLabelText("Whispering Lore prepared").textContent, "1");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const library = JSON.parse(localStorage.getItem("pf1e-character-library") ?? "{}");
+  assert.deepEqual(library.characters[0].draft.preparedSpellsByClass.druid, ["whispering-lore"]);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "human");
+  await user.click(screen.getByRole("tab", { name: "Spells" }));
+  await user.selectOptions(screen.getByLabelText("Spell level filter"), "1");
+  fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "Whispering Lore" } });
+  assert.equal(screen.queryByRole("button", { name: "Add Whispering Lore" }), null);
+
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  assert.ok(await screen.findByText("Loaded saved character"));
+  await waitFor(() => assert.equal(screen.getByLabelText("Whispering Lore prepared").textContent, "1"));
+});
+
 test("applies and restores an archetype on an additional class", async () => {
   const user = userEvent.setup();
   render(<Home />);

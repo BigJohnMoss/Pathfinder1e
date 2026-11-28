@@ -1,0 +1,35 @@
+{
+  "id": "ward-of-the-season",
+  "name": "Ward of the Season",
+  "school": "abjuration",
+  "levelByClass": {
+    "cleric": 4,
+    "druid": 3,
+    "hunter": 3,
+    "oracle": 4,
+    "ranger": 3,
+    "shaman": 3,
+    "warpriest": 4,
+    "witch": 3
+  },
+  "requiredAncestryIds": [
+    "elf"
+  ],
+  "summary": "Protect a creature with one of four seasonal effects.",
+  "description": "Choose a season at casting. Change it as a standard action by spending 1 hour of duration. Spring prevents bleed and restores 1 hit point each round while the living target is below 0, spending 1 hour per point healed. Summer increases base speed by 10 feet, or by 30 feet for 1 round at a cost of 1 hour. Fall grants +2 morale on Fortitude saves and lets the target spend 1 hour to roll twice against disease or poison and keep the higher result. Winter lets the target automatically pass Acrobatics checks to avoid falling on slick or narrow surfaces and spend 1 hour to ignore nonmagical difficult terrain for 1 round.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "target": "one creature",
+  "duration": "1 hour/level",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "no",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 29,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Ward%20of%20the%20Season"
+  }
+}

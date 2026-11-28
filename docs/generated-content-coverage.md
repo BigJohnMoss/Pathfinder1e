@@ -12,7 +12,7 @@ This report is generated from the application's source data by `npm run coverage
 | Option groups | 184 |
 | Feats | 3447 |
 | Traits | 40 |
-| Spells | 2835 |
+| Spells | 2850 |
 | Equipment | 80 |
 
 ## Feat prerequisites
@@ -65,9 +65,9 @@ These rule-text signals are multi-label: one archetype can contribute to several
 
 | Coverage | Count |
 |---|---:|
-| Full rules descriptions | 2835 |
-| Rules source links | 2835 |
-| Core casting statistics | 2835 |
+| Full rules descriptions | 2850 |
+| Rules source links | 2850 |
+| Core casting statistics | 2850 |
 
 ## Class progression
 

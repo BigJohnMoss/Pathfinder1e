@@ -1,0 +1,30 @@
+{
+  "id": "wooden-wing-shield",
+  "name": "Wooden Wing Shield",
+  "school": "transmutation",
+  "levelByClass": {
+    "bloodrager": 4,
+    "druid": 4,
+    "hunter": 4,
+    "magus": 5,
+    "shaman": 4,
+    "summoner": 4
+  },
+  "requiredAncestryIds": [
+    "gathlain"
+  ],
+  "summary": "Turn your wings into a stationary shield.",
+  "description": "Your wooden wings grant a +4 shield bonus to AC. Moving immediately ends the spell.",
+  "components": [
+    "S"
+  ],
+  "castingTime": "1 immediate action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 round/level or until you move",
+  "source": {
+    "title": "Ultimate Wilderness",
+    "page": 14,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Wooden%20Wing%20Shield"
+  }
+}

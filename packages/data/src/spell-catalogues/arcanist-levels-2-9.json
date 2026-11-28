@@ -230,6 +230,7 @@
     },
     {
       "id": "bestow-insight",
+      "requiredAncestryIds": ["human"],
       "name": "Bestow Insight",
       "levelByClass": {
         "arcanist": 2
@@ -662,6 +663,7 @@
     },
     {
       "id": "death-from-below",
+      "requiredAncestryIds": ["gnome"],
       "name": "Death from Below",
       "levelByClass": {
         "arcanist": 2
@@ -886,6 +888,7 @@
     },
     {
       "id": "escaping-ward",
+      "requiredAncestryIds": ["halfling"],
       "name": "Escaping Ward",
       "levelByClass": {
         "arcanist": 2
@@ -1350,6 +1353,7 @@
     },
     {
       "id": "jitterbugs",
+      "requiredAncestryIds": ["gnome"],
       "name": "Jitterbugs",
       "levelByClass": {
         "arcanist": 2
@@ -3462,6 +3466,7 @@
     },
     {
       "id": "fearsome-duplicate",
+      "requiredAncestryIds": ["halfling"],
       "name": "Fearsome Duplicate",
       "levelByClass": {
         "arcanist": 3
@@ -3854,6 +3859,7 @@
     },
     {
       "id": "improve-trap",
+      "requiredAncestryIds": ["kobold"],
       "name": "Improve Trap",
       "levelByClass": {
         "arcanist": 3
@@ -4150,6 +4156,7 @@
     },
     {
       "id": "minor-dream",
+      "requiredAncestryIds": ["gnome"],
       "name": "Minor Dream",
       "levelByClass": {
         "arcanist": 3
@@ -4286,6 +4293,7 @@
     },
     {
       "id": "paragon-surge",
+      "requiredAncestryIds": ["half-elf"],
       "name": "Paragon Surge",
       "levelByClass": {
         "arcanist": 3
@@ -6182,6 +6190,7 @@
     },
     {
       "id": "forgetful-slumber",
+      "requiredAncestryIds": ["half-elf"],
       "name": "Forgetful Slumber",
       "levelByClass": {
         "arcanist": 4
@@ -6238,6 +6247,7 @@
     },
     {
       "id": "ghost-wolf",
+      "requiredAncestryIds": ["half-orc"],
       "name": "Ghost Wolf",
       "levelByClass": {
         "arcanist": 4
@@ -6622,6 +6632,7 @@
     },
     {
       "id": "minor-phantom-object",
+      "requiredAncestryIds": ["gnome"],
       "name": "Minor Phantom Object",
       "levelByClass": {
         "arcanist": 4
@@ -6894,6 +6905,7 @@
     },
     {
       "id": "resilient-reservoir",
+      "requiredAncestryIds": ["half-elf"],
       "name": "Resilient Reservoir",
       "levelByClass": {
         "arcanist": 4
@@ -8286,6 +8298,7 @@
     },
     {
       "id": "half-blood-extraction",
+      "requiredAncestryIds": ["half-orc"],
       "name": "Half-Blood Extraction",
       "levelByClass": {
         "arcanist": 5
@@ -8446,6 +8459,7 @@
     },
     {
       "id": "major-phantom-object",
+      "requiredAncestryIds": ["gnome"],
       "name": "Major Phantom Object",
       "levelByClass": {
         "arcanist": 5
@@ -9286,6 +9300,7 @@
     },
     {
       "id": "village-veil",
+      "requiredAncestryIds": ["halfling"],
       "name": "Village Veil",
       "levelByClass": {
         "arcanist": 5

@@ -8,8 +8,8 @@ test("Paladin has the sourced spell catalogue across its castable ranks", () => 
   assert.deepEqual(Object.fromEntries([1, 2, 3, 4].map((level) => [
     level,
     paladinSpells.filter((spell) => spell.levelByClass.paladin === level).length
-  ])), { 1: 75, 2: 57, 3: 51, 4: 49 });
-  assert.equal(paladinSpells.length, 232);
+  ])), { 1: 77, 2: 58, 3: 51, 4: 50 });
+  assert.equal(paladinSpells.length, 236);
   for (const id of ["detect-chaos", "detect-evil", "detect-good", "detect-law"]) {
     assert.equal(paladinSpells.find((spell) => spell.id === id)?.levelByClass.paladin, 1, id);
   }

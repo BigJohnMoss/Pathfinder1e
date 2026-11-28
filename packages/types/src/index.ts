@@ -1342,6 +1342,7 @@ export interface CharacterSpell {
   schools?: string[];
   descriptors?: SpellDescriptor[];
   levelByClass: Record<string, number>;
+  requiredAncestryIds?: string[];
   summary: string;
   description?: string;
   components?: string[];
