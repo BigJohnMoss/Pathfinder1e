@@ -1,0 +1,34 @@
+{
+  "id": "cup-of-dust",
+  "name": "Cup of Dust",
+  "school": "transmutation",
+  "descriptors": [
+    "curse"
+  ],
+  "levelByClass": {
+    "druid": 3,
+    "hunter": 3,
+    "mesmerist": 3,
+    "occultist": 3,
+    "psychic": 3,
+    "witch": 3
+  },
+  "summary": "Curse a creature with thirst and dehydration that drinking cannot relieve.",
+  "description": "On a failed Fortitude save, the creature starts to dehydrate. The spell itself cannot inflict more nonlethal damage than the target has hit points. Drinking does not ease this dehydration and liquids retain their other normal effects. Break Enchantment, Limited Wish, Miracle, Remove Curse, and Wish can end the curse. Its existing dehydration effects must recover normally.",
+  "components": [
+    "V",
+    "S",
+    "M (a pinch of dust)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "target": "one creature",
+  "duration": "1 day/level (D)",
+  "savingThrow": "Fortitude negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Player's Guide",
+    "page": 214,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Cup%20of%20Dust"
+  }
+}

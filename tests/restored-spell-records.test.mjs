@@ -64,3 +64,18 @@ test("divine support spells have sourced casting details and separate holy and u
   assert.deepEqual(byId.get("holy-ice-weapon").descriptors, ["cold", "good", "water"]);
   assert.deepEqual(byId.get("unholy-ice-weapon").descriptors, ["cold", "evil", "water"]);
 });
+
+test("restored companion spells and wards have distinct catalogue IDs and sourced ranks", () => {
+  for (const [id, classId, rank] of [
+    ["cup-of-dust", "mesmerist", 3], ["feast-of-ashes", "psychic", 2],
+    ["call-animal", "ranger", 1], ["raise-animal-companion", "druid", 5],
+    ["spell-hex-ward", "witch", 1], ["daybreak-arrow", "paladin", 3],
+    ["companion-mind-link", "hunter", 3], ["threefold-aspect", "witch", 4],
+  ]) {
+    const spell = byId.get(id);
+    assert.equal(spell?.levelByClass[classId], rank, id);
+    assert.ok(spell.description && spell.components?.length && spell.source?.url, id);
+  }
+  assert.equal(byId.get("raise-animal-companion").levelByClass.ranger, 4);
+  assert.equal(byId.get("threefold-aspect").levelByClass.druid, 5);
+});

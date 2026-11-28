@@ -1,0 +1,25 @@
+{
+  "id": "threefold-aspect",
+  "name": "Threefold Aspect",
+  "school": "transmutation",
+  "levelByClass": {
+    "druid": 5,
+    "hunter": 5,
+    "witch": 4
+  },
+  "summary": "Shift between your normal appearance and three idealized ages with different ability modifiers.",
+  "description": "As a standard action, switch among your actual age and your own appearance as a young adult, adult, or elder. Youth gives +2 enhancement Dexterity and Constitution and −2 Wisdom. Adulthood gives +2 enhancement Wisdom and Intelligence and −2 Dexterity. Elder form gives +4 enhancement Wisdom and Intelligence and −2 Strength and Dexterity. Apply these spell modifiers alongside your actual age modifiers. True Seeing reveals both ages. Someone familiar with one of your appearances can spot the resemblance with a DC 20 Perception check. Clothing and gear remain as they are, and the spell heals no injuries.",
+  "components": [
+    "S",
+    "F (silver crescent worth 5 gp)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "24 hours (D)",
+  "source": {
+    "title": "Advanced Player's Guide",
+    "page": 249,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Threefold%20Aspect"
+  }
+}
