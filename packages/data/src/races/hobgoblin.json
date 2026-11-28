@@ -1,0 +1,24 @@
+{
+  "id": "hobgoblin",
+  "name": "Hobgoblin",
+  "size": "medium",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": ["goblinoid"],
+  "abilityModifiers": {
+    "fixed": {"dexterity": 2, "constitution": 2}
+  },
+  "languages": {
+    "automatic": ["Common", "Goblin"],
+    "bonus": ["Draconic", "Dwarven", "Giant", "Infernal", "Orc"]
+  },
+  "traits": [
+    {"id": "hobgoblin-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "hobgoblin-sneaky", "name": "Sneaky", "summary": "Gain a +4 racial bonus on Stealth checks.", "skillBonuses": {"Stealth": 4}}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 120,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Hobgoblin"
+  }
+}

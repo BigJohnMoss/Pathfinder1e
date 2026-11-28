@@ -1,0 +1,40 @@
+{
+  "id": "agonizing-rebuke",
+  "name": "Agonizing Rebuke",
+  "school": "illusion",
+  "descriptors": [
+    "emotion",
+    "mind-affecting",
+    "pain"
+  ],
+  "levelByClass": {
+    "antipaladin": 2,
+    "cleric": 3,
+    "inquisitor": 3,
+    "mesmerist": 3,
+    "oracle": 3,
+    "psychic": 3,
+    "warpriest": 3,
+    "witch": 3
+  },
+  "requiredAncestryIds": [
+    "hobgoblin"
+  ],
+  "summary": "A creature suffers nonlethal pain whenever it tries to harm you.",
+  "description": "The target takes 2d6 points of nonlethal damage each time it attacks you, aims a harmful spell at you, or otherwise takes an action that would harm you.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "target": "one living creature",
+  "duration": "1 round/level",
+  "savingThrow": "Will negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 126,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Agonizing%20Rebuke"
+  }
+}

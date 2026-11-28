@@ -73,3 +73,46 @@ test("uses ratfolk and ifrit rules in the character sheet and spellbook", async 
   await user.click(screen.getByRole("button", { name: "Add Fury of the Sun" }));
   assert.equal(screen.getByLabelText("Fury of the Sun prepared").textContent, "1");
 });
+
+test("applies grippli and hobgoblin skill bonuses and keeps their spell lists distinct", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const skillModifier = (name: string) =>
+    screen.getByLabelText(`${name} ranks`).closest("label")?.querySelector(".skill-total strong")?.firstChild?.textContent;
+  await user.selectOptions(screen.getByLabelText("Class"), "druid");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "grippli");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "16" } });
+  await openTab("Skills");
+  assert.equal(skillModifier("Climb"), "+7");
+  assert.equal(skillModifier("Stealth"), "+5");
+  await openTab("Actions");
+  const skillToRoll = screen.getByLabelText("Skill to roll");
+  await user.selectOptions(skillToRoll, "Stealth");
+  await user.click(screen.getByRole("button", { name: "Roll with +4" }));
+  assert.ok(screen.getByText("Stealth — Camouflage", { exact: true }));
+
+  await openTab("Spells");
+  fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "Batrachian Surge" } });
+  await user.click(screen.getByRole("button", { name: "Add Batrachian Surge" }));
+  assert.equal(screen.getByLabelText("Batrachian Surge prepared").textContent, "1");
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "hobgoblin");
+  await openTab("Skills");
+  assert.equal(skillModifier("Climb"), "+0");
+  assert.equal(skillModifier("Stealth"), "+5");
+  await openTab("Spells");
+  fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "Batrachian Surge" } });
+  assert.equal(screen.queryByRole("button", { name: "Add Batrachian Surge" }), null);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Class"), "cleric");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "5" } });
+  await openTab("Spells");
+  fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "Agonizing Rebuke" } });
+  await user.click(screen.getByRole("button", { name: "Add Agonizing Rebuke" }));
+  assert.equal(screen.getByLabelText("Agonizing Rebuke prepared").textContent, "1");
+});

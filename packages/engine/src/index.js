@@ -2578,7 +2578,9 @@ export function skillRanksThroughLevel(
   return ranksPerLevel * level;
 }
 
-export function skillTotal(characterClass, skill, abilityScore, ranks) {
+const stealthSizeModifiers = { fine: 16, diminutive: 12, tiny: 8, small: 4, medium: 0, large: -4, huge: -8, gargantuan: -12, colossal: -16 };
+
+export function skillTotal(characterClass, skill, abilityScore, ranks, size = "medium") {
   if (!Number.isInteger(ranks) || ranks < 0)
     throw new RangeError("Skill ranks must be a non-negative integer.");
   const group = skill.name.split(" (")[0];
@@ -2589,7 +2591,8 @@ export function skillTotal(characterClass, skill, abilityScore, ranks) {
     total:
       ranks +
       abilityModifier(abilityScore) +
-      (isClassSkill && ranks > 0 ? 3 : 0),
+      (isClassSkill && ranks > 0 ? 3 : 0) +
+      (skill.name === "Stealth" && Object.hasOwn(stealthSizeModifiers, size) ? stealthSizeModifiers[size] : 0),
     isClassSkill,
   };
 }

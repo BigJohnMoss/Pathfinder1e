@@ -1144,6 +1144,7 @@ export interface CharacterAncestry {
     name: string;
     summary: string;
     skillBonuses?: Record<string, number>;
+    conditionalSkillBonus?: { skill: string; bonus: number; condition: string };
     sense?: { kind: "darkvision" | "low-light-vision"; range?: number };
     energyResistance?: { energy: "acid" | "cold" | "electricity" | "fire" | "sonic"; value: number };
   }>;
