@@ -208,7 +208,7 @@ export function spellcastingTradition(characterClass: CharacterClass): "arcane" 
 export function effectiveSpellcastingLevels(classes: CharacterClass[], classLevels: Array<{ classId: string; level: number }>, prestigeTargets?: Record<string, string[]>): Record<string, number>;
 export function featSlotsAtLevel(level: number, options?: { bonusFeats?: number }): number;
 export function skillRanksThroughLevel(characterClass: CharacterClass, level: number, intelligenceScore: number, options?: { racialBonusPerLevel?: number }): number;
-export function skillTotal(characterClass: CharacterClass, skill: { name: string }, abilityScore: number, ranks: number): { total: number; isClassSkill: boolean };
+export function skillTotal(characterClass: CharacterClass, skill: { name: string }, abilityScore: number, ranks: number, size?: string): { total: number; isClassSkill: boolean };
 export function skillRankBudget(totalRanks: number, allocations: Record<string, number>): { allocated: number; remaining: number; overspent: number };
 export function normalizeSkillRanks(allocations: Record<string, number> | null | undefined, totalRanks: number, maximumRanksPerSkill: number): Record<string, number>;
 export function classProgression(characterClass: CharacterClass, level: number, options?: { intelligenceScore?: number; racialSkillBonusPerLevel?: number; bonusFeats?: number }): ClassProgression;

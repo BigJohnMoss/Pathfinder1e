@@ -1,0 +1,33 @@
+{
+  "id": "batrachian-surge",
+  "name": "Batrachian Surge",
+  "school": "transmutation",
+  "levelByClass": {
+    "bloodrager": 1,
+    "druid": 1,
+    "hunter": 1,
+    "inquisitor": 1,
+    "ranger": 1,
+    "summoner": 1
+  },
+  "requiredAncestryIds": [
+    "grippli"
+  ],
+  "summary": "Temporarily gain gills, stronger jumps, swimming speed, or extended touch-spell reach.",
+  "description": "Choose one effect when casting. Gills let you breathe underwater. Leaping grants a running start for Acrobatics jumps and a competence bonus equal to caster level. Swimming grants a swim speed equal to your base land speed. Tongue adds 5 feet of reach for touch spells and does not stack with other reach increases. Your equipment adjusts to the change and only one surge can affect you at a time.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 swift action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 round + 1 round/3 levels (D)",
+  "savingThrow": "none",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Blood of the Beast",
+    "page": 11,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Batrachian%20Surge"
+  }
+}

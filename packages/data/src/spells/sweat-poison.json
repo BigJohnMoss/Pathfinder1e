@@ -1,0 +1,36 @@
+{
+  "id": "sweat-poison",
+  "name": "Sweat Poison",
+  "school": "necromancy",
+  "descriptors": [
+    "poison"
+  ],
+  "levelByClass": {
+    "alchemist": 2,
+    "druid": 3,
+    "hunter": 2,
+    "inquisitor": 3,
+    "investigator": 2,
+    "ranger": 2
+  },
+  "requiredAncestryIds": [
+    "grippli"
+  ],
+  "summary": "Spend the spell’s duration to apply a Strength-damaging injury poison.",
+  "description": "A dose requires a Fortitude save (DC 14) once per round for up to 4 rounds, deals 1d2 Strength damage on failure, and ends on one successful save. Applying a dose to a weapon takes a move action and spends 1 minute of duration. You risk exposure unless you have poison use or similar protection. You may spend additional minutes up to your caster level. Each 2 extra minutes increases the DC by 1. Each 4 extra minutes adds 1 round of duration. Each 8 extra minutes adds 1 successful save to the cure requirement. Spending the remaining duration makes applied doses expire at the end of your turn. With the Toxic Skin trait, spend a daily use as a free action to raise the starting DC to 15 and damage to 1d3 Strength.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 minute/level (D)",
+  "savingThrow": "none",
+  "spellResistance": "no",
+  "source": {
+    "title": "Blood of the Beast",
+    "page": 11,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Sweat%20Poison"
+  }
+}

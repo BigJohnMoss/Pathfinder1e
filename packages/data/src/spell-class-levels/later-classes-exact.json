@@ -21147,6 +21147,32 @@
       "oracle": 4,
       "psychic": 4,
       "warpriest": 4
+    },
+    "batrachian-surge": {
+      "bloodrager": 1,
+      "druid": 1,
+      "hunter": 1,
+      "inquisitor": 1,
+      "ranger": 1,
+      "summoner": 1
+    },
+    "sweat-poison": {
+      "alchemist": 2,
+      "druid": 3,
+      "hunter": 2,
+      "inquisitor": 3,
+      "investigator": 2,
+      "ranger": 2
+    },
+    "agonizing-rebuke": {
+      "antipaladin": 2,
+      "cleric": 3,
+      "inquisitor": 3,
+      "mesmerist": 3,
+      "oracle": 3,
+      "psychic": 3,
+      "warpriest": 3,
+      "witch": 3
     }
   }
 }

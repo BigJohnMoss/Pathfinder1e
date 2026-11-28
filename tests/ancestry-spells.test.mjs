@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import compact from "../generated/pf1e-data.mjs";
 import fullSpells from "../generated/pf1e-spells.mjs";
-import { spellIsAvailableToAncestry, spellsAvailableToClass } from "../packages/engine/src/index.js";
+import { skillTotal, spellIsAvailableToAncestry, spellsAvailableToClass } from "../packages/engine/src/index.js";
 
 test("both spell catalogues preserve ancestry eligibility separately from class and rank", () => {
   const races = new Map(compact.races.map((race) => [race.id, race]));
@@ -40,6 +40,11 @@ test("both spell catalogues preserve ancestry eligibility separately from class 
       assert.ok(eligible(id, "ifrit"), id);
       assert.ok(!eligible(id, "ratfolk"), id);
     }
+    assert.ok(eligible("batrachian-surge", "grippli"));
+    assert.ok(eligible("sweat-poison", "grippli"));
+    assert.ok(eligible("agonizing-rebuke", "hobgoblin"));
+    assert.ok(!eligible("agonizing-rebuke", "grippli"));
+    assert.ok(!eligible("batrachian-surge", "hobgoblin"));
 
     const elfSpells = catalogue.filter((spell) => spellIsAvailableToAncestry(spell, races.get("elf")));
     const hasLore = (classId, maxRank) => spellsAvailableToClass(elfSpells, classId, maxRank)
@@ -49,4 +54,12 @@ test("both spell catalogues preserve ancestry eligibility separately from class 
     assert.ok(hasLore("cleric", 2));
     assert.ok(!hasLore("wizard", 9));
   }
+});
+
+test("size adjusts Stealth alongside ability, ranks, and trained class bonuses", () => {
+  const characterClass = { classSkills: ["Stealth", "Climb"] };
+  assert.equal(skillTotal(characterClass, { name: "Stealth" }, 12, 1, "small").total, 9);
+  assert.equal(skillTotal(characterClass, { name: "Stealth" }, 12, 1, "large").total, 1);
+  assert.equal(skillTotal(characterClass, { name: "Stealth" }, 12, 1).total, 5);
+  assert.equal(skillTotal(characterClass, { name: "Climb" }, 12, 1, "small").total, 5);
 });

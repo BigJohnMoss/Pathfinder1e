@@ -752,6 +752,15 @@ export default function Home() {
   const ancestryDefenses = effectiveRacialTraits.flatMap(({ energyResistance }) =>
     energyResistance ? [{ kind: "energyResistance" as const, qualifier: energyResistance.energy, value: energyResistance.value, source: ancestry.name }] : [],
   );
+  const ancestryConditionalSkills = effectiveRacialTraits.flatMap(({ id, name, conditionalSkillBonus }) =>
+    conditionalSkillBonus ? [{
+      label: `${name} (${conditionalSkillBonus.skill})`,
+      bonus: conditionalSkillBonus.bonus,
+      condition: conditionalSkillBonus.condition,
+      source: ancestry.name,
+      selfCheck: { id, skill: conditionalSkillBonus.skill, label: name },
+    }] : [],
+  );
   const selectedTraitBonuses = useMemo(
     () =>
       traitBonuses(selectedTraitIds, traits, selectedTraitChoices, {
@@ -1626,6 +1635,7 @@ export default function Home() {
       skill,
       abilities[ability],
       ranks,
+      ancestry.size,
     );
     return {
       ...skill,
@@ -4776,6 +4786,7 @@ export default function Home() {
                 modifierSources={selectedFeatBonuses.sources}
                 conditionalModifiers={[
                   ...(selectedTraitBonuses.conditionalModifiers ?? []),
+                  ...ancestryConditionalSkills,
                   ...selectedArchetypeConditionalModifiers.filter((modifier) =>
                     !selectedArchetypeArmorBenefits.suppressedConditionalModifierLabels.includes(`${modifier.source}:${modifier.label}`),
                   ),
@@ -4800,7 +4811,7 @@ export default function Home() {
                 ]}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.ranks }))}
                 effects={activeEffects}
-                conditionalSkillModifiers={selectedArchetypeSkillBonuses.conditionalModifiers}
+                conditionalSkillModifiers={[...ancestryConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
                 recurringHealing={selectedArchetypeDefenses.filter((defense) => defense.kind === "fastHealing" || defense.kind === "regeneration").map((defense, index) => ({
                   id: defense.sourceFeatureId ?? `${defense.source}-${defense.kind}-${index}`,
                   kind: defense.kind as "fastHealing" | "regeneration",

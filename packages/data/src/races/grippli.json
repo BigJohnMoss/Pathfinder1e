@@ -1,0 +1,27 @@
+{
+  "id": "grippli",
+  "name": "Grippli",
+  "size": "small",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": ["grippli"],
+  "abilityModifiers": {
+    "fixed": {"strength": -2, "dexterity": 2, "wisdom": 2}
+  },
+  "languages": {
+    "automatic": ["Common", "Grippli"],
+    "bonus": ["Boggard", "Draconic", "Elven", "Gnome", "Goblin", "Sylvan"]
+  },
+  "traits": [
+    {"id": "grippli-climber", "name": "Natural Climber", "summary": "Gain a 20-foot climb speed and a +8 racial bonus on Climb checks. You can take 10 while climbing even if distracted or threatened.", "skillBonuses": {"Climb": 8}},
+    {"id": "grippli-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "grippli-camouflage", "name": "Camouflage", "summary": "Gain a +4 racial bonus on Stealth checks in marshes and forests.", "conditionalSkillBonus": {"skill": "Stealth", "bonus": 4, "condition": "In marshes or forests"}},
+    {"id": "grippli-swamp-stride", "name": "Swamp Stride", "summary": "Move at full speed through nonmagical difficult terrain in swamps."},
+    {"id": "grippli-weapon-familiarity", "name": "Weapon Familiarity", "summary": "Gain proficiency with nets."}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 190,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Grippli"
+  }
+}

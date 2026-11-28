@@ -8,8 +8,8 @@ test("Druid has the sourced spell catalogue across its castable ranks", () => {
   assert.deepEqual(Object.fromEntries(Array.from({ length: 10 }, (_, level) => [
     level,
     druidSpells.filter((spell) => spell.levelByClass.druid === level).length
-  ])), { 0: 16, 1: 110, 2: 164, 3: 142, 4: 107, 5: 72, 6: 59, 7: 31, 8: 28, 9: 23 });
-  assert.equal(druidSpells.length, 752);
+  ])), { 0: 16, 1: 111, 2: 164, 3: 143, 4: 107, 5: 72, 6: 59, 7: 31, 8: 28, 9: 23 });
+  assert.equal(druidSpells.length, 754);
 });
 
 test("Druid class-level overlays reuse shared spell records", () => {
