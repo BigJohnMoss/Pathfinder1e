@@ -1,0 +1,33 @@
+{
+  "id": "feast-of-ashes",
+  "name": "Feast of Ashes",
+  "school": "transmutation",
+  "descriptors": [
+    "curse"
+  ],
+  "levelByClass": {
+    "druid": 2,
+    "hunter": 2,
+    "occultist": 2,
+    "psychic": 2,
+    "witch": 2
+  },
+  "summary": "Curse a creature with insatiable hunger and starvation.",
+  "description": "A creature that fails its Fortitude save starts to starve. This spell cannot inflict more nonlethal damage than the target has hit points. Eating does not relieve the effect, and each attempt to eat causes one round of nausea unless the creature succeeds at a DC 12 Fortitude save. Food retains its other effects. Break Enchantment, Limited Wish, Miracle, Remove Curse, and Wish can end the curse. Existing starvation effects must recover normally.",
+  "components": [
+    "V",
+    "S",
+    "M (a pinch of ash)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "target": "one creature",
+  "duration": "2 days/level (D)",
+  "savingThrow": "Fortitude negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Player's Guide",
+    "page": 220,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Feast%20of%20Ashes"
+  }
+}

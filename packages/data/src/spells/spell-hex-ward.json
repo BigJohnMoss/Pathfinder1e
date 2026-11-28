@@ -1,0 +1,28 @@
+{
+  "id": "spell-hex-ward",
+  "name": "Hex Ward",
+  "school": "abjuration",
+  "levelByClass": {
+    "inquisitor": 1,
+    "occultist": 1,
+    "shaman": 1,
+    "witch": 1
+  },
+  "summary": "Protect a creature against witch hexes.",
+  "description": "The touched creature gains a +4 resistance bonus on saves against witch hexes for the spell’s duration.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "target": "creature touched",
+  "duration": "1 hour/level",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Ultimate Magic",
+    "page": 223,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Hex%20Ward"
+  }
+}

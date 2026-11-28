@@ -1,0 +1,32 @@
+{
+  "id": "call-animal",
+  "name": "Call Animal",
+  "school": "enchantment",
+  "descriptors": [
+    "mind-affecting"
+  ],
+  "levelByClass": {
+    "druid": 1,
+    "hunter": 1,
+    "mesmerist": 1,
+    "ranger": 1
+  },
+  "summary": "Call a nearby wild animal of a chosen kind to approach you.",
+  "description": "Specify a kind of wild animal whose CR does not exceed your caster level. The nearest eligible animal travels to you under its own power. If none can arrive during the duration, you learn that fact and the spell is spent. The GM may allow a DC 15 Knowledge (nature) check to identify local animals. On arrival the animal comes within 5 feet and stays nearby until the spell ends. Its initial attitude is indifferent before circumstances and interaction. The spell grants no communication or control and has no effect on domesticated or trained animals, including companions and familiars.",
+  "components": [
+    "V",
+    "S",
+    "DF"
+  ],
+  "castingTime": "1 standard action",
+  "range": "see description",
+  "effect": "one animal whose CR is equal or less than your caster level",
+  "duration": "1 hour/level (D)",
+  "savingThrow": "none",
+  "spellResistance": "none",
+  "source": {
+    "title": "Advanced Player's Guide",
+    "page": 209,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Call%20Animal"
+  }
+}

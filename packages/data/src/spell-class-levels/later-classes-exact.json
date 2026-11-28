@@ -20802,6 +20802,57 @@
       "cleric": 5,
       "oracle": 5,
       "warpriest": 5
+    },
+    "cup-of-dust": {
+      "druid": 3,
+      "hunter": 3,
+      "mesmerist": 3,
+      "occultist": 3,
+      "psychic": 3,
+      "witch": 3
+    },
+    "feast-of-ashes": {
+      "druid": 2,
+      "hunter": 2,
+      "occultist": 2,
+      "psychic": 2,
+      "witch": 2
+    },
+    "call-animal": {
+      "druid": 1,
+      "hunter": 1,
+      "mesmerist": 1,
+      "ranger": 1
+    },
+    "raise-animal-companion": {
+      "druid": 5,
+      "hunter": 4,
+      "paladin": 4,
+      "ranger": 4
+    },
+    "daybreak-arrow": {
+      "cleric": 3,
+      "inquisitor": 3,
+      "occultist": 3,
+      "oracle": 3,
+      "paladin": 3,
+      "warpriest": 3
+    },
+    "companion-mind-link": {
+      "druid": 3,
+      "hunter": 3,
+      "ranger": 3
+    },
+    "threefold-aspect": {
+      "druid": 5,
+      "hunter": 5,
+      "witch": 4
+    },
+    "spell-hex-ward": {
+      "inquisitor": 1,
+      "occultist": 1,
+      "shaman": 1,
+      "witch": 1
     }
   }
 }

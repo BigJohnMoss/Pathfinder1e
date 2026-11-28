@@ -1,0 +1,29 @@
+{
+  "id": "raise-animal-companion",
+  "name": "Raise Animal Companion",
+  "school": "conjuration",
+  "levelByClass": {
+    "druid": 5,
+    "hunter": 4,
+    "paladin": 4,
+    "ranger": 4
+  },
+  "summary": "Return an animal companion, familiar, or Paladin’s bonded mount to life.",
+  "description": "Resolve the resurrection using Raise Dead, including its time limit and consequences. Only an animal companion, familiar, or Paladin’s bonded mount can be restored by this version.",
+  "components": [
+    "V",
+    "S",
+    "M (a diamond worth 1,000 gp)"
+  ],
+  "castingTime": "1 minute",
+  "range": "touch",
+  "target": "deceased animal companion, familiar, or bonded mount",
+  "duration": "instantaneous",
+  "savingThrow": "none, see text",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Ultimate Magic",
+    "page": 233,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Raise%20Animal%20Companion"
+  }
+}
