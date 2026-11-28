@@ -588,6 +588,7 @@ export default function Home() {
   const autosaveReady = useRef(false);
   const lastPersistedDraft = useRef("");
   const skipNextFeatNormalization = useRef(false);
+  const spellDraftRevision = useRef(0);
 
   const baseCharacterClass =
     classes.find((item) => item.id === classId) ?? classes[0];
@@ -3114,9 +3115,11 @@ export default function Home() {
           );
   const updateSecondarySelectedSpells = (spellIds: string[]) =>
     setSecondarySelectedSpellIds(normalizeSecondarySelectedSpells(spellIds));
+  const currentSpellDraftRevision = spellDraftRevision.current;
   useEffect(
     () =>
       setSelectedSpellIds((current) => {
+        if (currentSpellDraftRevision !== spellDraftRevision.current) return current;
         const next = normalizeSelectedSpells(current);
         return next.length === current.length &&
           next.every((id, index) => id === current[index])
@@ -3125,6 +3128,7 @@ export default function Home() {
       }),
     [
       availableSpells,
+      currentSpellDraftRevision,
       grantedSpellIds,
       characterClass.id,
       isSpontaneous,
@@ -3144,6 +3148,7 @@ export default function Home() {
   useEffect(
     () =>
       setSecondarySelectedSpellIds((current) => {
+        if (currentSpellDraftRevision !== spellDraftRevision.current) return current;
         const next = normalizeSecondarySelectedSpells(current);
         return next.length === current.length &&
           next.every((id, index) => id === current[index])
@@ -3151,6 +3156,7 @@ export default function Home() {
           : next;
       }),
     [
+      currentSpellDraftRevision,
       secondaryAvailableSpells,
       secondaryCharacterClass?.id,
       secondaryGrantedSpellIds,
@@ -3649,6 +3655,9 @@ export default function Home() {
     // the normalized saved selections intact until the restored class, level,
     // ancestry, and archetype context have committed together.
     skipNextFeatNormalization.current = true;
+    // A queued normalization from the previous ancestry must not prune the
+    // incoming character's selections.
+    spellDraftRevision.current += 1;
     const draftArchetypes = (selectedClassId: string) =>
       (
         draft.archetypeStacksByClass?.[selectedClassId] ??
