@@ -1,0 +1,32 @@
+{
+  "id": "cave-fangs",
+  "name": "Cave Fangs",
+  "school": "conjuration",
+  "descriptors": [
+    "earth"
+  ],
+  "levelByClass": {
+    "druid": 5,
+    "hunter": 5,
+    "shaman": 5,
+    "witch": 5
+  },
+  "summary": "Ward stone surfaces with linked traps that drop stalactites or thrust up stalagmites.",
+  "description": "Place one trapped 5-foot stone square per caster level. Squares can be separate. Choose the type independently for each square. A Small or larger creature triggers a square by moving through it, except for you and your animal companion, familiar, or spirit animal. An occupied square triggers when casting finishes. Detect or disarm the trap with a DC 30 Perception or Disable Device check respectively. Disarming any square disarms the set.\n\nStalactites deal 3d8 bludgeoning and piercing damage. A Reflex save halves damage and prevents entanglement. An entangled creature escapes with DC 15 Strength or DC 20 Escape Artist. The rubble costs two squares of movement to enter and raises Acrobatics DCs by 5 and Stealth DCs by 2. A Small or larger creature can clear it in a minute.\n\nStalagmites deal 3d8 piercing damage and knock the target prone. A Reflex save halves damage and avoids the fall. The spikes then work like Spike Stones for one minute per caster level. In caves and caverns, either version deals 4d8 and imposes −2 on the Reflex save.",
+  "components": [
+    "V",
+    "S",
+    "M (a sharp gemstone fragment worth 150 gp)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "area": "one 5-ft. square/level (S); the area must be a stone surface",
+  "duration": "1 day/level or until triggered (D)",
+  "savingThrow": "Reflex half (see below)",
+  "spellResistance": "no",
+  "source": {
+    "title": "Ultimate Wilderness",
+    "page": 228,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Cave%20Fangs"
+  }
+}

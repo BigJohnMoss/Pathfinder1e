@@ -1,0 +1,28 @@
+{
+  "id": "entice-fey-greater",
+  "name": "Entice Fey, Greater",
+  "school": "conjuration",
+  "levelByClass": {
+    "druid": 9,
+    "shaman": 9
+  },
+  "summary": "Call up to three fey of the same kind to negotiate for their aid.",
+  "description": "Use the calling, skill check, and negotiation rules of Lesser Entice Fey. This version can call one fey of up to 18 Hit Dice or up to three fey of the same kind with no more than 18 Hit Dice combined. Each pair appears within 30 feet of one another.",
+  "components": [
+    "V",
+    "S",
+    "M (2,500 gp in offerings plus negotiated payment)",
+    "DF"
+  ],
+  "castingTime": "10 minutes",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "effect": "up to three called fey totaling up to 18 Hit Dice, within 30 feet of one another",
+  "duration": "instantaneous",
+  "savingThrow": "none",
+  "spellResistance": "no",
+  "source": {
+    "title": "Ultimate Intrigue",
+    "page": 213,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Entice%20Fey%2C%20Greater"
+  }
+}

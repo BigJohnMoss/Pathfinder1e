@@ -1,0 +1,33 @@
+{
+  "id": "soulseeker",
+  "name": "Soulseeker",
+  "school": "divination",
+  "levelByClass": {
+    "cleric": 8,
+    "medium": 4,
+    "occultist": 6,
+    "oracle": 8,
+    "shaman": 8,
+    "spiritualist": 6,
+    "witch": 8
+  },
+  "summary": "Locate a departed soul and learn its stage of judgment.",
+  "description": "Identify the soul unambiguously or use its former body’s skull as a focus. A soul with a different alignment can attempt a Will save as if alive. A living subject or destroyed soul yields no information. For an unjudged soul, the result gives an approximate location and can help estimate which revival spell is suitable. For a judged soul, learn its plane and the general location of its petitioner form. If the petitioner is on your current plane, the spell guides you there as Find the Path for one hour per caster level.",
+  "components": [
+    "V",
+    "S",
+    "M (incense worth 250 gp)",
+    "F (see text)"
+  ],
+  "castingTime": "1 hour",
+  "range": "unlimited",
+  "target": "one soul",
+  "duration": "instantaneous or 1 hour/level",
+  "savingThrow": "Will negates",
+  "spellResistance": "no",
+  "source": {
+    "title": "Planar Adventures",
+    "page": 44,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Soulseeker"
+  }
+}

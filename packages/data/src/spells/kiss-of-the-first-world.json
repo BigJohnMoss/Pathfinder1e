@@ -1,0 +1,29 @@
+{
+  "id": "kiss-of-the-first-world",
+  "name": "Kiss of the First World",
+  "school": "transmutation",
+  "levelByClass": {
+    "bard": 4,
+    "druid": 4,
+    "hunter": 4,
+    "skald": 4
+  },
+  "summary": "Fortify a living creature or hinder an undead creature with energy from the First World.",
+  "description": "A living target gains 20 feet of base land speed, +2 insight on Charisma-based skill checks, and fast healing 2. Fire, acid, or negative energy damage suspends its fast healing for the following round. An undead target is staggered, loses the benefit of channel resistance, and takes −2 to the save DCs of its special attacks other than spells and spell-like abilities. Constructs are immune.",
+  "components": [
+    "V",
+    "S",
+    "M (diamond dust worth 100 gp)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "area": "living or undead creature touched",
+  "duration": "1 round/level",
+  "savingThrow": "Will negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Inner Sea Magic",
+    "page": 58,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Kiss%20of%20the%20First%20World"
+  }
+}
