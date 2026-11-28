@@ -8,8 +8,8 @@ test("Ranger has the sourced spell catalogue across its castable ranks", () => {
   assert.deepEqual(Object.fromEntries([1, 2, 3, 4].map((level) => [
     level,
     rangerSpells.filter((spell) => spell.levelByClass.ranger === level).length
-  ])), { 1: 110, 2: 115, 3: 98, 4: 42 });
-  assert.equal(rangerSpells.length, 365);
+  ])), { 1: 113, 2: 116, 3: 100, 4: 42 });
+  assert.equal(rangerSpells.length, 371);
 });
 
 test("Ranger class-level overlays reuse shared spell records", () => {

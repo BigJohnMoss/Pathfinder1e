@@ -1,0 +1,37 @@
+{
+  "id": "wing-thorns",
+  "name": "Wing Thorns",
+  "school": "transmutation",
+  "descriptors": [
+    "poison"
+  ],
+  "levelByClass": {
+    "alchemist": 3,
+    "antipaladin": 3,
+    "bloodrager": 3,
+    "druid": 3,
+    "hunter": 3,
+    "investigator": 3,
+    "magus": 4,
+    "shaman": 3,
+    "witch": 3
+  },
+  "requiredAncestryIds": [
+    "gathlain"
+  ],
+  "summary": "Grow wing spikes and gain two natural attacks that can sicken targets.",
+  "description": "Your wing thorns work as armor spikes and grant two primary natural attacks. For a Small creature, each deals 1d3 bludgeoning and piercing damage plus Strength. Treat the wing attacks as secondary when combined with a weapon. A creature damaged by the thorns must succeed at a Fortitude save or become sickened for the remaining duration.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 round/level",
+  "source": {
+    "title": "Ultimate Wilderness",
+    "page": 14,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Wing%20Thorns"
+  }
+}

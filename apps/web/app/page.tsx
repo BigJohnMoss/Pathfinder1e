@@ -126,6 +126,7 @@ import {
   skillTotal,
   spellSaveDC,
   spellcastingProgression,
+  spellIsAvailableToAncestry,
   spellcastingTradition,
   spellsAvailableToClass,
   traitBonuses,
@@ -549,9 +550,20 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
   const { feats: displayFeats, loading: featCatalogueLoading } =
     useFeatCatalogue(activeTab === "feats");
-  const { spells, loading: spellCatalogueLoading } = useSpellCatalogue(
+  const { spells: spellCatalogue, loading: spellCatalogueLoading } = useSpellCatalogue(
     activeTab === "spells",
   );
+  const ancestry =
+    ancestries.find((item) => item.id === ancestryId) ?? ancestries[0];
+  const { spells, unavailableAncestrySpellIds } = useMemo(() => {
+    const unavailableAncestrySpellIds = new Set<string>();
+    const spells = spellCatalogue.filter((spell) => {
+      if (spellIsAvailableToAncestry(spell, ancestry)) return true;
+      unavailableAncestrySpellIds.add(spell.id);
+      return false;
+    });
+    return { spells, unavailableAncestrySpellIds };
+  }, [ancestry, spellCatalogue]);
   const hasSelectedArchetype =
     Boolean(archetypeId) ||
     Object.values(additionalArchetypeIds).some(Boolean) ||
@@ -727,8 +739,6 @@ export default function Home() {
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
-  const ancestry =
-    ancestries.find((item) => item.id === ancestryId) ?? ancestries[0];
   const selectedAlternateRacialTraits = (ancestry.alternateTraits ?? []).filter(
     (trait) => selectedAlternateRacialTraitIds.includes(trait.id),
   );
@@ -1360,6 +1370,7 @@ export default function Home() {
       classLevelMap,
       effectiveSpellcastingLevelMap,
       progressionClasses,
+      spells,
     ],
   );
   const featSpellLevels = useMemo(
@@ -1945,8 +1956,11 @@ export default function Home() {
             : feature.optionGroupId === "witch-hexes"
               ? baseOptions.filter((option) => (option as CharacterOption).repeatable || option.id === selectedOptions[feature.id] || !Object.entries(selectedOptions).some(([featureId, optionId]) => featureId !== feature.id && optionId === option.id))
               : baseOptions;
-    const levelAwareOptions = options.map((option) => {
-      const richOption = option as CharacterOption;
+    const eligibleOptions = (options as CharacterOption[]).filter(
+      (option) => !option.spellId || !unavailableAncestrySpellIds.has(option.spellId),
+    );
+    const levelAwareOptions = eligibleOptions.map((option) => {
+      const richOption = option;
       if (featureCharacterClass?.optionClassSkillExclusions?.includes(feature.optionGroupId!) || richOption.mysterySpells) {
         const mysterySpells = richOption.mysterySpells?.filter((spell) => !featureCharacterClass?.bonusSpellReplacementClassLevels?.includes(spell.oracleLevel));
         return {
@@ -3626,6 +3640,11 @@ export default function Home() {
       setSaveNotice("Character file is invalid");
       return null;
     }
+    const draftAncestry =
+      ancestries.find((item) => item.id === draft.ancestryId) ?? ancestries[0];
+    const spells = spellCatalogue.filter((spell) =>
+      spellIsAvailableToAncestry(spell, draftAncestry),
+    );
     // Reset and load can queue feat normalization from different renders. Keep
     // the normalized saved selections intact until the restored class, level,
     // ancestry, and archetype context have committed together.
@@ -3687,8 +3706,6 @@ export default function Home() {
       ? (draftEffectiveSpellcastingLevels[draftSecondaryLevel.classId] ??
         draftSecondaryLevel.level)
       : 1;
-    const draftAncestry =
-      ancestries.find((item) => item.id === draft.ancestryId) ?? ancestries[0];
     const draftFixedModifiers =
       (
         draftAncestry.abilityModifiers as {

@@ -20973,6 +20973,101 @@
       "oracle": 2,
       "paladin": 2,
       "warpriest": 2
+    },
+    "linebreaker": {
+      "alchemist": 1,
+      "antipaladin": 1,
+      "hunter": 1,
+      "inquisitor": 1,
+      "investigator": 1,
+      "magus": 1,
+      "paladin": 1,
+      "ranger": 1
+    },
+    "whispering-lore": {
+      "cleric": 2,
+      "druid": 1,
+      "hunter": 1,
+      "medium": 1,
+      "oracle": 2,
+      "psychic": 1,
+      "ranger": 1,
+      "warpriest": 2,
+      "witch": 1
+    },
+    "battle-trance": {
+      "alchemist": 3,
+      "antipaladin": 3,
+      "cleric": 4,
+      "hunter": 3,
+      "inquisitor": 3,
+      "investigator": 3,
+      "oracle": 4,
+      "ranger": 3,
+      "warpriest": 4,
+      "witch": 4
+    },
+    "savage-maw": {
+      "antipaladin": 1,
+      "cleric": 2,
+      "druid": 2,
+      "hunter": 1,
+      "inquisitor": 2,
+      "magus": 2,
+      "oracle": 2,
+      "psychic": 2,
+      "ranger": 1,
+      "warpriest": 2
+    },
+    "wing-thorns": {
+      "alchemist": 3,
+      "antipaladin": 3,
+      "bloodrager": 3,
+      "druid": 3,
+      "hunter": 3,
+      "investigator": 3,
+      "magus": 4,
+      "shaman": 3,
+      "witch": 3
+    },
+    "wooden-wing-shield": {
+      "bloodrager": 4,
+      "druid": 4,
+      "hunter": 4,
+      "magus": 5,
+      "shaman": 4,
+      "summoner": 4
+    },
+    "ward-of-the-season": {
+      "cleric": 4,
+      "druid": 3,
+      "hunter": 3,
+      "oracle": 4,
+      "ranger": 3,
+      "shaman": 3,
+      "warpriest": 4,
+      "witch": 3
+    },
+    "groundswell": {
+      "cleric": 2,
+      "druid": 2,
+      "hunter": 2,
+      "magus": 2,
+      "oracle": 2,
+      "ranger": 2,
+      "warpriest": 2
+    },
+    "wing-bounty": {
+      "druid": 2,
+      "hunter": 2,
+      "shaman": 2
+    },
+    "blessing-of-luck-and-resolve": {
+      "cleric": 2,
+      "inquisitor": 2,
+      "oracle": 2,
+      "paladin": 2,
+      "warpriest": 2
     }
   }
 }

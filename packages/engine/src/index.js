@@ -625,6 +625,12 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
   return { speed, baseSpeed, armorCategory, load, adjustments };
 }
 
+export function spellIsAvailableToAncestry(spell, ancestry) {
+  return !spell.requiredAncestryIds?.length || spell.requiredAncestryIds.some(
+    (id) => id === ancestry.id || ancestry.subtypes.includes(id),
+  );
+}
+
 export function spellsAvailableToClass(
   spells,
   classId,

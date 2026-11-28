@@ -1,0 +1,33 @@
+{
+  "id": "linebreaker",
+  "name": "Linebreaker",
+  "school": "transmutation",
+  "levelByClass": {
+    "alchemist": 1,
+    "antipaladin": 1,
+    "hunter": 1,
+    "inquisitor": 1,
+    "investigator": 1,
+    "magus": 1,
+    "paladin": 1,
+    "ranger": 1
+  },
+  "requiredAncestryIds": [
+    "half-orc"
+  ],
+  "summary": "Gain speed on a charge and a bonus on bull rush and overrun checks.",
+  "description": "Charging increases your base speed by 20 feet. Add +2 to combat maneuver checks to bull rush or overrun.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 minute/level",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 59,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Linebreaker"
+  }
+}

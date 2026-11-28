@@ -175,9 +175,27 @@ for (const url of await jsonFiles("classes/")) {
   }
 }
 const featIds = new Set(await Promise.all((await jsonFiles("feats/")).map(async url => (await load(url)).id)));
+const ancestryIds = new Set(await Promise.all((await jsonFiles("races/")).map(async url => (await load(url)).id)));
+function checkSpellAncestry(spell, file) {
+  const ids = spell.requiredAncestryIds;
+  if (ids === undefined) return;
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length || ids.some(id => !ancestryIds.has(id))) {
+    errors.push(`${file}: requiredAncestryIds must list distinct known ancestries`);
+  }
+}
 const spellIds = new Set([
-  ...await Promise.all((await jsonFiles("spells/")).map(async url => (await load(url)).id)),
-  ...(await Promise.all((await jsonFiles("spell-catalogues/")).map(async url => (await load(url)).spells ?? []))).flat().map(spell => spell.id),
+  ...await Promise.all((await jsonFiles("spells/")).map(async url => {
+    const spell = await load(url);
+    checkSpellAncestry(spell, url.pathname.split("/").pop());
+    return spell.id;
+  })),
+  ...(await Promise.all((await jsonFiles("spell-catalogues/")).map(async url => {
+    const catalogue = await load(url);
+    if (!Array.isArray(catalogue.spells)) return [];
+    const file = url.pathname.split("/").pop();
+    for (const spell of catalogue.spells) checkSpellAncestry(spell, `${file}:${spell.id}`);
+    return catalogue.spells;
+  }))).flat().map(spell => spell.id),
 ]);
 const archetypeUrls = await jsonFiles("archetypes/");
 const sourceArchetypes = await Promise.all(archetypeUrls.map(load));

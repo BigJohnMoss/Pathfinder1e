@@ -1,0 +1,39 @@
+{
+  "id": "battle-trance",
+  "name": "Battle Trance",
+  "school": "enchantment",
+  "descriptors": [
+    "emotion",
+    "mind-affecting"
+  ],
+  "levelByClass": {
+    "alchemist": 3,
+    "antipaladin": 3,
+    "cleric": 4,
+    "hunter": 3,
+    "inquisitor": 3,
+    "investigator": 3,
+    "oracle": 4,
+    "ranger": 3,
+    "warpriest": 4,
+    "witch": 4
+  },
+  "requiredAncestryIds": [
+    "half-orc"
+  ],
+  "summary": "Gain ferocity, temporary hit points and resistance to mental effects at a cost.",
+  "description": "Gain ferocity, 1d6 temporary hit points plus 1 per caster level (up to +10), and a +4 morale bonus on saves against mind-affecting effects. Take 4 Intelligence damage when you cast it. You cannot withdraw or willingly move away from a creature that attacked you. Casting a spell requires a DC 20 concentration check, and other concentration checks to cast spells take a −5 penalty.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 minute/level",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 58,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Battle%20Trance"
+  }
+}
