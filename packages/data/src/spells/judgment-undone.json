@@ -1,0 +1,30 @@
+{
+  "id": "judgment-undone",
+  "name": "Judgment Undone",
+  "school": "necromancy",
+  "levelByClass": {
+    "cleric": 9,
+    "oracle": 9,
+    "psychic": 9,
+    "shaman": 9
+  },
+  "summary": "Return a willing petitioner to its former mortal life.",
+  "description": "Cast on the petitioner’s assigned plane while the petitioner is present throughout. Use an object it prized deeply in life as a focus. It returns in its young-adult mortal form with its memories and class levels or equivalent statistics.\n\nWithout prior permission from a powerful agent of Pharasma, an olethros appears within 50 feet after 1d6+5 minutes and demands the casting stop. It attacks if ignored, also pursuing the restored mortal if the spell has succeeded. You can pause casting for up to one minute and act normally, including casting other spells, but you must resume before that interval ends. Permission requires a visit to the Boneyard and usually a service or quest at the GM’s discretion. Unauthorized casting grossly violates Pharasma’s code for her worshipers.",
+  "components": [
+    "V",
+    "S",
+    "M (diamonds worth 50,000 gp)",
+    "F (see text)"
+  ],
+  "castingTime": "10 minutes",
+  "range": "touch",
+  "target": "one willing petitioner",
+  "duration": "instantaneous",
+  "savingThrow": "none",
+  "spellResistance": "no",
+  "source": {
+    "title": "Planar Adventures",
+    "page": 43,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Judgment%20Undone"
+  }
+}

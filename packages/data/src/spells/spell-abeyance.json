@@ -1,0 +1,31 @@
+{
+  "id": "spell-abeyance",
+  "name": "Abeyance",
+  "school": "abjuration",
+  "levelByClass": {
+    "cleric": 2,
+    "inquisitor": 2,
+    "oracle": 2,
+    "paladin": 2,
+    "warpriest": 2
+  },
+  "summary": "Temporarily suppress one removable curse.",
+  "description": "Suppress a single curse without restoring its prior damage or drain. The curse must be one that Remove Curse can remove, including curses that require additional measures. A given curse can receive this suppression just once, even from different casters. The spell can suppress a curse contracted from an object, but it cannot make the cursed object removable.",
+  "components": [
+    "V",
+    "S",
+    "M (a flask of holy water worth 25 gp)",
+    "DF"
+  ],
+  "castingTime": "1 minute",
+  "range": "touch",
+  "target": "creature touched",
+  "duration": "24 hours",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Pathfinder #82: Secrets of the Sphinx",
+    "page": 74,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Abeyance"
+  }
+}

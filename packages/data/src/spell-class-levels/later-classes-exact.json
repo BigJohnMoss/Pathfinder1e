@@ -20919,6 +20919,60 @@
       "oracle": 5,
       "skald": 4,
       "warpriest": 5
+    },
+    "curative-distillation": {
+      "alchemist": 2,
+      "cleric": 3,
+      "investigator": 2,
+      "oracle": 3,
+      "warpriest": 3
+    },
+    "elude-time": {
+      "alchemist": 5,
+      "investigator": 5,
+      "psychic": 7
+    },
+    "undetectable-trap": {
+      "antipaladin": 2,
+      "hunter": 2,
+      "occultist": 3,
+      "ranger": 2
+    },
+    "preserve-grace": {
+      "cleric": 2,
+      "inquisitor": 1,
+      "oracle": 2,
+      "paladin": 1,
+      "warpriest": 2
+    },
+    "ghost-brand": {
+      "bard": 4,
+      "occultist": 3,
+      "skald": 4,
+      "spiritualist": 4,
+      "witch": 4
+    },
+    "contact-nalfeshnee": {
+      "arcanist": 6,
+      "cleric": 6,
+      "oracle": 6,
+      "sorcerer": 6,
+      "warpriest": 6,
+      "witch": 6,
+      "wizard": 6
+    },
+    "judgment-undone": {
+      "cleric": 9,
+      "oracle": 9,
+      "psychic": 9,
+      "shaman": 9
+    },
+    "spell-abeyance": {
+      "cleric": 2,
+      "inquisitor": 2,
+      "oracle": 2,
+      "paladin": 2,
+      "warpriest": 2
     }
   }
 }
