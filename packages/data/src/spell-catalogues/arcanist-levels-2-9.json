@@ -3859,6 +3859,7 @@
     },
     {
       "id": "improve-trap",
+      "requiredAncestryIds": ["kobold"],
       "name": "Improve Trap",
       "levelByClass": {
         "arcanist": 3

@@ -30,6 +30,8 @@ test("both spell catalogues preserve ancestry eligibility separately from class 
     assert.ok(!eligible("ghost-wolf", "human"));
     assert.ok(eligible("ironbeard", "dwarf"));
     assert.ok(eligible("mass-blessing-of-luck-and-resolve", "halfling"));
+    assert.ok(eligible("improve-trap", "kobold"));
+    assert.ok(!eligible("improve-trap", "gnome"));
 
     const elfSpells = catalogue.filter((spell) => spellIsAvailableToAncestry(spell, races.get("elf")));
     const hasLore = (classId, maxRank) => spellsAvailableToClass(elfSpells, classId, maxRank)
