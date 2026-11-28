@@ -1,0 +1,34 @@
+{
+  "id": "black-mark",
+  "name": "Black Mark",
+  "school": "necromancy",
+  "descriptors": [
+    "curse",
+    "fear"
+  ],
+  "levelByClass": {
+    "druid": 7,
+    "witch": 7
+  },
+  "requiredAncestryIds": [
+    "human"
+  ],
+  "summary": "Bestow a mark that brings fear at sea and hostility from aquatic creatures.",
+  "description": "Apply a mark up to the size of your hand that activates under the rules for mark of justice. Once active, the target is shaken in or on water more than 5 feet from shore. It also suffers the effects of nature’s exile, treating creatures with the aquatic or water subtype or a swim speed as hostile regardless of creature type. The mark does not make nonaquatic animals hostile.",
+  "components": [
+    "V",
+    "S",
+    "M (a flask of seawater)"
+  ],
+  "castingTime": "1 standard action",
+  "range": "touch",
+  "target": "one creature",
+  "duration": "permanent",
+  "savingThrow": "Will negates",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 69,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Black%20Mark"
+  }
+}

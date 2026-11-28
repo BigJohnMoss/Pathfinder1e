@@ -374,6 +374,7 @@
     },
     {
       "id": "blend",
+      "requiredAncestryIds": ["elf"],
       "name": "Blend",
       "levelByClass": {
         "arcanist": 1
@@ -1566,6 +1567,7 @@
     },
     {
       "id": "recharge-innate-magic",
+      "requiredAncestryIds": ["gnome"],
       "name": "Recharge Innate Magic",
       "levelByClass": {
         "arcanist": 1
@@ -2046,6 +2048,7 @@
     },
     {
       "id": "urban-grace",
+      "requiredAncestryIds": ["half-elf"],
       "name": "Urban Grace",
       "levelByClass": {
         "arcanist": 1

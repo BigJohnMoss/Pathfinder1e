@@ -21068,6 +21068,37 @@
       "oracle": 2,
       "paladin": 2,
       "warpriest": 2
+    },
+    "ironbeard": {
+      "antipaladin": 1,
+      "cleric": 1,
+      "hunter": 1,
+      "magus": 1,
+      "oracle": 1,
+      "paladin": 1,
+      "ranger": 1,
+      "warpriest": 1
+    },
+    "toilsome-chant": {
+      "bard": 1,
+      "skald": 1
+    },
+    "mass-blessing-of-luck-and-resolve": {
+      "cleric": 6,
+      "inquisitor": 6,
+      "oracle": 6,
+      "paladin": 4,
+      "warpriest": 6
+    },
+    "black-mark": {
+      "druid": 7,
+      "witch": 7
+    },
+    "old-salts-curse": {
+      "druid": 5,
+      "hunter": 5,
+      "mesmerist": 4,
+      "witch": 5
     }
   }
 }

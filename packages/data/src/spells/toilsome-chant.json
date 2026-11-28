@@ -1,0 +1,32 @@
+{
+  "id": "toilsome-chant",
+  "name": "Toilsome Chant",
+  "school": "enchantment",
+  "descriptors": [
+    "mind-affecting"
+  ],
+  "levelByClass": {
+    "bard": 1,
+    "skald": 1
+  },
+  "requiredAncestryIds": [
+    "dwarf"
+  ],
+  "summary": "Extend inspire competence through the target’s next check with the chosen skill.",
+  "description": "Cast this spell as part of starting inspire competence. Its benefit lasts through the target’s next check with the selected skill, up to 1 hour per caster level, even after the performance stops.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "see text",
+  "range": "close (25 ft. + 5 ft./2 levels)",
+  "target": "one living creature",
+  "duration": "see text",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "yes (harmless)",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 19,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Toilsome%20Chant"
+  }
+}
