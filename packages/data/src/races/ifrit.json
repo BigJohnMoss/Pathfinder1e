@@ -1,0 +1,26 @@
+{
+  "id": "ifrit",
+  "name": "Ifrit",
+  "size": "medium",
+  "speed": 30,
+  "type": "outsider",
+  "subtypes": ["native"],
+  "abilityModifiers": {
+    "fixed": {"dexterity": 2, "wisdom": -2, "charisma": 2}
+  },
+  "languages": {
+    "automatic": ["Common", "Ignan"],
+    "bonus": ["Aquan", "Auran", "Dwarven", "Elven", "Gnome", "Halfling", "Terran"]
+  },
+  "traits": [
+    {"id": "ifrit-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "ifrit-burning-hands", "name": "Spell-Like Ability", "summary": "Use burning hands once per day as a spell-like ability. Use character level as caster level and 11 + Charisma modifier as the save DC."},
+    {"id": "ifrit-fire-resistance", "name": "Energy Resistance", "summary": "Gain fire resistance 5.", "energyResistance": {"energy": "fire", "value": 5}},
+    {"id": "ifrit-fire-affinity", "name": "Fire Affinity", "summary": "A sorcerer with the fire elemental bloodline counts Charisma 2 higher for sorcerer spells and class abilities. Fire domain spells and powers use caster level +1."}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 126,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Ifrit"
+  }
+}

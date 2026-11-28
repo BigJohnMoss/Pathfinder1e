@@ -1606,6 +1606,10 @@ main#character-builder-main {
   color: #4f4b43;
 }
 
+.ancestry-traits dd {
+  margin: 0;
+}
+
 .ancestry-traits .feature-row-replaces {
   color: #726c61;
 }

@@ -1139,7 +1139,14 @@ export interface CharacterAncestry {
     choice?: { count: number; amount: number };
   };
   languages: { automatic: string[]; bonus: string | string[] };
-  traits: Array<{ id: string; name: string; summary: string }>;
+  traits: Array<{
+    id: string;
+    name: string;
+    summary: string;
+    skillBonuses?: Record<string, number>;
+    sense?: { kind: "darkvision" | "low-light-vision"; range?: number };
+    energyResistance?: { energy: "acid" | "cold" | "electricity" | "fire" | "sonic"; value: number };
+  }>;
   alternateTraits?: Array<{
     id: string;
     name: string;

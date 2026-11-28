@@ -278,6 +278,7 @@
     },
     {
       "id": "alchemical-tinkering",
+      "requiredAncestryIds": ["ratfolk"],
       "name": "Alchemical Tinkering",
       "levelByClass": {
         "arcanist": 1
@@ -1936,6 +1937,7 @@
     },
     {
       "id": "touch-of-combustion",
+      "requiredAncestryIds": ["ifrit"],
       "name": "Touch of Combustion",
       "levelByClass": {
         "arcanist": 1

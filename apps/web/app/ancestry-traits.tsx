@@ -8,13 +8,20 @@ export function AncestryTraits({ ancestry, selectedIds, onChange }: {
   onChange: (ids: string[]) => void;
 }) {
   const alternateTraits = ancestry.alternateTraits ?? [];
-  if (alternateTraits.length === 0) return null;
   const selected = alternateTraits.filter((trait) => selectedIds.includes(trait.id));
   const replacedIds = new Set(selected.flatMap((trait) => trait.replaces));
+  const standardTraits = ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
   return <section className="sheet-panel ancestry-traits">
-    <p className="eyebrow">Ancestry options</p>
-    <h2>Alternate racial traits</h2>
-    <p>Exchange a standard {ancestry.name} trait for an Advanced Player&apos;s Guide option. Traits that replace the same ability cannot be combined.</p>
+    <h2>{ancestry.name} ancestry traits</h2>
+    <dl className="feature-list">
+      {standardTraits.map((trait) => <div key={trait.id} className="feature-row-copy">
+        <dt><strong>{trait.name}</strong></dt>
+        <dd className="feature-row-summary">{trait.summary}</dd>
+      </div>)}
+    </dl>
+    {alternateTraits.length > 0 && <>
+    <h3>Alternate racial traits</h3>
+    <p>Traits that replace the same ability cannot be combined.</p>
     <div className="feature-list">
       {alternateTraits.map((trait) => {
         const checked = selectedIds.includes(trait.id);
@@ -31,5 +38,6 @@ export function AncestryTraits({ ancestry, selectedIds, onChange }: {
         </label>;
       })}
     </div>
+    </>}
   </section>;
 }

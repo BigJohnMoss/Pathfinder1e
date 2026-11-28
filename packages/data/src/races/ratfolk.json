@@ -1,0 +1,26 @@
+{
+  "id": "ratfolk",
+  "name": "Ratfolk",
+  "size": "small",
+  "speed": 20,
+  "type": "humanoid",
+  "subtypes": ["ratfolk"],
+  "abilityModifiers": {
+    "fixed": {"strength": -2, "dexterity": 2, "intelligence": 2}
+  },
+  "languages": {
+    "automatic": ["Common"],
+    "bonus": ["Aklo", "Draconic", "Dwarven", "Gnoll", "Gnome", "Goblin", "Halfling", "Orc", "Undercommon"]
+  },
+  "traits": [
+    {"id": "ratfolk-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "ratfolk-rodent-empathy", "name": "Rodent Empathy", "summary": "Gain a +4 racial bonus on Handle Animal checks to influence rodents."},
+    {"id": "ratfolk-swarming", "name": "Swarming", "summary": "Two ratfolk can occupy the same square. When both attack the same foe from that square, they flank it."},
+    {"id": "ratfolk-tinker", "name": "Tinker", "summary": "Gain +2 racial bonuses on Craft (alchemy), Perception, and Use Magic Device.", "skillBonuses": {"Craft (alchemy)": 2, "Perception": 2, "Use Magic Device": 2}}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 150,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Ratfolk"
+  }
+}

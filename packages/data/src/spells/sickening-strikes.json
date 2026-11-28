@@ -1,0 +1,38 @@
+{
+  "id": "sickening-strikes",
+  "name": "Sickening Strikes",
+  "school": "transmutation",
+  "descriptors": [
+    "disease"
+  ],
+  "levelByClass": {
+    "alchemist": 2,
+    "antipaladin": 2,
+    "druid": 2,
+    "hunter": 2,
+    "investigator": 2,
+    "magus": 3,
+    "ranger": 4,
+    "witch": 2
+  },
+  "requiredAncestryIds": [
+    "ratfolk"
+  ],
+  "summary": "Your melee hits can leave creatures sickened.",
+  "description": "A creature hit by your melee attack must succeed at a Fortitude save or become sickened for 1 minute. Disease immunity protects against this effect.",
+  "components": [
+    "V",
+    "S"
+  ],
+  "castingTime": "1 standard action",
+  "range": "personal",
+  "target": "you",
+  "duration": "1 round/level",
+  "savingThrow": "Fortitude negates, see text",
+  "spellResistance": "yes",
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 155,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Sickening%20Strikes"
+  }
+}
