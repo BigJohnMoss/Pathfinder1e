@@ -1462,6 +1462,42 @@ test("applies proficiency losses from an equipped Ecclesitheurge's class archety
   await waitFor(() => assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /Equipment attack penalty -4/));
 });
 
+test("updates equipped attack penalties for fighter archetypes with different proficiencies", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const expectPenalty = async (penalty: number) => {
+    await openTab("Actions");
+    await waitFor(() => assert.ok(screen.getByLabelText("Armor and load limits").textContent?.includes(`Equipment attack penalty ${penalty}.`)));
+  };
+  const selectArchetype = async (id: string) => {
+    await openTab("Basic info");
+    await user.selectOptions(screen.getByLabelText("Archetype"), id);
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  for (const [id, name] of [["chainmail", "Chainmail"], ["tower-shield", "Tower shield"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const equipped = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(equipped);
+    await user.click(equipped);
+  }
+  await expectPenalty(-2);
+
+  await selectArchetype("fighter-cad");
+  await expectPenalty(-17);
+  await openTab("Storage");
+  const rules = screen.getByRole("region", { name: "Archetype equipment rules" });
+  assert.match(rules.textContent ?? "", /Loses proficiency.*Medium armor, Heavy armor.*Loses proficiency.*Tower shields/);
+
+  await selectArchetype("fighter-gloomblade");
+  await expectPenalty(-12);
+
+  await selectArchetype("fighter-warlord");
+  await expectPenalty(-17);
+});
+
 test("applies a tower shield's attack penalty and the specialist's equipped-shield benefits", async () => {
   const user = userEvent.setup();
   render(<Home />);

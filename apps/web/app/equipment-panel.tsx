@@ -216,8 +216,8 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
       <label>Add item<select aria-label="Equipment catalogue" value="" onChange={(event) => addItem(event.target.value)}><option value="">{filteredEquipment.length ? `Choose from ${filteredEquipment.length} items` : "No matching equipment"}</option>{filteredEquipment.map((item) => <option key={item.id} value={item.id}>{item.name} — {item.costGp} gp, {item.weight} lb.</option>)}</select></label>
     </div>
     <div className={`load-summary ${load.load}`}><strong>{load.carriedWeight} lb. carried — {load.load} load</strong><span>Light {load.capacity.light} lb. · Medium {load.capacity.medium} lb. · Heavy {load.capacity.heavy} lb.</span></div>
-    {proficiencyRules.length > 0 && <section className="conditional-modifiers" aria-labelledby="archetype-weapon-rules-title">
-      <h3 id="archetype-weapon-rules-title">Archetype weapon rules</h3>
+    {proficiencyRules.length > 0 && <section className="conditional-modifiers" aria-labelledby="archetype-equipment-rules-title">
+      <h3 id="archetype-equipment-rules-title">Archetype equipment rules</h3>
       <ul>{proficiencyRules.map((rule, index) => <li key={`${rule.source}-${rule.label}-${index}`}>
         <strong>{rule.label}</strong>
         <span>{rule.proficiencies.join(", ")}{rule.condition ? ` · ${rule.condition}` : ""} · {rule.source}</span>

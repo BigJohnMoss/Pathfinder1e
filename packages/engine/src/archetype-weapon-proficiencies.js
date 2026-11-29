@@ -26,13 +26,13 @@ export function inferredArchetypeWeaponProficiencyRuleDetails(archetype) {
   return { fullyAutomatedFeatureIds: new Set(complete ? [profile.featureId] : []) };
 }
 
-const operationLabel = (operation) => operation === "replace" ? "Replaces weapon proficiencies" : operation === "remove" ? "Loses proficiency" : "Gains proficiency";
+const operationLabel = ({ operation, category }) => operation === "replace" ? `Replaces ${category} proficiencies` : operation === "remove" ? "Loses proficiency" : "Gains proficiency";
 
 export function archetypeWeaponProficiencyRules(archetypes = [], selectedOptions = {}) {
   return (archetypes ?? []).flatMap((archetype) => {
     const rules = (archetype.proficiencyAdjustments ?? []).map((adjustment) => ({
       sourceFeatureId: adjustment.sourceFeatureId,
-      label: operationLabel(adjustment.operation),
+      label: operationLabel(adjustment),
       proficiencies: adjustment.proficiencies,
       condition: adjustment.condition,
       source: archetype.name,
@@ -41,7 +41,7 @@ export function archetypeWeaponProficiencyRules(archetypes = [], selectedOptions
       const value = String(selectedOptions[`${choice.featureId}-${choice.choiceKey}`] ?? "").trim();
       return value ? [{
         sourceFeatureId: choice.sourceFeatureId,
-        label: operationLabel(choice.operation),
+        label: operationLabel(choice),
         proficiencies: [value],
         condition: choice.condition,
         source: archetype.name,
