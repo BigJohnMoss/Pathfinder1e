@@ -29,7 +29,7 @@ test("Spire Defender records and displays its qualifying exotic weapon proficien
   await user.selectOptions(screen.getByLabelText("Weapon Proficiency level 1"), "spire-defender-qualifying-exotic-weapon");
   await user.type(screen.getByLabelText("Weapon Proficiency Exotic weapon"), "Whip");
   await user.click(screen.getByRole("tab", { name: "Storage" }));
-  const rules = screen.getByRole("region", { name: "Archetype weapon rules" });
+  const rules = screen.getByRole("region", { name: "Archetype equipment rules" });
   assert.match(rules.textContent ?? "", /All light simple weapons/);
   assert.match(rules.textContent ?? "", /Whip.*must be an exotic light or one-handed melee weapon/);
 });
@@ -42,10 +42,10 @@ test("Hellcat and Softstrike weapon exceptions are readable in equipment managem
   const selector = screen.getByLabelText("Archetype");
   await user.selectOptions(selector, "monk-hellcat");
   await user.click(screen.getByRole("tab", { name: "Storage" }));
-  let rules = screen.getByRole("region", { name: "Archetype weapon rules" });
+  let rules = screen.getByRole("region", { name: "Archetype equipment rules" });
   assert.match(rules.textContent ?? "", /Flurry of Blows weapon.*Light mace/);
   await user.selectOptions(selector, "monk-softstrike-monk");
-  rules = screen.getByRole("region", { name: "Archetype weapon rules" });
+  rules = screen.getByRole("region", { name: "Archetype equipment rules" });
   assert.match(rules.textContent ?? "", /Any weapon with the monk special quality/);
   assert.match(rules.textContent ?? "", /only when dealing bludgeoning damage/);
 });

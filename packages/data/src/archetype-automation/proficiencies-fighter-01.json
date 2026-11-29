@@ -1,0 +1,125 @@
+{
+  "batch": "proficiencies-fighter-01",
+  "overlays": [
+    {
+      "archetypeId": "fighter-airborne-ambusher",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-cad",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-child-of-acavna-and-amaznen",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "remove", "proficiencies": ["Two-handed martial weapons"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-dragoon",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-gladiator",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-gloomblade",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-lore-warden-pfs-field-guide",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-lore-warden",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-seasoned-commander",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-sensate",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All martial weapons"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-skirmisher",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-spear-fighter",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-tactician",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-unbreakable",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-ustalavic-duelist",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All martial weapons"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-viking",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "fighter-warlord",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["Halberd", "Radium pistol", "Rapier", "Radium rifle", "Longspear", "Longsword", "Shortspear", "Spear", "Thark rifle", "Trident", "Whip"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    }
+  ]
+}

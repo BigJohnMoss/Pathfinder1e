@@ -23,10 +23,10 @@
         },
         {
           "id": "fighter-warlord-weapon-and-armor-proi-ciency-1",
-          "name": "Weapon and Armor Proï¬ciency",
+          "name": "Weapon and Armor Proficiency",
           "level": 1,
           "type": "archetype",
-          "summary": "A warlord is proï¬cient with the halberd. radium pistol*, rapier, radium riï¬‚e*, longspear, longsword, shortspear, spear, Thark riï¬‚e*, trident, and whip. Warlords are not proï¬cient with armor or shields. This ability replaces the ï¬ghter’s standard Weapon and Armor Proï¬ciency class feature."
+          "summary": "A warlord is proficient with the halberd, radium pistol, rapier, radium rifle, longspear, longsword, shortspear, spear, Thark rifle, trident, and whip. Warlords are not proficient with armor or shields. This ability replaces the fighter’s standard weapon and armor proficiency."
         },
         {
           "id": "fighter-warlord-evasive-dueling-ex-1",
