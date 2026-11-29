@@ -63,8 +63,11 @@ export const equipmentArmorBonus = (inventory: InventoryEntry[]) => equipmentCom
 export function equipmentArmorLimits(
   inventory: InventoryEntry[],
   load: ReturnType<typeof encumbrance>["load"],
-  armorTraining = 0,
-  proficiencies?: ReadonlySet<ArmorProficiency>,
+  { armorTraining = 0, proficiencies, hasTowerShieldSpecialistFeat = false }: {
+    armorTraining?: number;
+    proficiencies?: ReadonlySet<ArmorProficiency>;
+    hasTowerShieldSpecialistFeat?: boolean;
+  } = {},
 ) {
   let maximumDexterityBonus = load === "overloaded" ? 0 : load === "heavy" ? 1 : load === "medium" ? 3 : undefined;
   let armorPenalty = 0;
@@ -74,8 +77,10 @@ export function equipmentArmorLimits(
     const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
     if (!item || (item.category !== "armor" && item.category !== "shield")) continue;
     const masterworkReduction = (entry.enhancementBonus ?? 0) > 0 ? 1 : 0;
-    const trainingBonus = item.category === "armor" ? armorTraining : 0;
-    const checkPenalty = Math.min(0, (item.armorCheckPenalty ?? 0) + masterworkReduction + trainingBonus);
+    const hasTowerShieldFeatReduction = item.id === "tower-shield" && hasTowerShieldSpecialistFeat;
+    const trainingBonus = item.category === "armor" || hasTowerShieldFeatReduction ? armorTraining : 0;
+    const featReduction = hasTowerShieldFeatReduction ? 3 : 0;
+    const checkPenalty = Math.min(0, (item.armorCheckPenalty ?? 0) + masterworkReduction + trainingBonus + featReduction);
     armorPenalty += checkPenalty;
     const proficiency = item.category === "armor" ? item.armorCategory
       : item.id === "buckler" || item.id === "tower-shield" ? item.id

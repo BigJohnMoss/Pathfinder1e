@@ -1498,6 +1498,35 @@ test("updates equipped attack penalties for fighter archetypes with different pr
   await expectPenalty(-17);
 });
 
+test("uses Fighter proficiency to qualify for the Tower Shield Specialist feat and apply it", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "tower-shield");
+  const shield = screen.getByLabelText("Tower shield quantity").closest("article")?.querySelector("input[type=checkbox]");
+  assert.ok(shield);
+  await user.click(shield);
+  await openTab("Actions");
+  assert.match(limits(), /Maximum Dexterity bonus to AC \+2.*Armor check penalty -10.*Equipment attack penalty -2\./);
+
+  await openTab("Feats");
+  await chooseFeat(user, "Feat 1", "Shield Focus");
+  await chooseFeat(user, "Feat 2", "Tower Shield Specialist");
+  await openTab("Actions");
+  assert.match(limits(), /Maximum Dexterity bonus to AC \+4.*Armor check penalty -5.*Equipment attack penalty -2\./);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-cad");
+  await openTab("Actions");
+  await waitFor(() => assert.match(limits(), /Maximum Dexterity bonus to AC \+2.*Armor check penalty -10.*Equipment attack penalty -12\./));
+});
+
 test("applies a tower shield's attack penalty and the specialist's equipped-shield benefits", async () => {
   const user = userEvent.setup();
   render(<Home />);

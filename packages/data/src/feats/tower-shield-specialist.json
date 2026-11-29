@@ -1,6 +1,6 @@
 {
   "id": "tower-shield-specialist",
-  "name": "Tower Shield Specialist*",
+  "name": "Tower Shield Specialist",
   "type": "combat",
   "prerequisites": [
     {
@@ -26,10 +26,10 @@
       ]
     }
   ],
-  "benefit": "Reduce the armor check penalty of a tower shield",
+  "benefit": "Reduce a tower shield's armor check penalty by 3 and apply armor training to its Dexterity limit and armor check penalty.",
   "source": {
-    "title": "Unknown source",
-    "page": null,
-    "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Tower%20Shield%20Specialist*"
+    "title": "Armor Master's Handbook",
+    "page": 19,
+    "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Tower%20Shield%20Specialist"
   }
 }
