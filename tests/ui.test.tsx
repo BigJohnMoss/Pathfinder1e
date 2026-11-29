@@ -1498,6 +1498,48 @@ test("updates equipped attack penalties for fighter archetypes with different pr
   await expectPenalty(-17);
 });
 
+test("resolves different shield and armor proficiencies for Cavalier and Cleric archetypes", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  const equip = async (id: string, name: string) => {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  };
+  const selectArchetype = async (id: string) => {
+    await openTab("Basic info");
+    await user.selectOptions(screen.getByLabelText("Archetype"), id);
+    await openTab("Actions");
+  };
+
+  await user.selectOptions(screen.getByLabelText("Class"), "cavalier");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  await equip("chainmail", "Chainmail");
+  await equip("heavy-wooden-shield", "Heavy wooden shield");
+  await openTab("Actions");
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+  await selectArchetype("cavalier-daring-champion");
+  assert.match(limits(), /Equipment attack penalty -2\./);
+  await openTab("Storage");
+  const heavyShield = screen.getByLabelText("Heavy wooden shield quantity").closest("article")?.querySelector("input[type=checkbox]");
+  assert.ok(heavyShield);
+  await user.click(heavyShield);
+  await equip("buckler", "Buckler");
+  await openTab("Actions");
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Class"), "cleric");
+  await selectArchetype("cleric-sacred-attendant");
+  assert.match(limits(), /Equipment attack penalty -5\./);
+  await selectArchetype("cleric-evangelist");
+  assert.match(limits(), /Equipment attack penalty -6\./);
+});
+
 test("uses Fighter proficiency to qualify for the Tower Shield Specialist feat and apply it", async () => {
   const user = userEvent.setup();
   render(<Home />);

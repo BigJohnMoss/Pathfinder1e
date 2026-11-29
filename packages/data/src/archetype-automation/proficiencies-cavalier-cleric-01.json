@@ -1,0 +1,89 @@
+{
+  "batch": "proficiencies-cavalier-cleric-01",
+  "overlays": [
+    {
+      "archetypeId": "cavalier-charger",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All martial weapons"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor", "Medium armor"] },
+        { "category": "shield", "operation": "replace", "proficiencies": ["All shields"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "cavalier-daring-champion",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All martial weapons"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor", "Medium armor"] },
+        { "category": "shield", "operation": "replace", "proficiencies": ["Bucklers"] }
+      ]
+    },
+    {
+      "archetypeId": "cavalier-emissary",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] }
+      ]
+    },
+    {
+      "archetypeId": "cavalier-hussar",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "cavalier-qabarat-outrider",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] }
+      ]
+    },
+    {
+      "archetypeId": "cavalier-qadiran-horselord",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All martial weapons"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor", "Medium armor"] },
+        { "category": "shield", "operation": "replace", "proficiencies": ["All shields"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Tower shields"] }
+      ]
+    },
+    {
+      "archetypeId": "cavalier-saurian-champion",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] }
+      ]
+    },
+    {
+      "archetypeId": "cleric-angelfire-apostle",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] }
+      ]
+    },
+    {
+      "archetypeId": "cleric-evangelist",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "cleric-roaming-exorcist",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "cleric-sacred-attendant",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Light armor", "Medium armor"] }
+      ]
+    },
+    {
+      "archetypeId": "cleric-varisian-pilgrim",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    }
+  ]
+}
