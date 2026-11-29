@@ -612,7 +612,7 @@ const armorOrLoadReducesSpeed = (armorCategory, load) =>
 
 const reducedLandSpeed = (speed) => Math.ceil((speed * 2) / 3 / 5) * 5;
 
-export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, { ignoreArmorAndLoadReduction = false } = {}) {
+export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, { ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false } = {}) {
   if (!Number.isInteger(baseSpeed) || baseSpeed < 0)
     throw new RangeError("Base land speed must be a non-negative integer.");
   const adjustments = (archetypes ?? []).flatMap((archetype) => {
@@ -634,7 +634,9 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
   const beforeUntyped = beforeRows.filter((adjustment) => !adjustment.bonusType).reduce((total, adjustment) => total + adjustment.bonus, 0);
   for (const adjustment of beforeRows.filter((item) => item.bonusType)) beforeTyped.set(adjustment.bonusType, Math.max(beforeTyped.get(adjustment.bonusType) ?? 0, adjustment.bonus));
   const beforeReduction = baseSpeed + beforeUntyped + [...beforeTyped.values()].reduce((total, bonus) => total + bonus, 0);
-  let speed = !ignoreArmorAndLoadReduction && armorOrLoadReducesSpeed(lameCurseLevel >= 10 ? "none" : armorCategory, lameCurseLevel > 0 ? "light" : load)
+  const armorForReduction = ignoreArmorReduction || lameCurseLevel >= 10 ? "none" : armorCategory;
+  const loadForReduction = lameCurseLevel > 0 ? "light" : load;
+  let speed = !ignoreArmorAndLoadReduction && armorOrLoadReducesSpeed(armorForReduction, loadForReduction)
     ? reducedLandSpeed(beforeReduction)
     : beforeReduction;
   for (const adjustment of adjustments.filter((item) => item.timing === "afterReduction")) {
