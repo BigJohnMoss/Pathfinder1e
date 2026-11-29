@@ -8,7 +8,7 @@
   "abilityModifiers": {"fixed": {"constitution": 2, "wisdom": 2, "charisma": -2}},
   "languages": {"automatic": ["Common", "Dwarven"], "bonus": "Giant, Gnome, Goblin, Orc, Terran, Undercommon"},
   "traits": [
-    {"id": "dwarf-slow-and-steady", "name": "Slow and Steady", "summary": "Base speed is never modified by armor or encumbrance."},
+    {"id": "dwarf-slow-and-steady", "name": "Slow and Steady", "summary": "Base speed is never modified by armor or encumbrance.", "ignoresArmorAndLoadReduction": true},
     {"id": "darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet."},
     {"id": "dwarf-defensive-training", "name": "Defensive Training", "summary": "Gain +4 dodge AC against monsters of the giant subtype."},
     {"id": "dwarf-greed", "name": "Greed", "summary": "Gain +2 Appraise to determine the price of nonmagical goods containing precious metals or gemstones."},

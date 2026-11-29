@@ -385,22 +385,30 @@ export function multiclassAverageHitPoints(
   }, 0);
 }
 
-const lightLoads = [
-  3, 6, 10, 13, 16, 20, 23, 26, 30, 33, 38, 43, 50, 58, 66, 76, 86, 100, 116,
-  133, 153, 173, 200, 233, 266, 306, 346, 400, 466,
+const maximumLoads = [
+  10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 115, 130, 150, 175, 200,
+  230, 260, 300, 350, 400, 460, 520, 600, 700, 800, 920, 1040, 1200, 1400,
 ];
+const bipedalLoadMultipliers = { fine: 1 / 8, diminutive: 1 / 4, tiny: 1 / 2, small: 3 / 4, medium: 1, large: 2, huge: 4, gargantuan: 8, colossal: 16 };
 
-export function carryingCapacity(strength) {
+export function carryingCapacity(strength, size = "medium") {
   if (!Number.isInteger(strength) || strength < 1)
     throw new RangeError("Strength must be a positive integer.");
   const multiplier = Math.pow(4, Math.floor(Math.max(0, strength - 20) / 10));
   const tableStrength = strength <= 29 ? strength : 20 + ((strength - 20) % 10);
-  const light = lightLoads[tableStrength - 1] * multiplier;
-  return { light, medium: light * 2, heavy: light * 3 };
+  const maximum = maximumLoads[tableStrength - 1];
+  const key = size.toLowerCase();
+  const sizeMultiplier = Object.hasOwn(bipedalLoadMultipliers, key) ? bipedalLoadMultipliers[key] : 1;
+  const scale = multiplier * sizeMultiplier;
+  return {
+    light: Math.floor(maximum / 3) * scale,
+    medium: Math.floor(maximum * 2 / 3) * scale,
+    heavy: maximum * scale,
+  };
 }
 
-export function encumbrance(strength, items) {
-  const capacity = carryingCapacity(strength);
+export function encumbrance(strength, items, size = "medium") {
+  const capacity = carryingCapacity(strength, size);
   const carriedWeight = items.reduce(
     (total, item) => total + item.weight * item.quantity,
     0,
@@ -604,7 +612,7 @@ const armorOrLoadReducesSpeed = (armorCategory, load) =>
 
 const reducedLandSpeed = (speed) => Math.ceil((speed * 2) / 3 / 5) * 5;
 
-export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0) {
+export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, { ignoreArmorAndLoadReduction = false } = {}) {
   if (!Number.isInteger(baseSpeed) || baseSpeed < 0)
     throw new RangeError("Base land speed must be a non-negative integer.");
   const adjustments = (archetypes ?? []).flatMap((archetype) => {
@@ -626,7 +634,7 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
   const beforeUntyped = beforeRows.filter((adjustment) => !adjustment.bonusType).reduce((total, adjustment) => total + adjustment.bonus, 0);
   for (const adjustment of beforeRows.filter((item) => item.bonusType)) beforeTyped.set(adjustment.bonusType, Math.max(beforeTyped.get(adjustment.bonusType) ?? 0, adjustment.bonus));
   const beforeReduction = baseSpeed + beforeUntyped + [...beforeTyped.values()].reduce((total, bonus) => total + bonus, 0);
-  let speed = armorOrLoadReducesSpeed(lameCurseLevel >= 10 ? "none" : armorCategory, lameCurseLevel > 0 ? "light" : load)
+  let speed = !ignoreArmorAndLoadReduction && armorOrLoadReducesSpeed(lameCurseLevel >= 10 ? "none" : armorCategory, lameCurseLevel > 0 ? "light" : load)
     ? reducedLandSpeed(beforeReduction)
     : beforeReduction;
   for (const adjustment of adjustments.filter((item) => item.timing === "afterReduction")) {
