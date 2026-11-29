@@ -30,5 +30,5 @@ export function useArchetypeCatalogue(active: boolean) {
     return () => { mounted = false; };
   }, [active, loaded]);
 
-  return { archetypes, loading };
+  return { archetypes, loading, loaded };
 }

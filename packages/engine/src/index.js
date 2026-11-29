@@ -2967,7 +2967,7 @@ function prerequisiteMet(prerequisite, context) {
     return context.spellIds?.includes(prerequisite.id);
   if (prerequisite.type === "rule") return false;
   if (prerequisite.type === "feat")
-    return context.selectedIds?.includes(prerequisite.id);
+    return context.selectedIds?.includes(prerequisite.id) || context.grantedFeatIds?.includes(prerequisite.id);
   if (prerequisite.type === "matching-choice") {
     const candidateChoice = context.selectedFeatChoices?.[context.candidateId];
     const prerequisiteChoice =

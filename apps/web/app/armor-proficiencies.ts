@@ -41,14 +41,13 @@ export function characterArmorProficiencies(
   features: CharacterClass["features"],
   classLevels: Record<string, number>,
   optionIds: string[],
-  featIds: string[],
 ) {
   let complete = true;
   const proficient = new Set<ArmorProficiency>();
 
   for (const characterClass of classes) {
     const base = classProfiles[characterClass.id];
-    if (!base) complete = false;
+    let classComplete = Boolean(base);
     const classArmor = new Set<ArmorProficiency>(base);
     for (const archetype of archetypes.filter(({ classId }) => classId === characterClass.id)) {
       const adjustments = (archetype.proficiencyAdjustments ?? []).filter(({ category }) => category !== "weapon");
@@ -57,11 +56,11 @@ export function characterArmorProficiencies(
           .map(({ name, summary }) => `${name}. ${summary}`))];
       if ((!archetype.proficiencyAdjustments?.length && text.some((line) => armorProficiencyText.test(line ?? ""))) ||
         archetype.proficiencyChoices?.some(({ category }) => category !== "weapon")) {
-        complete = false;
+        classComplete = false;
       }
       for (const adjustment of adjustments) {
         if (adjustment.condition || adjustment.proficiencies.some((name) => !adjustmentTypes[name])) {
-          complete = false;
+          classComplete = false;
           continue;
         }
         if (adjustment.operation === "replace") {
@@ -76,7 +75,11 @@ export function characterArmorProficiencies(
         }
       }
     }
-    for (const type of classArmor) proficient.add(type);
+    if (classComplete) {
+      for (const type of classArmor) proficient.add(type);
+    } else {
+      complete = false;
+    }
   }
 
   for (const { id } of features) {
@@ -86,11 +89,24 @@ export function characterArmorProficiencies(
       proficient.add("heavy");
   }
   if (optionIds.includes("oracle-revelation-skill-at-arms")) proficient.add("heavy");
+  return { proficient, complete };
+}
+
+export function armorProficienciesWithFeats(
+  classProficiencies: ReadonlySet<ArmorProficiency>,
+  featIds: string[],
+) {
+  const proficient = new Set(classProficiencies);
   for (const id of featIds) {
     if (typeof id !== "string") continue;
     const canonicalId = id.replace(/-prpg-core-rulebook$/, "");
     if (!Object.hasOwn(featProficiencies, canonicalId)) continue;
     for (const type of featProficiencies[canonicalId]) proficient.add(type);
   }
-  return complete ? proficient : undefined;
+  return proficient;
+}
+
+export function armorProficiencyFeatIds(proficiencies: ReadonlySet<ArmorProficiency>) {
+  return Object.entries(featProficiencies).flatMap(([id, types]) =>
+    types.every((type) => proficiencies.has(type)) ? [id, `${id}-prpg-core-rulebook`] : []);
 }

@@ -28,7 +28,7 @@ import { ArchetypeAutomationStatus } from "./archetype-automation-status";
 import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
-import { characterArmorProficiencies } from "./armor-proficiencies";
+import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -571,7 +571,7 @@ export default function Home() {
     Boolean(archetypeId) ||
     Object.values(additionalArchetypeIds).some(Boolean) ||
     Object.values(archetypeStacksByClass).some((ids) => ids.length > 0);
-  const { archetypes, loading: archetypeCatalogueLoading } =
+  const { archetypes, loading: archetypeCatalogueLoading, loaded: archetypeCatalogueLoaded } =
     useArchetypeCatalogue(hasSelectedArchetype);
   const [saveNotice, setSaveNotice] = useState("");
   const [showLevelUp, setShowLevelUp] = useState(false);
@@ -1181,14 +1181,27 @@ export default function Home() {
     () => equipmentEncumbrance(abilities.strength, inventory, ancestry.size).load,
     [abilities.strength, ancestry.size, inventory],
   );
-  const armorProficiencies = useMemo(
-    () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds,
-      [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
-    [activeTemporaryFeatIds, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, progression.features, progressionClasses, selectedClassFeatIds, selectedFeatIds],
+  const classArmor = useMemo(
+    () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds),
+    [allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, progression.features, progressionClasses],
   );
+  const classArmorProficiencies = useMemo(
+    () => armorProficienciesWithFeats(classArmor.proficient, selectedClassFeatIds),
+    [classArmor.proficient, selectedClassFeatIds],
+  );
+  const grantedArmorFeatIds = useMemo(
+    () => armorProficiencyFeatIds(classArmorProficiencies),
+    [classArmorProficiencies],
+  );
+  const armorProficiencies = useMemo(
+    () => classArmor.complete ? armorProficienciesWithFeats(classArmorProficiencies, [...selectedFeatIds, ...activeTemporaryFeatIds]) : undefined,
+    [activeTemporaryFeatIds, classArmor.complete, classArmorProficiencies, selectedFeatIds],
+  );
+  const hasTowerShieldSpecialistFeat = selectedFeatIds.includes("tower-shield-specialist")
+    || selectedClassFeatIds.includes("tower-shield-specialist") || activeTemporaryFeatIds.includes("tower-shield-specialist");
   const armorLimits = useMemo(
-    () => equipmentArmorLimits(inventory, equipmentLoad, armorTraining, armorProficiencies),
-    [armorProficiencies, armorTraining, equipmentLoad, inventory],
+    () => equipmentArmorLimits(inventory, equipmentLoad, { armorTraining, proficiencies: armorProficiencies, hasTowerShieldSpecialistFeat }),
+    [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory],
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const combat = useMemo(() => {
@@ -1491,6 +1504,7 @@ export default function Home() {
       ],
       spellIds: featSpellIds,
       selectedIds: selectedClassFeatIds,
+      grantedFeatIds: grantedArmorFeatIds,
       selectedFeatChoices,
     });
     },
@@ -1503,6 +1517,7 @@ export default function Home() {
       featClassLevelMap,
       featSpellIds,
       featSpellLevels,
+      grantedArmorFeatIds,
       level,
       progression.baseAttackBonus,
       progression.features,
@@ -1543,6 +1558,7 @@ export default function Home() {
     };
   });
   useEffect(() => {
+    if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
     if (skipNextFeatNormalization.current) {
       skipNextFeatNormalization.current = false;
       return;
@@ -1561,7 +1577,7 @@ export default function Home() {
         ? current
         : next;
     });
-  }, [featContext, featSlots, repeatableFeatIds]);
+  }, [archetypeCatalogueLoaded, featContext, featSlots, hasSelectedArchetype, repeatableFeatIds]);
   useEffect(
     () =>
       setSelectedFeatChoices((current) => {
