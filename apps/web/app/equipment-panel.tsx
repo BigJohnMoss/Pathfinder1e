@@ -2,6 +2,7 @@
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
 import type { ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
+import type { ArmorProficiency } from "./armor-proficiencies";
 
 export type InventoryEntry = { itemId: string; quantity: number; equipped: boolean; enhancementBonus?: number };
 export type CoinPurse = { cp: number; sp: number; gp: number; pp: number };
@@ -59,21 +60,32 @@ export const equipmentCombatBonuses = (inventory: InventoryEntry[]) => {
 
 export const equipmentArmorBonus = (inventory: InventoryEntry[]) => equipmentCombatBonuses(inventory).armorClass.normal;
 
-export function equipmentArmorLimits(inventory: InventoryEntry[], load: ReturnType<typeof encumbrance>["load"], armorTraining = 0) {
+export function equipmentArmorLimits(
+  inventory: InventoryEntry[],
+  load: ReturnType<typeof encumbrance>["load"],
+  armorTraining = 0,
+  proficiencies?: ReadonlySet<ArmorProficiency>,
+) {
   let maximumDexterityBonus = load === "overloaded" ? 0 : load === "heavy" ? 1 : load === "medium" ? 3 : undefined;
   let armorPenalty = 0;
+  let nonproficiencyAttackPenalty = 0;
   for (const entry of inventory) {
     if (!entry.equipped) continue;
     const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
     if (!item || (item.category !== "armor" && item.category !== "shield")) continue;
     const masterworkReduction = (entry.enhancementBonus ?? 0) > 0 ? 1 : 0;
     const trainingBonus = item.category === "armor" ? armorTraining : 0;
-    armorPenalty += Math.min(0, (item.armorCheckPenalty ?? 0) + masterworkReduction + trainingBonus);
+    const checkPenalty = Math.min(0, (item.armorCheckPenalty ?? 0) + masterworkReduction + trainingBonus);
+    armorPenalty += checkPenalty;
+    const proficiency = item.category === "armor" ? item.armorCategory
+      : item.id === "buckler" || item.id === "tower-shield" ? item.id
+      : item.id.startsWith("light-") ? "light-shield" : "heavy-shield";
+    if (proficiency && proficiencies && !proficiencies.has(proficiency)) nonproficiencyAttackPenalty += checkPenalty;
     if (item.maximumDexterityBonus !== undefined)
       maximumDexterityBonus = Math.min(maximumDexterityBonus ?? Infinity, item.maximumDexterityBonus + trainingBonus);
   }
   const loadPenalty = load === "heavy" ? -6 : load === "medium" ? -3 : 0;
-  return { maximumDexterityBonus, armorCheckPenalty: Math.min(armorPenalty, loadPenalty) };
+  return { maximumDexterityBonus, armorCheckPenalty: Math.min(armorPenalty, loadPenalty), nonproficiencyAttackPenalty };
 }
 
 export const equippedArmorCategory = (inventory: InventoryEntry[]): "none" | "light" | "medium" | "heavy" => {

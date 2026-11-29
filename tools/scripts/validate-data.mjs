@@ -174,6 +174,16 @@ for (const url of await jsonFiles("classes/")) {
     if (f.choiceRequired && !f.optionGroupId) errors.push(`${file}: ${f.id} requires a choice but has no optionGroupId`);
   }
 }
+const classArmorProficiencies = await load(new URL("class-armor-proficiencies.json", root));
+const armorProficiencyTypes = new Set(["light", "medium", "heavy", "buckler", "light-shield", "heavy-shield", "tower-shield"]);
+for (const classId of classIds) {
+  const armor = classArmorProficiencies[classId];
+  if (!Array.isArray(armor) || new Set(armor).size !== armor.length || armor.some(type => !armorProficiencyTypes.has(type)))
+    errors.push(`class-armor-proficiencies.json: invalid or missing profile for ${classId}`);
+}
+for (const classId of Object.keys(classArmorProficiencies)) {
+  if (!classIds.has(classId)) errors.push(`class-armor-proficiencies.json: unknown class ${classId}`);
+}
 const featIds = new Set(await Promise.all((await jsonFiles("feats/")).map(async url => (await load(url)).id)));
 const ancestryIds = new Set(await Promise.all((await jsonFiles("races/")).map(async url => (await load(url)).id)));
 function checkSpellAncestry(spell, file) {

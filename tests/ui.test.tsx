@@ -1398,6 +1398,70 @@ test("uses the active Fighter Armor Training rank for armor penalties and speed"
   assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -8/);
 });
 
+test("applies the equipped armor and shield penalties until a class or feat grants proficiency", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const addItem = async (id: string, name: string) => {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  };
+  const daggerAttack = () => screen.getByRole("button", { name: "Roll Dagger attack" }).closest("article")?.textContent ?? "";
+  const armorLimits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "arcanist");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  await addItem("dagger", "Dagger");
+  await addItem("chain-shirt", "Chain shirt");
+  await addItem("tower-shield", "Tower shield");
+  assert.match(screen.getByLabelText("Dagger quantity").closest("article")?.textContent ?? "", /Attack -10 /);
+  await openTab("Actions");
+  assert.match(daggerAttack(), /Attack -10 /);
+  assert.match(armorLimits(), /Armor check penalty -12.*Equipment attack penalty -14/);
+
+  await openTab("Feats");
+  await chooseFeat(user, "Feat 1", "Armor Proficiency (Light)");
+  await openTab("Actions");
+  assert.match(daggerAttack(), /Attack -8 /);
+  assert.match(armorLimits(), /Armor check penalty -12.*Equipment attack penalty -12/);
+
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Tower shield enhancement"), "1");
+  await openTab("Actions");
+  assert.match(daggerAttack(), /Attack -7 /);
+  assert.match(armorLimits(), /Armor check penalty -11.*Equipment attack penalty -11/);
+
+  await openTab("Basic info");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "2" } });
+  await user.selectOptions(screen.getByLabelText("Additional class"), "fighter");
+  await openTab("Actions");
+  assert.match(daggerAttack(), /Attack \+3 /);
+  assert.match(armorLimits(), /Armor check penalty -11.*Equipment attack penalty -2/);
+});
+
+test("applies proficiency losses from an equipped Ecclesitheurge's class archetype", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  await user.selectOptions(screen.getByLabelText("Class"), "cleric");
+  await openTab("Storage");
+  for (const [id, name] of [["chain-shirt", "Chain shirt"], ["heavy-wooden-shield", "Heavy wooden shield"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const equipped = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(equipped);
+    await user.click(equipped);
+  }
+  await openTab("Actions");
+  assert.doesNotMatch(screen.getByLabelText("Armor and load limits").textContent ?? "", /Equipment attack penalty/);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "cleric-ecclesitheurge");
+  await openTab("Actions");
+  await waitFor(() => assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /Equipment attack penalty -4/));
+});
+
 test("applies a tower shield's attack penalty and the specialist's equipped-shield benefits", async () => {
   const user = userEvent.setup();
   render(<Home />);

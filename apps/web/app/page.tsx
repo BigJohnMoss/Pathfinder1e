@@ -28,6 +28,7 @@ import { ArchetypeAutomationStatus } from "./archetype-automation-status";
 import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
+import { characterArmorProficiencies } from "./armor-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -1158,7 +1159,7 @@ export default function Home() {
     }),
     [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions, towerShieldBonus],
   );
-  const equipmentAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
+  const towerShieldAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
   const selectedArchetypeDefenses = useMemo(
     () => [
       ...archetypeDefenses(allSelectedArchetypes, classLevelMap, Object.values(selectedOptions)).filter((defense) => !defense.sourceFeatureId || !selectedArchetypeArmorBenefits.handledFeatureIds.includes(defense.sourceFeatureId)),
@@ -1180,10 +1181,16 @@ export default function Home() {
     () => equipmentEncumbrance(abilities.strength, inventory, ancestry.size).load,
     [abilities.strength, ancestry.size, inventory],
   );
-  const armorLimits = useMemo(
-    () => equipmentArmorLimits(inventory, equipmentLoad, armorTraining),
-    [armorTraining, equipmentLoad, inventory],
+  const armorProficiencies = useMemo(
+    () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds,
+      [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
+    [activeTemporaryFeatIds, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, progression.features, progressionClasses, selectedClassFeatIds, selectedFeatIds],
   );
+  const armorLimits = useMemo(
+    () => equipmentArmorLimits(inventory, equipmentLoad, armorTraining, armorProficiencies),
+    [armorProficiencies, armorTraining, equipmentLoad, inventory],
+  );
+  const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));

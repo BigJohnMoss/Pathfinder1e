@@ -2,6 +2,14 @@
   "batch": "proficiencies-02",
   "overlays": [
     {
+      "archetypeId": "cleric-ecclesitheurge",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["Club", "Dagger", "Heavy Crossbow", "Light Crossbow", "Quarterstaff"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
       "archetypeId": "bard-dawnflower-dervish",
       "proficiencyAdjustments": [
         { "category": "weapon", "operation": "add", "proficiencies": ["Scimitar"] },
