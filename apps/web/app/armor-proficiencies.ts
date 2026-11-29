@@ -87,8 +87,10 @@ export function characterArmorProficiencies(
   }
   if (optionIds.includes("oracle-revelation-skill-at-arms")) proficient.add("heavy");
   for (const id of featIds) {
-    if (!id) continue;
-    for (const type of featProficiencies[id.replace(/-prpg-core-rulebook$/, "")] ?? []) proficient.add(type);
+    if (typeof id !== "string") continue;
+    const canonicalId = id.replace(/-prpg-core-rulebook$/, "");
+    if (!Object.hasOwn(featProficiencies, canonicalId)) continue;
+    for (const type of featProficiencies[canonicalId]) proficient.add(type);
   }
   return complete ? proficient : undefined;
 }
