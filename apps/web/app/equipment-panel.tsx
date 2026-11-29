@@ -84,8 +84,8 @@ export const equippedArmorCategory = (inventory: InventoryEntry[]): "none" | "li
     .reduce<"none" | "light" | "medium" | "heavy">((heaviest, category) => order[category] > order[heaviest] ? category : heaviest, "none");
 };
 
-export const equippedShieldBonus = (inventory: InventoryEntry[]) => inventory
-  .filter((entry) => entry.equipped)
+export const equippedShieldBonus = (inventory: InventoryEntry[], shieldId?: string) => inventory
+  .filter((entry) => entry.equipped && (!shieldId || entry.itemId === shieldId))
   .reduce((best, entry) => {
     const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
     return item?.category === "shield"
@@ -157,12 +157,13 @@ export const unarmedStrikeAttack = (baseAttackBonus: number, strengthModifier: n
   };
 };
 
-export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, baseAttackBonus, size = "medium", weaponBonuses = {}, minimumWeaponEnhancements = {}, proficiencyRules = [], inventory, coins, onInventoryChange, onCoinsChange }: {
+export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, baseAttackBonus, size = "medium", equipmentAttackPenalty = 0, weaponBonuses = {}, minimumWeaponEnhancements = {}, proficiencyRules = [], inventory, coins, onInventoryChange, onCoinsChange }: {
   strength: number;
   strengthModifier: number;
   dexterityModifier: number;
   baseAttackBonus: number;
   size?: string;
+  equipmentAttackPenalty?: number;
   weaponBonuses?: Record<string, { attack: number; damage: number }>;
   minimumWeaponEnhancements?: Record<string, number>;
   proficiencyRules?: Array<{ label: string; proficiencies: string[]; condition?: string; source: string }>;
@@ -216,7 +217,7 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
       const equippable = item.category !== "gear";
       const featBonus = weaponBonuses[item.id] ?? weaponBonuses[item.name.toLowerCase()] ?? { attack: 0, damage: 0 };
       const enhancement = Math.max(entry.enhancementBonus ?? 0, minimumWeaponEnhancements[item.id] ?? minimumWeaponEnhancements[item.name.toLowerCase()] ?? 0);
-      const attack = item.damage ? baseAttackBonus + (item.ranged ? dexterityModifier : strengthModifier) + featBonus.attack + enhancement + combatSizeModifier(size) : null;
+      const attack = item.damage ? baseAttackBonus + (item.ranged ? dexterityModifier : strengthModifier) + featBonus.attack + enhancement + combatSizeModifier(size) + equipmentAttackPenalty : null;
       const damageBonus = (item.ranged ? 0 : strengthModifier) + featBonus.damage + enhancement;
       const enhanceable = ["weapon", "armor", "shield"].includes(item.category);
       return <article key={entry.itemId}><div><strong>{item.name}{enhancement > 0 ? ` +${enhancement}` : ""}</strong><span>{item.category} · {item.weight * entry.quantity} lb. · {equipmentMarketPrice(entry) * entry.quantity} gp{item.arcaneSpellFailure ? ` · ${item.arcaneSpellFailure}% arcane spell failure` : ""}</span>{attack !== null && <small>Attack {signed(attack)} · Damage {item.damage}{damageBonus !== 0 ? ` ${signed(damageBonus)}` : ""} · Critical {item.critical ?? "×2"}{item.range ? ` · Range ${item.range} ft.` : ""}</small>}</div><label>Qty<input aria-label={`${item.name} quantity`} type="number" min="1" max="999" value={entry.quantity} onChange={(event) => updateEntry(entry.itemId, { quantity: Math.max(1, Math.min(999, Number.parseInt(event.target.value, 10) || 1)) })} /></label>{enhanceable && <label>Enhancement<select aria-label={`${item.name} enhancement`} value={enhancement} onChange={(event) => updateEntry(entry.itemId, { enhancementBonus: Number(event.target.value) })}>{Array.from({ length: 6 }, (_, bonus) => <option key={bonus} value={bonus}>{bonus === 0 ? "Mundane" : `+${bonus}`}</option>)}</select></label>}{equippable && <label className="equip-toggle"><input type="checkbox" checked={entry.equipped} onChange={(event) => equip(entry, item, event.target.checked)} />Equipped</label>}<button type="button" onClick={() => removeEntry(entry.itemId)}>Remove</button></article>;

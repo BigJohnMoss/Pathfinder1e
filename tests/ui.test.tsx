@@ -1398,6 +1398,55 @@ test("uses the active Fighter Armor Training rank for armor penalties and speed"
   assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -8/);
 });
 
+test("applies a tower shield's attack penalty and the specialist's equipped-shield benefits", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const level = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  const gear = (name: string) => screen.getByLabelText(`${name} quantity`).closest("article");
+  const check = (name: string) => {
+    const checkbox = gear(name)?.querySelector<HTMLInputElement>("input[type=checkbox]");
+    assert.ok(checkbox);
+    return checkbox;
+  };
+  const attack = () => screen.getByRole("button", { name: "Roll Longsword attack" }).closest("article")?.textContent ?? "";
+  const armorClass = () => screen.getByText("AC / touch / flat-footed", { exact: true }).nextElementSibling?.textContent;
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  level("5");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  const catalogue = screen.getByLabelText("Equipment catalogue");
+  await user.selectOptions(catalogue, "longsword");
+  await user.click(check("Longsword"));
+  await user.selectOptions(catalogue, "tower-shield");
+  await user.click(check("Tower shield"));
+  assert.match(gear("Longsword")?.textContent ?? "", /Attack \+7 /);
+  await openTab("Actions");
+  assert.match(attack(), /Attack \+7 /);
+  const unarmed = screen.getByRole("button", { name: "Roll Unarmed strike attack" }).closest("article");
+  assert.match(unarmed?.textContent ?? "", /Attack \+7 /);
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /Equipment attack penalty -2/);
+  assert.equal(armorClass(), "16 / 12 / 14");
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-tower-shield-specialist");
+  await openTab("Actions");
+  assert.match(attack(), /Attack \+9 /);
+  assert.equal(armorClass(), "16 / 12 / 14");
+  await openTab("Basic info");
+  level("9");
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Tower shield enhancement"), "1");
+  await openTab("Actions");
+  assert.equal(armorClass(), "17 / 17 / 15");
+
+  await openTab("Storage");
+  await user.click(check("Tower shield"));
+  await openTab("Actions");
+  assert.equal(armorClass(), "14 / 14 / 10");
+});
+
 test("previews and confirms a guided level up without losing selections", async () => {
   const user = userEvent.setup();
   render(<Home />);

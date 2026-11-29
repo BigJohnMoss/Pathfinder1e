@@ -22,7 +22,7 @@ const defenseInputs = [
   { id: "armorClass", label: "Current applicable AC", min: 1, max: 999 },
 ] as const;
 
-export function ClassFeatures({ level, className, features, dailyResources = [], abilityModifiers = {}, saveModifiers = {}, skills = {}, baseAttackBonus = 0, sizeModifier = 0, classLevels = {}, casterLevels = {}, selectedOptions = {}, selectedOptionIds = [], selectedFeats = [], featCatalogue = [], featEligibility, activeEffects = [], equippedWeapons = [], onAddEffect, onRemoveEffectByName, onTemporaryHitPointsChange, onHealSelf }: {
+export function ClassFeatures({ level, className, features, dailyResources = [], abilityModifiers = {}, saveModifiers = {}, skills = {}, baseAttackBonus = 0, sizeModifier = 0, equipmentAttackPenalty = 0, classLevels = {}, casterLevels = {}, selectedOptions = {}, selectedOptionIds = [], selectedFeats = [], featCatalogue = [], featEligibility, activeEffects = [], equippedWeapons = [], onAddEffect, onRemoveEffectByName, onTemporaryHitPointsChange, onHealSelf }: {
   level: number;
   className: string;
   features: Feature[];
@@ -32,6 +32,7 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
   skills?: Record<string, { total: number; ranks: number }>;
   baseAttackBonus?: number;
   sizeModifier?: number;
+  equipmentAttackPenalty?: number;
   classLevels?: Record<string, number>;
   casterLevels?: Record<string, number>;
   selectedOptionIds?: string[];
@@ -311,7 +312,7 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
         const diceModeEffect = action.diceRoll?.modeEffects?.find((effect) => effect.modeId === selectedMode?.id);
         const diceBonus = action.diceRoll?.bonusDiceByMode?.find((bonus) => bonus.modeId === selectedMode?.id);
         const combatAttackAbility = action.combatRoll?.attack?.abilityModifier ?? (action.combatRoll?.attack?.kind?.startsWith("melee") ? "strength" : "dexterity");
-        const combatAttackModifier = baseAttackBonus + (abilityModifiers[combatAttackAbility] ?? 0) + sizeModifier + activeEffects.filter((effect) => effect.target === "attackRolls").reduce((total, effect) => total + effect.bonus, 0);
+        const combatAttackModifier = baseAttackBonus + (abilityModifiers[combatAttackAbility] ?? 0) + sizeModifier + equipmentAttackPenalty + activeEffects.filter((effect) => effect.target === "attackRolls").reduce((total, effect) => total + effect.bonus, 0);
         const combatAttackCount = action.combatRoll?.attackCountByLevel?.filter((step) => step.level <= actionLevel).sort((left, right) => left.level - right.level).at(-1)?.count ?? 1;
         const combatArmorClassLabel = action.combatRoll?.attack?.kind?.endsWith("touch") ? "touch AC" : "AC";
         const combatDamageType = action.combatRoll?.damage.usesSelectedModeAsDamageType && selectedMode ? selectedMode.id : action.combatRoll?.damage.type;
