@@ -94,10 +94,10 @@ export const equippedArcaneSpellFailureChance = (
   }, 0));
 };
 
-export const equipmentEncumbrance = (strength: number, inventory: InventoryEntry[]) => encumbrance(strength, inventory.flatMap((entry) => {
+export const equipmentEncumbrance = (strength: number, inventory: InventoryEntry[], size = "medium") => encumbrance(strength, inventory.flatMap((entry) => {
   const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
   return item ? [{ weight: item.weight, quantity: entry.quantity }] : [];
-}));
+}), size);
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
@@ -158,7 +158,7 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
     const query = catalogueQuery.trim().toLocaleLowerCase();
     return equipmentItems.filter((item) => (catalogueCategory === "all" || item.category === catalogueCategory) && (!query || item.name.toLocaleLowerCase().includes(query)));
   }, [catalogueCategory, catalogueQuery]);
-  const load = equipmentEncumbrance(strength, inventory);
+  const load = equipmentEncumbrance(strength, inventory, size);
   const addItem = (itemId: string) => {
     if (!itemId) return;
     const existing = inventory.find((entry) => entry.itemId === itemId);

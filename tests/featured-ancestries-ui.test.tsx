@@ -161,3 +161,39 @@ test("applies ancestry size to defenses and attacks before and after multiclassi
   assert.equal(defense("CMB / CMD"), "+3 / 13");
   assert.match(attack("Shortbow"), /Attack \+3 /);
 });
+
+test("uses ancestry in load tiers and land speed", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const chooseAncestry = (id: string) => user.selectOptions(screen.getByLabelText("Ancestry"), id);
+  const speed = () => screen.getByText("Land speed", { exact: true }).nextElementSibling?.textContent;
+  await chooseAncestry("grippli");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "12" } });
+  await openTab("Storage");
+  const catalogue = screen.getByLabelText("Equipment catalogue");
+  await user.selectOptions(catalogue, "rope-hemp-50");
+  fireEvent.change(screen.getByLabelText("Rope, hemp (50 ft.) quantity"), { target: { value: "3" } });
+  assert.ok(screen.getByText("30 lb. carried — medium load", { exact: true }));
+  assert.ok(screen.getByText(/Light 24\.75 lb\. · Medium 49\.5 lb\. · Heavy 75 lb\./));
+  await openTab("Actions");
+  assert.equal(speed(), "20 ft.");
+  assert.match(screen.getByLabelText("Land speed calculation").textContent ?? "", /medium load/);
+
+  await openTab("Basic info");
+  await chooseAncestry("human");
+  await openTab("Actions");
+  assert.equal(speed(), "30 ft.");
+  assert.match(screen.getByLabelText("Land speed calculation").textContent ?? "", /light load/);
+
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "chainmail");
+  const equip = screen.getByLabelText("Chainmail quantity").closest("article")?.querySelector("input[type=checkbox]");
+  assert.ok(equip);
+  await user.click(equip);
+  await openTab("Basic info");
+  await chooseAncestry("dwarf");
+  await openTab("Actions");
+  assert.equal(speed(), "20 ft.");
+  assert.match(screen.getByLabelText("Land speed calculation").textContent ?? "", /medium armor · medium load/);
+});

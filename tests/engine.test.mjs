@@ -50,7 +50,21 @@ test("feat prerequisites support maximum size gates",()=>{const prerequisites=[{
 test("feat prerequisites enforce acquisition-level ceilings",()=>{const prerequisites=[{type:"level",maximum:1}];assert.equal(prerequisitesMet(prerequisites,{classLevel:1}),true);assert.equal(prerequisitesMet(prerequisites,{classLevel:2}),false);assert.equal(prerequisitesMet(prerequisites,{classLevel:8,acquisitionLevel:1}),true);assert.equal(prerequisitesMet(prerequisites,{classLevel:8,acquisitionLevel:3}),false);assert.equal(prerequisitesMet(prerequisites,{}),false);const feat={id:"creation-only",prerequisites};assert.deepEqual(normalizeSelectedFeats(["creation-only"],[feat],{classLevel:8},1,[1]),["creation-only"]);assert.deepEqual(normalizeSelectedFeats(["creation-only"],[feat],{classLevel:8},1,[3]),[]);});
 test("feat prerequisites enforce base save bonuses",()=>{const prerequisites=[{type:"save",key:"fortitude",minimum:3}];assert.equal(prerequisitesMet(prerequisites,{saves:{fortitude:3}}),true);assert.equal(prerequisitesMet(prerequisites,{saves:{fortitude:2}}),false);assert.equal(prerequisitesMet(prerequisites,{}),false);});
 test("skill totals add the class skill bonus once ranks are invested",async()=>{const arcanist=await load("arcanist");assert.deepEqual(skillTotal(arcanist,{name:"Knowledge (arcana)"},14,1),{total:6,isClassSkill:true});assert.deepEqual(skillTotal(arcanist,{name:"Stealth"},14,1),{total:3,isClassSkill:false});});
-test("encumbrance uses Pathfinder carrying capacity",()=>{assert.deepEqual(carryingCapacity(10),{light:33,medium:66,heavy:99});assert.deepEqual(carryingCapacity(21),{light:153,medium:306,heavy:459});assert.deepEqual(carryingCapacity(31),{light:612,medium:1224,heavy:1836});assert.equal(encumbrance(10,[{weight:10,quantity:4}]).load,"medium");assert.equal(encumbrance(10,[{weight:100,quantity:1}]).load,"overloaded");});
+test("encumbrance uses Pathfinder carrying capacity", () => {
+  assert.deepEqual(carryingCapacity(10), { light: 33, medium: 66, heavy: 100 });
+  assert.deepEqual(carryingCapacity(8), { light: 26, medium: 53, heavy: 80 });
+  assert.deepEqual(carryingCapacity(21), { light: 153, medium: 306, heavy: 460 });
+  assert.deepEqual(carryingCapacity(31), { light: 612, medium: 1224, heavy: 1840 });
+  assert.deepEqual(carryingCapacity(10, "small"), { light: 24.75, medium: 49.5, heavy: 75 });
+  assert.deepEqual(carryingCapacity(10, "large"), { light: 66, medium: 132, heavy: 200 });
+  assert.equal(encumbrance(10, [{ weight: 10, quantity: 4 }]).load, "medium");
+  assert.equal(encumbrance(10, [{ weight: 100, quantity: 1 }]).load, "heavy");
+  assert.equal(encumbrance(10, [{ weight: 101, quantity: 1 }]).load, "overloaded");
+  assert.equal(encumbrance(10, [{ weight: 24.75, quantity: 1 }], "small").load, "light");
+  assert.equal(encumbrance(10, [{ weight: 25, quantity: 1 }], "small").load, "medium");
+  assert.equal(encumbrance(10, [{ weight: 75, quantity: 1 }], "small").load, "heavy");
+  assert.equal(encumbrance(10, [{ weight: 76, quantity: 1 }], "small").load, "overloaded");
+});
 test("selected feats are normalized against slots and prerequisites",()=>{const feats=[{id:"basic",prerequisites:[]},{id:"advanced",prerequisites:[{type:"feat",id:"basic"}]},{id:"strong",prerequisites:[{type:"ability",key:"strength",minimum:13}]}];assert.deepEqual(normalizeSelectedFeats(["advanced","basic","advanced","missing"],feats,{abilities:{strength:10},baseAttackBonus:1,classLevel:1},3),["advanced","basic"]);assert.deepEqual(normalizeSelectedFeats(["strong","basic"],feats,{abilities:{strength:10},baseAttackBonus:1,classLevel:1},2),["basic"]);assert.deepEqual(normalizeSelectedFeats(["basic","advanced"],feats,{abilities:{strength:10},baseAttackBonus:1,classLevel:1},1),["basic"]);});
 test("selected feat normalization preserves only explicitly repeatable feats",()=>{const feats=[{id:"spell-mastery",prerequisites:[],repeatable:true},{id:"toughness",prerequisites:[]}];assert.deepEqual(normalizeSelectedFeats(["spell-mastery","spell-mastery","toughness","toughness"],feats,{classLevel:5},4),["spell-mastery","spell-mastery","toughness"]);});
 test("selected feat choices are retained only for selected feats and valid options",()=>{const feats=[{id:"spell-focus",choice:{options:[{id:"abjuration"},{id:"evocation"}]}},{id:"other"}];assert.deepEqual(normalizeSelectedFeatChoices({"spell-focus":"abjuration",other:"ignored",missing:"ignored"},["spell-focus","other"],feats),{"spell-focus":"abjuration"});assert.deepEqual(normalizeSelectedFeatChoices({"spell-focus":"illusion"},["spell-focus"],feats),{});});
