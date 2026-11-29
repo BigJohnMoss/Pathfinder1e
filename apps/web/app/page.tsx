@@ -91,6 +91,7 @@ import {
   availableOptions,
   bardicPerformanceRounds,
   characterCombatStats,
+  combatSizeModifier,
   channelEnergyPolarityOptionIdsForAlignment,
   characterLandSpeed,
   characterPrecisionDamageRules,
@@ -1028,7 +1029,7 @@ export default function Home() {
     selectedAlternateRacialTraitIds,
   ]);
   const baseCombat = useMemo(() => {
-    const base = characterCombatStats(characterClass, level, abilities);
+    const base = characterCombatStats(characterClass, level, abilities, ancestry.size);
     const willAbility = allSelectedArchetypes
       .map((archetype) => archetype.saveAbilityOverrides?.will)
       .find((ability): ability is AbilityName => Boolean(ability));
@@ -1037,6 +1038,7 @@ export default function Home() {
       ? { ...base, saves: { ...base.saves, will: base.saves.will - base.abilityModifiers.wisdom + willModifier } }
       : base;
     const saves = progression.saves;
+    const babAdjustment = progression.baseAttackBonus - base.baseAttackBonus;
     return {
       ...base,
       baseAttackBonus: progression.baseAttackBonus,
@@ -1045,13 +1047,8 @@ export default function Home() {
         reflex: saves.reflex + base.abilityModifiers.dexterity,
         will: saves.will + willModifier,
       },
-      combatManeuverBonus:
-        progression.baseAttackBonus + base.abilityModifiers.strength,
-      combatManeuverDefense:
-        10 +
-        progression.baseAttackBonus +
-        base.abilityModifiers.strength +
-        base.abilityModifiers.dexterity,
+      combatManeuverBonus: base.combatManeuverBonus + babAdjustment,
+      combatManeuverDefense: base.combatManeuverDefense + babAdjustment,
       averageHitPoints: multiclassAverageHitPoints(
         progressionClasses,
         classLevels,
@@ -1062,6 +1059,7 @@ export default function Home() {
     abilities,
     allSelectedArchetypes,
     additionalCharacterClasses.length,
+    ancestry.size,
     characterClass,
     classLevels,
     level,
@@ -3535,6 +3533,7 @@ export default function Home() {
     combat.abilityModifiers.dexterity,
     selectedFeatBonuses.weaponBonuses,
     intrinsicWeaponEnhancements,
+    ancestry.size,
   ).map((attack) => ({
     ...attack,
     attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls,
@@ -4859,6 +4858,7 @@ export default function Home() {
                 strengthModifier={combat.abilityModifiers.strength}
                 dexterityModifier={combat.abilityModifiers.dexterity}
                 baseAttackBonus={progression.baseAttackBonus}
+                size={ancestry.size}
                 weaponBonuses={selectedFeatBonuses.weaponBonuses}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
@@ -4957,6 +4957,7 @@ export default function Home() {
                 saveModifiers={combat.saves}
                 skills={Object.fromEntries(skillEntries.map((skill) => [skill.name, { total: skill.total, ranks: skill.ranks }]))}
                 baseAttackBonus={progression.baseAttackBonus}
+                sizeModifier={combatSizeModifier(ancestry.size)}
                 classLevels={classLevelMap}
                 casterLevels={effectiveSpellcastingLevelMap}
                 selectedOptionIds={effectiveSelectedOptionIds}
