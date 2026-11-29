@@ -1303,6 +1303,47 @@ test("applies, prices, and restores magic equipment without stacking like bonuse
   assert.equal((screen.getByLabelText("Longsword enhancement") as HTMLSelectElement).value, "2");
 });
 
+test("uses the stricter armor or load penalty for AC and physical skills", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const combatAC = () => screen.getByText("AC / touch / flat-footed", { exact: true }).nextElementSibling?.textContent;
+  const skillTotal = (name: string) =>
+    screen.getByLabelText(`${name} ranks`).closest("label")?.querySelector(".skill-total strong")?.firstChild?.textContent;
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "14" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  const catalogue = screen.getByLabelText("Equipment catalogue");
+  for (const [itemId, name] of [["chainmail", "Chainmail"], ["heavy-wooden-shield", "Heavy wooden shield"]]) {
+    await user.selectOptions(catalogue, itemId);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  }
+  await openTab("Actions");
+  assert.equal(combatAC(), "20 / 12 / 18");
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -7/);
+  await openTab("Skills");
+  assert.equal(skillTotal("Acrobatics"), "-3");
+  assert.equal(skillTotal("Climb"), "-5");
+  assert.equal(skillTotal("Perception"), "+0");
+
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Chainmail enhancement"), "1");
+  await user.selectOptions(screen.getByLabelText("Heavy wooden shield enhancement"), "1");
+  await openTab("Actions");
+  assert.equal(combatAC(), "22 / 12 / 20");
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -5/);
+
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "tent");
+  fireEvent.change(screen.getByLabelText("Tent quantity"), { target: { value: "4" } });
+  await openTab("Actions");
+  assert.equal(combatAC(), "21 / 11 / 20");
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -6/);
+  assert.ok(screen.getByRole("option", { name: "Acrobatics (-2)" }));
+});
+
 test("previews and confirms a guided level up without losing selections", async () => {
   const user = userEvent.setup();
   render(<Home />);
