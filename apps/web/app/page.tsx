@@ -32,6 +32,7 @@ import {
   EquipmentPanel,
   equipmentCombatBonuses,
   equipmentEncumbrance,
+  equipmentArmorLimits,
   equippedArmorCategory,
   equippedShieldBonus,
   equippedArcaneSpellFailureChance,
@@ -1168,8 +1169,17 @@ export default function Home() {
     () => archetypeSkillCheckRules(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
+  const equipmentLoad = useMemo(
+    () => equipmentEncumbrance(abilities.strength, inventory, ancestry.size).load,
+    [abilities.strength, ancestry.size, inventory],
+  );
+  const armorLimits = useMemo(
+    () => equipmentArmorLimits(inventory, equipmentLoad),
+    [equipmentLoad, inventory],
+  );
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory);
+    const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -1213,14 +1223,14 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
-          activeBonus("armorClass"),
+          activeBonus("armorClass") - dexterityReduction,
         touch:
           baseCombat.armorClass.touch +
           selectedArchetypeCombatBonuses.armorClass.touch +
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
-          activeBonus("armorClass"),
+          activeBonus("armorClass") - dexterityReduction,
         flatFooted:
           baseCombat.armorClass.flatFooted +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
@@ -1242,6 +1252,7 @@ export default function Home() {
     };
   }, [
     activeEffects,
+    armorLimits.maximumDexterityBonus,
     baseCombat,
     favoredClassHitPoints,
     inventory,
@@ -1254,11 +1265,10 @@ export default function Home() {
     selectedTraitBonuses,
   ]);
   const landSpeed = useMemo(() => {
-    const load = equipmentEncumbrance(abilities.strength, inventory, ancestry.size).load;
     const calculated = characterLandSpeed(
       ancestry.speed,
       equippedArmorCategory(inventory),
-      load,
+      equipmentLoad,
       allSelectedArchetypes,
       classLevelMap,
       oracleCurse.lame,
@@ -1268,7 +1278,7 @@ export default function Home() {
     return activeSpeedBonus
       ? { ...calculated, speed: calculated.speed + activeSpeedBonus, adjustments: [...calculated.adjustments, { label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" }] }
       : calculated;
-  }, [abilities.strength, activeEffects, allSelectedArchetypes, ancestry.size, ancestry.speed, classLevelMap, effectiveRacialTraits, inventory, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, classLevelMap, effectiveRacialTraits, equipmentLoad, inventory, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -1643,6 +1653,7 @@ export default function Home() {
       ...result,
       total:
         result.total +
+        (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
@@ -4781,6 +4792,7 @@ export default function Home() {
               <CombatPanel
                 combat={combat}
                 landSpeed={landSpeed}
+                armorLimits={armorLimits}
                 senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
                 defenses={[...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses]}
                 modifierSources={selectedFeatBonuses.sources}
@@ -4912,6 +4924,7 @@ export default function Home() {
               allocatedRanks={allocatedSkillRanks}
               totalRanks={progression.skillRanks}
               maximumRanksPerSkill={level}
+              armorCheckPenalty={armorLimits.armorCheckPenalty}
               onRankChange={updateSkill}
             />
           )}

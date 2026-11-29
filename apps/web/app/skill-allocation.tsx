@@ -4,7 +4,7 @@ type SkillEntry = { name: string; ability: AbilityName; ranks: number; total: nu
 const labels: Record<AbilityName, string> = { strength: "Strength", dexterity: "Dexterity", constitution: "Constitution", intelligence: "Intelligence", wisdom: "Wisdom", charisma: "Charisma" };
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
-export function SkillAllocation({ skills, allocatedRanks, totalRanks, maximumRanksPerSkill, onRankChange }: { skills: SkillEntry[]; allocatedRanks: number; totalRanks: number; maximumRanksPerSkill: number; onRankChange: (name: string, ranks: number) => void }) {
+export function SkillAllocation({ skills, allocatedRanks, totalRanks, maximumRanksPerSkill, armorCheckPenalty = 0, onRankChange }: { skills: SkillEntry[]; allocatedRanks: number; totalRanks: number; maximumRanksPerSkill: number; armorCheckPenalty?: number; onRankChange: (name: string, ranks: number) => void }) {
   const remainingRanks = Math.max(0, totalRanks - allocatedRanks);
   return <section className="skill-panel">
     <div className="skill-heading">
@@ -12,6 +12,7 @@ export function SkillAllocation({ skills, allocatedRanks, totalRanks, maximumRan
         <p className="eyebrow">SKILLS</p>
         <h2>Allocate ranks</h2>
         <p>Invest up to {maximumRanksPerSkill} {maximumRanksPerSkill === 1 ? "rank" : "ranks"} in each skill at this level. Trained class skills receive a +3 bonus.</p>
+        {armorCheckPenalty < 0 && <p>Strength- and Dexterity-based checks include an armor check penalty of {armorCheckPenalty}.</p>}
       </div>
       <div className="skill-budget" aria-label={`${remainingRanks} skill ranks remaining`}>
         <strong>{remainingRanks}</strong>
