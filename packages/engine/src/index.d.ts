@@ -64,7 +64,8 @@ export function pointBuySummary(abilities: AbilityScores, budget?: 10 | 15 | 20 
 export function abilityBoostCount(level: number): number;
 export function normalizeAbilityBoosts(boosts: unknown, level: number): AbilityName[];
 export function abilityModifiers(abilities: AbilityScores): AbilityScores;
-export function characterCombatStats(characterClass: CharacterClass, level: number, abilities: AbilityScores): CharacterCombatStats;
+export function combatSizeModifier(size: string): number;
+export function characterCombatStats(characterClass: CharacterClass, level: number, abilities: AbilityScores, size?: string): CharacterCombatStats;
 export function averageHitPoints(hitDie: number, level: number, constitutionModifier?: number): number;
 export function multiclassAverageHitPoints(classes: CharacterClass[], classLevels: Array<{ classId: string; level: number }>, constitutionModifier?: number): number;
 export function carryingCapacity(strength: number): { light: number; medium: number; heavy: number };

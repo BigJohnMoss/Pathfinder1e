@@ -289,10 +289,21 @@ export function abilityModifiers(abilities) {
   );
 }
 
-export function characterCombatStats(characterClass, level, abilities) {
+const combatSizeModifiers = { fine: 8, diminutive: 4, tiny: 2, small: 1, medium: 0, large: -1, huge: -2, gargantuan: -4, colossal: -8 };
+
+export function combatSizeModifier(size) {
+  const key = size.toLowerCase();
+  return Object.hasOwn(combatSizeModifiers, key) ? combatSizeModifiers[key] : 0;
+}
+
+export function characterCombatStats(characterClass, level, abilities, size = "medium") {
   assertClassLevel(characterClass, level);
   const modifiers = abilityModifiers(abilities);
   const bab = classBaseAttackBonus(characterClass, level);
+  const sizeModifier = combatSizeModifier(size);
+  const maneuverAbility = ["fine", "diminutive", "tiny"].includes(size.toLowerCase())
+    ? modifiers.dexterity
+    : modifiers.strength;
   const baseSaves = Object.fromEntries(
     Object.keys(characterClass.saves).map((save) => [
       save,
@@ -309,12 +320,12 @@ export function characterCombatStats(characterClass, level, abilities) {
     },
     initiative: modifiers.dexterity,
     armorClass: {
-      normal: 10 + modifiers.dexterity,
-      touch: 10 + modifiers.dexterity,
-      flatFooted: 10,
+      normal: 10 + modifiers.dexterity + sizeModifier,
+      touch: 10 + modifiers.dexterity + sizeModifier,
+      flatFooted: 10 + sizeModifier,
     },
-    combatManeuverBonus: bab + modifiers.strength,
-    combatManeuverDefense: 10 + bab + modifiers.strength + modifiers.dexterity,
+    combatManeuverBonus: bab + maneuverAbility - sizeModifier,
+    combatManeuverDefense: 10 + bab + modifiers.strength + modifiers.dexterity - sizeModifier,
     averageHitPoints: averageHitPoints(
       characterClass.hitDie,
       level,

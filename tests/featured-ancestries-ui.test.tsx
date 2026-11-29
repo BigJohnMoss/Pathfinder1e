@@ -116,3 +116,48 @@ test("applies grippli and hobgoblin skill bonuses and keeps their spell lists di
   await user.click(screen.getByRole("button", { name: "Add Agonizing Rebuke" }));
   assert.equal(screen.getByLabelText("Agonizing Rebuke prepared").textContent, "1");
 });
+
+test("applies ancestry size to defenses and attacks before and after multiclassing", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const defense = (name: string) => screen.getByText(name, { exact: true }).nextElementSibling?.textContent;
+  const attack = (name: string) =>
+    screen.getByRole("button", { name: `Roll ${name} attack` }).closest("article")?.textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "grippli");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+
+  await openTab("Storage");
+  for (const [id, name, bonus] of [["longsword", "Longsword", "+4"], ["shortbow", "Shortbow", "+6"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const item = screen.getByLabelText(`${name} quantity`).closest("article");
+    assert.ok(item?.textContent?.includes(`Attack ${bonus}`));
+    const equip = item?.querySelector("input[type=checkbox]");
+    assert.ok(equip);
+    await user.click(equip);
+  }
+  await openTab("Actions");
+  assert.equal(defense("AC / touch / flat-footed"), "12 / 12 / 11");
+  assert.equal(defense("CMB / CMD"), "+2 / 13");
+  assert.match(attack("Longsword"), /Attack \+4 /);
+  assert.match(attack("Shortbow"), /Attack \+6 /);
+  assert.match(attack("Unarmed strike"), /Attack \+4 /);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Additional class"), "rogue");
+  fireEvent.change(screen.getByLabelText("Additional class levels"), { target: { value: "2" } });
+  await openTab("Actions");
+  assert.equal(defense("AC / touch / flat-footed"), "12 / 12 / 11");
+  assert.equal(defense("CMB / CMD"), "+1 / 12");
+  assert.match(attack("Shortbow"), /Attack \+5 /);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "human");
+  await openTab("Actions");
+  assert.equal(defense("AC / touch / flat-footed"), "10 / 10 / 10");
+  assert.equal(defense("CMB / CMD"), "+3 / 13");
+  assert.match(attack("Shortbow"), /Attack \+3 /);
+});
