@@ -1,0 +1,89 @@
+{
+  "batch": "proficiencies-04",
+  "overlays": [
+    {
+      "archetypeId": "monk-sohei",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All martial weapons"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor"] }
+      ]
+    },
+    {
+      "archetypeId": "paladin-divine-hunter",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] }
+      ]
+    },
+    {
+      "archetypeId": "paladin-hunting-paladin",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] }
+      ]
+    },
+    {
+      "archetypeId": "paladin-iroran-paladin",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "paladin-virtuous-bravo",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] },
+        { "category": "shield", "operation": "replace", "proficiencies": ["Bucklers"] }
+      ]
+    },
+    {
+      "archetypeId": "swashbuckler-mysterious-avenger",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "add", "proficiencies": ["Whip"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["Bucklers"] }
+      ]
+    },
+    {
+      "archetypeId": "swashbuckler-okayo-corsair",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All monk weapons"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor"] },
+        { "category": "shield", "operation": "replace", "proficiencies": ["Bucklers"] }
+      ]
+    },
+    {
+      "archetypeId": "swashbuckler-rostland-bravo",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "remove", "proficiencies": ["Bucklers"] }
+      ]
+    },
+    {
+      "archetypeId": "warpriest-cult-leader",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "Deity's favored weapon", "Hand Crossbow", "Rapier", "Sap", "Shortbow", "Short Sword"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Light armor"] },
+        { "category": "shield", "operation": "replace", "proficiencies": ["Light shields"] }
+      ]
+    },
+    {
+      "archetypeId": "warpriest-proselytizer",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "remove", "proficiencies": ["All martial weapons"] },
+        { "category": "weapon", "operation": "add", "proficiencies": ["Deity's favored weapon"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["Heavy armor"] }
+      ]
+    },
+    {
+      "archetypeId": "warpriest-sacred-fist",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["Club", "Light crossbow", "Heavy crossbow", "Dagger", "Handaxe", "Javelin", "Kama", "Nunchaku", "Quarterstaff", "Sai", "Shortspear", "Short Sword", "Shuriken", "Siangham", "Sling", "Spear"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "warpriest-sixth-wing-bulwark",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "add", "proficiencies": ["Tower shields"] }
+      ]
+    }
+  ]
+}
