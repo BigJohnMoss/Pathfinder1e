@@ -6,6 +6,10 @@ const armorMasterFeatureIds = [
 ];
 
 const molthuniFeatureId = "fighter-molthuni-defender-armored-defense-ex-3";
+const towerShieldFeatureIds = [
+  "fighter-tower-shield-specialist-tower-shield-specialist-ex-5",
+  "fighter-tower-shield-specialist-tower-shield-defense-ex-9",
+];
 const molthuniChoicePrefix = "fighter-molthuni-defender-armored-defense-maneuver-";
 const maneuverNames = {
   "molthuni-bull-rush": "Bull rush",
@@ -24,7 +28,9 @@ export function inferredArchetypeArmorConditionedDefenseDetails(archetype) {
     ? armorMasterFeatureIds
     : archetype?.id === "fighter-molthuni-defender"
       ? [molthuniFeatureId]
-      : [];
+      : archetype?.id === "fighter-tower-shield-specialist"
+        ? towerShieldFeatureIds
+        : [];
   const available = new Set((archetype?.replacements ?? []).flatMap((replacement) => replacement.features ?? []).map((feature) => feature.id));
   return {
     fullyAutomatedFeatureIds: new Set(ids.filter((id) => available.has(id))),
@@ -117,15 +123,25 @@ const molthuniBenefits = (archetype, level, armorCategory, selectedOptions) => {
 export function archetypeArmorConditionedBenefits(archetypes = [], classLevels = {}, context = {}) {
   const armorCategory = context.armorCategory ?? "none";
   const shieldBonus = Math.max(0, Number(context.shieldBonus) || 0);
+  const towerShieldBonus = Math.max(0, Number(context.towerShieldBonus) || 0);
   const result = {
     armorClass: { normal: 0, touch: 0, flatFooted: 0 },
     defenses: [],
     conditionalModifiers: [],
     handledFeatureIds: [],
     suppressedConditionalModifierLabels: [],
+    ignoresTowerShieldAttackPenalty: false,
   };
   for (const archetype of archetypes ?? []) {
     const level = classLevel(archetype, classLevels);
+    if (archetype.id === "fighter-tower-shield-specialist") {
+      result.handledFeatureIds.push(...towerShieldFeatureIds);
+      result.suppressedConditionalModifierLabels.push(`${archetype.name}:Touch Armor Class`);
+      if (towerShieldBonus > 0) {
+        result.ignoresTowerShieldAttackPenalty = level >= 5;
+        if (level >= 9) result.armorClass.touch += towerShieldBonus;
+      }
+    }
     const benefits = archetype.id === "fighter-armor-master"
       ? armorMasterBenefits(archetype, level, armorCategory, shieldBonus)
       : archetype.id === "fighter-molthuni-defender"

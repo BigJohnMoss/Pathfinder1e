@@ -4,10 +4,11 @@ type Progression = { baseAttackBonus: number; skillRanks: number; featSlots: num
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
-export function CombatPanel({ combat, landSpeed, armorLimits, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
+export function CombatPanel({ combat, landSpeed, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
   combat: CombatStats;
   landSpeed: { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }> };
   armorLimits?: { maximumDexterityBonus?: number; armorCheckPenalty: number };
+  equipmentAttackPenalty?: number;
   senses?: Array<{ sense: string; label: string; operation: "grant" | "increase"; range?: number; condition?: string; source: string }>;
   defenses?: Array<{ kind: "damageReduction" | "energyResistance" | "spellResistance" | "immunity" | "evasion" | "improvedEvasion" | "uncannyDodge" | "improvedUncannyDodge" | "fortification" | "concealment" | "missChance" | "fastHealing" | "regeneration"; value: number; qualifier: string; condition?: string; source: string }>;
   modifierSources?: MechanicalBonusSource[];
@@ -24,10 +25,11 @@ export function CombatPanel({ combat, landSpeed, armorLimits, senses = [], defen
       <div><dt>Average HP</dt><dd>{combat.averageHitPoints}</dd></div>
     </dl>
     <p className="hint" aria-label="Land speed calculation">Base {landSpeed.baseSpeed} ft. · {landSpeed.armorCategory === "none" ? "no armor" : `${landSpeed.armorCategory} armor`} · {landSpeed.load} load{landSpeed.adjustments.length ? ` · ${landSpeed.adjustments.map((adjustment) => `${adjustment.source}: ${adjustment.label}`).join(", ")}` : ""}</p>
-    {armorLimits && (armorLimits.maximumDexterityBonus !== undefined || armorLimits.armorCheckPenalty < 0) &&
+    {armorLimits && (armorLimits.maximumDexterityBonus !== undefined || armorLimits.armorCheckPenalty < 0 || equipmentAttackPenalty < 0) &&
       <p className="hint" aria-label="Armor and load limits">
         {armorLimits.maximumDexterityBonus !== undefined && <>Maximum Dexterity bonus to AC {signed(armorLimits.maximumDexterityBonus)}. </>}
-        {armorLimits.armorCheckPenalty < 0 && <>Armor check penalty {signed(armorLimits.armorCheckPenalty)}.</>}
+        {armorLimits.armorCheckPenalty < 0 && <>Armor check penalty {signed(armorLimits.armorCheckPenalty)}. </>}
+        {equipmentAttackPenalty < 0 && <>Equipment attack penalty {signed(equipmentAttackPenalty)}.</>}
       </p>}
     {senses.length > 0 && <section className="conditional-modifiers" aria-labelledby="character-senses-title">
       <h3 id="character-senses-title">Special senses</h3>

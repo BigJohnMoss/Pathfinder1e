@@ -1145,6 +1145,7 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap],
   );
   const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
+  const towerShieldBonus = useMemo(() => equippedShieldBonus(inventory, "tower-shield"), [inventory]);
   const armorTraining = Math.max(0, ...progression.features
     .filter((feature) => feature.progressionKey === "armor-training")
     .map((feature) => Number(feature.scaling) || 0));
@@ -1152,10 +1153,12 @@ export default function Home() {
     () => archetypeArmorConditionedBenefits(allSelectedArchetypes, classLevelMap, {
       armorCategory,
       shieldBonus: equippedShieldBonus(inventory),
+      towerShieldBonus,
       selectedOptions,
     }),
-    [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions],
+    [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions, towerShieldBonus],
   );
+  const equipmentAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
   const selectedArchetypeDefenses = useMemo(
     () => [
       ...archetypeDefenses(allSelectedArchetypes, classLevelMap, Object.values(selectedOptions)).filter((defense) => !defense.sourceFeatureId || !selectedArchetypeArmorBenefits.handledFeatureIds.includes(defense.sourceFeatureId)),
@@ -3556,11 +3559,11 @@ export default function Home() {
     ancestry.size,
   ).map((attack) => ({
     ...attack,
-    attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls,
+    attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
     damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
   })), {
     ...unarmedAttack,
-    attack: unarmedAttack.attack + selectedArchetypeCombatBonuses.attackRolls,
+    attack: unarmedAttack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
   }];
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
@@ -4801,6 +4804,7 @@ export default function Home() {
                 combat={combat}
                 landSpeed={landSpeed}
                 armorLimits={armorLimits}
+                equipmentAttackPenalty={equipmentAttackPenalty}
                 senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
                 defenses={[...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses]}
                 modifierSources={selectedFeatBonuses.sources}
@@ -4880,6 +4884,7 @@ export default function Home() {
                 dexterityModifier={combat.abilityModifiers.dexterity}
                 baseAttackBonus={progression.baseAttackBonus}
                 size={ancestry.size}
+                equipmentAttackPenalty={equipmentAttackPenalty}
                 weaponBonuses={selectedFeatBonuses.weaponBonuses}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
@@ -4980,6 +4985,7 @@ export default function Home() {
                 skills={Object.fromEntries(skillEntries.map((skill) => [skill.name, { total: skill.total, ranks: skill.ranks }]))}
                 baseAttackBonus={progression.baseAttackBonus}
                 sizeModifier={combatSizeModifier(ancestry.size)}
+                equipmentAttackPenalty={equipmentAttackPenalty}
                 classLevels={classLevelMap}
                 casterLevels={effectiveSpellcastingLevelMap}
                 selectedOptionIds={effectiveSelectedOptionIds}
