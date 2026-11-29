@@ -1344,6 +1344,60 @@ test("uses the stricter armor or load penalty for AC and physical skills", async
   assert.ok(screen.getByRole("option", { name: "Acrobatics (-2)" }));
 });
 
+test("uses the active Fighter Armor Training rank for armor penalties and speed", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const openTab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const defense = (name: string) => screen.getByText(name, { exact: true }).nextElementSibling?.textContent;
+  const level = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  const addArmor = async (id: string, name: string) => {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  level("3");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await openTab("Storage");
+  await addArmor("chainmail", "Chainmail");
+  await addArmor("heavy-wooden-shield", "Heavy wooden shield");
+  await openTab("Actions");
+  assert.equal(defense("AC / touch / flat-footed"), "21 / 13 / 18");
+  assert.equal(defense("Land speed"), "30 ft.");
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -6/);
+
+  await openTab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "tent");
+  fireEvent.change(screen.getByLabelText("Tent quantity"), { target: { value: "3" } });
+  await openTab("Actions");
+  assert.equal(defense("Land speed"), "20 ft.");
+  assert.match(screen.getByLabelText("Land speed calculation").textContent ?? "", /medium load/);
+
+  await openTab("Storage");
+  const tent = screen.getByLabelText("Tent quantity").closest("article");
+  const remove = tent?.querySelector("button");
+  assert.ok(remove);
+  await user.click(remove);
+  await addArmor("full-plate", "Full plate");
+  await openTab("Actions");
+  assert.equal(defense("Land speed"), "20 ft.");
+  await openTab("Basic info");
+  level("7");
+  await openTab("Actions");
+  assert.equal(defense("AC / touch / flat-footed"), "24 / 13 / 21");
+  assert.equal(defense("Land speed"), "30 ft.");
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -6/);
+
+  await openTab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-archer");
+  await openTab("Actions");
+  assert.equal(defense("AC / touch / flat-footed"), "22 / 11 / 21");
+  assert.equal(defense("Land speed"), "20 ft.");
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /penalty -8/);
+});
+
 test("previews and confirms a guided level up without losing selections", async () => {
   const user = userEvent.setup();
   render(<Home />);

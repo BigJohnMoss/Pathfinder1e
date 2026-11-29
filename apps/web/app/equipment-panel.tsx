@@ -59,7 +59,7 @@ export const equipmentCombatBonuses = (inventory: InventoryEntry[]) => {
 
 export const equipmentArmorBonus = (inventory: InventoryEntry[]) => equipmentCombatBonuses(inventory).armorClass.normal;
 
-export function equipmentArmorLimits(inventory: InventoryEntry[], load: ReturnType<typeof encumbrance>["load"]) {
+export function equipmentArmorLimits(inventory: InventoryEntry[], load: ReturnType<typeof encumbrance>["load"], armorTraining = 0) {
   let maximumDexterityBonus = load === "overloaded" ? 0 : load === "heavy" ? 1 : load === "medium" ? 3 : undefined;
   let armorPenalty = 0;
   for (const entry of inventory) {
@@ -67,9 +67,10 @@ export function equipmentArmorLimits(inventory: InventoryEntry[], load: ReturnTy
     const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
     if (!item || (item.category !== "armor" && item.category !== "shield")) continue;
     const masterworkReduction = (entry.enhancementBonus ?? 0) > 0 ? 1 : 0;
-    armorPenalty += Math.min(0, (item.armorCheckPenalty ?? 0) + masterworkReduction);
+    const trainingBonus = item.category === "armor" ? armorTraining : 0;
+    armorPenalty += Math.min(0, (item.armorCheckPenalty ?? 0) + masterworkReduction + trainingBonus);
     if (item.maximumDexterityBonus !== undefined)
-      maximumDexterityBonus = Math.min(maximumDexterityBonus ?? Infinity, item.maximumDexterityBonus);
+      maximumDexterityBonus = Math.min(maximumDexterityBonus ?? Infinity, item.maximumDexterityBonus + trainingBonus);
   }
   const loadPenalty = load === "heavy" ? -6 : load === "medium" ? -3 : 0;
   return { maximumDexterityBonus, armorCheckPenalty: Math.min(armorPenalty, loadPenalty) };

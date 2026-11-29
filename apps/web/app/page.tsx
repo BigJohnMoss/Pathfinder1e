@@ -1144,13 +1144,17 @@ export default function Home() {
     () => archetypeSenses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
+  const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
+  const armorTraining = Math.max(0, ...progression.features
+    .filter((feature) => feature.progressionKey === "armor-training")
+    .map((feature) => Number(feature.scaling) || 0));
   const selectedArchetypeArmorBenefits = useMemo(
     () => archetypeArmorConditionedBenefits(allSelectedArchetypes, classLevelMap, {
-      armorCategory: equippedArmorCategory(inventory),
+      armorCategory,
       shieldBonus: equippedShieldBonus(inventory),
       selectedOptions,
     }),
-    [allSelectedArchetypes, classLevelMap, inventory, selectedOptions],
+    [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions],
   );
   const selectedArchetypeDefenses = useMemo(
     () => [
@@ -1174,8 +1178,8 @@ export default function Home() {
     [abilities.strength, ancestry.size, inventory],
   );
   const armorLimits = useMemo(
-    () => equipmentArmorLimits(inventory, equipmentLoad),
-    [equipmentLoad, inventory],
+    () => equipmentArmorLimits(inventory, equipmentLoad, armorTraining),
+    [armorTraining, equipmentLoad, inventory],
   );
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory);
@@ -1267,18 +1271,22 @@ export default function Home() {
   const landSpeed = useMemo(() => {
     const calculated = characterLandSpeed(
       ancestry.speed,
-      equippedArmorCategory(inventory),
+      armorCategory,
       equipmentLoad,
       allSelectedArchetypes,
       classLevelMap,
       oracleCurse.lame,
-      { ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction) },
+      {
+        ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
+        ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
+          || (armorCategory === "heavy" && armorTraining >= 2),
+      },
     );
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
     return activeSpeedBonus
       ? { ...calculated, speed: calculated.speed + activeSpeedBonus, adjustments: [...calculated.adjustments, { label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" }] }
       : calculated;
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, classLevelMap, effectiveRacialTraits, equipmentLoad, inventory, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
