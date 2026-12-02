@@ -1,6 +1,6 @@
 import classWeaponProficiencies from "../../../packages/data/src/class-weapon-proficiencies.json";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
-import type { CharacterArchetype, CharacterClass } from "../../../packages/types/src/index.js";
+import type { CharacterArchetype, CharacterClass, CharacterOptionGroup } from "../../../packages/types/src/index.js";
 
 const weaponCategories = ["simple", "martial", "exotic"];
 const weaponItems = coreEquipment.items.filter((item) => item.category === "weapon");
@@ -56,8 +56,40 @@ function resolveWeaponGrant(grant: string) {
   return undefined;
 }
 
+export function selectedWeaponProficiencies(
+  archetypes: CharacterArchetype[],
+  features: CharacterClass["features"],
+  optionGroups: CharacterOptionGroup[],
+  selectedOptions: Record<string, string>,
+) {
+  const values: Record<string, string> = {};
+  for (const archetype of archetypes) {
+    for (const { featureId, choiceKey, weaponOptionGroupId } of archetype.proficiencyChoices ?? []) {
+      if (!weaponOptionGroupId) continue;
+
+      const key = `${featureId}-${choiceKey}`;
+      values[key] = "";
+      if (!features.some((feature) => feature.id === featureId && feature.optionGroupId === weaponOptionGroupId)) continue;
+
+      const group = optionGroups.find(({ id }) => id === weaponOptionGroupId);
+      const option = group?.options.find(({ id }) => id === selectedOptions[featureId]);
+      if (option?.proficiencyWeaponId) {
+        values[key] = weaponItems.find(({ id }) => id === option.proficiencyWeaponId)?.name ?? "";
+      } else if (option?.choice?.key === choiceKey && option.choice.allowCustom) {
+        const name = selectedOptions[key]?.trim();
+        if (!name) continue;
+        const matchingWeapon = weaponIdsByName.get(weaponKey(name));
+        if (!matchingWeapon || group?.options.some((entry) => entry.proficiencyWeaponId === matchingWeapon)) {
+          values[key] = name;
+        }
+      }
+    }
+  }
+  return values;
+}
+
 export function nonproficientWeapons({
-  classes, archetypes, classLevels, optionIds, racialTraitIds, featGroups, favoredWeapon, bondedWeapon,
+  classes, archetypes, classLevels, optionIds, racialTraitIds, featGroups, favoredWeapon, bondedWeapon, weaponChoices,
 }: {
   classes: CharacterClass[];
   archetypes: CharacterArchetype[];
@@ -67,6 +99,7 @@ export function nonproficientWeapons({
   featGroups: ReadonlyArray<{ ids: readonly string[]; choices?: Record<string, string> }>;
   favoredWeapon?: string;
   bondedWeapon?: string;
+  weaponChoices?: Readonly<Record<string, string>>;
 }) {
   const proficient = new Set<string>();
   let complete = true;
@@ -124,7 +157,13 @@ export function nonproficientWeapons({
           }
         }
       }
-      for (const { condition, operation } of choices) {
+      for (const { condition, operation, featureId, choiceKey, weaponOptionGroupId } of choices) {
+        if (operation === "add" && weaponOptionGroupId) {
+          const selected = weaponChoices?.[`${featureId}-${choiceKey}`];
+          const itemId = selected && weaponIdsByName.get(weaponKey(selected));
+          if (itemId) classWeapons.add(itemId);
+          continue;
+        }
         if (operation === "add" && condition === "weapon name must contain 'dwarven'"
           && !weaponItems.some(({ name }) => name.toLowerCase().includes("dwarven"))) continue;
         if (operation === "add" && condition === "must have the monk special weapon quality"

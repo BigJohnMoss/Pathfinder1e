@@ -3,6 +3,9 @@
   "name": "Swashbuckler",
   "classId": "rogue",
   "summary": "A mobile swordfighter who learns a martial weapon and develops fearless acrobatic daring.",
+  "proficiencyChoices": [
+    {"sourceFeatureId":"swashbuckler-martial-training-1","category":"weapon","operation":"add","featureId":"swashbuckler-martial-training-1","choiceKey":"weapon","weaponOptionGroupId":"archetype-martial-weapons"}
+  ],
   "replacements": [
     {
       "featureIds": [
@@ -14,6 +17,8 @@
           "name": "Martial Training",
           "level": 1,
           "type": "core",
+          "choiceRequired": true,
+          "optionGroupId": "archetype-martial-weapons",
           "summary": "Gain proficiency with one martial weapon and may select Combat Trick twice."
         }
       ]
