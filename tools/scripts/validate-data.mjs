@@ -731,6 +731,16 @@ for (const [index, url] of archetypeUrls.entries()) {
     }
   }
 }
+for (const url of await jsonFiles("races/")) {
+  const ancestry = await load(url);
+  for (const trait of ancestry.alternateTraits ?? []) {
+    const categories = trait.weaponProficiencyChoice;
+    if (categories !== undefined && (!Array.isArray(categories) || !categories.length
+      || new Set(categories).size !== categories.length || categories.some(category => !["martial", "exotic"].includes(category)))) {
+      errors.push(`${trait.id}: weaponProficiencyChoice must list distinct martial or exotic categories`);
+    }
+  }
+}
 const weaponProficiencyTypes = new Set(["simple", "martial", "exotic"]);
 const weaponHandlingTypes = new Set(["light", "one-handed", "two-handed", "ranged"]);
 const weaponIds = new Set();

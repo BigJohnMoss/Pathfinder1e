@@ -29,7 +29,7 @@ import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
-import { catalogueWeaponId, nonproficientWeapons, selectedWeaponProficiencies } from "./weapon-proficiencies";
+import { catalogueWeaponId, nonproficientWeapons, racialWeaponGrant, selectedWeaponProficiencies } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -480,6 +480,7 @@ export default function Home() {
   const [alignment, setAlignment] = useState<Alignment>("neutral");
   const [selectedAlternateRacialTraitIds, setSelectedAlternateRacialTraitIds] =
     useState<string[]>([]);
+  const [selectedRacialTraitChoices, setSelectedRacialTraitChoices] = useState<Record<string, string>>({});
   const [level, setLevel] = useState(1);
   const [humanAbility, setHumanAbility] =
     useState<keyof typeof defaultAbilities>("intelligence");
@@ -750,6 +751,11 @@ export default function Home() {
       .flatMap((trait) => trait.replaces));
     return ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
   }, [ancestry, selectedAlternateRacialTraitIds]);
+  const racialWeaponGrants = useMemo(() => (ancestry.alternateTraits ?? []).flatMap((trait) => {
+    if (!trait.weaponProficiencyChoice || !selectedAlternateRacialTraitIds.includes(trait.id)) return [];
+    const grant = racialWeaponGrant(trait.weaponProficiencyChoice, selectedRacialTraitChoices[trait.id], selectedRacialTraitChoices[trait.id + "-weapon-name"]);
+    return grant ? [grant] : [];
+  }), [ancestry, selectedAlternateRacialTraitIds, selectedRacialTraitChoices]);
   const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
     sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
   );
@@ -1082,6 +1088,7 @@ export default function Home() {
   const iaijutsuMaster = progression.features.some(({ id }) => id === "magus-kensai-iaijutsu-master-ex-19");
   const selectedClassFeatIds = useMemo(
     () => [
+      ...racialWeaponGrants.map(({ featId }) => featId),
       ...progression.features.flatMap((feature) =>
         [feature.grantedFeatId, ...(feature.grantedFeatIds ?? [])].filter((featId): featId is string => Boolean(featId)),
       ),
@@ -1101,7 +1108,7 @@ export default function Home() {
         return option?.featId ? [option.featId] : [];
       }),
     ],
-    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions],
+    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants],
   );
   const selectedClassFeatChoices = useMemo(
     () => Object.fromEntries(Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
@@ -3565,6 +3572,7 @@ export default function Home() {
     ancestryId,
     alignment,
     selectedAlternateRacialTraitIds,
+    ...(Object.keys(selectedRacialTraitChoices).length ? { selectedRacialTraitChoices } : {}),
     level,
     humanAbility,
     baseAbilities,
@@ -3624,6 +3632,7 @@ export default function Home() {
     classLevels: classLevelMap,
     optionIds: effectiveSelectedOptionIds,
     racialTraitIds: effectiveRacialTraits.map(({ id }) => id),
+    racialWeaponIds: racialWeaponGrants.flatMap(({ weaponId }) => weaponId ? [weaponId] : []),
     featGroups: [
       { ids: selectedFeatIds, choices: selectedFeatChoices },
       { ids: selectedClassFeatIds, choices: selectedClassFeatChoices },
@@ -3632,7 +3641,7 @@ export default function Home() {
     favoredWeapons,
     bondedWeapon: bladeAdeptWeaponKey,
     weaponChoices,
-  }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits,
+  }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), selectedFeatBonuses.weaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
@@ -4221,12 +4230,14 @@ export default function Home() {
     setCompanions(draft.companions ?? {});
     setEidolonSize(draft.eidolon?.size ?? "Medium");
     setEidolonEvolutionIds(draft.eidolon?.evolutionIds ?? []);
-    setSelectedAlternateRacialTraitIds(
-      normalizeSelectedAlternateRacialTraits(
-        draft.selectedAlternateRacialTraitIds,
-        draftAncestry.alternateTraits ?? [],
-      ),
-    );
+    const alternateTraitIds = normalizeSelectedAlternateRacialTraits(draft.selectedAlternateRacialTraitIds, draftAncestry.alternateTraits ?? []);
+    setSelectedAlternateRacialTraitIds(alternateTraitIds);
+    const racialChoiceKeys = new Set((draftAncestry.alternateTraits ?? [])
+      .filter((trait) => trait.weaponProficiencyChoice && alternateTraitIds.includes(trait.id))
+      .flatMap(({ id }) => [id, id + "-weapon-name"]));
+    setSelectedRacialTraitChoices(Object.fromEntries(Object.entries(draft.selectedRacialTraitChoices ?? {})
+      .filter(([id]) => racialChoiceKeys.has(id))
+      .map(([id, value]) => [id, value.slice(0, 80)])));
     setName(draft.name);
     setClassId(draft.classId);
     setAdditionalClassLevels(draft.classLevels.slice(1));
@@ -4450,6 +4461,8 @@ export default function Home() {
     setArchetypeStacksByClass({});
     setPrestigeSpellcastingTargets({});
     setAncestryId("human");
+    setSelectedAlternateRacialTraitIds([]);
+    setSelectedRacialTraitChoices({});
     setAlignment("neutral");
     setLevel(1);
     setHumanAbility("intelligence");
@@ -4697,6 +4710,7 @@ export default function Home() {
               onAncestryChange={(next) => {
                 setAncestryId(next);
                 setSelectedAlternateRacialTraitIds([]);
+                setSelectedRacialTraitChoices({});
               }}
               onAlignmentChange={(next) => {
                 setAlignment(next);
@@ -4875,14 +4889,14 @@ export default function Home() {
               <AncestryTraits
                 ancestry={ancestry}
                 selectedIds={selectedAlternateRacialTraitIds}
-                onChange={(ids) =>
-                  setSelectedAlternateRacialTraitIds(
-                    normalizeSelectedAlternateRacialTraits(
-                      ids,
-                      ancestry.alternateTraits ?? [],
-                    ),
-                  )
-                }
+                choices={selectedRacialTraitChoices}
+                onChoiceChange={(id, value) => setSelectedRacialTraitChoices((current) => ({ ...current, [id]: value }))}
+                onChange={(ids) => {
+                  const next = normalizeSelectedAlternateRacialTraits(ids, ancestry.alternateTraits ?? []);
+                  setSelectedAlternateRacialTraitIds(next);
+                  setSelectedRacialTraitChoices((current) => Object.fromEntries(Object.entries(current)
+                    .filter(([key]) => next.some((id) => key === id || key === id + "-weapon-name"))));
+                }}
               />
             </section>
           )}

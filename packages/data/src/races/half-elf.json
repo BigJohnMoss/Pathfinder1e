@@ -11,7 +11,7 @@
     {"id":"half-elf-multitalented","name":"Multitalented","summary":"Choose two favored classes."}
   ],
   "alternateTraits":[
-    {"id":"half-elf-ancestral-arms","name":"Ancestral Arms","summary":"Gain Exotic Weapon Proficiency or Martial Weapon Proficiency with one weapon at 1st level.","replaces":["half-elf-adaptability"]},
+    {"id":"half-elf-ancestral-arms","name":"Ancestral Arms","summary":"Gain Exotic Weapon Proficiency or Martial Weapon Proficiency with one weapon at 1st level.","weaponProficiencyChoice":["martial","exotic"],"replaces":["half-elf-adaptability"]},
     {"id":"half-elf-arcane-training","name":"Arcane Training","summary":"Choose one arcane favored class and use its spell-trigger and spell-completion items as if one level higher.","replaces":["half-elf-multitalented"]},
     {"id":"half-elf-dual-minded","name":"Dual Minded","summary":"Gain +2 on all Will saves.","replaces":["half-elf-adaptability"]},
     {"id":"half-elf-integrated","name":"Integrated","summary":"Gain +1 Bluff, Disguise, and Knowledge (local).","replaces":["half-elf-adaptability"]},

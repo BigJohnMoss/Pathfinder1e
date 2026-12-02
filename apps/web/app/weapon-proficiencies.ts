@@ -57,6 +57,25 @@ function resolveWeaponGrant(grant: string) {
   return undefined;
 }
 
+type RacialWeaponCategory = "martial" | "exotic";
+
+export function racialWeaponOptions(categories: readonly RacialWeaponCategory[]) {
+  return weaponItems.filter(({ weaponProficiency }) => categories.some((category) => category === weaponProficiency))
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export function racialWeaponGrant(categories: readonly RacialWeaponCategory[], value?: string, name?: string) {
+  const options = racialWeaponOptions(categories);
+  const known = options.find(({ id }) => id === value);
+  if (known) return { featId: known.weaponProficiency + "-weapon-proficiency", weaponId: known.id };
+
+  const category = categories.find((entry) => value === "other-" + entry);
+  if (!category || !name?.trim()) return undefined;
+  const weaponId = catalogueWeaponId(name);
+  if (weaponId && !options.some((item) => item.id === weaponId && item.weaponProficiency === category)) return undefined;
+  return { featId: category + "-weapon-proficiency", weaponId };
+}
+
 export function selectedWeaponProficiencies(
   archetypes: CharacterArchetype[],
   features: CharacterClass["features"],
@@ -90,19 +109,20 @@ export function selectedWeaponProficiencies(
 }
 
 export function nonproficientWeapons({
-  classes, archetypes, classLevels, optionIds, racialTraitIds, featGroups, favoredWeapons, bondedWeapon, weaponChoices,
+  classes, archetypes, classLevels, optionIds, racialTraitIds, racialWeaponIds, featGroups, favoredWeapons, bondedWeapon, weaponChoices,
 }: {
   classes: CharacterClass[];
   archetypes: CharacterArchetype[];
   classLevels: Record<string, number>;
   optionIds: readonly string[];
   racialTraitIds: readonly string[];
+  racialWeaponIds?: readonly string[];
   featGroups: ReadonlyArray<{ ids: readonly string[]; choices?: Record<string, string> }>;
   favoredWeapons?: Readonly<Record<string, string | null>>;
   bondedWeapon?: string;
   weaponChoices?: Readonly<Record<string, string>>;
 }) {
-  const proficient = new Set<string>();
+  const proficient = new Set(racialWeaponIds);
   let complete = true;
 
   for (const { id: classId } of classes) {
@@ -187,7 +207,6 @@ export function nonproficientWeapons({
   }
 
   for (const traitId of racialTraitIds) {
-    if (traitId === "half-elf-ancestral-arms") complete = false;
     if (!Object.hasOwn(racialWeaponProficiencies, traitId)) continue;
     for (const id of racialWeaponProficiencies[traitId]) proficient.add(id);
   }

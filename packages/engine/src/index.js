@@ -1067,6 +1067,7 @@ export function normalizeCharacterDraft(
           (id) => typeof id === "string",
         )
       : [],
+    ...(draft.selectedRacialTraitChoices ? { selectedRacialTraitChoices: isStringRecord(draft.selectedRacialTraitChoices) } : {}),
     level: draft.level,
     humanAbility: abilityNames.includes(draft.humanAbility)
       ? draft.humanAbility
