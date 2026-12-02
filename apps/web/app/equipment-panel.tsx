@@ -1,4 +1,4 @@
-import { combatSizeModifier, encumbrance } from "../../../packages/engine/src/index.js";
+import { combatSizeModifier, encumbrance, parseCriticalThreatRange } from "../../../packages/engine/src/index.js";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
 import type { ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
@@ -28,9 +28,19 @@ export type EquipmentItem = {
   ranged?: boolean;
   magicBonus?: { armorClass?: { deflection?: number; natural?: number }; saves?: number };
 };
-export type EquipmentAttack = { id: string; name: string; attack: number; damage: string; damageBonus: number; critical: string; range?: number; enhancementBonus?: number; nonproficiencyPenalty?: number; criticalConfirmationBonus?: number };
+export type EquipmentAttack = { id: string; name: string; attack: number; damage: string; damageBonus: number; critical: string; range?: number; enhancementBonus?: number; nonproficiencyPenalty?: number; criticalConfirmationBonus?: number; automaticallyConfirmsCriticals?: boolean };
 
 export const equipmentItems = coreEquipment.items as EquipmentItem[];
+
+export function masteredWeaponAttack(attack: EquipmentAttack): EquipmentAttack {
+  const { minimum, multiplier } = parseCriticalThreatRange(attack.critical);
+  const increased = `×${multiplier + 1}`;
+  return {
+    ...attack,
+    critical: minimum === 20 ? increased : `${minimum}–20/${increased}`,
+    automaticallyConfirmsCriticals: true,
+  };
+}
 
 export const equipmentMarketPrice = (entry: InventoryEntry) => {
   const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
