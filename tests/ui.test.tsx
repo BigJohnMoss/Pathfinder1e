@@ -914,6 +914,46 @@ test("applies weapon groups and specific additions or removals for archetype att
   assert.match(gear("Longbow"), /Attack -4/);
 });
 
+test("applies weapon size and Strength to damage previews and rolls", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "halfling");
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["greatsword", "longbow", "javelin", "sling", "heavy-crossbow"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(gear("Greatsword"), /Damage 1d10 \+4/);
+  assert.match(gear("Javelin"), /Damage 1d4 \+3/);
+  assert.match(gear("Sling"), /Damage 1d3 \+3/);
+  assert.match(gear("Longbow"), /Damage 1d6 · Critical.*Range 100 ft/);
+  assert.match(gear("Heavy crossbow"), /Damage 1d8 · Critical/);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "8" } });
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Longbow"), /Damage 1d6 -2/);
+  assert.match(gear("Greatsword"), /Damage 1d10 -2/);
+  assert.match(gear("Heavy crossbow"), /Damage 1d8 · Critical/);
+
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const roll = screen.getByRole("button", { name: "Roll Longbow damage" });
+  assert.match(roll.closest("article")?.textContent ?? "", /Damage 1d6 -2/);
+  const oldRandom = Math.random;
+  Math.random = () => 0;
+  try {
+    await user.click(roll);
+  } finally {
+    Math.random = oldRandom;
+  }
+  const output = screen.getByLabelText("Longbow damage total");
+  assert.equal(output.textContent, "1");
+  assert.match(output.closest("li")?.textContent ?? "", /1 nonlethal damage/);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

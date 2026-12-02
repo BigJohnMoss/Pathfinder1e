@@ -283,12 +283,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     );
     const precisionDice = precision.reduce((total, rule) => total + rule.dice, 0);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
+    const total = result.total + precisionResult.total;
+    const damageNotes = [
+      precision.map((rule) => rule.label).join(" + "),
+      total < 1 ? "1 nonlethal damage" : "",
+    ].filter(Boolean).join(" · ");
     recordRoll({
       label: `${attack.name} damage`,
       formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}${precisionDice ? ` + ${precisionDice}d6 precision` : ""}`,
       rolls: [...result.rolls, ...precisionResult.rolls],
-      total: result.total + precisionResult.total,
-      verdict: precision.length ? precision.map((rule) => rule.label).join(" + ") : undefined,
+      total: Math.max(1, total),
+      verdict: damageNotes || undefined,
     });
     if (appliesTrumpCard) {
       setSuccessfulMeleeAttackIds((current) => current.filter((id) => id !== attack.id));
