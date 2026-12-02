@@ -1,0 +1,18 @@
+{
+  "batch": "proficiencies-by-level",
+  "overlays": [
+    {
+      "archetypeId": "kineticist-kinetic-knight",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "add", "proficiencies": ["Medium armor", "Heavy armor"], "minimumLevel": 2, "sourceFeatureId": "kineticist-kinetic-knight-elemental-bastion-ex-2" },
+        { "category": "shield", "operation": "add", "proficiencies": ["All shields"], "minimumLevel": 2, "sourceFeatureId": "kineticist-kinetic-knight-elemental-bastion-ex-2" }
+      ]
+    },
+    {
+      "archetypeId": "oracle-purifier",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "add", "proficiencies": ["Heavy armor"], "minimumLevel": 11, "sourceFeatureId": "oracle-purifier-revelations-3" }
+      ]
+    }
+  ]
+}

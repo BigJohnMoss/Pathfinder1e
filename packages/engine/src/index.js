@@ -2074,7 +2074,8 @@ export function archetypeAutomationSummary(archetype, feats = [], spells = []) {
     : proficiencyDetails.adjustments;
   for (const adjustment of proficiencyAdjustments) {
     const action = adjustment.operation === "add" ? "gain" : adjustment.operation === "remove" ? "lose" : "use only";
-    automated.push(`${adjustment.category[0].toUpperCase()}${adjustment.category.slice(1)} proficiencies: ${action} ${adjustment.proficiencies.join(", ") || "none"}`);
+    const level = adjustment.minimumLevel ? ` from class level ${adjustment.minimumLevel}` : "";
+    automated.push(`${adjustment.category[0].toUpperCase()}${adjustment.category.slice(1)} proficiencies: ${action} ${adjustment.proficiencies.join(", ") || "none"}${level}`);
   }
   if (weaponProficiencyRuleDetails.fullyAutomatedFeatureIds.size)
     automated.push(`${weaponProficiencyRuleDetails.fullyAutomatedFeatureIds.size} complete weapon proficiency rule${weaponProficiencyRuleDetails.fullyAutomatedFeatureIds.size === 1 ? "" : "s"}`);

@@ -992,6 +992,7 @@ export interface ProficiencyAdjustment {
   category: "weapon" | "armor" | "shield";
   operation: "add" | "remove" | "replace";
   proficiencies: string[];
+  minimumLevel?: number;
   condition?: string;
 }
 export interface ArcaneSpellFailureRules {

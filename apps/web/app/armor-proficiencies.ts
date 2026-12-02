@@ -67,6 +67,7 @@ export function characterArmorProficiencies(
         classComplete = false;
       }
       for (const adjustment of adjustments) {
+        if (adjustment.minimumLevel !== undefined && (classLevels[characterClass.id] ?? 0) < adjustment.minimumLevel) continue;
         if (adjustment.condition || adjustment.proficiencies.some((name) => !adjustmentTypes[name])) {
           classComplete = false;
           continue;

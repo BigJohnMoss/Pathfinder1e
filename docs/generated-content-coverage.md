@@ -8,7 +8,7 @@ This report is generated from the application's source data by `npm run coverage
 |---|---:|
 | Classes | 46 |
 | Archetypes | 1195 |
-| Ancestries | 14 |
+| Ancestries | 15 |
 | Option groups | 184 |
 | Feats | 3447 |
 | Traits | 40 |
@@ -41,7 +41,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 | Companions and effective levels | 41 |
 | Spell lists, slots, and casting | 60 |
 | Class skills and skill-rank progressions | 62 |
-| Combat statistics and proficiencies | 126 |
+| Combat statistics and proficiencies | 128 |
 | Deterministic Take 10 and Take 20 skill checks | 17 |
 
 Partial archetypes apply their replacement progression, restrictions, stacking rules, and persistence. Bespoke effects without a shared builder subsystem remain visibly identified for manual handling.
