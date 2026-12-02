@@ -80,6 +80,10 @@
     },
     {
       "archetypeId": "magus-deep-marshal",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "add", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "add", "proficiencies": ["All shields"] }
+      ],
       "arcaneSpellFailure": {
         "applies": true,
         "ignoredArmorCategories": [
@@ -87,11 +91,24 @@
           { "category": "medium", "minimumLevel": 1 },
           { "category": "heavy", "minimumLevel": 9 }
         ],
-        "sourceFeatureIds": ["magus-deep-marshal-weapon-and-armor-proficiency-9"]
+        "sourceFeatureIds": ["magus-deep-marshal-weapon-and-armor-proficiency-1", "magus-deep-marshal-weapon-and-armor-proficiency-9"],
+        "fullyAutomatedFeatureIds": ["magus-deep-marshal-weapon-and-armor-proficiency-1", "magus-deep-marshal-weapon-and-armor-proficiency-9"]
+      }
+    },
+    {
+      "archetypeId": "magus-esoteric",
+      "arcaneSpellFailure": {
+        "applies": true,
+        "ignoredArmorCategories": [{ "category": "light", "minimumLevel": 1 }]
       }
     },
     {
       "archetypeId": "magus-kapenia-dancer",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "Bladed scarves"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ],
       "arcaneSpellFailure": {
         "applies": true,
         "ignoredArmorCategories": [],
@@ -112,7 +129,20 @@
       }
     },
     {
+      "archetypeId": "magus-sigilus",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor", "Heavy armor"] }
+      ],
+      "arcaneSpellFailure": {
+        "applies": true,
+        "ignoredArmorCategories": [{ "category": "light", "minimumLevel": 1 }]
+      }
+    },
+    {
       "archetypeId": "magus-skirnir",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "add", "proficiencies": ["All shields", "Tower shields"] }
+      ],
       "arcaneSpellFailure": {
         "applies": true,
         "ignoredArmorCategories": [

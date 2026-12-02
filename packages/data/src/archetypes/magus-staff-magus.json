@@ -11,7 +11,9 @@
   "replacements": [
     {
       "featureIds": [
-        "magus-fighter-training-10"
+        "magus-fighter-training-10",
+        "magus-medium-armour-7",
+        "magus-heavy-armour-13"
       ],
       "features": [
         {

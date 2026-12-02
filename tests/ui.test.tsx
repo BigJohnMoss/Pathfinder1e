@@ -1571,6 +1571,43 @@ test("applies Paladin and Warpriest archetype proficiencies to equipped heavy ar
   assert.match(limits(), /Equipment attack penalty -2\./);
 });
 
+test("grants Deep Marshal armor proficiency at the published Magus levels", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  const setLevel = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  const equip = async (id: string, name: string) => {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "magus");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "magus-deep-marshal");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await tab("Storage");
+  await equip("chainmail", "Chainmail");
+  await equip("heavy-wooden-shield", "Heavy wooden shield");
+  await tab("Actions");
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+
+  await tab("Storage");
+  await equip("full-plate", "Full plate");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -6\./);
+  await tab("Basic info");
+  setLevel("9");
+  await tab("Actions");
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+
+  await tab("Basic info");
+  setLevel("13");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "magus-sigilus");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -8\./);
+});
+
 test("uses Fighter proficiency to qualify for the Tower Shield Specialist feat and apply it", async () => {
   const user = userEvent.setup();
   render(<Home />);

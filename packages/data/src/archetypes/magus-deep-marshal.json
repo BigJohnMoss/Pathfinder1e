@@ -16,15 +16,25 @@
         "magus-improved-spell-combat-8",
         "magus-greater-spell-combat-14",
         "magus-spellstrike-2",
-        "magus-arcana-3"
+        "magus-arcana-3",
+        "magus-medium-armour-7",
+        "magus-heavy-armour-13"
       ],
       "features": [
         {
-          "id": "magus-deep-marshal-weapon-and-armor-proficiency-9",
+          "id": "magus-deep-marshal-weapon-and-armor-proficiency-1",
           "name": "Weapon and Armor Proficiency",
+          "level": 1,
+          "type": "archetype",
+          "summary": "Gain proficiency with light armor, medium armor, and shields except tower shields. Wearing light or medium armor does not cause arcane spell failure for magus spells."
+        },
+        {
+          "id": "magus-deep-marshal-weapon-and-armor-proficiency-9",
+          "name": "Heavy Armor",
           "level": 9,
           "type": "archetype",
-          "summary": "A deep marshal is proficient with light armor, medium armor, and shields (except tower shields). A deep marshal can cast magus spells while wearing light armor or medium armor without incurring the normal spell failure chance. In addition, a deep marshal gains the heavy armor magus ability at 9th level. This ability alters the magus’s armor proficiencies, the medium armor class feature, and the heavy armor class feature."
+          "grantedFeatId": "armor-proficiency-heavy",
+          "summary": "Gain proficiency with heavy armor and cast magus spells in heavy armor without arcane spell failure."
         },
         {
           "id": "magus-deep-marshal-deep-spellcasting-1",
