@@ -11,7 +11,9 @@
   "replacements": [
     {
       "featureIds": [
-        "magus-spellstrike-2"
+        "magus-spellstrike-2",
+        "magus-medium-armour-7",
+        "magus-heavy-armour-13"
       ],
       "features": [
         {
