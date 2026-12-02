@@ -4,6 +4,9 @@
   "classId": "wizard",
   "summary": "Sword binders follow a tradition of martial wizards who often worked with the Church of Aroden and the crowns of Taldor and then Cheliax.",
   "replacesText": "Arcane Bond; Arcane School; Bonus School Spell Slots; 10th-level Bonus Feat",
+  "proficiencyChoices": [
+    {"sourceFeatureId":"wizard-sword-binder-arcane-bond-1","category":"weapon","operation":"add","featureId":"wizard-sword-binder-arcane-bond-1","choiceKey":"weapon","weaponOptionGroupId":"sword-binder-swords"}
+  ],
   "replacements": [
     {
       "featureIds": [
@@ -17,6 +20,8 @@
           "name": "Arcane Bond",
           "level": 1,
           "type": "archetype",
+          "choiceRequired": true,
+          "optionGroupId": "sword-binder-swords",
           "summary": "A sword binder must choose a sword as his bonded item. He gains proficiency with it. This alters arcane bond."
         },
         {

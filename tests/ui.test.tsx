@@ -1063,6 +1063,30 @@ test("applies Kensai initiative and chosen-weapon critical bonuses at their Magu
   assert.match(lastResult("Initiative total").closest("li")?.textContent ?? "", /Natural 20.*Iaijutsu Master/);
 });
 
+test("applies Sword Binder proficiency to the bonded sword", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "wizard-sword-binder");
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  const bond = screen.getByLabelText("Arcane Bond level 1") as HTMLSelectElement;
+  assert.ok(!Array.from(bond.options).some(option => option.value.includes("bow")));
+  await user.selectOptions(bond, "sword-binder-longsword");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["longsword", "greatsword", "longbow"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const attacks = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(attacks("Longsword"), /Attack \+0/);
+  assert.match(attacks("Greatsword"), /Attack -4/);
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Arcane Bond level 1"), "sword-binder-other");
+  await user.type(screen.getByLabelText("Arcane Bond Weapon name"), "Longbow");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack -4/);
+  assert.match(attacks("Longbow"), /Attack -4/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);
