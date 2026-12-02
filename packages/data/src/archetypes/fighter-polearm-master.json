@@ -181,7 +181,8 @@
   "featureOverrides": [
     {
       "featureId": "weapon-mastery-20",
-      "summary": "Master one type of spear or polearm and improve its critical performance."
+      "summary": "Master one type of spear or polearm and improve its critical performance.",
+      "optionChoiceIds": ["fighter-mastery-glaive","fighter-mastery-javelin","fighter-mastery-shortspear","fighter-mastery-spear","fighter-mastery-other"]
     }
   ],
   "source": {

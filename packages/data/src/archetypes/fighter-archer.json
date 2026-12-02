@@ -189,7 +189,8 @@
   "featureOverrides": [
     {
       "featureId": "weapon-mastery-20",
-      "summary": "Master one type of bow and improve its critical performance."
+      "summary": "Master one type of bow and improve its critical performance.",
+      "optionChoiceIds": ["fighter-mastery-longbow","fighter-mastery-shortbow","fighter-mastery-other"]
     }
   ],
   "source": {
