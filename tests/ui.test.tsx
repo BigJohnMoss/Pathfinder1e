@@ -811,6 +811,79 @@ test("applies selected weapon feat effects to matching equipment", async () => {
   assert.match(screen.getByText("Longsword").closest("article")?.textContent ?? "", /Attack \+3/);
 });
 
+test("applies weapon proficiency to equipped rolls with feats, ancestry, and multiclass grants", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")!;
+  for (const id of ["longsword", "greatsword", "dagger", "sling", "rapier"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  assert.match(gear("Longsword").textContent ?? "", /Attack -4 · Damage 1d8.*Weapon nonproficiency -4/);
+  assert.match(gear("Dagger").textContent ?? "", /Attack \+0/);
+  assert.match(gear("Sling").textContent ?? "", /Attack -4/);
+  assert.match(gear("Rapier").textContent ?? "", /Attack -4/);
+
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const attackRow = (name: string) => screen.getByRole("button", { name: "Roll " + name + " attack" }).closest("article")!;
+  assert.match(attackRow("Longsword").textContent ?? "", /Attack -4.*Weapon nonproficiency -4/);
+  assert.match(attackRow("Unarmed strike").textContent ?? "", /Attack \+0/);
+  const oldRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(screen.getByRole("button", { name: "Roll Longsword attack" }));
+  } finally {
+    Math.random = oldRandom;
+  }
+  assert.match(screen.getByLabelText("Longsword attack total").textContent ?? "", /^7$/);
+
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Martial Weapon Proficiency");
+  await user.type(screen.getByLabelText("Martial Weapon Proficiency Weapon"), "Longsword");
+  await chooseFeat(user, "Feat 1", "Simple Weapon Proficiency");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Longsword").textContent ?? "", /Attack \+0/);
+  assert.match(gear("Greatsword").textContent ?? "", /Attack -4/);
+  assert.match(gear("Sling").textContent ?? "", /Attack \+0/);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "elf");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Rapier").textContent ?? "", /Attack \+0/);
+  assert.match(gear("Greatsword").textContent ?? "", /Attack -4/);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "2" } });
+  await user.selectOptions(screen.getByLabelText("Additional class"), "fighter");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Greatsword").textContent ?? "", /Attack \+1/);
+});
+
+test("applies favored weapons and archetype replacements to equipment attacks", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "cleric");
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Deity level 1"), "deity-iomedae");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["longsword", "scimitar", "quarterstaff"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(gear("Longsword"), /Attack \+0/);
+  assert.match(gear("Scimitar"), /Attack -4/);
+  assert.match(gear("Quarterstaff"), /Attack \+0/);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Class"), "magus");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "magus-staff-magus");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Longsword"), /Attack -4/);
+  assert.match(gear("Quarterstaff"), /Attack \+0/);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);
@@ -1133,7 +1206,7 @@ test("uses equipped attacks and quick hit point controls during combat", async (
   await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "longsword");
   await user.click(screen.getByLabelText("Equipped"));
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  assert.match(screen.getByText("Longsword").closest("article")?.textContent ?? "", /Attack \+0 · Damage 1d8/);
+  assert.match(screen.getByText("Longsword").closest("article")?.textContent ?? "", /Attack -4 · Damage 1d8/);
   fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "15" } });
   const originalRandom = Math.random;
   Math.random = () => 0.999;
@@ -1280,7 +1353,7 @@ test("applies, prices, and restores magic equipment without stacking like bonuse
   await user.selectOptions(catalogue, "longsword");
   await user.selectOptions(screen.getByLabelText("Longsword enhancement"), "2");
   assert.match(screen.getByText("Longsword +2").closest("article")?.textContent ?? "", /8315 gp/);
-  assert.match(screen.getByText("Longsword +2").closest("article")?.textContent ?? "", /Attack \+2 .* Damage 1d8 \+2/);
+  assert.match(screen.getByText("Longsword +2").closest("article")?.textContent ?? "", /Attack -2 .* Damage 1d8 \+2/);
 
   await user.selectOptions(catalogue, "chain-shirt");
   await user.selectOptions(screen.getByLabelText("Chain shirt enhancement"), "2");

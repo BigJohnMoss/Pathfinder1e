@@ -29,6 +29,7 @@ import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
+import { nonproficientWeapons } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -3576,6 +3577,26 @@ export default function Home() {
         .map((rule) => Math.max(0, (classLevelMap[rule.classId] ?? 0) + (rule.levelAdjustment ?? 0))),
     ),
   );
+  const deityFeature = selectableProgressionFeatures.find(({ id }) => id.endsWith("-deity-1") && selectedOptions[id]);
+  const deityOptionId = deityFeature && selectedOptions[deityFeature.id];
+  const favoredWeapon = optionGroups.find(({ id }) => id === "cleric-deities")?.options
+    .find(({ id }) => id === deityOptionId)?.favoredWeapon;
+  const nonproficientWeaponIds = useMemo(() => hasSelectedArchetype && !archetypeCatalogueLoaded
+    ? new Set<string>() : nonproficientWeapons({
+    classes: progressionClasses,
+    archetypes: allSelectedArchetypes,
+    classLevels: classLevelMap,
+    optionIds: effectiveSelectedOptionIds,
+    racialTraitIds: effectiveRacialTraits.map(({ id }) => id),
+    featGroups: [
+      { ids: selectedFeatIds, choices: selectedFeatChoices },
+      { ids: selectedClassFeatIds, choices: selectedClassFeatChoices },
+      { ids: activeTemporaryFeatIds },
+    ],
+    favoredWeapon,
+    bondedWeapon: bladeAdeptWeaponKey,
+  }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits,
+    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapon, bladeAdeptWeaponKey]);
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), selectedFeatBonuses.weaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
@@ -3585,6 +3606,7 @@ export default function Home() {
     selectedFeatBonuses.weaponBonuses,
     intrinsicWeaponEnhancements,
     ancestry.size,
+    nonproficientWeaponIds,
   ).map((attack) => ({
     ...attack,
     attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
@@ -4917,6 +4939,7 @@ export default function Home() {
                 weaponBonuses={selectedFeatBonuses.weaponBonuses}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
+                nonproficientWeaponIds={nonproficientWeaponIds}
                 inventory={inventory}
                 coins={coins}
                 onInventoryChange={setInventory}
