@@ -1608,6 +1608,37 @@ test("grants Deep Marshal armor proficiency at the published Magus levels", asyn
   assert.match(limits(), /Equipment attack penalty -8\./);
 });
 
+test("adds equipped armor and the highest enhanced shield bonus to AC", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const gearToggle = (name: string) => {
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    return checkbox;
+  };
+  const expectArmorClass = (expected: string) => assert.equal(screen.getByText("AC / touch / flat-footed", { exact: true }).nextElementSibling?.textContent, expected);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+  await tab("Storage");
+  for (const [id, name] of [["chainmail", "Chainmail"], ["tower-shield", "Tower shield"], ["heavy-wooden-shield", "Heavy wooden shield"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(gearToggle(name));
+  }
+  await tab("Actions");
+  expectArmorClass("20 / 10 / 20");
+
+  await tab("Storage");
+  await user.selectOptions(screen.getByLabelText("Heavy wooden shield enhancement"), "3");
+  await tab("Actions");
+  expectArmorClass("21 / 10 / 21");
+  await tab("Storage");
+  await user.click(gearToggle("Heavy wooden shield"));
+  await tab("Actions");
+  expectArmorClass("20 / 10 / 20");
+});
+
 test("uses Fighter proficiency to qualify for the Tower Shield Specialist feat and apply it", async () => {
   const user = userEvent.setup();
   render(<Home />);
