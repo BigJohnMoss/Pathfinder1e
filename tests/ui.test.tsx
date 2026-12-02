@@ -757,7 +757,7 @@ test("selects and persists the Fighter Archer archetype", async () => {
   assert.ok(screen.getByText("Ranged Defense"));
   assert.equal(screen.queryByText("Bravery +1"), null);
   assert.equal(screen.queryByText("Armor Training 1"), null);
-  assert.match(screen.getByText("Weapon Mastery").closest("li")?.textContent ?? "", /bow/);
+  assert.match(screen.getByText("Weapon Mastery", { selector: "li strong" }).closest("li")?.textContent ?? "", /bow/);
   await user.click(screen.getByRole("button", { name: "Save" }));
   assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").archetypeId, "fighter-archer");
 });

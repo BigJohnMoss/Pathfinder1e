@@ -36,7 +36,7 @@ test("expanded Fighter archetypes are selectable, complete through level 20, and
   await user.selectOptions(archetype, "fighter-crossbowman");
   assert.ok(screen.getByText("Deadshot"));
   assert.ok(screen.getByText("Penetrating Shot"));
-  assert.match(screen.getByText("Weapon Mastery").closest("li")?.textContent ?? "", /crossbow/);
+  assert.match(screen.getByText("Weapon Mastery", { selector: "li strong" }).closest("li")?.textContent ?? "", /crossbow/);
 
   await user.selectOptions(archetype, "fighter-two-handed-fighter");
   assert.ok(screen.getByText("Overhand Chop"));
@@ -72,7 +72,7 @@ test("specialist Fighter archetypes expose their defining level-20 progressions"
   await user.selectOptions(archetype, "fighter-polearm-master");
   assert.ok(screen.getByText("Pole Fighting -4"));
   assert.ok(screen.getByText("Polearm Parry"));
-  assert.match(screen.getByText("Weapon Mastery").closest("li")?.textContent ?? "", /spear or polearm/);
+  assert.match(screen.getByText("Weapon Mastery", { selector: "li strong" }).closest("li")?.textContent ?? "", /spear or polearm/);
 
   await user.selectOptions(archetype, "fighter-weapon-master");
   assert.ok(screen.getByText("Weapon Guard +1"));
@@ -97,7 +97,7 @@ test("the final APG Fighter archetypes switch cleanly and persist their level-20
   await user.selectOptions(archetype, "fighter-roughrider");
   assert.ok(screen.getByText("Armored Charger"));
   assert.ok(screen.getByText("Indomitable Steed"));
-  assert.ok(screen.getByText("Weapon Mastery"));
+  assert.ok(screen.getByText("Weapon Mastery", { selector: "li strong" }));
 
   await user.selectOptions(archetype, "fighter-savage-warrior");
   assert.ok(screen.getByText("Natural Savagery +1"));
