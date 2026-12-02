@@ -1111,13 +1111,14 @@ export default function Home() {
     () => [...new Set(activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []))],
     [activeEffects],
   );
+  const shieldEquipped = useMemo(() => equippedShieldBonus(inventory) > 0, [inventory]);
   const selectedFeatBonuses = useMemo(
     () =>
       featBonuses(
         [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds],
         feats,
         { ...selectedFeatChoices, ...selectedClassFeatChoices },
-        { level, skillRanks },
+        { level, skillRanks, shieldEquipped },
       ),
     [
       level,
@@ -1126,6 +1127,7 @@ export default function Home() {
       selectedClassFeatChoices,
       selectedFeatChoices,
       selectedFeatIds,
+      shieldEquipped,
       skillRanks,
     ],
   );
@@ -1146,18 +1148,19 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap],
   );
   const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
-  const towerShieldBonus = useMemo(() => equippedShieldBonus(inventory, "tower-shield"), [inventory]);
+  const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
+  const towerShieldBonus = useMemo(() => equippedShieldBonus(inventory, "tower-shield", shieldArmorClass), [inventory, shieldArmorClass]);
   const armorTraining = Math.max(0, ...progression.features
     .filter((feature) => feature.progressionKey === "armor-training")
     .map((feature) => Number(feature.scaling) || 0));
   const selectedArchetypeArmorBenefits = useMemo(
     () => archetypeArmorConditionedBenefits(allSelectedArchetypes, classLevelMap, {
       armorCategory,
-      shieldBonus: equippedShieldBonus(inventory),
+      shieldBonus: equippedShieldBonus(inventory, undefined, shieldArmorClass),
       towerShieldBonus,
       selectedOptions,
     }),
-    [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions, towerShieldBonus],
+    [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions, shieldArmorClass, towerShieldBonus],
   );
   const towerShieldAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
   const selectedArchetypeDefenses = useMemo(
@@ -1205,7 +1208,7 @@ export default function Home() {
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const combat = useMemo(() => {
-    const equipmentBonuses = equipmentCombatBonuses(inventory);
+    const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
@@ -1280,6 +1283,7 @@ export default function Home() {
   }, [
     activeEffects,
     armorLimits.maximumDexterityBonus,
+    shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
     inventory,

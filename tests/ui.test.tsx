@@ -1639,6 +1639,44 @@ test("adds equipped armor and the highest enhanced shield bonus to AC", async ()
   expectArmorClass("20 / 10 / 20");
 });
 
+test("applies both Shield Focus feats as part of the equipped shield bonus", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const ac = () => screen.getByText("AC / touch / flat-footed", { exact: true }).nextElementSibling?.textContent;
+  const toggleTowerShield = () => {
+    const shield = screen.getByLabelText("Tower shield quantity").closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(shield);
+    return user.click(shield);
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "9" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+  await tab("Feats");
+  await chooseFeat(user, "Feat 1", "Shield Focus");
+  await chooseFeat(user, "Feat 2", "Greater Shield Focus");
+  await tab("Actions");
+  assert.equal(ac(), "10 / 10 / 10");
+
+  await tab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "tower-shield");
+  await user.selectOptions(screen.getByLabelText("Tower shield enhancement"), "1");
+  await toggleTowerShield();
+  await tab("Actions");
+  assert.equal(ac(), "17 / 10 / 17");
+
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-tower-shield-specialist");
+  await tab("Actions");
+  await waitFor(() => assert.equal(ac(), "17 / 17 / 17"));
+
+  await tab("Storage");
+  await toggleTowerShield();
+  await tab("Actions");
+  assert.equal(ac(), "10 / 10 / 10");
+});
+
 test("uses Fighter proficiency to qualify for the Tower Shield Specialist feat and apply it", async () => {
   const user = userEvent.setup();
   render(<Home />);

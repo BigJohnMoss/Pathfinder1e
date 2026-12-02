@@ -2486,7 +2486,7 @@ export function featBonuses(
   selectedFeatIds,
   feats,
   selectedFeatChoices = {},
-  { level = 1, skillRanks = {} } = {},
+  { level = 1, skillRanks = {}, shieldEquipped = false } = {},
 ) {
   const selected = new Set(
     Array.isArray(selectedFeatIds) ? selectedFeatIds : [],
@@ -2495,6 +2495,7 @@ export function featBonuses(
     initiative: 0,
     saves: { fortitude: 0, reflex: 0, will: 0 },
     armorClass: { normal: 0, touch: 0, flatFooted: 0 },
+    shieldArmorClass: 0,
     hitPoints: 0,
     skillBonuses: {},
     weaponBonuses: {},
@@ -2514,6 +2515,10 @@ export function featBonuses(
     const effects = feat.effects ?? {};
     result.initiative += effects.initiative ?? 0;
     addSource(feat.name, "Initiative", effects.initiative ?? 0);
+    if (shieldEquipped && effects.shieldArmorClass) {
+      result.shieldArmorClass += effects.shieldArmorClass;
+      addSource(feat.name, "Shield bonus", effects.shieldArmorClass);
+    }
     for (const save of Object.keys(result.saves)) {
       const bonus = effects.saves?.[save] ?? 0;
       result.saves[save] += bonus;
