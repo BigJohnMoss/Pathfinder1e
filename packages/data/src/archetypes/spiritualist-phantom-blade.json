@@ -8,6 +8,10 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"spiritualist-phantom-blade-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","All martial weapons"]},
+    {"sourceFeatureId":"spiritualist-phantom-blade-weapon-and-armor-proficiency-1","category":"armor","operation":"replace","proficiencies":["Light armor","Medium armor"]}
+  ],
   "replacements": [
     {
       "featureIds": [

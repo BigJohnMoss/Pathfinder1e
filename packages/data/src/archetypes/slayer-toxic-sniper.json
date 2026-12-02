@@ -8,6 +8,11 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"slayer-toxic-sniper-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","Firearms"]},
+    {"sourceFeatureId":"slayer-toxic-sniper-weapon-and-armor-proficiency-1","category":"armor","operation":"replace","proficiencies":["Light armor"]},
+    {"sourceFeatureId":"slayer-toxic-sniper-weapon-and-armor-proficiency-1","category":"shield","operation":"remove","proficiencies":["All shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

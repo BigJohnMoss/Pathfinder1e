@@ -4,6 +4,9 @@
   "classId": "monk",
   "summary": "Some who study the mysteries of the harrow do so to restore lost knowledge and pride to the Varisian people. The harrow warden fulfills this role as she seeks to bring her mind and body into alignment, and she protects her people by invoking the folklore that has guided them for so long. In mastering her own place in fate, a harrow warden learns how to misalign the destinies of others.",
   "replacesText": "Weapon/Armor Proficiencies; Stunning Fist; Improved Evasion; Diamond Body; Quivering Palm",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"monk-harrow-warden-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","Klar","Rapier","Shortsword","Starknife"]}
+  ],
   "replacements": [
     {
       "featureIds": [

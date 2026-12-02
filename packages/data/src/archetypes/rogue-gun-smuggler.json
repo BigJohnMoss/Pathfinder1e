@@ -4,6 +4,9 @@
   "classId": "rogue",
   "summary": "Gun smugglers are adept at procuring firearms and concealing their secret weapons",
   "replacesText": "Weapon Proficiencies; Trapfinding; Sneak Attack; Trap Finding; 6th-level Rogue Talent; Uncanny Dodge; Improved Uncanny Dodge",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"rogue-gun-smuggler-weapon-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","One-handed firearms","Rapier","Sap","Shortsword","Sword cane"]}
+  ],
   "replacements": [
     {
       "featureIds": [

@@ -44,7 +44,7 @@
     {
       "archetypeId": "swashbuckler-okayo-corsair",
       "proficiencyAdjustments": [
-        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "All monk weapons"] },
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons", "Weapons from the monk weapon group"] },
         { "category": "armor", "operation": "replace", "proficiencies": ["Light armor"] },
         { "category": "shield", "operation": "replace", "proficiencies": ["Bucklers"] }
       ]

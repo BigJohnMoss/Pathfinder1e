@@ -8,6 +8,9 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"investigator-steel-hound-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","Rapier","Sap","Selected firearm"]}
+  ],
   "replacements": [
     {
       "featureIds": [

@@ -4,6 +4,9 @@
   "classId": "cleric",
   "summary": "A radical cleric, unsatisfied with the orthodoxy of her deity’s teachings, forges her own path of defiant divine expression.",
   "replacesText": "Domains",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"cleric-separatist-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Deity's favored weapon"]}
+  ],
   "replacements": [
     {
       "featureIds": [

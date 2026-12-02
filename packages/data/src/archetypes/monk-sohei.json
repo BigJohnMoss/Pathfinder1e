@@ -4,6 +4,10 @@
   "classId": "monk",
   "summary": "The sohei are masters of the horse and the hunt.",
   "replacesText": "Weapon/Armor Proficiency; Stunning Fist; Fast Movement; Increased Unarmed Damage; Slow Fall; Abundant Step; Purity of Body; Diamond Body; Quivering Palm; Timeless Body; Tongue of Sun and Moon",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"monk-sohei-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","All martial weapons"]},
+    {"sourceFeatureId":"monk-sohei-weapon-and-armor-proficiency-1","category":"armor","operation":"add","proficiencies":["Light armor"]}
+  ],
   "replacements": [
     {
       "featureIds": [

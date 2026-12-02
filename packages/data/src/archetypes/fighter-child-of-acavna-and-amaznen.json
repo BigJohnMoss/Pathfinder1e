@@ -4,6 +4,10 @@
   "classId": "fighter",
   "summary": "The child of Acavna and Amaznen has trained in the nearly forgotten arts of Azlant passed down by Aroden, which combine martial prowess with elementary wizardry. Inspired by the deities Aroden once worshiped long ago, children of Acavna and Amaznen strive to understand the dangers of the world and overcome them with knowledge and strength of arms.",
   "replacesText": "Weapon/Armor Proficiency; Skills; 1st, 2nd, 8th, 12th, 16th, and 20th-level Combat Feats; Armor Training; Weapon Training",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"fighter-child-of-acavna-and-amaznen-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Two-handed martial weapons"]},
+    {"sourceFeatureId":"fighter-child-of-acavna-and-amaznen-weapon-and-armor-proficiency-1","category":"shield","operation":"remove","proficiencies":["Tower shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

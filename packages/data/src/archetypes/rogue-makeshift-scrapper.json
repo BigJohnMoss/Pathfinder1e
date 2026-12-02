@@ -4,6 +4,9 @@
   "classId": "rogue",
   "summary": "Some combatants specialize in the study of certain weapons, but those without formal training often learn to survive a fight by making brilliant use of whatever is lying around.",
   "replacesText": "Weapon Proficiencies; Trapfinding; Trap Sense; 12th-level Rogue Talent",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"rogue-makeshift-scrapper-weapon-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons"]}
+  ],
   "replacements": [
     {
       "featureIds": [

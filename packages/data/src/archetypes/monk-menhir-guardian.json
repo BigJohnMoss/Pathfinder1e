@@ -4,6 +4,9 @@
   "classId": "monk",
   "summary": "Menhir guardians are ascetic protectors of sacred druidic sites, less concerned with structure and maintaining internal order than they are with preserving the natural balance of the world.",
   "replacesText": "Alignment; Weapon/Armor Proficiencies; Unarmed Strike; Ki Pool; Flurry of Blows; Stunning Fist; High Jump; Quivering Palm",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"monk-menhir-guardian-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["Club","Dagger","Dart","Quarterstaff","Sickle","Shortspear","Sling","Spear"]}
+  ],
   "replacements": [
     {
       "featureIds": [

@@ -4,6 +4,10 @@
   "classId": "bard",
   "summary": "Jugglers are masters of manipulating objects, most famously by keeping multiple objects in the air simultaneously.",
   "replacesText": "Weapon/Armor Proficiencies; Bardic Knowledge; Lore Master; Versatile Performance; Well-Versed; Soothing Performance",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-juggler-weapon-and-armor-proficiencies-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","All martial thrown weapons"]},
+    {"sourceFeatureId":"bard-juggler-weapon-and-armor-proficiencies-1","category":"shield","operation":"remove","proficiencies":["All shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

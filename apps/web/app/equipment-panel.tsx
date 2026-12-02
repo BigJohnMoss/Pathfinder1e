@@ -18,6 +18,8 @@ export type EquipmentItem = {
   armorCheckPenalty?: number;
   arcaneSpellFailure?: number;
   weaponProficiency?: "simple" | "martial" | "exotic";
+  weaponHandling?: "light" | "one-handed" | "two-handed" | "ranged";
+  weaponThrown?: boolean;
   damage?: string;
   critical?: string;
   range?: number;

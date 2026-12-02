@@ -4,6 +4,11 @@
   "classId": "bard",
   "summary": "Specially trained entertainers called geisha are praised for their appearance and skill at conversation, music, dancing, singing, poetry, and calligraphy.",
   "replacesText": "Weapon/Armor Proficiencies; Bardic Knowledge",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-geisha-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","One monk weapon"]},
+    {"sourceFeatureId":"bard-geisha-weapon-and-armor-proficiency-1","category":"armor","operation":"remove","proficiencies":["All armor"]},
+    {"sourceFeatureId":"bard-geisha-weapon-and-armor-proficiency-1","category":"shield","operation":"remove","proficiencies":["All shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

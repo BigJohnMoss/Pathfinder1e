@@ -4,6 +4,10 @@
   "classId": "bard",
   "summary": "Many bards of Sarenrae's faith hone their skills with dance and scimitar to become dervish dancers.",
   "replacesText": "Bardic Performance, Bardic Knowledge, Lore Master, Dirge of Doom",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-dawnflower-dervish-weapon-and-armor-proficiency-1","category":"weapon","operation":"add","proficiencies":["Scimitar"]},
+    {"sourceFeatureId":"bard-dawnflower-dervish-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Rapier","Whip"]}
+  ],
   "replacements": [
     {
       "featureIds": [
