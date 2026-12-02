@@ -1,0 +1,24 @@
+{
+  "id": "sword-binder-swords",
+  "name": "Sword Binder Bonded Sword",
+  "classIds": [
+    "wizard"
+  ],
+  "optionDefaults": {
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Arcane Anthology",
+      "page": 11,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Wizard%20Sword%20Binder"
+    }
+  },
+  "options": [
+    {"id":"sword-binder-greatsword","name":"Greatsword","proficiencyWeaponId":"greatsword","benefit":"Bond with the greatsword and gain proficiency with it."},
+    {"id":"sword-binder-longsword","name":"Longsword","proficiencyWeaponId":"longsword","benefit":"Bond with the longsword and gain proficiency with it."},
+    {"id":"sword-binder-rapier","name":"Rapier","proficiencyWeaponId":"rapier","benefit":"Bond with the rapier and gain proficiency with it."},
+    {"id":"sword-binder-scimitar","name":"Scimitar","proficiencyWeaponId":"scimitar","benefit":"Bond with the scimitar and gain proficiency with it."},
+    {"id":"sword-binder-shortsword","name":"Shortsword","proficiencyWeaponId":"shortsword","benefit":"Bond with the shortsword and gain proficiency with it."},
+    {"id":"sword-binder-other","name":"Other sword","benefit":"Record a bonded sword outside the equipment catalogue.","choice":{"key":"weapon","label":"Weapon name","allowCustom":true}}
+  ]
+}
