@@ -1197,6 +1197,81 @@ test("applies weapon size and Strength to damage previews and rolls", async () =
   assert.match(output.closest("li")?.textContent ?? "", /1 nonlethal damage/);
 });
 
+test("uses each confirmed critical once and rolls sneak attack damage once", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "rogue");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "16" } });
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "rapier");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByLabelText("Apply Sneak Attack from Rogue"));
+  const attack = screen.getByRole("button", { name: "Roll Rapier attack" });
+  const damage = screen.getByRole("button", { name: "Roll Rapier damage" });
+  const lastDamage = () => screen.getAllByLabelText("Rapier damage total")[0];
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(attack);
+    Math.random = () => 0.999;
+    await user.click(attack);
+    Math.random = () => 0;
+    await user.click(damage);
+    assert.equal(lastDamage().textContent, "6");
+    assert.match(damage.closest("article")?.textContent ?? "", /Next damage ×2/);
+    await user.click(damage);
+    assert.equal(lastDamage().textContent, "10");
+    assert.match(lastDamage().closest("li")?.textContent ?? "", /\(1d6 \+ 3\) ×2 \+ 2d6 precision/);
+    await user.click(damage);
+    assert.equal(lastDamage().textContent, "6");
+
+    const confirmationDice = [0.999, 0];
+    Math.random = () => confirmationDice.shift() ?? 0;
+    await user.click(attack);
+    assert.match(screen.getAllByLabelText("Rapier critical confirmation total")[0].closest("li")?.textContent ?? "", /Critical not confirmed/);
+    await user.click(damage);
+    assert.equal(lastDamage().textContent, "6");
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
+test("automatically confirms a level 20 Kensai's chosen weapon and increases critical damage", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "magus");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "magus-kensai");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "20" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Weapon and Armor Proficiency level 1"), "kensai-weapon-greataxe");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["greataxe", "dagger"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "99" } });
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.999;
+    await user.click(screen.getByRole("button", { name: "Roll Greataxe attack" }));
+    assert.match(screen.getByLabelText("Greataxe attack total").closest("li")?.textContent ?? "", /Critical confirmed automatically \(×4 damage\)/);
+    assert.equal(screen.queryByLabelText("Greataxe critical confirmation total"), null);
+    await user.click(screen.getByRole("button", { name: "Roll Dagger attack" }));
+    assert.ok(screen.getByLabelText("Dagger critical confirmation total"));
+    Math.random = () => 0;
+    await user.click(screen.getByRole("button", { name: "Roll Greataxe damage" }));
+    const damage = screen.getByLabelText("Greataxe damage total");
+    assert.equal(damage.textContent, "16");
+    assert.match(damage.closest("li")?.textContent ?? "", /\(1d12 \+ 3\) ×4.*dice \[1, 1, 1, 1\]/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

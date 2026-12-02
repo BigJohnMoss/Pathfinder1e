@@ -128,6 +128,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
   const [rollHistory, setRollHistory] = useState<RollHistory[]>([]);
+  const [pendingDamage, setPendingDamage] = useState<Record<string, number[]>>({});
   const [selectedSkill, setSelectedSkill] = useState(skills[0]?.id ?? "");
   const selfSkillChecks = conditionalSkillModifiers.filter(({ selfCheck }) => selfCheck?.skill === selectedSkill);
   const [craftingSkillId, setCraftingSkillId] = useState(skills.find((skill) => skill.id.toLowerCase() === "spellcraft")?.id ?? skills[0]?.id ?? "");
@@ -247,18 +248,29 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const rollAttack = (attack: EquipmentAttack) => {
     const result = rollD20Check(attack.attack);
-    recordRoll({ label: `${attack.name} attack`, formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)}`, rolls: result.rolls, total: result.total, outcome: result.outcome });
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
+    const automatic = resolution.criticalThreat && attack.automaticallyConfirmsCriticals;
+    const verdict = automatic
+      ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
+      : resolution.criticalThreat
+        ? `Critical threat against AC ${targetArmorClass}`
+        : `${resolution.hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
+    recordRoll({
+      label: `${attack.name} attack`,
+      formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${verdict}`,
+      rolls: result.rolls,
+      total: result.total,
+      outcome: result.outcome,
+      verdict,
+    });
     if (attack.range === undefined) setSuccessfulMeleeAttackIds((current) => resolution.hit ? [...new Set([...current, attack.id])] : current.filter((id) => id !== attack.id));
-    const verdict = resolution.criticalThreat
-      ? `Critical threat against AC ${targetArmorClass}`
-      : `${resolution.hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
-    setRollHistory(current => current.map((roll, index) => index === 0 ? { ...roll, verdict, formula: `${roll.formula} · ${verdict}` } : roll));
-    if (resolution.criticalThreat) {
+
+    let confirmed = Boolean(automatic);
+    if (resolution.criticalThreat && !automatic) {
       const confirmationModifier = attack.attack + (attack.criticalConfirmationBonus ?? 0);
       const confirmationRoll = rollD20Check(confirmationModifier);
-      const confirmation = confirmCriticalThreat(resolution, confirmationRoll);
-      const confirmationVerdict = confirmation.confirmed
+      confirmed = confirmCriticalThreat(resolution, confirmationRoll).confirmed;
+      const confirmationVerdict = confirmed
         ? `Critical confirmed (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
         : `Critical not confirmed; attack remains a hit against AC ${targetArmorClass}`;
       recordRoll({
@@ -270,13 +282,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict: confirmationVerdict,
       });
     }
+    if (resolution.hit) {
+      const multiplier = confirmed ? resolution.criticalMultiplier : 1;
+      setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), multiplier] }));
+    }
   };
   const rollDamage = (attack: EquipmentAttack) => {
     const match = attack.damage.match(/^(\d+)d(\d+)$/i);
     if (!match) return;
     const appliesTrumpCard = attack.range === undefined && successfulMeleeAttackIds.includes(attack.id);
     const modifier = attack.damageBonus + (appliesTrumpCard ? oneShotEffects("meleeDamageRolls").reduce((total, effect) => total + effect.bonus, 0) : 0);
-    const result = rollDice(Number(match[1]), Number(match[2]), modifier);
+    const pending = pendingDamage[attack.id] ?? [];
+    const multiplier = pending[0] ?? 1;
+    const baseDamageRolls = Array.from({ length: multiplier }, () => rollDice(Number(match[1]), Number(match[2]), modifier));
     const precision = precisionDamageRules.filter((rule) =>
       enabledPrecisionDamageIds.includes(rule.id) &&
       (rule.attackMode === "any" || (rule.attackMode === "ranged") === (attack.range !== undefined)) &&
@@ -284,17 +302,27 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     );
     const precisionDice = precision.reduce((total, rule) => total + rule.dice, 0);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
-    const total = result.total + precisionResult.total;
+    const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionResult.total);
     const damageNotes = [
+      multiplier > 1 ? `Critical damage ×${multiplier}` : "",
       precision.map((rule) => rule.label).join(" + "),
       total < 1 ? "1 nonlethal damage" : "",
     ].filter(Boolean).join(" · ");
+    const damageFormula = `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`;
+    const baseFormula = multiplier > 1 ? `(${damageFormula}) ×${multiplier}` : damageFormula;
     recordRoll({
       label: `${attack.name} damage`,
-      formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}${precisionDice ? ` + ${precisionDice}d6 precision` : ""}`,
-      rolls: [...result.rolls, ...precisionResult.rolls],
+      formula: `${baseFormula}${precisionDice ? ` + ${precisionDice}d6 precision` : ""}`,
+      rolls: [...baseDamageRolls.flatMap(({ rolls }) => rolls), ...precisionResult.rolls],
       total: Math.max(1, total),
       verdict: damageNotes || undefined,
+    });
+    if (pending.length) setPendingDamage((current) => {
+      const remaining = current[attack.id]?.slice(1) ?? [];
+      if (remaining.length) return { ...current, [attack.id]: remaining };
+      const next = { ...current };
+      delete next[attack.id];
+      return next;
     });
     if (appliesTrumpCard) {
       setSuccessfulMeleeAttackIds((current) => current.filter((id) => id !== attack.id));
@@ -400,7 +428,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <p className="hint">Select a rule only when its listed condition is true. Eligible dice are added automatically to weapon damage rolls.</p>
       </fieldset>}
       {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => <article key={attack.id}>
-        <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}</small></div>
+        <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{(pendingDamage[attack.id]?.[0] ?? 1) > 1 ? ` · Next damage ×${pendingDamage[attack.id][0]}` : ""}</small></div>
         <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)}>Roll {attack.name} damage</button></div>
       </article>)}</div>}
     </section>
@@ -454,7 +482,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       </section>}
     </section>
     <section className="roll-history" aria-labelledby="roll-history-heading">
-      <div><h4 id="roll-history-heading">Roll history</h4>{rollHistory.length > 0 && <button type="button" className="secondary-button" onClick={() => setRollHistory([])}>Clear rolls</button>}</div>
+      <div><h4 id="roll-history-heading">Roll history</h4>{rollHistory.length > 0 && <button type="button" className="secondary-button" onClick={() => { setRollHistory([]); setPendingDamage({}); }}>Clear rolls</button>}</div>
       {rollHistory.length === 0 ? <p className="hint">Your latest 20 rolls will appear here.</p> : <ol aria-live="polite">{rollHistory.map(roll => <li key={roll.id}><div><strong>{roll.label}</strong><span>{roll.formula} · dice [{roll.rolls.join(", ")}]{roll.outcome === "natural-20" ? " · natural 20" : roll.outcome === "natural-1" ? " · natural 1" : ""}</span>{roll.verdict && <small>{roll.verdict}</small>}</div><output aria-label={`${roll.label} total`}>{roll.total}</output></li>)}</ol>}
     </section>
     <div className="effect-form">

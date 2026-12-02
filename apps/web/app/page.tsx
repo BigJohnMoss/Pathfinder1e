@@ -39,6 +39,7 @@ import {
   equippedShieldBonus,
   equippedArcaneSpellFailureChance,
   equippedWeaponAttacks,
+  masteredWeaponAttack,
   unarmedStrikeAttack,
   type CoinPurse,
   type InventoryEntry,
@@ -1087,6 +1088,7 @@ export default function Home() {
   const iaijutsu = progression.features.some(({ id }) => id === "magus-kensai-iaijutsu-ex-7");
   const criticalPerfection = progression.features.some(({ id }) => id === "magus-kensai-critical-perfection-ex-9");
   const iaijutsuMaster = progression.features.some(({ id }) => id === "magus-kensai-iaijutsu-master-ex-19");
+  const kensaiWeaponMastery = progression.features.some(({ id }) => id === "magus-kensai-weapon-mastery-ex-20");
   const selectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
@@ -3658,12 +3660,16 @@ export default function Home() {
     intrinsicWeaponEnhancements,
     ancestry.size,
     nonproficientWeaponIds,
-  ).map((attack) => ({
-    ...attack,
-    attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
-    damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
-    criticalConfirmationBonus: criticalPerfection && attack.id === kensaiWeaponId ? kensaiIntelligenceBonus : undefined,
-  })), {
+  ).map((attack) => {
+    const isKensaiWeapon = attack.id === kensaiWeaponId;
+    const modifiedAttack = {
+      ...attack,
+      attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
+      damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
+      criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
+    };
+    return kensaiWeaponMastery && isKensaiWeapon ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
+  }), {
     ...unarmedAttack,
     attack: unarmedAttack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
