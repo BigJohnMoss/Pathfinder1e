@@ -1639,6 +1639,35 @@ test("adds equipped armor and the highest enhanced shield bonus to AC", async ()
   expectArmorClass("20 / 10 / 20");
 });
 
+test("applies armor and shield proficiency losses from Sea Reaver and Velvet Blade", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "barbarian");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await tab("Storage");
+  for (const [id, name] of [["chainmail", "Chainmail"], ["heavy-wooden-shield", "Heavy wooden shield"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  }
+  await tab("Actions");
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "barbarian-sea-reaver");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -5\./);
+
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Class"), "slayer");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "slayer-velvet-blade");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -7\./);
+});
+
 test("applies both Shield Focus feats as part of the equipped shield bonus", async () => {
   const user = userEvent.setup();
   render(<Home />);

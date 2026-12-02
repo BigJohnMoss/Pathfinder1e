@@ -1,0 +1,83 @@
+{
+  "batch": "proficiencies-05",
+  "overlays": [
+    {
+      "archetypeId": "barbarian-sea-reaver",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] }
+      ]
+    },
+    {
+      "archetypeId": "barbarian-urban-barbarian",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] }
+      ]
+    },
+    {
+      "archetypeId": "bloodrager-urban-bloodrager",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "brawler-battle-dancer",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "brawler-hinyasi",
+      "proficiencyAdjustments": [
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "hunter-roof-runner",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "medium-medium-of-the-master",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] }
+      ]
+    },
+    {
+      "archetypeId": "occultist-silksworn",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons"] },
+        { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "rogue-eldritch-scoundrel",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "skald-urban-skald",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] }
+      ]
+    },
+    {
+      "archetypeId": "slayer-bloody-jake",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    },
+    {
+      "archetypeId": "slayer-velvet-blade",
+      "proficiencyAdjustments": [
+        { "category": "armor", "operation": "remove", "proficiencies": ["Medium armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    }
+  ]
+}
