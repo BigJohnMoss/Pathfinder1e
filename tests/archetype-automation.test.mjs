@@ -1773,7 +1773,7 @@ test("standard archetype rules text applies unannotated proficiency changes", ()
     ["druid-survivor", [{ category: "weapon", operation: "add", proficiencies: ["Shortbow", "Longbow"] }]],
   ]);
   for (const [id, expected] of cases) {
-    const archetype = record(id);
+    const archetype = { ...record(id), proficiencyAdjustments: undefined };
     assert.deepEqual(inferArchetypeProficiencyAdjustments(archetype), expected, `${id} inferred changes`);
     assert.deepEqual(applyArchetype({ id: archetype.classId, name: "Class", classSkills: [], features: [] }, archetype).proficiencyAdjustments.map(({ sourceFeatureId: _sourceFeatureId, ...adjustment }) => adjustment), expected);
     assert.ok(archetypeAutomationSummary(archetype).automated.some(item => /proficiencies/.test(item)), `${id} automation summary`);
@@ -1790,7 +1790,7 @@ test("proficiency inference handles exclusions, replacements, and mixed gain-los
   assert.deepEqual(inferArchetypeProficiencyAdjustments(record("rogue-makeshift-scrapper")), [
     { category: "weapon", operation: "replace", proficiencies: ["All simple weapons"] },
   ]);
-  assert.deepEqual(inferArchetypeProficiencyAdjustments(record("rogue-skulking-slayer")), [
+  assert.deepEqual(inferArchetypeProficiencyAdjustments({ ...record("rogue-skulking-slayer"), proficiencyAdjustments: undefined }), [
     { category: "weapon", operation: "remove", proficiencies: ["Rapiers", "Hand Crossbows"] },
     { category: "weapon", operation: "add", proficiencies: ["Greatclubs", "Whips"] },
   ]);

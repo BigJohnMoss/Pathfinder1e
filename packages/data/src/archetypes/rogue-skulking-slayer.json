@@ -6,7 +6,7 @@
   "replacesText": "Weapon/Armor Proficiency; Class Skills; Trapfinding; Rogue Talent; Advanced Rogue Talent; Trap Sense 1-4",
   "proficiencyAdjustments": [
     {"sourceFeatureId":"rogue-skulking-slayer-weapon-and-armor-proficiency-1","category":"weapon","operation":"add","proficiencies":["Greatclub","Whip"]},
-    {"sourceFeatureId":"rogue-skulking-slayer-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Rapier","Hand crossbow"]}
+    {"sourceFeatureId":"rogue-skulking-slayer-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Rapier","Hand Crossbow"]}
   ],
   "replacements": [
     {
