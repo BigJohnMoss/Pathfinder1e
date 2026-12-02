@@ -1312,6 +1312,47 @@ test("applies Fighter Weapon Mastery at level 20 and respects archetype weapon r
   assert.match(screen.getByRole("button", { name: "Roll Longbow attack" }).closest("article")?.textContent ?? "", /Critical ×4/);
 });
 
+test("scales Fighter Weapon Training by the chosen group and uses the highest overlapping bonus", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "9" } });
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["club", "light-mace", "longbow"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  const attacks = (name: string) => {
+    const row = screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+    const parts = /Attack ([+-]\d+) · Damage \d+d\d+(?: ([+-]\d+))?/.exec(row);
+    assert.ok(parts, row);
+    return [Number(parts[1]), Number(parts[2] ?? 0)];
+  };
+  const names = ["Club", "Light mace", "Longbow"];
+  const baseline = Object.fromEntries(names.map(name => [name, attacks(name)]));
+  const assertTraining = (name: string, value: number) => assert.deepEqual(attacks(name), baseline[name].map(bonus => bonus + value));
+
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Weapon Training 1 level 5"), "weapon-group-thrown");
+  const secondGroup = screen.getByLabelText("Weapon Training 2 level 9") as HTMLSelectElement;
+  assert.ok(!Array.from(secondGroup.options).some(({ value }) => value === "weapon-group-thrown"));
+  await user.selectOptions(secondGroup, "weapon-group-hammers");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assertTraining("Club", 2);
+  assertTraining("Light mace", 1);
+  assertTraining("Longbow", 0);
+
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const clubRoll = screen.getByRole("button", { name: "Roll Club attack" });
+  assert.match(clubRoll.closest("article")?.textContent ?? "", new RegExp("Attack \\+" + (baseline.Club[0] + 2)));
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-archer");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assertTraining("Club", 0);
+  assertTraining("Light mace", 0);
+  assertTraining("Longbow", 2);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

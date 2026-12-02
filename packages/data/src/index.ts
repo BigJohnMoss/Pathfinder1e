@@ -15,6 +15,7 @@ import ragePowers from "./options/rage-powers.json" with { type: "json" };
 import rogueTalents from "./options/rogue-talents.json" with { type: "json" };
 import combatFeats from "./options/combat-feats.json" with { type: "json" };
 import fighterWeaponGroups from "./options/fighter-weapon-groups.json" with { type: "json" };
+import fighterMasteredWeapons from "./options/fighter-mastered-weapons.json" with { type: "json" };
 export const classes = [arcanist, barbarian, fighter, monk, rogue];
 export const races = [human, dwarf, elf, gnome, halfElf, halfling, halfOrc];
-export const optionGroups = [exploits, ragePowers, rogueTalents, combatFeats, fighterWeaponGroups];
+export const optionGroups = [exploits, ragePowers, rogueTalents, combatFeats, fighterWeaponGroups, fighterMasteredWeapons];
