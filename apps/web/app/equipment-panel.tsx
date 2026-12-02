@@ -47,13 +47,16 @@ export const equipmentCombatBonuses = (inventory: InventoryEntry[]) => {
   for (const entry of inventory.filter((candidate) => candidate.equipped)) {
     const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
     if (!item) continue;
-    armor += (item.armorBonus ?? 0) + (["armor", "shield"].includes(item.category) ? entry.enhancementBonus ?? 0 : 0);
+    if (item.category === "armor") {
+      armor = Math.max(armor, (item.armorBonus ?? 0) + (entry.enhancementBonus ?? 0));
+    }
     deflection = Math.max(deflection, item.magicBonus?.armorClass?.deflection ?? 0);
     natural = Math.max(natural, item.magicBonus?.armorClass?.natural ?? 0);
     resistance = Math.max(resistance, item.magicBonus?.saves ?? 0);
   }
+  const armorClassBonus = armor + equippedShieldBonus(inventory) + deflection + natural;
   return {
-    armorClass: { normal: armor + deflection + natural, touch: deflection, flatFooted: armor + deflection + natural },
+    armorClass: { normal: armorClassBonus, touch: deflection, flatFooted: armorClassBonus },
     saves: { fortitude: resistance, reflex: resistance, will: resistance }
   };
 };
