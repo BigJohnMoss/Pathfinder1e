@@ -719,6 +719,8 @@ for (const [index, url] of archetypeUrls.entries()) {
     }
   }
 }
+const weaponProficiencyTypes = new Set(["simple", "martial", "exotic"]);
+const weaponIds = new Set();
 for (const url of await jsonFiles("equipment/")) {
   const catalogue=await load(url); const file=url.pathname.split("/").pop(); checkSource(catalogue,file);
   const equipmentIds=new Set();
@@ -727,7 +729,21 @@ for (const url of await jsonFiles("equipment/")) {
     if(!item.id||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id)||equipmentIds.has(item.id)) errors.push(`${file}: invalid or duplicate equipment id ${item.id??"unknown"}`); else equipmentIds.add(item.id);
     if(typeof item.name!=="string"||!item.name.trim()||!["armor","shield","weapon","gear","magic"].includes(item.category)) errors.push(`${file}:${item.id??"unknown"} has invalid identity or category`);
     if(typeof item.costGp!=="number"||item.costGp<0||typeof item.weight!=="number"||item.weight<0) errors.push(`${file}:${item.id??"unknown"} has invalid cost or weight`);
+    if (item.category === "weapon") {
+      weaponIds.add(item.id);
+      if (!weaponProficiencyTypes.has(item.weaponProficiency)) errors.push(`${file}:${item.id} has invalid weapon proficiency category`);
+    } else if (item.weaponProficiency !== undefined) errors.push(`${file}:${item.id} lists weapon proficiency on a non-weapon`);
   }
+}
+const classWeaponProficiencies = await load(new URL("class-weapon-proficiencies.json", root));
+const weaponGrantIds = new Set([...weaponProficiencyTypes, "favored-weapon", ...weaponIds]);
+for (const classId of classIds) {
+  const weapons = classWeaponProficiencies[classId];
+  if (!Array.isArray(weapons) || new Set(weapons).size !== weapons.length || weapons.some(grant => !weaponGrantIds.has(grant)))
+    errors.push(`class-weapon-proficiencies.json: invalid or missing profile for ${classId}`);
+}
+for (const classId of Object.keys(classWeaponProficiencies)) {
+  if (!classIds.has(classId)) errors.push(`class-weapon-proficiencies.json: unknown class ${classId}`);
 }
 if(errors.length){ console.error(`Data validation failed with ${errors.length} error(s):`); errors.forEach(e=>console.error(`- ${e}`)); process.exit(1); }
 console.log(`Validated ${ids.size} unique records across ${classIds.size} classes, ${groupIds.size} option groups, and ${bloodlineDetailIds.size} bloodline details.`);
