@@ -1018,6 +1018,51 @@ test("applies Inquisitor and Warpriest favored weapons from their deity selectio
   assert.match(attacks("Longsword"), /Attack -4/);
 });
 
+test("applies Kensai initiative and chosen-weapon critical bonuses at their Magus levels", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "magus");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "magus-kensai");
+  fireEvent.change(screen.getByLabelText("Intelligence base score"), { target: { value: "16" } });
+  const setLevel = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Weapon and Armor Proficiency level 1"), "kensai-weapon-greataxe");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "greataxe");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+
+  async function rollWith(button: string | RegExp, rolls: number[]) {
+    const oldRandom = Math.random;
+    Math.random = () => rolls.shift() ?? 0;
+    try {
+      await user.click(screen.getByRole("button", { name: button }));
+    } finally {
+      Math.random = oldRandom;
+    }
+  }
+  const lastResult = (name: string) => screen.getAllByLabelText(name).at(0)!;
+  setLevel("6");
+  await rollWith(/^Initiative roll/, [0.25]);
+  assert.equal(lastResult("Initiative total").textContent, "6");
+  setLevel("7");
+  await rollWith(/^Initiative roll/, [0.25]);
+  assert.equal(lastResult("Initiative total").textContent, "10");
+
+  fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "25" } });
+  setLevel("8");
+  await rollWith("Roll Greataxe attack", [0.99, 0.67]);
+  assert.match(lastResult("Greataxe critical confirmation total").closest("li")?.textContent ?? "", /Critical not confirmed/);
+  setLevel("9");
+  await rollWith("Roll Greataxe attack", [0.99, 0.67]);
+  assert.match(lastResult("Greataxe critical confirmation total").closest("li")?.textContent ?? "", /Critical confirmed \(×3 damage\)/);
+
+  setLevel("19");
+  await rollWith(/^Initiative roll/, [0]);
+  assert.equal(lastResult("Initiative total").textContent, "24");
+  assert.match(lastResult("Initiative total").closest("li")?.textContent ?? "", /Natural 20.*Iaijutsu Master/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);

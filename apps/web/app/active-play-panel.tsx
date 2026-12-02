@@ -4,7 +4,7 @@ import { confirmCriticalThreat, resolveAttackRoll, rollD20Check, rollDice } from
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 
-type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string };
+type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
 type CraftingOppositionSchool = { id: string; name: string };
 type RecurringHealingRule = {
@@ -255,14 +255,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       : `${resolution.hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     setRollHistory(current => current.map((roll, index) => index === 0 ? { ...roll, verdict, formula: `${roll.formula} · ${verdict}` } : roll));
     if (resolution.criticalThreat) {
-      const confirmationRoll = rollD20Check(attack.attack);
+      const confirmationModifier = attack.attack + (attack.criticalConfirmationBonus ?? 0);
+      const confirmationRoll = rollD20Check(confirmationModifier);
       const confirmation = confirmCriticalThreat(resolution, confirmationRoll);
       const confirmationVerdict = confirmation.confirmed
         ? `Critical confirmed (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
         : `Critical not confirmed; attack remains a hit against AC ${targetArmorClass}`;
       recordRoll({
         label: `${attack.name} critical confirmation`,
-        formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${confirmationVerdict}`,
+        formula: `1d20 ${confirmationModifier >= 0 ? "+" : "−"} ${Math.abs(confirmationModifier)} · ${confirmationVerdict}`,
         rolls: confirmationRoll.rolls,
         total: confirmationRoll.total,
         outcome: confirmationRoll.outcome,
@@ -304,8 +305,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
     const timedSkillEffects = kind === "skill" ? effects.filter((effect) => effect.target === "skillChecks" && !effect.consumeOnUse && (!effect.skillIds?.length || effect.skillIds.includes(check.id))) : [];
     const modifier = check.modifier + timedSkillEffects.reduce((total, effect) => total + effect.bonus, 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
-    const result = rollD20Check(modifier);
-    recordRoll({ label: check.name, formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: check.description });
+    const result = rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined);
+    const die = check.automaticNatural20 ? "Natural 20" : "1d20";
+    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: check.description });
     if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
   };
   const takeSkillCheck = (check: CheckRoll, rule: SkillCheckRule) => {

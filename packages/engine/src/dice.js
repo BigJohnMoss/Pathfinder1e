@@ -38,7 +38,10 @@ export function rollD20Check(modifier = 0, random = Math.random) {
 }
 
 export function parseCriticalThreatRange(critical) {
-  const match = String(critical).match(/^(?:(\d{1,2})\s*[^0-9]\s*)?20\s*\/\s*[^0-9]?(\d+)$/i);
+  const profile = String(critical).trim();
+  const multiplierOnly = /^[x×](\d+)$/i.exec(profile);
+  if (multiplierOnly) return { minimum: 20, multiplier: Number(multiplierOnly[1]) };
+  const match = profile.match(/^(?:(\d{1,2})\s*[^0-9]\s*)?20\s*\/\s*[^0-9]?(\d+)$/i);
   if (!match) return { minimum: 20, multiplier: 2 };
   return { minimum: match[1] ? Number(match[1]) : 20, multiplier: Number(match[2]) };
 }

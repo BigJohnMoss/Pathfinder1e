@@ -28,7 +28,7 @@ export type EquipmentItem = {
   ranged?: boolean;
   magicBonus?: { armorClass?: { deflection?: number; natural?: number }; saves?: number };
 };
-export type EquipmentAttack = { id: string; name: string; attack: number; damage: string; damageBonus: number; critical: string; range?: number; enhancementBonus?: number; nonproficiencyPenalty?: number };
+export type EquipmentAttack = { id: string; name: string; attack: number; damage: string; damageBonus: number; critical: string; range?: number; enhancementBonus?: number; nonproficiencyPenalty?: number; criticalConfirmationBonus?: number };
 
 export const equipmentItems = coreEquipment.items as EquipmentItem[];
 
