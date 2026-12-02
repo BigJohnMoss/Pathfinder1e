@@ -23,7 +23,7 @@ function automationEntryKey(field, entry) {
   if (field === "skillBonusAdjustments" && entry?.sourceFeatureId && entry?.skill)
     return `${entry.sourceFeatureId}:${entry.skill}`;
   if (field === "proficiencyAdjustments" && entry?.category && entry?.operation && Array.isArray(entry?.proficiencies))
-    return `${entry.category}:${entry.operation}:${[...entry.proficiencies].sort().join("|")}`;
+    return `${entry.category}:${entry.operation}:${entry.minimumLevel ?? 1}:${[...entry.proficiencies].sort().join("|")}`;
   if (field === "spellModifierAdjustments" && entry?.sourceFeatureId && entry?.target && Array.isArray(entry?.spellIds))
     return `${entry.sourceFeatureId}:${entry.target}:${[...entry.spellIds].sort().join("|")}`;
   return JSON.stringify(entry);

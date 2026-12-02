@@ -492,6 +492,7 @@ for (const [index, url] of archetypeUrls.entries()) {
   for (const adjustment of archetype.proficiencyAdjustments ?? []) {
     if (!["weapon", "armor", "shield"].includes(adjustment?.category) || !["add", "remove", "replace"].includes(adjustment?.operation)) errors.push(`${file}: proficiency adjustment has an invalid category or operation`);
     if (!Array.isArray(adjustment?.proficiencies) || adjustment.proficiencies.length === 0 || adjustment.proficiencies.some(value => typeof value !== "string" || !value.trim()) || new Set(adjustment.proficiencies).size !== adjustment.proficiencies.length) errors.push(`${file}: proficiency adjustment must contain unique non-empty proficiency names`);
+    if (adjustment?.minimumLevel !== undefined && (!Number.isInteger(adjustment.minimumLevel) || adjustment.minimumLevel < 1 || adjustment.minimumLevel > 20)) errors.push(`${file}: proficiency adjustment minimumLevel must be from 1 to 20`);
   }
   if (archetype.resourceAdjustments !== undefined && !Array.isArray(archetype.resourceAdjustments)) errors.push(`${file}: resourceAdjustments must be an array`);
   if (archetype.conditionalModifiers !== undefined && (!Array.isArray(archetype.conditionalModifiers) || archetype.conditionalModifiers.length === 0)) errors.push(`${file}: conditionalModifiers must be a non-empty array`);

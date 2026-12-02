@@ -1,0 +1,28 @@
+{
+  "id": "aasimar",
+  "name": "Aasimar",
+  "size": "medium",
+  "speed": 30,
+  "type": "outsider",
+  "subtypes": ["native"],
+  "abilityModifiers": {
+    "fixed": { "wisdom": 2, "charisma": 2 }
+  },
+  "languages": {
+    "automatic": ["Common", "Celestial"],
+    "bonus": ["Draconic", "Dwarven", "Elven", "Gnome", "Halfling", "Sylvan"]
+  },
+  "traits": [
+    { "id": "aasimar-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": { "kind": "darkvision", "range": 60 } },
+    { "id": "aasimar-skilled", "name": "Skilled", "summary": "Gain a +2 racial bonus on Diplomacy and Perception checks.", "skillBonuses": { "Diplomacy": 2, "Perception": 2 } },
+    { "id": "aasimar-daylight", "name": "Daylight", "summary": "Cast daylight once per day as a spell-like ability. Its caster level equals your character level." },
+    { "id": "aasimar-acid-resistance", "name": "Celestial Resistance (Acid)", "summary": "Gain acid resistance 5.", "energyResistance": { "energy": "acid", "value": 5 } },
+    { "id": "aasimar-cold-resistance", "name": "Celestial Resistance (Cold)", "summary": "Gain cold resistance 5.", "energyResistance": { "energy": "cold", "value": 5 } },
+    { "id": "aasimar-electricity-resistance", "name": "Celestial Resistance (Electricity)", "summary": "Gain electricity resistance 5.", "energyResistance": { "energy": "electricity", "value": 5 } }
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 84,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Aasimar"
+  }
+}

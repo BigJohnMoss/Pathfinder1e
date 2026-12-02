@@ -34,7 +34,7 @@ export function archetypeWeaponProficiencyRules(archetypes = [], selectedOptions
       sourceFeatureId: adjustment.sourceFeatureId,
       label: operationLabel(adjustment),
       proficiencies: adjustment.proficiencies,
-      condition: adjustment.condition,
+      condition: adjustment.minimumLevel ? [`From class level ${adjustment.minimumLevel}`, adjustment.condition].filter(Boolean).join(" · ") : adjustment.condition,
       source: archetype.name,
     }));
     const choices = (archetype.proficiencyChoices ?? []).flatMap((choice) => {

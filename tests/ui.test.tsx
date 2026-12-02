@@ -1695,6 +1695,72 @@ test("uses a Wildborn's individual armor proficiency without granting its armor 
   assert.match(limits(), /Equipment attack penalty -1\./);
 });
 
+test("uses Kineticist class levels for a Kinetic Knight's armor and shield proficiency", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "kineticist");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "kineticist-kinetic-knight");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+  await user.selectOptions(screen.getByLabelText("Additional class"), "wizard");
+  fireEvent.change(screen.getByLabelText("Additional class levels"), { target: { value: "2" } });
+
+  await tab("Storage");
+  for (const [id, name] of [["full-plate", "Full plate"], ["heavy-wooden-shield", "Heavy wooden shield"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const gear = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(gear);
+    await user.click(gear);
+  }
+  assert.match(screen.getByRole("region", { name: "Archetype equipment rules" }).textContent ?? "", /From class level 2/);
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -8\./);
+
+  await tab("Basic info");
+  fireEvent.change(screen.getByLabelText("Additional class levels"), { target: { value: "1" } });
+  await tab("Actions");
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+});
+
+test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  const setLevel = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "aasimar");
+  await user.selectOptions(screen.getByLabelText("Class"), "oracle");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "oracle-purifier");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  setLevel("6");
+  await tab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "full-plate");
+  const quantity = screen.getByLabelText("Full plate quantity");
+  fireEvent.change(quantity, { target: { value: "2" } });
+  const fullPlate = quantity.closest("article")?.querySelector("input[type=checkbox]");
+  assert.ok(fullPlate);
+  await user.click(fullPlate);
+  assert.ok(screen.getByText(/100 lb\. carried/));
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -6\./);
+
+  await tab("Basic info");
+  setLevel("7");
+  await tab("Storage");
+  assert.ok(screen.getByText(/75 lb\. carried/));
+  assert.match(screen.getByLabelText("Full plate quantity").closest("article")?.textContent ?? "", /75 lb\./);
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -5\./);
+
+  await tab("Basic info");
+  setLevel("11");
+  await tab("Actions");
+  assert.match(limits(), /Armor check penalty -4\./);
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+});
+
 test("applies both Shield Focus feats as part of the equipped shield bonus", async () => {
   const user = userEvent.setup();
   render(<Home />);

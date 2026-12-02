@@ -1,4 +1,4 @@
-﻿import { combatSizeModifier, encumbrance } from "../../../packages/engine/src/index.js";
+import { combatSizeModifier, encumbrance } from "../../../packages/engine/src/index.js";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
 import type { ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
@@ -136,9 +136,16 @@ export const equippedArcaneSpellFailureChance = (
   }, 0));
 };
 
-export const equipmentEncumbrance = (strength: number, inventory: InventoryEntry[], size = "medium") => encumbrance(strength, inventory.flatMap((entry) => {
+function equipmentEntryWeight(item: EquipmentItem, entry: InventoryEntry, wornArmorWeightMultiplier: number) {
+  const normalWeight = item.weight * entry.quantity;
+  return entry.equipped && item.category === "armor"
+    ? normalWeight - item.weight * (1 - wornArmorWeightMultiplier)
+    : normalWeight;
+}
+
+export const equipmentEncumbrance = (strength: number, inventory: InventoryEntry[], size = "medium", wornArmorWeightMultiplier = 1) => encumbrance(strength, inventory.flatMap((entry) => {
   const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
-  return item ? [{ weight: item.weight, quantity: entry.quantity }] : [];
+  return item ? [{ weight: equipmentEntryWeight(item, entry, wornArmorWeightMultiplier), quantity: 1 }] : [];
 }), size);
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
@@ -180,12 +187,13 @@ export const unarmedStrikeAttack = (baseAttackBonus: number, strengthModifier: n
   };
 };
 
-export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, baseAttackBonus, size = "medium", equipmentAttackPenalty = 0, weaponBonuses = {}, minimumWeaponEnhancements = {}, proficiencyRules = [], inventory, coins, onInventoryChange, onCoinsChange }: {
+export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, baseAttackBonus, size = "medium", wornArmorWeightMultiplier = 1, equipmentAttackPenalty = 0, weaponBonuses = {}, minimumWeaponEnhancements = {}, proficiencyRules = [], inventory, coins, onInventoryChange, onCoinsChange }: {
   strength: number;
   strengthModifier: number;
   dexterityModifier: number;
   baseAttackBonus: number;
   size?: string;
+  wornArmorWeightMultiplier?: number;
   equipmentAttackPenalty?: number;
   weaponBonuses?: Record<string, { attack: number; damage: number }>;
   minimumWeaponEnhancements?: Record<string, number>;
@@ -201,7 +209,7 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
     const query = catalogueQuery.trim().toLocaleLowerCase();
     return equipmentItems.filter((item) => (catalogueCategory === "all" || item.category === catalogueCategory) && (!query || item.name.toLocaleLowerCase().includes(query)));
   }, [catalogueCategory, catalogueQuery]);
-  const load = equipmentEncumbrance(strength, inventory, size);
+  const load = equipmentEncumbrance(strength, inventory, size, wornArmorWeightMultiplier);
   const addItem = (itemId: string) => {
     if (!itemId) return;
     const existing = inventory.find((entry) => entry.itemId === itemId);
@@ -243,7 +251,7 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
       const attack = item.damage ? baseAttackBonus + (item.ranged ? dexterityModifier : strengthModifier) + featBonus.attack + enhancement + combatSizeModifier(size) + equipmentAttackPenalty : null;
       const damageBonus = (item.ranged ? 0 : strengthModifier) + featBonus.damage + enhancement;
       const enhanceable = ["weapon", "armor", "shield"].includes(item.category);
-      return <article key={entry.itemId}><div><strong>{item.name}{enhancement > 0 ? ` +${enhancement}` : ""}</strong><span>{item.category} · {item.weight * entry.quantity} lb. · {equipmentMarketPrice(entry) * entry.quantity} gp{item.arcaneSpellFailure ? ` · ${item.arcaneSpellFailure}% arcane spell failure` : ""}</span>{attack !== null && <small>Attack {signed(attack)} · Damage {item.damage}{damageBonus !== 0 ? ` ${signed(damageBonus)}` : ""} · Critical {item.critical ?? "×2"}{item.range ? ` · Range ${item.range} ft.` : ""}</small>}</div><label>Qty<input aria-label={`${item.name} quantity`} type="number" min="1" max="999" value={entry.quantity} onChange={(event) => updateEntry(entry.itemId, { quantity: Math.max(1, Math.min(999, Number.parseInt(event.target.value, 10) || 1)) })} /></label>{enhanceable && <label>Enhancement<select aria-label={`${item.name} enhancement`} value={enhancement} onChange={(event) => updateEntry(entry.itemId, { enhancementBonus: Number(event.target.value) })}>{Array.from({ length: 6 }, (_, bonus) => <option key={bonus} value={bonus}>{bonus === 0 ? "Mundane" : `+${bonus}`}</option>)}</select></label>}{equippable && <label className="equip-toggle"><input type="checkbox" checked={entry.equipped} onChange={(event) => equip(entry, item, event.target.checked)} />Equipped</label>}<button type="button" onClick={() => removeEntry(entry.itemId)}>Remove</button></article>;
+      return <article key={entry.itemId}><div><strong>{item.name}{enhancement > 0 ? ` +${enhancement}` : ""}</strong><span>{item.category} · {equipmentEntryWeight(item, entry, wornArmorWeightMultiplier)} lb. · {equipmentMarketPrice(entry) * entry.quantity} gp{item.arcaneSpellFailure ? ` · ${item.arcaneSpellFailure}% arcane spell failure` : ""}</span>{attack !== null && <small>Attack {signed(attack)} · Damage {item.damage}{damageBonus !== 0 ? ` ${signed(damageBonus)}` : ""} · Critical {item.critical ?? "×2"}{item.range ? ` · Range ${item.range} ft.` : ""}</small>}</div><label>Qty<input aria-label={`${item.name} quantity`} type="number" min="1" max="999" value={entry.quantity} onChange={(event) => updateEntry(entry.itemId, { quantity: Math.max(1, Math.min(999, Number.parseInt(event.target.value, 10) || 1)) })} /></label>{enhanceable && <label>Enhancement<select aria-label={`${item.name} enhancement`} value={enhancement} onChange={(event) => updateEntry(entry.itemId, { enhancementBonus: Number(event.target.value) })}>{Array.from({ length: 6 }, (_, bonus) => <option key={bonus} value={bonus}>{bonus === 0 ? "Mundane" : `+${bonus}`}</option>)}</select></label>}{equippable && <label className="equip-toggle"><input type="checkbox" checked={entry.equipped} onChange={(event) => equip(entry, item, event.target.checked)} />Equipped</label>}<button type="button" onClick={() => removeEntry(entry.itemId)}>Remove</button></article>;
     })}</div>}
   </section>;
 }

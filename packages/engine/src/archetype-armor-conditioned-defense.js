@@ -131,9 +131,15 @@ export function archetypeArmorConditionedBenefits(archetypes = [], classLevels =
     handledFeatureIds: [],
     suppressedConditionalModifierLabels: [],
     ignoresTowerShieldAttackPenalty: false,
+    armorTraining: 0,
+    wornArmorWeightMultiplier: 1,
   };
   for (const archetype of archetypes ?? []) {
     const level = classLevel(archetype, classLevels);
+    if (archetype.id === "oracle-purifier" && level >= 7) {
+      result.armorTraining = Math.min(4, 1 + Math.floor((level - 7) / 4));
+      result.wornArmorWeightMultiplier = 0.5;
+    }
     if (archetype.id === "fighter-tower-shield-specialist") {
       result.handledFeatureIds.push(...towerShieldFeatureIds);
       result.suppressedConditionalModifierLabels.push(`${archetype.name}:Touch Armor Class`);

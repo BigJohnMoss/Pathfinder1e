@@ -1150,9 +1150,6 @@ export default function Home() {
   const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
   const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
   const towerShieldBonus = useMemo(() => equippedShieldBonus(inventory, "tower-shield", shieldArmorClass), [inventory, shieldArmorClass]);
-  const armorTraining = Math.max(0, ...progression.features
-    .filter((feature) => feature.progressionKey === "armor-training")
-    .map((feature) => Number(feature.scaling) || 0));
   const selectedArchetypeArmorBenefits = useMemo(
     () => archetypeArmorConditionedBenefits(allSelectedArchetypes, classLevelMap, {
       armorCategory,
@@ -1162,6 +1159,10 @@ export default function Home() {
     }),
     [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions, shieldArmorClass, towerShieldBonus],
   );
+  const armorTraining = Math.max(selectedArchetypeArmorBenefits.armorTraining, ...progression.features
+    .filter((feature) => feature.progressionKey === "armor-training")
+    .map((feature) => Number(feature.scaling) || 0));
+  const wornArmorWeightMultiplier = selectedArchetypeArmorBenefits.wornArmorWeightMultiplier;
   const towerShieldAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
   const selectedArchetypeDefenses = useMemo(
     () => [
@@ -1181,8 +1182,8 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap],
   );
   const equipmentLoad = useMemo(
-    () => equipmentEncumbrance(abilities.strength, inventory, ancestry.size).load,
-    [abilities.strength, ancestry.size, inventory],
+    () => equipmentEncumbrance(abilities.strength, inventory, ancestry.size, wornArmorWeightMultiplier).load,
+    [abilities.strength, ancestry.size, inventory, wornArmorWeightMultiplier],
   );
   const classArmor = useMemo(
     () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds),
@@ -4911,6 +4912,7 @@ export default function Home() {
                 dexterityModifier={combat.abilityModifiers.dexterity}
                 baseAttackBonus={progression.baseAttackBonus}
                 size={ancestry.size}
+                wornArmorWeightMultiplier={wornArmorWeightMultiplier}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 weaponBonuses={selectedFeatBonuses.weaponBonuses}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
