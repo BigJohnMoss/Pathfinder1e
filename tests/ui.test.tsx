@@ -1540,6 +1540,37 @@ test("resolves different shield and armor proficiencies for Cavalier and Cleric 
   assert.match(limits(), /Equipment attack penalty -6\./);
 });
 
+test("applies Paladin and Warpriest archetype proficiencies to equipped heavy armor and tower shields", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  const equip = async (id: string, name: string) => {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const checkbox = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(checkbox);
+    await user.click(checkbox);
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "paladin");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await tab("Storage");
+  await equip("full-plate", "Full plate");
+  await equip("tower-shield", "Tower shield");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -12\./);
+
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "paladin-virtuous-bravo");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -18\./);
+
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Class"), "warpriest");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "warpriest-sixth-wing-bulwark");
+  await tab("Actions");
+  assert.match(limits(), /Equipment attack penalty -2\./);
+});
+
 test("uses Fighter proficiency to qualify for the Tower Shield Specialist feat and apply it", async () => {
   const user = userEvent.setup();
   render(<Home />);
