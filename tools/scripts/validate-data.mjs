@@ -720,6 +720,7 @@ for (const [index, url] of archetypeUrls.entries()) {
   }
 }
 const weaponProficiencyTypes = new Set(["simple", "martial", "exotic"]);
+const weaponHandlingTypes = new Set(["light", "one-handed", "two-handed", "ranged"]);
 const weaponIds = new Set();
 for (const url of await jsonFiles("equipment/")) {
   const catalogue=await load(url); const file=url.pathname.split("/").pop(); checkSource(catalogue,file);
@@ -732,7 +733,12 @@ for (const url of await jsonFiles("equipment/")) {
     if (item.category === "weapon") {
       weaponIds.add(item.id);
       if (!weaponProficiencyTypes.has(item.weaponProficiency)) errors.push(`${file}:${item.id} has invalid weapon proficiency category`);
-    } else if (item.weaponProficiency !== undefined) errors.push(`${file}:${item.id} lists weapon proficiency on a non-weapon`);
+      if (!weaponHandlingTypes.has(item.weaponHandling)) errors.push(`${file}:${item.id} has invalid weapon handling`);
+      if (item.weaponThrown !== undefined && (typeof item.weaponThrown !== "boolean" || (item.weaponThrown && !item.range)))
+        errors.push(`${file}:${item.id} has invalid thrown weapon metadata`);
+    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown].some(value => value !== undefined)) {
+      errors.push(`${file}:${item.id} lists weapon details on a non-weapon`);
+    }
   }
 }
 const classWeaponProficiencies = await load(new URL("class-weapon-proficiencies.json", root));

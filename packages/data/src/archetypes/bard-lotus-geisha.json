@@ -4,6 +4,9 @@
   "classId": "bard",
   "summary": "The lotus geisha of Minkai are renowned for their powers of seduction.",
   "replacesText": "Different Weapon Proficiencies; Well-Versed; Bardic Knowledge; Lore Master",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-lotus-geisha-weapon-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","Butterfly sword","Fighting fan","Iron brush","Sai","Shortbow","Shuriken"]}
+  ],
   "replacements": [
     {
       "featureIds": [

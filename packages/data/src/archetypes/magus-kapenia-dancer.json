@@ -12,6 +12,11 @@
   "nestedReplacements": [
     "Weapon/Armor Proficiencies; Diminished Spellcasting"
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"magus-kapenia-dancer-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","Bladed scarves"]},
+    {"sourceFeatureId":"magus-kapenia-dancer-weapon-and-armor-proficiency-1","category":"armor","operation":"remove","proficiencies":["All armor"]},
+    {"sourceFeatureId":"magus-kapenia-dancer-weapon-and-armor-proficiency-1","category":"shield","operation":"remove","proficiencies":["All shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

@@ -884,6 +884,36 @@ test("applies favored weapons and archetype replacements to equipment attacks", 
   assert.match(gear("Quarterstaff"), /Attack \+0/);
 });
 
+test("applies weapon groups and specific additions or removals for archetype attacks", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const configure = async (classId: string, archetypeId: string) => {
+    await user.click(screen.getByRole("tab", { name: "Basic info" }));
+    await user.selectOptions(screen.getByLabelText("Class"), classId);
+    await user.selectOptions(screen.getByLabelText("Archetype"), archetypeId);
+    await user.click(screen.getByRole("tab", { name: "Storage" }));
+  };
+  await configure("bard", "bard-arrowsong-minstrel");
+  for (const id of ["longbow", "longsword", "greatsword", "dagger", "quarterstaff"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(gear("Longbow"), /Attack \+0/);
+  assert.match(gear("Longsword"), /Attack -4/);
+  assert.match(gear("Dagger"), /Attack \+0/);
+
+  await configure("fighter", "fighter-child-of-acavna-and-amaznen");
+  assert.match(gear("Greatsword"), /Attack -3/);
+  assert.match(gear("Longbow"), /Attack \+1/);
+  assert.match(gear("Quarterstaff"), /Attack \+1/);
+
+  await configure("magus", "magus-spire-defender");
+  assert.match(gear("Dagger"), /Attack \+0/);
+  assert.match(gear("Longsword"), /Attack \+0/);
+  assert.match(gear("Quarterstaff"), /Attack -4/);
+  assert.match(gear("Longbow"), /Attack -4/);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

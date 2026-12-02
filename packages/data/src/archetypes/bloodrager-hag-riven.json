@@ -8,6 +8,9 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bloodrager-hag-riven-arcane-influence-1","category":"weapon","operation":"remove","proficiencies":["All martial weapons"]}
+  ],
   "replacements": [
     {
       "featureIds": [

@@ -5,6 +5,10 @@
   "spellSlotAdjustmentPerLevel": -1,
   "summary": "Arrowsong minstrels combine the elven traditions of archery, song, and spellcasting into a seamless harmony of dazzling magical effects.",
   "replacesText": "Weapon Proficiency; Spellcasting; Bardic Knowledge; Dirge of Doom; Distraction; Fascinate; Inspire Competence; Lore Master; Soothing Performance",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-arrowsong-minstrel-weapon-proficiency-1","category":"weapon","operation":"add","proficiencies":["Longbow"]},
+    {"sourceFeatureId":"bard-arrowsong-minstrel-weapon-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Longsword","Rapier","Whip"]}
+  ],
   "replacements": [
     {
       "featureIds": [

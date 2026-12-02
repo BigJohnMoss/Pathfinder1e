@@ -19,18 +19,37 @@ const weaponIdsByCategory = new Map(weaponCategories.map((category) => [
   category, weaponItems.filter((item) => item.weaponProficiency === category).map((item) => item.id),
 ]));
 const grantsOutsideCatalogue = new Set([
-  "aklys", "blowgun", "bolas", "dart", "firearms", "heavyrepeatingcrossbow", "kama", "katana",
-  "lightflail", "lightrepeatingcrossbow", "longspear", "naturalattackswhilewildshaped",
-  "nunchaku", "sai", "sap", "scythe", "shuriken", "siangham", "sickle", "trident", "wakizashi",
+  "aklys", "bladedscarf", "blowgun", "bolas", "butterflysword", "dart", "fightingfan", "firearms",
+  "handcrossbow", "heavyrepeatingcrossbow", "ironbrush", "kama", "katana", "klar", "kukri",
+  "lightflail", "lightrepeatingcrossbow", "longspear", "naturalattackswhilewildshaped", "nunchaku",
+  "onehandedfirearms", "sai", "sap", "scythe", "selectedfirearm", "shieldsasweapons",
+  "shuriken", "siangham", "sickle", "starknife", "swordcane", "throwingaxe", "trident", "wakizashi", "whip",
+]);
+const monkWeaponGroup = new Set([
+  "bostaff", "brassknuckles", "butterflysword", "cestus", "danbong", "doublechainedkama",
+  "doublechickensaber", "emeipiercer", "fightingfan", "jutte", "kama", "kusarigama",
+  "kyoketsushoge", "lungshuantamo", "monksspade", "nineringbroadsword", "ninesectionwhip",
+  "nunchaku", "quarterstaff", "ropedart", "sai", "sansetsukon", "sevenbranchedsword", "shanggou",
+  "shuriken", "siangham", "tigerfork", "tonfa", "tripointdoubleedgedsword",
+  "unarmedstrike", "urumi", "wushudart",
 ]);
 const weaponProficiencyText = /\bweapons?(?:\s*(?:and|\/)\s*armou?r)?\s+proficienc(?:y|ies)\b|\bproficien(?:t|cy) (?:with|in) [^.]*?\b(?:weapons?|bows?|crossbows?|swords?|firearms?)\b/i;
 const proficiencyFeatId = (id: string) => id.replace(/-prpg-core-rulebook$/, "");
 
 function resolveWeaponGrant(grant: string) {
-  const category = /^All (simple|martial|exotic) weapons$/i.exec(grant)?.[1].toLowerCase();
-  if (category) return weaponIdsByCategory.get(category);
+  const group = /^(?:all )?(?:(light|one-handed|two-handed) )?(simple|martial|exotic)( thrown)? weapons$/.exec(grant.toLowerCase());
+  if (group) {
+    const [, handling, category, thrown] = group;
+    return weaponItems.filter((item) => item.weaponProficiency === category
+      && (!handling || item.weaponHandling === handling)
+      && (!thrown || item.weaponThrown)).map(({ id }) => id);
+  }
+  if (grant === "One monk weapon") return [];
+  if (grant === "Weapons from the monk weapon group") {
+    return weaponItems.filter(({ name }) => monkWeaponGroup.has(weaponKey(name))).map(({ id }) => id);
+  }
 
-  const key = weaponKey(grant);
+  const key = grant === "Bladed scarves" ? "bladedscarf" : weaponKey(grant);
   const itemId = weaponIdsByName.get(key);
   if (itemId) return [itemId];
   if (grantsOutsideCatalogue.has(key)) return [];
@@ -105,7 +124,15 @@ export function nonproficientWeapons({
           }
         }
       }
-      if (choices.length && archetype.id !== "bard-dwarven-scholar") classComplete = false;
+      for (const { condition, operation } of choices) {
+        if (operation === "add" && condition === "weapon name must contain 'dwarven'"
+          && !weaponItems.some(({ name }) => name.toLowerCase().includes("dwarven"))) continue;
+        if (operation === "add" && condition === "must have the monk special weapon quality"
+          && weaponItems.every(({ id, name }) => !monkWeaponGroup.has(weaponKey(name)) || classWeapons.has(id))) continue;
+        if (operation === "add" && condition?.startsWith("must be an exotic ")
+          && !weaponIdsByCategory.get("exotic")?.length) continue;
+        classComplete = false;
+      }
     }
 
     if (classId === "oracle" && optionIds.includes("oracle-revelation-skill-at-arms")) {

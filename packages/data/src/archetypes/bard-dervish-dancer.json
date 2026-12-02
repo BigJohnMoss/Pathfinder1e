@@ -4,6 +4,10 @@
   "classId": "bard",
   "summary": "Not all bards inspire others with their performances. Dervish dancers enter a near-mystical trance that allows them to push their bodies beyond normal limits.",
   "replacesText": "Suggestion; Mass Suggestion; Dirge of Doom; Frightening Performance; Bardic Knowledge; Lore Master; Versatile Performance; Soothing Performance; Deadly Performance",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-dervish-dancer-weapon-and-armor-proficiency-1","category":"weapon","operation":"add","proficiencies":["Scimitar","Kukri"]},
+    {"sourceFeatureId":"bard-dervish-dancer-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Rapier","Whip"]}
+  ],
   "replacements": [
     {
       "featureIds": [

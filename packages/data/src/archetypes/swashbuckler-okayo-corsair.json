@@ -8,6 +8,9 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"swashbuckler-okayo-corsair-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons","Weapons from the monk weapon group"]}
+  ],
   "replacements": [
     {
       "featureIds": [

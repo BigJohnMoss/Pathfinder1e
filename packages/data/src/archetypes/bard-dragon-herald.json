@@ -4,6 +4,10 @@
   "classId": "bard",
   "summary": "(Kobold Only) Dragon heralds are messengers and evangelists of true dragonkind. They carry the word of their dragon patrons far and wide, whether that’s a message of peace or a declaration of war.",
   "replacesText": "Weapon/Armor Proficiency; Bardic Knowledge; Countersong; Fascinate; Inspire Competence; Soothing Performance; Inspire Heroics; Lore Master; Jack-of-all-Trades",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"bard-dragon-herald-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["All simple weapons"]},
+    {"sourceFeatureId":"bard-dragon-herald-weapon-and-armor-proficiency-1","category":"shield","operation":"remove","proficiencies":["All shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

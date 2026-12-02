@@ -22,6 +22,11 @@
       "minimum": 1
     }
   ],
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"warpriest-sacred-fist-weapon-and-armor-proficiency-1","category":"weapon","operation":"replace","proficiencies":["Club","Dagger","Handaxe","Heavy crossbow","Javelin","Kama","Light crossbow","Nunchaku","Quarterstaff","Sai","Shortspear","Shortsword","Shuriken","Siangham","Sling","Spear"]},
+    {"sourceFeatureId":"warpriest-sacred-fist-weapon-and-armor-proficiency-1","category":"armor","operation":"remove","proficiencies":["All armor"]},
+    {"sourceFeatureId":"warpriest-sacred-fist-weapon-and-armor-proficiency-1","category":"shield","operation":"remove","proficiencies":["All shields"]}
+  ],
   "replacements": [
     {
       "featureIds": [

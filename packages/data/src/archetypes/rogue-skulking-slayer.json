@@ -4,6 +4,10 @@
   "classId": "rogue",
   "summary": "(Half-Orc Only) Pushed into a life of crime by the society around them, half-orcs gravitate toward criminal activities that suit them best.",
   "replacesText": "Weapon/Armor Proficiency; Class Skills; Trapfinding; Rogue Talent; Advanced Rogue Talent; Trap Sense 1-4",
+  "proficiencyAdjustments": [
+    {"sourceFeatureId":"rogue-skulking-slayer-weapon-and-armor-proficiency-1","category":"weapon","operation":"add","proficiencies":["Greatclub","Whip"]},
+    {"sourceFeatureId":"rogue-skulking-slayer-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Rapier","Hand crossbow"]}
+  ],
   "replacements": [
     {
       "featureIds": [
