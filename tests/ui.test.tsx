@@ -1087,6 +1087,41 @@ test("applies Sword Binder proficiency to the bonded sword", async () => {
   assert.match(attacks("Longbow"), /Attack -4/);
 });
 
+test("applies and restores the Half-Elf Ancestral Arms choice", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "half-elf");
+  await user.click(screen.getByRole("checkbox", { name: "Ancestral Arms" }));
+  const weapon = () => screen.getByLabelText("Ancestral Arms weapon") as HTMLSelectElement;
+  assert.ok(!Array.from(weapon().options).some(({ value }) => value === "dagger"));
+  await user.selectOptions(weapon(), "longsword");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["longsword", "greatsword"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const attacks = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(attacks("Longsword"), /Attack \+0/);
+  assert.match(attacks("Greatsword"), /Attack -4/);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(weapon(), "other-exotic");
+  await user.type(screen.getByLabelText("Ancestral Arms weapon name"), "Greatsword");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack -4/);
+  assert.match(attacks("Greatsword"), /Attack -4/);
+
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  await waitFor(() => assert.match(attacks("Longsword"), /Attack \+0/));
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  assert.equal(weapon().value, "longsword");
+  await user.click(screen.getByRole("checkbox", { name: "Ancestral Arms" }));
+  assert.equal(screen.queryByLabelText("Ancestral Arms weapon"), null);
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack -4/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);

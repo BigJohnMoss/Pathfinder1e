@@ -65,6 +65,7 @@ export interface CharacterDraftV1 {
   ancestryId: string;
   alignment: Alignment;
   selectedAlternateRacialTraitIds: string[];
+  selectedRacialTraitChoices?: Record<string, string>;
   level: number;
   humanAbility: AbilityName;
   baseAbilities: AbilityScores;
@@ -1156,6 +1157,7 @@ export interface CharacterAncestry {
     name: string;
     summary: string;
     replaces: string[];
+    weaponProficiencyChoice?: Array<"martial" | "exotic">;
     source?: SourceRef;
   }>;
   alternateTraitSource?: SourceRef;
