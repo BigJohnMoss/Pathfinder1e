@@ -8,6 +8,7 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "featureOverrides": [{"featureId":"inquisitor-deity-1","summary":"Choose a deity whose portfolio includes the Fire domain.","optionChoiceIds":["deity-asmodeus","deity-sarenrae"]}],
   "replacements": [
     {
       "featureIds": [

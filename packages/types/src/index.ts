@@ -1279,7 +1279,7 @@ export interface CharacterOption extends SelectableOption {
   alignment?: string;
   polarity?: string;
   domains?: string[];
-  favoredWeapon?: string;
+  favoredWeapon?: string | null;
   proficiencyWeaponId?: string;
   classSkill?: string;
   classSkillChoices?: string[];

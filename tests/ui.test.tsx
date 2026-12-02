@@ -980,6 +980,44 @@ test("applies Kensai weapon focus and canny defense only with the chosen weapon"
   assert.match(armor(), /11 \/ 10 \/ 11/);
 });
 
+test("applies Inquisitor and Warpriest favored weapons from their deity selections", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "inquisitor");
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  const deity = () => screen.getByLabelText("Deity level 1");
+  const domains = () => Array.from((screen.getByLabelText("Domain or Inquisition level 1") as HTMLSelectElement).options, ({ value }) => value);
+  await user.selectOptions(deity(), "deity-iomedae");
+  assert.ok(domains().includes("domain-war"));
+  assert.ok(domains().includes("inquisition-heresy"));
+  assert.ok(!domains().includes("domain-fire"));
+
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["longsword", "scimitar", "longbow"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const attacks = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(attacks("Longsword"), /Attack \+0/);
+  assert.match(attacks("Scimitar"), /Attack -4/);
+  assert.match(attacks("Longbow"), /Attack \+0/);
+
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(deity(), "inquisitor-devotion-to-an-ideal");
+  assert.ok(domains().includes("domain-fire"));
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack -4/);
+  assert.match(attacks("Longbow"), /Attack \+0/);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Class"), "warpriest");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "warpriest-proselytizer");
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(deity(), "deity-sarenrae");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Scimitar"), /Attack \+0/);
+  assert.match(attacks("Longsword"), /Attack -4/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);

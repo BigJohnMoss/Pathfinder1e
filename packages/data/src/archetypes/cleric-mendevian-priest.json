@@ -68,7 +68,7 @@
       ]
     }
   ],
-  "proficiencyAdjustments": [{"category":"armor","operation":"add","proficiencies":["Heavy armor"]}],
+  "proficiencyAdjustments": [{"category":"armor","operation":"add","proficiencies":["Heavy armor"]},{"category":"weapon","operation":"add","proficiencies":["Deity's favored weapon"]}],
   "skillBonusAdjustments": [
     {
       "sourceFeatureId": "cleric-mendevian-priest-demonic-knowledge-ex-1",
