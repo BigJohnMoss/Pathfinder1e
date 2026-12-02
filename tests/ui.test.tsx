@@ -1353,6 +1353,48 @@ test("scales Fighter Weapon Training by the chosen group and uses the highest ov
   assertTraining("Longbow", 2);
 });
 
+test("applies Fighter Armor Mastery when armored or shielded and respects bypass damage", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  const level = screen.getByLabelText("Level");
+  fireEvent.change(level, { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "buckler");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const bypass = () => screen.queryByLabelText("Damage bypasses damage reduction");
+  assert.equal(bypass(), null);
+
+  fireEvent.change(level, { target: { value: "19" } });
+  assert.match(screen.getByText("DR 5/—", { exact: true }).closest("li")?.textContent ?? "", /Fighter Armor Mastery/);
+  const hp = screen.getByLabelText("Current HP") as HTMLInputElement;
+  const temporary = screen.getByLabelText("Temporary HP") as HTMLInputElement;
+  fireEvent.change(hp, { target: { value: "30" } });
+  fireEvent.change(temporary, { target: { value: "2" } });
+  fireEvent.change(screen.getByLabelText("Hit point adjustment"), { target: { value: "8" } });
+  await user.click(screen.getByRole("button", { name: "Take 8 damage" }));
+  assert.equal(hp.value, "29");
+  assert.equal(temporary.value, "0");
+  await user.click(bypass()!);
+  await user.click(screen.getByRole("button", { name: "Take 8 damage" }));
+  assert.equal(hp.value, "21");
+
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(bypass(), null);
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "leather-armor");
+  await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.ok(bypass());
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-archer");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(bypass(), null);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

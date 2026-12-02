@@ -1186,15 +1186,20 @@ export default function Home() {
   );
   const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
   const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
+  const shieldBonus = useMemo(() => equippedShieldBonus(inventory, undefined, shieldArmorClass), [inventory, shieldArmorClass]);
+  const fighterArmorMastery = (armorCategory !== "none" || shieldBonus > 0) && progression.features.some(({ id }) => id === "armor-mastery-19");
+  const armorMasteryDefense = fighterArmorMastery
+    ? { kind: "damageReduction" as const, value: 5, qualifier: "—", source: "Fighter Armor Mastery" }
+    : undefined;
   const towerShieldBonus = useMemo(() => equippedShieldBonus(inventory, "tower-shield", shieldArmorClass), [inventory, shieldArmorClass]);
   const selectedArchetypeArmorBenefits = useMemo(
     () => archetypeArmorConditionedBenefits(allSelectedArchetypes, classLevelMap, {
       armorCategory,
-      shieldBonus: equippedShieldBonus(inventory, undefined, shieldArmorClass),
+      shieldBonus,
       towerShieldBonus,
       selectedOptions,
     }),
-    [allSelectedArchetypes, armorCategory, classLevelMap, inventory, selectedOptions, shieldArmorClass, towerShieldBonus],
+    [allSelectedArchetypes, armorCategory, classLevelMap, selectedOptions, shieldBonus, towerShieldBonus],
   );
   const armorTraining = Math.max(selectedArchetypeArmorBenefits.armorTraining, ...progression.features
     .filter((feature) => feature.progressionKey === "armor-training")
@@ -4935,7 +4940,10 @@ export default function Home() {
                 armorLimits={armorLimits}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
-                defenses={[...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses]}
+                defenses={[
+                  ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
+                  ...(armorMasteryDefense ? [armorMasteryDefense] : []),
+                ]}
                 modifierSources={selectedFeatBonuses.sources}
                 conditionalModifiers={[
                   ...(selectedTraitBonuses.conditionalModifiers ?? []),
@@ -4953,6 +4961,7 @@ export default function Home() {
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
+                passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
                 checks={[
                   {
