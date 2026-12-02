@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { featChoiceKeyAtSlot, weaponProficiencyFeatCategory } from "../../../packages/engine/src/index.js";
+import { catalogueWeaponId, weaponOptionsForCategories } from "./weapon-proficiencies";
 import type { CharacterFeat as Feat, Prerequisite } from "../../../packages/types/src/index.js";
 
 type FeatChoice = {
@@ -49,7 +51,7 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
   selectedFeatChoices: Record<string, string>;
   repeatableFeatIds?: string[];
   onFeatChange: (index: number, featId: string) => void;
-  onFeatChoiceChange: (featId: string, choice: string) => void;
+  onFeatChoiceChange: (choiceKey: string, choice: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [availability, setAvailability] = useState<"eligible" | "all" | "selected">("eligible");
@@ -115,16 +117,34 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
 
     <section aria-labelledby="feat-slots-heading">
       <h3 id="feat-slots-heading">Your feat slots</h3>
-      <div className="feat-slots">{choices.map((choice) => <article className={activeSlotIndex === choice.index ? "feat-slot-active" : undefined} key={choice.index}>
+      <div className="feat-slots">{choices.map((choice) => {
+        const choiceKey = featChoiceKeyAtSlot(selectedFeatIds, choice.index) ?? "";
+        const value = selectedFeatChoices[choiceKey] ?? "";
+        const occurrence = choiceKey.split("#")[1];
+        const choiceLabel = choice.selected?.choice ? `${choice.selected.name} ${choice.selected.choice.label}` : "";
+        const inputLabel = occurrence ? `${choiceLabel} (${occurrence})` : choiceLabel;
+        const category = weaponProficiencyFeatCategory(choice.selected?.id);
+        const itemId = category ? catalogueWeaponId(value) : undefined;
+        const allowed = category && itemId ? weaponOptionsForCategories([category]).some(({ id }) => id === itemId) : true;
+        const normalized = itemId ?? value.trim().toLowerCase();
+        const duplicate = category && normalized && selectedFeatIds.slice(0, choice.index).some((id, index) => {
+          if (weaponProficiencyFeatCategory(id) !== category) return false;
+          const previousKey = featChoiceKeyAtSlot(selectedFeatIds, index);
+          const previous = previousKey && selectedFeatChoices[previousKey];
+          return Boolean(previous && (catalogueWeaponId(previous) ?? previous.trim().toLowerCase()) === normalized);
+        });
+        return <article className={activeSlotIndex === choice.index ? "feat-slot-active" : undefined} key={choice.index}>
         <div className="feat-slot-heading"><strong>{choice.name}</strong><span>{choice.selected ? "Filled" : "Open"}</span></div>
         {choice.selected && <div className="selected-feat-summary">
           <strong>{choice.selected.name}</strong>
           <span className="feat-type">{choice.selected.type}</span>
           <p>{choice.selected.benefit}</p>
           {choice.selected.choice && <label>{choice.selected.choice.label}{choice.selected.choice.allowCustom
-            ? <><input aria-label={`${choice.selected.name} ${choice.selected.choice.label}`} list={choice.selected.choice.options?.length ? `feat-choices-${choice.index}` : undefined} value={selectedFeatChoices[choice.selected.id] ?? ""} maxLength={80} onChange={(event) => onFeatChoiceChange(choice.selected!.id, event.target.value)} placeholder={`Enter ${choice.selected.choice.label.toLowerCase()}`} />{Boolean(choice.selected.choice.options?.length) && <datalist id={`feat-choices-${choice.index}`}>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.name} />)}</datalist>}</>
-            : <select aria-label={`${choice.selected.name} ${choice.selected.choice.label}`} value={selectedFeatChoices[choice.selected.id] ?? ""} onChange={(event) => onFeatChoiceChange(choice.selected!.id, event.target.value)}><option value="">Choose {choice.selected.choice.label.toLowerCase()}</option>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select>
+            ? <><input aria-label={inputLabel} list={choice.selected.choice.options?.length ? `feat-choices-${choice.index}` : undefined} value={value} maxLength={80} onChange={(event) => onFeatChoiceChange(choiceKey, event.target.value)} placeholder={`Enter ${choice.selected.choice.label.toLowerCase()}`} />{Boolean(choice.selected.choice.options?.length) && <datalist id={`feat-choices-${choice.index}`}>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.name} />)}</datalist>}</>
+            : <select aria-label={inputLabel} value={value} onChange={(event) => onFeatChoiceChange(choiceKey, event.target.value)}><option value="">Choose {choice.selected.choice.label.toLowerCase()}</option>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select>
           }</label>}
+          {!allowed && <small role="status">Choose a {category} weapon.</small>}
+          {allowed && duplicate && <small role="status">Choose a different weapon for this copy of the feat.</small>}
           {choice.checks.length > 0 && <ul className="checks">{choice.checks.map((check, index) => <li className={check.met ? "met" : "unmet"} key={index}>{check.met ? "✓" : "○"} {prerequisiteLabel(check.prerequisite, featNames)}</li>)}</ul>}
         </div>}
         {!choice.selected && <p className="feat-slot-empty">No feat selected yet.</p>}
@@ -132,7 +152,8 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
           <button type="button" aria-label={`${choice.selected ? "Replace" : "Choose"} ${choice.name}`} onClick={() => startChoosing(choice.index)}>{choice.selected ? "Replace feat" : "Choose feat"}</button>
           {choice.selected && <button type="button" className="secondary" aria-label={`Remove ${choice.name}`} onClick={() => onFeatChange(choice.index, "")}>Remove</button>}
         </div>
-      </article>)}</div>
+      </article>;
+      })}</div>
     </section>
 
     <section className="feat-catalog" aria-labelledby="feat-catalog-heading">
@@ -167,7 +188,7 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
               <div><strong>Unlocks</strong>{children.length ? <ul>{children.map((child, childIndex) => <li key={`${child.id}-${childIndex}`}>{child.name}</li>)}</ul> : <p>No feats in the current catalog</p>}</div>
             </div>
             {featPrerequisites.length > 0 && <p className="feat-path">Tree path: {featPrerequisites.map((item) => item.type === "feat" ? featNames.get(item.id) ?? item.id : "").join(" + ")} → {feat.name}</p>}
-            <div className="feat-card-actions"><a href={feat.source.url} target="_blank" rel="noreferrer">Rules source</a>{(activeChoice || !selected) && <button type="button" disabled={activeChoice ? !canChooseActive : !hasOpenSlot} onClick={() => chooseFeat(feat)}>{activeChoice ? canChooseActive ? `Choose for ${activeChoice.name}` : selectedElsewhere ? "Already selected" : "Requirements not met" : hasOpenSlot ? "Add to open slot" : eligible ? "Choose a slot above" : "Requirements not met"}</button>}</div>
+            <div className="feat-card-actions"><a href={feat.source.url} target="_blank" rel="noreferrer">Rules source</a>{(activeChoice || !selected || repeatableIds.has(feat.id)) && <button type="button" disabled={activeChoice ? !canChooseActive : !hasOpenSlot} onClick={() => chooseFeat(feat)}>{activeChoice ? canChooseActive ? `Choose for ${activeChoice.name}` : selectedElsewhere ? "Already selected" : "Requirements not met" : hasOpenSlot ? "Add to open slot" : eligible ? "Choose a slot above" : "Requirements not met"}</button>}</div>
           </div>
         </details>;
       })}</div>{visibleLimit < visibleFeats.length && <button className="feat-show-more" type="button" onClick={() => setVisibleLimit((current) => current + 40)}>Show 40 more feats</button>}</>}

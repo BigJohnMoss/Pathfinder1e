@@ -18,5 +18,6 @@
     "title": "Core Rulebook",
     "page": 123,
     "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Exotic%20Weapon%20Proficiency"
-  }
+  },
+  "repeatable": true
 }
