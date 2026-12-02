@@ -1076,6 +1076,10 @@ export default function Home() {
   );
   const kensaiWeapon = weaponChoices["magus-kensai-weapon-and-armor-proficiency-1-weapon"];
   const kensaiWeaponId = catalogueWeaponId(kensaiWeapon);
+  const kensaiIntelligenceBonus = Math.max(0, baseCombat.abilityModifiers.intelligence);
+  const iaijutsu = progression.features.some(({ id }) => id === "magus-kensai-iaijutsu-ex-7");
+  const criticalPerfection = progression.features.some(({ id }) => id === "magus-kensai-critical-perfection-ex-9");
+  const iaijutsuMaster = progression.features.some(({ id }) => id === "magus-kensai-iaijutsu-master-ex-19");
   const selectedClassFeatIds = useMemo(
     () => [
       ...progression.features.flatMap((feature) =>
@@ -1234,6 +1238,7 @@ export default function Home() {
         selectedTraitBonuses.initiative +
         selectedFeatBonuses.initiative +
         selectedArchetypeInitiativeBonus +
+        (iaijutsu ? kensaiIntelligenceBonus : 0) +
         oracleCurse.initiative +
         activeBonus("initiative"),
       saves: {
@@ -1301,8 +1306,10 @@ export default function Home() {
     shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
+    iaijutsu,
     inventory,
     kensaiCannyDefense,
+    kensaiIntelligenceBonus,
     oracleCurse.initiative,
     selectedArchetypeInitiativeBonus,
     selectedArchetypeArmorBenefits.armorClass,
@@ -3641,6 +3648,7 @@ export default function Home() {
     ...attack,
     attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
     damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
+    criticalConfirmationBonus: criticalPerfection && attack.id === kensaiWeaponId ? kensaiIntelligenceBonus : undefined,
   })), {
     ...unarmedAttack,
     attack: unarmedAttack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
@@ -4906,7 +4914,11 @@ export default function Home() {
                 nonlethalDamage={nonlethalDamage}
                 attacks={combatAttacks}
                 checks={[
-                  { id: "initiative", name: "Initiative", modifier: combat.initiative },
+                  {
+                    id: "initiative", name: "Initiative", modifier: combat.initiative,
+                    automaticNatural20: iaijutsuMaster,
+                    description: iaijutsuMaster ? "Iaijutsu Master" : undefined,
+                  },
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
                   { id: "will", name: "Will save", modifier: combat.saves.will },
