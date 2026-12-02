@@ -1,0 +1,25 @@
+{
+  "id": "inquisitor-deities",
+  "name": "Inquisitor Deities",
+  "classIds": [
+    "inquisitor"
+  ],
+  "inheritsOptionsFrom": "cleric-deities",
+  "optionDefaults": {
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Advanced Player's Guide",
+      "page": 38,
+      "url": "https://legacy.aonprd.com/advancedPlayersGuide/baseClasses/inquisitor.html"
+    }
+  },
+  "options": [
+    {
+      "id": "inquisitor-devotion-to-an-ideal",
+      "name": "Devotion to an ideal",
+      "benefit": "With GM approval, choose a domain that represents your ideals. This choice grants no favored weapon.",
+      "favoredWeapon": null
+    }
+  ]
+}

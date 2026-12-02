@@ -9,7 +9,7 @@ This report is generated from the application's source data by `npm run coverage
 | Classes | 46 |
 | Archetypes | 1195 |
 | Ancestries | 15 |
-| Option groups | 186 |
+| Option groups | 187 |
 | Feats | 3447 |
 | Traits | 40 |
 | Spells | 2858 |
@@ -41,7 +41,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 | Companions and effective levels | 41 |
 | Spell lists, slots, and casting | 60 |
 | Class skills and skill-rank progressions | 62 |
-| Combat statistics and proficiencies | 139 |
+| Combat statistics and proficiencies | 140 |
 | Deterministic Take 10 and Take 20 skill checks | 17 |
 
 Partial archetypes apply their replacement progression, restrictions, stacking rules, and persistence. Bespoke effects without a shared builder subsystem remain visibly identified for manual handling.
@@ -55,7 +55,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Resources and limited uses | 530 |
 | Companions, mounts, familiars, and eidolons | 184 |
 | Spell lists, slots, and casting | 511 |
-| Selectable progressions and dependent choices | 636 |
+| Selectable progressions and dependent choices | 637 |
 | Combat statistics and proficiencies | 731 |
 | Skills | 535 |
 | Feats | 419 |
@@ -91,7 +91,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Fighter | 26 | 20 | 67 |
 | Gunslinger | 31 | 20 | 23 |
 | Hunter | 22 | 20 | 21 |
-| Inquisitor | 25 | 20 | 38 |
+| Inquisitor | 26 | 20 | 38 |
 | Investigator | 22 | 20 | 37 |
 | Kineticist | 30 | 20 | 19 |
 | Loremaster | 20 | 10 | 0 |

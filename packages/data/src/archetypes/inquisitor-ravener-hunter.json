@@ -8,10 +8,12 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyAdjustments": [{"category":"weapon","operation":"remove","proficiencies":["Deity's favored weapon"]}],
   "replacements": [
     {
       "featureIds": [
         "inquisitor-detect-alignment-2",
+        "inquisitor-deity-1",
         "inquisitor-domain-1",
         "inquisitor-spellcasting-1",
         "inquisitor-teamwork-3"

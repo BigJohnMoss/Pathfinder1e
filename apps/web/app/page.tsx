@@ -1740,6 +1740,22 @@ export default function Home() {
     [level, progression.skillRanks],
   );
 
+  const selectedDeitiesByClass = useMemo(() => {
+    const deities = new Map<string, CharacterOption>();
+    for (const feature of selectableProgressionFeatures) {
+      if (!feature.choiceRequired || !feature.id.endsWith("-deity-1")) continue;
+      const selectedId = selectedOptions[feature.id];
+      if (!selectedId || (feature.optionChoiceIds?.length && !feature.optionChoiceIds.includes(selectedId))) continue;
+      const deity = optionGroups.find(({ id }) => id === feature.optionGroupId)?.options.find(({ id }) => id === selectedId);
+      if (!deity) continue;
+      const owner = "classId" in feature && typeof feature.classId === "string" ? feature.classId : characterClass.id;
+      deities.set(owner, deity);
+    }
+    return deities;
+  }, [characterClass.id, optionGroups, selectableProgressionFeatures, selectedOptions]);
+  const favoredWeapons = useMemo(() => Object.fromEntries([...selectedDeitiesByClass].flatMap(([classId, deity]) =>
+    deity.favoredWeapon !== undefined ? [[classId, deity.favoredWeapon]] : [])), [selectedDeitiesByClass]);
+
   const choiceFeatures = selectableProgressionFeatures.filter(
     (feature) => feature.choiceRequired && feature.optionGroupId,
   );
@@ -2007,10 +2023,13 @@ export default function Home() {
                         },
                       )
                     : [];
+    const deityDomains = selectedDeitiesByClass.get(featureClassId)?.domains;
     const options =
       feature.requiredOptionId &&
       !selectedIds.includes(feature.requiredOptionId)
         ? []
+        : feature.id === "inquisitor-domain-1" && deityDomains
+          ? baseOptions.filter(({ id }) => id.startsWith("inquisition-") || deityDomains.includes(id))
         : feature.optionGroupId === "bloodrager-bloodlines" && feature.id.startsWith("bloodrager-crossblooded-rager-")
           ? baseOptions.filter((option) =>
               option.id === selectedOptions[feature.id] ||
@@ -3591,10 +3610,6 @@ export default function Home() {
         .map((rule) => Math.max(0, (classLevelMap[rule.classId] ?? 0) + (rule.levelAdjustment ?? 0))),
     ),
   );
-  const deityFeature = selectableProgressionFeatures.find(({ id }) => id.endsWith("-deity-1") && selectedOptions[id]);
-  const deityOptionId = deityFeature && selectedOptions[deityFeature.id];
-  const favoredWeapon = optionGroups.find(({ id }) => id === "cleric-deities")?.options
-    .find(({ id }) => id === deityOptionId)?.favoredWeapon;
   const nonproficientWeaponIds = useMemo(() => hasSelectedArchetype && !archetypeCatalogueLoaded
     ? new Set<string>() : nonproficientWeapons({
     classes: progressionClasses,
@@ -3607,11 +3622,11 @@ export default function Home() {
       { ids: selectedClassFeatIds, choices: selectedClassFeatChoices },
       { ids: activeTemporaryFeatIds },
     ],
-    favoredWeapon,
+    favoredWeapons,
     bondedWeapon: bladeAdeptWeaponKey,
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits,
-    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapon, bladeAdeptWeaponKey, weaponChoices]);
+    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), selectedFeatBonuses.weaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,

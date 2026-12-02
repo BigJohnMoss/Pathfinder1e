@@ -90,7 +90,7 @@ export function selectedWeaponProficiencies(
 }
 
 export function nonproficientWeapons({
-  classes, archetypes, classLevels, optionIds, racialTraitIds, featGroups, favoredWeapon, bondedWeapon, weaponChoices,
+  classes, archetypes, classLevels, optionIds, racialTraitIds, featGroups, favoredWeapons, bondedWeapon, weaponChoices,
 }: {
   classes: CharacterClass[];
   archetypes: CharacterArchetype[];
@@ -98,14 +98,12 @@ export function nonproficientWeapons({
   optionIds: readonly string[];
   racialTraitIds: readonly string[];
   featGroups: ReadonlyArray<{ ids: readonly string[]; choices?: Record<string, string> }>;
-  favoredWeapon?: string;
+  favoredWeapons?: Readonly<Record<string, string | null>>;
   bondedWeapon?: string;
   weaponChoices?: Readonly<Record<string, string>>;
 }) {
   const proficient = new Set<string>();
   let complete = true;
-  const favoredWeaponId = favoredWeapon === "Mace" ? "light-mace"
-    : favoredWeapon && weaponIdsByName.get(weaponKey(favoredWeapon));
 
   for (const { id: classId } of classes) {
     const level = classLevels[classId] ?? 0;
@@ -179,8 +177,10 @@ export function nonproficientWeapons({
       for (const id of weaponIdsByCategory.get("martial") ?? []) classWeapons.add(id);
     }
     if (grantsFavoredWeapon) {
+      const favoredWeapon = favoredWeapons?.[classId];
+      const favoredWeaponId = favoredWeapon === "Mace" ? "light-mace" : catalogueWeaponId(favoredWeapon ?? undefined);
       if (favoredWeaponId) classWeapons.add(favoredWeaponId);
-      else if (!favoredWeapon && classWeapons.size < weaponItems.length) classComplete = false;
+      else if (favoredWeapon === undefined && classWeapons.size < weaponItems.length) classComplete = false;
     }
     if (!classComplete) complete = false;
     for (const id of classWeapons) proficient.add(id);
