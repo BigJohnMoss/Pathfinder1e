@@ -1,23 +1,31 @@
 import type { CharacterArchetype, CharacterClass } from "../../../packages/types/src/index.js";
 import classProficiencies from "../../../packages/data/src/class-armor-proficiencies.json";
 
-const armorTypes = ["light", "medium", "heavy"] as const;
+const armorCategories = ["light", "medium", "heavy"] as const;
+const armorItems = ["leather-armor", "hide-armor"] as const;
+const armorTypes = [...armorCategories, ...armorItems] as const;
 const ordinaryShields = ["buckler", "light-shield", "heavy-shield"] as const;
 const shieldTypes = [...ordinaryShields, "tower-shield"] as const;
 export type ArmorProficiency = typeof armorTypes[number] | typeof shieldTypes[number];
 
 const classProfiles: Record<string, readonly ArmorProficiency[]> = classProficiencies as Record<string, ArmorProficiency[]>;
 const adjustmentTypes: Record<string, readonly ArmorProficiency[]> = {
-  "All armor": armorTypes,
+  "All armor": armorCategories,
   "Light armor": ["light"],
   "Medium armor": ["medium"],
   "Heavy armor": ["heavy"],
+  "Leather armor": ["leather-armor"],
+  "Hide armor": ["hide-armor"],
   "All shields": ordinaryShields,
   Bucklers: ["buckler"],
   "Light shields": ["light-shield"],
   "Heavy shields": ["heavy-shield"],
   "Tower shields": ["tower-shield"],
 };
+
+export function armorItemProficiency(itemId: string) {
+  return armorItems.find((type) => type === itemId);
+}
 
 const featProficiencies: Record<string, readonly ArmorProficiency[]> = {
   "armor-proficiency-light": ["light"],
@@ -63,12 +71,14 @@ export function characterArmorProficiencies(
           classComplete = false;
           continue;
         }
+        const categoryTypes = adjustment.category === "armor" ? armorTypes : shieldTypes;
         if (adjustment.operation === "replace") {
-          for (const type of adjustment.category === "armor" ? armorTypes : shieldTypes) classArmor.delete(type);
+          for (const type of categoryTypes) classArmor.delete(type);
         }
         for (const name of adjustment.proficiencies) {
           if (adjustment.operation === "remove") {
-            for (const type of name === "All shields" ? shieldTypes : adjustmentTypes[name]) classArmor.delete(type);
+            const removedTypes = name === "All armor" || name === "All shields" ? categoryTypes : adjustmentTypes[name];
+            for (const type of removedTypes) classArmor.delete(type);
           } else {
             for (const type of adjustmentTypes[name]) classArmor.add(type);
           }
