@@ -119,6 +119,7 @@ import {
   preparedSourceSpellCapacity,
   normalizeSelectedAlternateRacialTraits,
   normalizeSelectedFeatChoices,
+  updateWeaponFeatChoices,
   normalizeSelectedFeats,
   normalizeSelectedTraitChoices,
   normalizeSelectedTraits,
@@ -1110,8 +1111,8 @@ export default function Home() {
     ],
     [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants],
   );
-  const selectedClassFeatChoices = useMemo(
-    () => Object.fromEntries(Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
+  const selectedClassFeatChoiceEntries = useMemo(
+    () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
       const feature = selectableProgressionFeatures.find((candidate) => candidate.id === featureId);
       const selectedOption = optionGroups.flatMap((group) => group.options).find((candidate) => candidate.id === optionId);
       const feat = feats.find((candidate) => candidate.id === optionId || candidate.id === selectedOption?.featId);
@@ -1121,10 +1122,11 @@ export default function Home() {
       const choice = selectedOption?.choice ?? feat.choice;
       if (!choice) return [];
       const value = selectedOptions[`${featureId}-${choice.key}`];
-      return value ? [[feat.id, value]] : [];
-    })),
+      return value ? [[feat.id, value] as const] : [];
+    }),
     [archetypeFeatAlternatives, selectableProgressionFeatures, selectedOptions],
   );
+  const selectedClassFeatChoices = useMemo(() => Object.fromEntries(selectedClassFeatChoiceEntries), [selectedClassFeatChoiceEntries]);
   const activeTemporaryFeatIds = useMemo(
     () => [...new Set(activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []))],
     [activeEffects],
@@ -1661,12 +1663,14 @@ export default function Home() {
         boostIndex === index ? ability : value,
       ),
     );
-  const updateFeat = (index: number, featId: string) =>
+  const updateFeat = (index: number, featId: string) => {
+    setSelectedFeatChoices((current) => updateWeaponFeatChoices(current, selectedFeatIds, index, featId));
     setSelectedFeatIds((current) => {
       const next = [...current];
       next[index] = featId;
       return next;
     });
+  };
   const updateFeatChoice = (featId: string, choice: string) =>
     setSelectedFeatChoices((current) => ({ ...current, [featId]: choice }));
   const skillBudget = skillRankBudget(progression.skillRanks, skillRanks);
@@ -3635,14 +3639,15 @@ export default function Home() {
     racialWeaponIds: racialWeaponGrants.flatMap(({ weaponId }) => weaponId ? [weaponId] : []),
     featGroups: [
       { ids: selectedFeatIds, choices: selectedFeatChoices },
-      { ids: selectedClassFeatIds, choices: selectedClassFeatChoices },
+      { ids: selectedClassFeatIds },
+      ...selectedClassFeatChoiceEntries.map(([id, value]) => ({ ids: [id], choices: { [id]: value } })),
       { ids: activeTemporaryFeatIds },
     ],
     favoredWeapons,
     bondedWeapon: bladeAdeptWeaponKey,
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
-    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
+    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), selectedFeatBonuses.weaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,

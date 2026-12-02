@@ -1,5 +1,6 @@
 import classWeaponProficiencies from "../../../packages/data/src/class-weapon-proficiencies.json";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
+import { featChoiceKeyAtSlot, weaponProficiencyFeatCategory } from "../../../packages/engine/src/index.js";
 import type { CharacterArchetype, CharacterClass, CharacterOptionGroup } from "../../../packages/types/src/index.js";
 
 const weaponCategories = ["simple", "martial", "exotic"];
@@ -59,13 +60,13 @@ function resolveWeaponGrant(grant: string) {
 
 type RacialWeaponCategory = "martial" | "exotic";
 
-export function racialWeaponOptions(categories: readonly RacialWeaponCategory[]) {
+export function weaponOptionsForCategories(categories: readonly RacialWeaponCategory[]) {
   return weaponItems.filter(({ weaponProficiency }) => categories.some((category) => category === weaponProficiency))
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export function racialWeaponGrant(categories: readonly RacialWeaponCategory[], value?: string, name?: string) {
-  const options = racialWeaponOptions(categories);
+  const options = weaponOptionsForCategories(categories);
   const known = options.find(({ id }) => id === value);
   if (known) return { featId: known.weaponProficiency + "-weapon-proficiency", weaponId: known.id };
 
@@ -211,17 +212,16 @@ export function nonproficientWeapons({
     for (const id of racialWeaponProficiencies[traitId]) proficient.add(id);
   }
   for (const { ids, choices } of featGroups) {
-    for (const id of ids) {
+    for (const [index, id] of ids.entries()) {
       if (typeof id !== "string") continue;
       const canonical = proficiencyFeatId(id);
       if (canonical === "simple-weapon-proficiency") {
         for (const itemId of weaponIdsByCategory.get("simple") ?? []) proficient.add(itemId);
       }
-      if (canonical === "martial-weapon-proficiency") {
-        const choice = choices?.[id];
-        const itemId = choice && weaponIdsByName.get(weaponKey(choice));
-        if (itemId && weaponIdsByCategory.get("martial")?.includes(itemId)) proficient.add(itemId);
-      }
+      const category = weaponProficiencyFeatCategory(id);
+      const key = category && featChoiceKeyAtSlot(ids, index);
+      const itemId = key ? catalogueWeaponId(choices?.[key]) : undefined;
+      if (category && itemId && weaponIdsByCategory.get(category)?.includes(itemId)) proficient.add(itemId);
     }
   }
 

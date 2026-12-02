@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { racialWeaponOptions } from "./weapon-proficiencies";
+import { weaponOptionsForCategories } from "./weapon-proficiencies";
 import type { CharacterAncestry } from "../../../packages/types/src/index.js";
 
 export function AncestryTraits({ ancestry, selectedIds, choices, onChange, onChoiceChange }: {
@@ -47,7 +47,7 @@ export function AncestryTraits({ ancestry, selectedIds, choices, onChange, onCho
           <label>{trait.name} weapon
             <select value={weapon} onChange={(event) => onChoiceChange(trait.id, event.target.value)}>
               <option value="">Choose a weapon</option>
-              {racialWeaponOptions(categories).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              {weaponOptionsForCategories(categories).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               {categories.map((category) => <option key={category} value={"other-" + category}>Other {category} weapon</option>)}
             </select>
           </label>

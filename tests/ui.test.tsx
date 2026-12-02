@@ -1122,6 +1122,41 @@ test("applies and restores the Half-Elf Ancestral Arms choice", async () => {
   assert.match(attacks("Longsword"), /Attack -4/);
 });
 
+test("keeps each repeatable Martial Weapon Proficiency choice through removal and reload", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Martial Weapon Proficiency");
+  await user.type(screen.getByLabelText("Martial Weapon Proficiency Weapon"), "Longsword");
+  await chooseFeat(user, "Feat 1", "Martial Weapon Proficiency");
+  const second = screen.getByLabelText("Martial Weapon Proficiency Weapon (2)");
+  await user.type(second, "Long Sword");
+  assert.ok(screen.getByText("Choose a different weapon for this copy of the feat."));
+  await user.clear(second);
+  await user.type(second, "Greatsword");
+
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["longsword", "greatsword", "shortbow"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const attacks = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(attacks("Longsword"), /Attack \+0/);
+  assert.match(attacks("Greatsword"), /Attack \+0/);
+  assert.match(attacks("Shortbow"), /Attack -4/);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await user.click(screen.getByRole("button", { name: "Remove Human bonus feat" }));
+  assert.equal((screen.getByLabelText("Martial Weapon Proficiency Weapon") as HTMLInputElement).value, "Greatsword");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack -4/);
+  assert.match(attacks("Greatsword"), /Attack \+0/);
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  await waitFor(() => assert.match(attacks("Longsword"), /Attack \+0/));
+  assert.match(attacks("Greatsword"), /Attack \+0/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);

@@ -2878,6 +2878,45 @@ export function normalizeSelectedFeats(
   return result;
 }
 
+export function weaponProficiencyFeatCategory(id) {
+  return typeof id === "string" ? /^(martial|exotic)-weapon-proficiency(?:-prpg-core-rulebook)?$/.exec(id)?.[1] : undefined;
+}
+
+function weaponFeatOccurrenceKey(id, occurrence) {
+  return occurrence === 1 ? id : `${id}#${occurrence}`;
+}
+
+export function featChoiceKeyAtSlot(ids, index) {
+  const id = ids[index];
+  if (!weaponProficiencyFeatCategory(id)) return id;
+  const occurrence = ids.slice(0, index).filter((entry) => entry === id).length + 1;
+  return weaponFeatOccurrenceKey(id, occurrence);
+}
+
+export function updateWeaponFeatChoices(choices, ids, index, nextId) {
+  const previousId = ids[index];
+  if (previousId === nextId) return choices;
+  const changedIds = [previousId, nextId].filter(weaponProficiencyFeatCategory);
+  if (!changedIds.length) return choices;
+
+  const result = { ...choices };
+  for (const id of changedIds) {
+    const count = ids.filter((entry) => entry === id).length;
+    const position = ids.slice(0, index).filter((entry) => entry === id).length;
+    const saved = Array.from({ length: count }, (_, occurrence) => {
+      const key = weaponFeatOccurrenceKey(id, occurrence + 1);
+      delete result[key];
+      return choices[key];
+    });
+    if (id === previousId) saved.splice(position, 1);
+    else saved.splice(position, 0, undefined);
+    saved.forEach((value, occurrence) => {
+      if (value) result[weaponFeatOccurrenceKey(id, occurrence + 1)] = value;
+    });
+  }
+  return result;
+}
+
 export function normalizeSelectedFeatChoices(
   selectedFeatChoices,
   selectedFeatIds,
@@ -2890,9 +2929,11 @@ export function normalizeSelectedFeatChoices(
   )
     return {};
   const byId = new Map(feats.map((feat) => [feat.id, feat]));
+  const ids = Array.isArray(selectedFeatIds) ? selectedFeatIds : [];
+  const selectedKeys = new Map(Array.from(ids, (id, index) => [featChoiceKeyAtSlot(ids, index), id]));
   return Object.fromEntries(
-    Object.entries(selectedFeatChoices).flatMap(([featId, choice]) => {
-      const feat = byId.get(featId);
+    Object.entries(selectedFeatChoices).flatMap(([key, choice]) => {
+      const feat = byId.get(selectedKeys.get(key));
       const options = feat?.choice?.options;
       const validChoice =
         typeof choice === "string" &&
@@ -2900,8 +2941,8 @@ export function normalizeSelectedFeatChoices(
           ? choice.trim().length > 0 && choice.trim().length <= 80
           : Array.isArray(options) &&
             options.some((option) => option.id === choice));
-      return selectedFeatIds.includes(featId) && validChoice
-        ? [[featId, feat?.choice?.allowCustom ? choice.trim() : choice]]
+      return validChoice
+        ? [[key, feat?.choice?.allowCustom ? choice.trim() : choice]]
         : [];
     }),
   );
