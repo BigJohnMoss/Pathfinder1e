@@ -1,0 +1,30 @@
+{
+  "id": "kensai-melee-weapons",
+  "name": "Kensai Chosen Weapon",
+  "classIds": [
+    "magus"
+  ],
+  "optionDefaults": {
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Ultimate Combat",
+      "page": 55,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Magus%20Kensai"
+    }
+  },
+  "options": [
+    {"id":"kensai-weapon-battleaxe","name":"Battleaxe","proficiencyWeaponId":"battleaxe","benefit":"Gain proficiency and Weapon Focus with the battleaxe."},
+    {"id":"kensai-weapon-glaive","name":"Glaive","proficiencyWeaponId":"glaive","benefit":"Gain proficiency and Weapon Focus with the glaive."},
+    {"id":"kensai-weapon-greataxe","name":"Greataxe","proficiencyWeaponId":"greataxe","benefit":"Gain proficiency and Weapon Focus with the greataxe."},
+    {"id":"kensai-weapon-greatclub","name":"Greatclub","proficiencyWeaponId":"greatclub","benefit":"Gain proficiency and Weapon Focus with the greatclub."},
+    {"id":"kensai-weapon-greatsword","name":"Greatsword","proficiencyWeaponId":"greatsword","benefit":"Gain proficiency and Weapon Focus with the greatsword."},
+    {"id":"kensai-weapon-handaxe","name":"Handaxe","proficiencyWeaponId":"handaxe","benefit":"Gain proficiency and Weapon Focus with the handaxe."},
+    {"id":"kensai-weapon-longsword","name":"Longsword","proficiencyWeaponId":"longsword","benefit":"Gain proficiency and Weapon Focus with the longsword."},
+    {"id":"kensai-weapon-rapier","name":"Rapier","proficiencyWeaponId":"rapier","benefit":"Gain proficiency and Weapon Focus with the rapier."},
+    {"id":"kensai-weapon-scimitar","name":"Scimitar","proficiencyWeaponId":"scimitar","benefit":"Gain proficiency and Weapon Focus with the scimitar."},
+    {"id":"kensai-weapon-shortsword","name":"Shortsword","proficiencyWeaponId":"shortsword","benefit":"Gain proficiency and Weapon Focus with the shortsword."},
+    {"id":"kensai-weapon-warhammer","name":"Warhammer","proficiencyWeaponId":"warhammer","benefit":"Gain proficiency and Weapon Focus with the warhammer."},
+    {"id":"kensai-weapon-other","name":"Other martial or exotic melee weapon","benefit":"Record a martial or exotic melee weapon outside the equipment catalogue.","choice":{"key":"weapon","label":"Weapon name","allowCustom":true}}
+  ]
+}

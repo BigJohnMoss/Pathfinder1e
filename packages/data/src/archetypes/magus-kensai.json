@@ -9,6 +9,9 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyChoices": [
+    {"sourceFeatureId":"magus-kensai-weapon-and-armor-proficiency-1","category":"weapon","operation":"add","featureId":"magus-kensai-weapon-and-armor-proficiency-1","choiceKey":"weapon","weaponOptionGroupId":"kensai-melee-weapons"}
+  ],
   "replacements": [
     {
       "featureIds": [
@@ -31,6 +34,8 @@
           "name": "Weapon and Armor Proficiency",
           "level": 1,
           "type": "archetype",
+          "choiceRequired": true,
+          "optionGroupId": "kensai-melee-weapons",
           "summary": "A kensai is proficient in simple weapons and in a single martial or exotic melee weapon of his choice. A kensai is not proficient with armor or shields and suffers normal arcane spell failure chance when casting magus spells while armored."
         },
         {
@@ -52,6 +57,7 @@
           "name": "Weapon Focus (Ex)",
           "level": 1,
           "type": "archetype",
+          "grantedFeatId": "weapon-focus",
           "summary": "At 1st level, a kensai gains Weapon Focus with his chosen weapon as a bonus feat."
         },
         {
