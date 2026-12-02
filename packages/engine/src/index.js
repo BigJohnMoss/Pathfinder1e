@@ -2487,7 +2487,7 @@ export function featBonuses(
   selectedFeatIds,
   feats,
   selectedFeatChoices = {},
-  { level = 1, skillRanks = {}, shieldEquipped = false } = {},
+  { level = 1, skillRanks = {}, shieldEquipped = false, additionalWeaponChoices = {} } = {},
 ) {
   const selected = new Set(
     Array.isArray(selectedFeatIds) ? selectedFeatIds : [],
@@ -2565,17 +2565,24 @@ export function featBonuses(
       result.skillBonuses[choice] = (result.skillBonuses[choice] ?? 0) + bonus;
       addSource(feat.name, `${choice} checks`, bonus, choice);
     }
-    if (choice && effects.chosenWeapon) {
-      const key = choice.trim().toLowerCase();
-      const current = result.weaponBonuses[key] ?? { attack: 0, damage: 0 };
-      const attack = effects.chosenWeapon.attack ?? 0;
-      const damage = effects.chosenWeapon.damage ?? 0;
-      result.weaponBonuses[key] = {
-        attack: current.attack + attack,
-        damage: current.damage + damage,
-      };
-      addSource(feat.name, "Weapon attacks", attack, choice);
-      addSource(feat.name, "Weapon damage", damage, choice);
+    if (effects.chosenWeapon) {
+      const choices = new Map();
+      for (const name of [choice, ...(additionalWeaponChoices[feat.id] ?? [])]) {
+        if (typeof name !== "string" || !name.trim()) continue;
+        const key = name.trim().toLowerCase();
+        if (!choices.has(key)) choices.set(key, name);
+      }
+      for (const [key, name] of choices) {
+        const current = result.weaponBonuses[key] ?? { attack: 0, damage: 0 };
+        const attack = effects.chosenWeapon.attack ?? 0;
+        const damage = effects.chosenWeapon.damage ?? 0;
+        result.weaponBonuses[key] = {
+          attack: current.attack + attack,
+          damage: current.damage + damage,
+        };
+        addSource(feat.name, "Weapon attacks", attack, name);
+        addSource(feat.name, "Weapon damage", damage, name);
+      }
     }
   }
   return result;

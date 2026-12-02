@@ -15,6 +15,7 @@ const racialWeaponProficiencies: Record<string, readonly string[]> = {
 
 const weaponKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 const weaponIdsByName = new Map(weaponItems.map(({ id, name }) => [weaponKey(name), id]));
+export const catalogueWeaponId = (name?: string) => name ? weaponIdsByName.get(weaponKey(name)) : undefined;
 const weaponIdsByCategory = new Map(weaponCategories.map((category) => [
   category, weaponItems.filter((item) => item.weaponProficiency === category).map((item) => item.id),
 ]));
@@ -160,7 +161,7 @@ export function nonproficientWeapons({
       for (const { condition, operation, featureId, choiceKey, weaponOptionGroupId } of choices) {
         if (operation === "add" && weaponOptionGroupId) {
           const selected = weaponChoices?.[`${featureId}-${choiceKey}`];
-          const itemId = selected && weaponIdsByName.get(weaponKey(selected));
+          const itemId = catalogueWeaponId(selected);
           if (itemId) classWeapons.add(itemId);
           continue;
         }

@@ -123,7 +123,7 @@ export function normalizeSelectedAlternateRacialTraits(selectedIds: string[], al
 export function normalizeSelectedTraitChoices(selectedTraitChoices: unknown, selectedTraitIds: string[], traits: CharacterTrait[], sources?: { spells?: Array<{ id: string; levelByClass?: Record<string, number> }>; classes?: Array<{ id: string }>; classId?: string }): Record<string, string>;
 export function traitBonuses(selectedTraitIds: string[], traits: CharacterTrait[], selectedTraitChoices?: Record<string, string>, sources?: { spells?: Array<{ id: string; name?: string; levelByClass?: Record<string, number> }>; classes?: Array<{ id: string }>; classId?: string }): { initiative: number; saves: Record<"fortitude" | "reflex" | "will", number>; skillBonuses: Record<string, number>; classSkills: string[]; conditionalModifiers?: Array<{ label: string; bonus?: number; condition: string; source: string }>; spellBonuses?: Record<string, { casterLevel: number; metamagicLevelAdjustment: number }> };
 export type MechanicalBonusSource = { source: string; target: string; bonus: number; choice?: string };
-export function featBonuses(selectedFeatIds: string[], feats: CharacterFeat[], selectedFeatChoices?: Record<string, string>, context?: { level?: number; skillRanks?: Record<string, number>; shieldEquipped?: boolean }): {
+export function featBonuses(selectedFeatIds: string[], feats: CharacterFeat[], selectedFeatChoices?: Record<string, string>, context?: { level?: number; skillRanks?: Record<string, number>; shieldEquipped?: boolean; additionalWeaponChoices?: Record<string, string[]> }): {
   initiative: number;
   saves: Record<"fortitude" | "reflex" | "will", number>;
   armorClass: Record<"normal" | "touch" | "flatFooted", number>;

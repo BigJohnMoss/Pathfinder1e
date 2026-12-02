@@ -946,6 +946,40 @@ test("applies the selected archetype weapon proficiency after switching and load
   assert.match(attacks("Greatsword"), /Attack -4/);
 });
 
+test("applies Kensai weapon focus and canny defense only with the chosen weapon", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "magus");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "magus-kensai");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+  fireEvent.change(screen.getByLabelText("Intelligence base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["rapier", "longbow", "dagger"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")!;
+  assert.match(gear("Rapier").textContent ?? "", /Attack -2/);
+
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  const choice = screen.getByLabelText("Weapon and Armor Proficiency level 1") as HTMLSelectElement;
+  assert.ok(!Array.from(choice.options).some(option => option.value.includes("longbow")));
+  await user.selectOptions(choice, "kensai-weapon-rapier");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Rapier").textContent ?? "", /Attack \+3/);
+  assert.match(gear("Longbow").textContent ?? "", /Attack -2/);
+  assert.match(gear("Dagger").textContent ?? "", /Attack \+2/);
+  await user.click(gear("Rapier").querySelector("input[type=checkbox]")!);
+
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const armor = () => screen.getByText("AC / touch / flat-footed").closest("div")?.textContent ?? "";
+  assert.match(armor(), /13 \/ 13 \/ 10/);
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "buckler");
+  await user.click(gear("Buckler").querySelector("input[type=checkbox]")!);
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.match(armor(), /11 \/ 10 \/ 11/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);

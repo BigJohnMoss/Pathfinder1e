@@ -118,7 +118,7 @@
     {
       "archetypeId": "magus-kensai",
       "proficiencyAdjustments": [
-        { "category": "weapon", "operation": "add", "proficiencies": ["All simple weapons"] },
+        { "category": "weapon", "operation": "replace", "proficiencies": ["All simple weapons"] },
         { "category": "armor", "operation": "remove", "proficiencies": ["All armor"] },
         { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
       ],

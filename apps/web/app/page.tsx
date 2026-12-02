@@ -29,7 +29,7 @@ import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
-import { nonproficientWeapons, selectedWeaponProficiencies } from "./weapon-proficiencies";
+import { catalogueWeaponId, nonproficientWeapons, selectedWeaponProficiencies } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -1070,6 +1070,12 @@ export default function Home() {
     progression.saves,
     progressionClasses,
   ]);
+  const weaponChoices = useMemo(
+    () => selectedWeaponProficiencies(allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions),
+    [allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions],
+  );
+  const kensaiWeapon = weaponChoices["magus-kensai-weapon-and-armor-proficiency-1-weapon"];
+  const kensaiWeaponId = catalogueWeaponId(kensaiWeapon);
   const selectedClassFeatIds = useMemo(
     () => [
       ...progression.features.flatMap((feature) =>
@@ -1119,11 +1125,12 @@ export default function Home() {
         [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds],
         feats,
         { ...selectedFeatChoices, ...selectedClassFeatChoices },
-        { level, skillRanks, shieldEquipped },
+        { level, skillRanks, shieldEquipped, additionalWeaponChoices: kensaiWeapon ? { "weapon-focus": [kensaiWeapon] } : undefined },
       ),
     [
       level,
       activeTemporaryFeatIds,
+      kensaiWeapon,
       selectedClassFeatIds,
       selectedClassFeatChoices,
       selectedFeatChoices,
@@ -1209,6 +1216,10 @@ export default function Home() {
     [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory],
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
+  const kensaiCannyDefense = kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
+    && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
+    ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
+    : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
@@ -1255,6 +1266,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
+          kensaiCannyDefense +
           activeBonus("armorClass") - dexterityReduction,
         touch:
           baseCombat.armorClass.touch +
@@ -1262,6 +1274,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
+          kensaiCannyDefense +
           activeBonus("armorClass") - dexterityReduction,
         flatFooted:
           baseCombat.armorClass.flatFooted +
@@ -1280,7 +1293,7 @@ export default function Home() {
         selectedArchetypeCombatBonuses.combatManeuverBonus,
       combatManeuverDefense:
         baseCombat.combatManeuverDefense +
-        selectedArchetypeCombatBonuses.combatManeuverDefense,
+        selectedArchetypeCombatBonuses.combatManeuverDefense + kensaiCannyDefense,
     };
   }, [
     activeEffects,
@@ -1289,6 +1302,7 @@ export default function Home() {
     baseCombat,
     favoredClassHitPoints,
     inventory,
+    kensaiCannyDefense,
     oracleCurse.initiative,
     selectedArchetypeInitiativeBonus,
     selectedArchetypeArmorBenefits.armorClass,
@@ -1323,10 +1337,6 @@ export default function Home() {
   const selectedArchetypeSkillBonuses = useMemo(
     () => archetypeSkillBonuses(allSelectedArchetypes, classLevelMap, combat.abilityModifiers),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers],
-  );
-  const weaponChoices = useMemo(
-    () => selectedWeaponProficiencies(allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions),
-    [allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions],
   );
   const selectedArchetypeWeaponProficiencyRules = useMemo(
     () => archetypeWeaponProficiencyRules(allSelectedArchetypes, { ...selectedOptions, ...weaponChoices }),
