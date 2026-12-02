@@ -1668,6 +1668,33 @@ test("applies armor and shield proficiency losses from Sea Reaver and Velvet Bla
   assert.match(limits(), /Equipment attack penalty -7\./);
 });
 
+test("uses a Wildborn's individual armor proficiency without granting its armor category", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const limits = () => screen.getByLabelText("Armor and load limits").textContent ?? "";
+  const equipArmor = async (id: string, name: string) => {
+    await tab("Storage");
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    const armor = screen.getByLabelText(`${name} quantity`).closest("article")?.querySelector("input[type=checkbox]");
+    assert.ok(armor);
+    await user.click(armor);
+    await tab("Actions");
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "barbarian");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "barbarian-wildborn");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+
+  await equipArmor("hide-armor", "Hide armor");
+  assert.match(limits(), /Armor check penalty -3\./);
+  assert.doesNotMatch(limits(), /Equipment attack penalty/);
+
+  await equipArmor("chainmail", "Chainmail");
+  assert.match(limits(), /Equipment attack penalty -5\./);
+  await equipArmor("studded-leather", "Studded leather");
+  assert.match(limits(), /Equipment attack penalty -1\./);
+});
+
 test("applies both Shield Focus feats as part of the equipped shield bonus", async () => {
   const user = userEvent.setup();
   render(<Home />);

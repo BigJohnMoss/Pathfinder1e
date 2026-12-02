@@ -2,7 +2,7 @@
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
 import type { ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
-import type { ArmorProficiency } from "./armor-proficiencies";
+import { armorItemProficiency, type ArmorProficiency } from "./armor-proficiencies";
 
 export type InventoryEntry = { itemId: string; quantity: number; equipped: boolean; enhancementBonus?: number };
 export type CoinPurse = { cp: number; sp: number; gp: number; pp: number };
@@ -88,7 +88,10 @@ export function equipmentArmorLimits(
     const proficiency = item.category === "armor" ? item.armorCategory
       : item.id === "buckler" || item.id === "tower-shield" ? item.id
       : item.id.startsWith("light-") ? "light-shield" : "heavy-shield";
-    if (proficiency && proficiencies && !proficiencies.has(proficiency)) nonproficiencyAttackPenalty += checkPenalty;
+    if (proficiency && proficiencies && !proficiencies.has(proficiency)) {
+      const specificArmor = armorItemProficiency(item.id);
+      if (!specificArmor || !proficiencies.has(specificArmor)) nonproficiencyAttackPenalty += checkPenalty;
+    }
     if (item.maximumDexterityBonus !== undefined)
       maximumDexterityBonus = Math.min(maximumDexterityBonus ?? Infinity, item.maximumDexterityBonus + trainingBonus);
   }

@@ -1,0 +1,13 @@
+{
+  "batch": "proficiencies-wildborn",
+  "overlays": [
+    {
+      "archetypeId": "barbarian-wildborn",
+      "proficiencyAdjustments": [
+        { "category": "weapon", "operation": "replace", "proficiencies": ["Simple weapons made from bone, stone, or wood"] },
+        { "category": "armor", "operation": "replace", "proficiencies": ["Leather armor", "Hide armor"] },
+        { "category": "shield", "operation": "remove", "proficiencies": ["All shields"] }
+      ]
+    }
+  ]
+}
