@@ -671,7 +671,8 @@ for (const [index, url] of archetypeUrls.entries()) {
   }
 }
 for (const archetypeId of archetypeOverlayIds) if (!sourceArchetypes.some(archetype => archetype.id === archetypeId)) errors.push(`archetype automation overlay references missing archetype ${archetypeId}`);
-  for (const url of await jsonFiles("options/")) { const g=await load(url); const file=url.pathname.split('/').pop(); checkId(g,file); groupIds.add(g.id); if(g.uniqueAcrossSelections !== undefined && typeof g.uniqueAcrossSelections !== "boolean") errors.push(`${file}: uniqueAcrossSelections must be boolean`); for (const raw of g.options??[]) {const o={...g.optionDefaults,...raw}; checkId(o,`${file}:${o.id}`); optionIds.add(o.id); checkSource(o,`${file}:${o.id}`); if(!Number.isInteger(o.minimumLevel)) errors.push(`${file}:${o.id} missing minimumLevel`); if(o.featId !== undefined && (typeof o.featId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.featId))) errors.push(`${file}:${o.id} has invalid featId`); if(o.spellId !== undefined && (typeof o.spellId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.spellId))) errors.push(`${file}:${o.id} has invalid spellId`); if(o.spellLevel !== undefined && (!Number.isInteger(o.spellLevel)||o.spellLevel<0||o.spellLevel>9)) errors.push(`${file}:${o.id} has invalid spellLevel`); checkSelectableOption(o, `${file}:${o.id}`); checkPrerequisites(o.prerequisites, `${file}:${o.id}`);} }
+const weaponOptionGroups = new Map();
+for (const url of await jsonFiles("options/")) { const g=await load(url); if (g.options?.some(option => option.proficiencyWeaponId !== undefined)) weaponOptionGroups.set(g.id, g); const file=url.pathname.split('/').pop(); checkId(g,file); groupIds.add(g.id); if(g.uniqueAcrossSelections !== undefined && typeof g.uniqueAcrossSelections !== "boolean") errors.push(`${file}: uniqueAcrossSelections must be boolean`); for (const raw of g.options??[]) {const o={...g.optionDefaults,...raw}; checkId(o,`${file}:${o.id}`); optionIds.add(o.id); checkSource(o,`${file}:${o.id}`); if(!Number.isInteger(o.minimumLevel)) errors.push(`${file}:${o.id} missing minimumLevel`); if(o.featId !== undefined && (typeof o.featId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.featId))) errors.push(`${file}:${o.id} has invalid featId`); if(o.spellId !== undefined && (typeof o.spellId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.spellId))) errors.push(`${file}:${o.id} has invalid spellId`); if(o.spellLevel !== undefined && (!Number.isInteger(o.spellLevel)||o.spellLevel<0||o.spellLevel>9)) errors.push(`${file}:${o.id} has invalid spellLevel`); checkSelectableOption(o, `${file}:${o.id}`); checkPrerequisites(o.prerequisites, `${file}:${o.id}`);} }
 for (const reference of activeEffectUpgradeOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file}: ${reference.featureId} ${reference.actionId} references unknown activeEffect upgrade option ${reference.optionId}`);
 for (const reference of resourceAdvancementOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.prefix} references unknown advancement option ${reference.optionId}`);
 for (const reference of archetypeProhibitedOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file} prohibits unknown option ${reference.optionId}`);
@@ -687,6 +688,17 @@ for (const url of await jsonFiles("spell-class-levels/")) { const overlay=await 
 for (const url of await jsonFiles("classes/")) { const c=await load(url); for (const f of c.features??[]) if(f.optionGroupId && !groupIds.has(f.optionGroupId)) errors.push(`${c.id}:${f.id} references missing option group ${f.optionGroupId}`); }
 for (const [index, url] of archetypeUrls.entries()) {
   const archetype=mergedArchetypes[index]; const file=url.pathname.split('/').pop();
+  for (const choice of archetype.proficiencyChoices ?? []) {
+    if (choice.weaponOptionGroupId === undefined) continue;
+    const feature = archetype.replacements.flatMap(({ features }) => features ?? []).find(({ id }) => id === choice.featureId);
+    const group = weaponOptionGroups.get(choice.weaponOptionGroupId);
+    if (choice.category !== "weapon" || choice.operation !== "add"
+      || !feature?.choiceRequired || feature.optionGroupId !== choice.weaponOptionGroupId
+      || !group?.classIds.includes(archetype.classId)
+      || !group.options.some(option => option.choice?.key === choice.choiceKey && option.choice.allowCustom)) {
+      errors.push(`${file}: invalid weapon proficiency picker for ${choice.featureId}`);
+    }
+  }
   if (archetype.modifiedFeatureIds !== undefined) {
     const modified = archetype.modifiedFeatureIds;
     if (!Array.isArray(modified) || !modified.length || new Set(modified).size !== modified.length || modified.some((id) => typeof id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) errors.push(`${file}: modifiedFeatureIds must contain distinct feature IDs`);
@@ -743,6 +755,12 @@ for (const url of await jsonFiles("equipment/")) {
     } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage].some(value => value !== undefined)) {
       errors.push(`${file}:${item.id} lists weapon details on a non-weapon`);
     }
+  }
+}
+for (const group of weaponOptionGroups.values()) {
+  const weapons = group.options.flatMap(option => option.proficiencyWeaponId === undefined ? [] : [option.proficiencyWeaponId]);
+  if (new Set(weapons).size !== weapons.length || weapons.some(id => !weaponIds.has(id))) {
+    errors.push(`${group.id}: proficiencyWeaponId must list distinct known weapons`);
   }
 }
 const classWeaponProficiencies = await load(new URL("class-weapon-proficiencies.json", root));

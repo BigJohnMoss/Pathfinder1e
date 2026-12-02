@@ -914,6 +914,38 @@ test("applies weapon groups and specific additions or removals for archetype att
   assert.match(gear("Longbow"), /Attack -4/);
 });
 
+test("applies the selected archetype weapon proficiency after switching and loading choices", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "alchemist");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "alchemist-grenadier");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["longsword", "greatsword", "dagger"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+  }
+  const attacks = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+  assert.match(attacks("Longsword"), /Attack -4/);
+  assert.match(attacks("Dagger"), /Attack \+0/);
+
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  const martialChoice = screen.getByLabelText("Martial Weapon Proficiency level 1");
+  await user.selectOptions(martialChoice, "archetype-martial-weapon-longsword");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack \+0/);
+  assert.match(attacks("Greatsword"), /Attack -4/);
+  assert.ok(screen.getByText(/Longsword · Grenadier/));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Martial Weapon Proficiency level 1"), "archetype-martial-weapon-greatsword");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(attacks("Longsword"), /Attack -4/);
+  assert.match(attacks("Greatsword"), /Attack \+0/);
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  await waitFor(() => assert.match(attacks("Longsword"), /Attack \+0/));
+  assert.match(attacks("Greatsword"), /Attack -4/);
+});
+
 test("applies weapon size and Strength to damage previews and rolls", async () => {
   const user = userEvent.setup();
   render(<Home />);

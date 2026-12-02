@@ -1,0 +1,34 @@
+{
+  "id": "archetype-martial-weapons",
+  "name": "Martial Weapon Proficiency",
+  "classIds": [
+    "alchemist",
+    "mesmerist",
+    "rogue"
+  ],
+  "optionDefaults": {
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Core Rulebook",
+      "page": null,
+      "url": "https://legacy.aonprd.com/coreRulebook/equipment.html"
+    }
+  },
+  "options": [
+    {"id":"archetype-martial-weapon-battleaxe","name":"Battleaxe","proficiencyWeaponId":"battleaxe","benefit":"Gain proficiency with the battleaxe."},
+    {"id":"archetype-martial-weapon-glaive","name":"Glaive","proficiencyWeaponId":"glaive","benefit":"Gain proficiency with the glaive."},
+    {"id":"archetype-martial-weapon-greataxe","name":"Greataxe","proficiencyWeaponId":"greataxe","benefit":"Gain proficiency with the greataxe."},
+    {"id":"archetype-martial-weapon-greatclub","name":"Greatclub","proficiencyWeaponId":"greatclub","benefit":"Gain proficiency with the greatclub."},
+    {"id":"archetype-martial-weapon-greatsword","name":"Greatsword","proficiencyWeaponId":"greatsword","benefit":"Gain proficiency with the greatsword."},
+    {"id":"archetype-martial-weapon-handaxe","name":"Handaxe","proficiencyWeaponId":"handaxe","benefit":"Gain proficiency with the handaxe."},
+    {"id":"archetype-martial-weapon-longbow","name":"Longbow","proficiencyWeaponId":"longbow","benefit":"Gain proficiency with the longbow."},
+    {"id":"archetype-martial-weapon-longsword","name":"Longsword","proficiencyWeaponId":"longsword","benefit":"Gain proficiency with the longsword."},
+    {"id":"archetype-martial-weapon-rapier","name":"Rapier","proficiencyWeaponId":"rapier","benefit":"Gain proficiency with the rapier."},
+    {"id":"archetype-martial-weapon-scimitar","name":"Scimitar","proficiencyWeaponId":"scimitar","benefit":"Gain proficiency with the scimitar."},
+    {"id":"archetype-martial-weapon-shortbow","name":"Shortbow","proficiencyWeaponId":"shortbow","benefit":"Gain proficiency with the shortbow."},
+    {"id":"archetype-martial-weapon-shortsword","name":"Shortsword","proficiencyWeaponId":"shortsword","benefit":"Gain proficiency with the shortsword."},
+    {"id":"archetype-martial-weapon-warhammer","name":"Warhammer","proficiencyWeaponId":"warhammer","benefit":"Gain proficiency with the warhammer."},
+    {"id":"archetype-martial-weapon-other","name":"Other martial weapon","benefit":"Record a martial weapon outside the equipment catalogue.","choice":{"key":"weapon","label":"Weapon name","allowCustom":true}}
+  ]
+}

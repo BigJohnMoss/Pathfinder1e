@@ -773,6 +773,7 @@ export interface CharacterArchetype {
     operation: "add" | "remove" | "replace";
     featureId: string;
     choiceKey: string;
+    weaponOptionGroupId?: string;
     condition?: string;
   }>;
   weaponUseAdjustments?: Array<{
@@ -1279,6 +1280,7 @@ export interface CharacterOption extends SelectableOption {
   polarity?: string;
   domains?: string[];
   favoredWeapon?: string;
+  proficiencyWeaponId?: string;
   classSkill?: string;
   classSkillChoices?: string[];
   variants?: Array<{

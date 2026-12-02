@@ -29,7 +29,7 @@ import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
-import { nonproficientWeapons } from "./weapon-proficiencies";
+import { nonproficientWeapons, selectedWeaponProficiencies } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -1324,9 +1324,13 @@ export default function Home() {
     () => archetypeSkillBonuses(allSelectedArchetypes, classLevelMap, combat.abilityModifiers),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers],
   );
+  const weaponChoices = useMemo(
+    () => selectedWeaponProficiencies(allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions),
+    [allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions],
+  );
   const selectedArchetypeWeaponProficiencyRules = useMemo(
-    () => archetypeWeaponProficiencyRules(allSelectedArchetypes, selectedOptions),
-    [allSelectedArchetypes, selectedOptions],
+    () => archetypeWeaponProficiencyRules(allSelectedArchetypes, { ...selectedOptions, ...weaponChoices }),
+    [allSelectedArchetypes, selectedOptions, weaponChoices],
   );
   const featSlots = useMemo(
     () =>
@@ -3595,8 +3599,9 @@ export default function Home() {
     ],
     favoredWeapon,
     bondedWeapon: bladeAdeptWeaponKey,
+    weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits,
-    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapon, bladeAdeptWeaponKey]);
+    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoices, activeTemporaryFeatIds, favoredWeapon, bladeAdeptWeaponKey, weaponChoices]);
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), selectedFeatBonuses.weaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,

@@ -8,6 +8,9 @@
   "mechanicalNotes": [
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
+  "proficiencyChoices": [
+    {"sourceFeatureId":"mesmerist-vexing-daredevil-martial-weapon-proficiency-ex-1","category":"weapon","operation":"add","featureId":"mesmerist-vexing-daredevil-martial-weapon-proficiency-ex-1","choiceKey":"weapon","weaponOptionGroupId":"archetype-martial-weapons"}
+  ],
   "replacements": [
     {
       "featureIds": [
@@ -28,6 +31,8 @@
           "name": "Martial Weapon Proficiency (Ex)",
           "level": 1,
           "type": "archetype",
+          "choiceRequired": true,
+          "optionGroupId": "archetype-martial-weapons",
           "summary": "At 1st level, a vexing daredevil picks one martial weapon and becomes proficient in its use. This ability replaces the 1st-level mesmerist trick."
         },
         {
