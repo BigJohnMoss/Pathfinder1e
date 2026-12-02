@@ -39,7 +39,7 @@ export const equipmentMarketPrice = (entry: InventoryEntry) => {
   return item.costGp + magicPrice;
 };
 
-export const equipmentCombatBonuses = (inventory: InventoryEntry[]) => {
+export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorClass = 0) => {
   let armor = 0;
   let deflection = 0;
   let natural = 0;
@@ -54,7 +54,7 @@ export const equipmentCombatBonuses = (inventory: InventoryEntry[]) => {
     natural = Math.max(natural, item.magicBonus?.armorClass?.natural ?? 0);
     resistance = Math.max(resistance, item.magicBonus?.saves ?? 0);
   }
-  const armorClassBonus = armor + equippedShieldBonus(inventory) + deflection + natural;
+  const armorClassBonus = armor + equippedShieldBonus(inventory, undefined, shieldArmorClass) + deflection + natural;
   return {
     armorClass: { normal: armorClassBonus, touch: deflection, flatFooted: armorClassBonus },
     saves: { fortitude: resistance, reflex: resistance, will: resistance }
@@ -104,12 +104,12 @@ export const equippedArmorCategory = (inventory: InventoryEntry[]): "none" | "li
     .reduce<"none" | "light" | "medium" | "heavy">((heaviest, category) => order[category] > order[heaviest] ? category : heaviest, "none");
 };
 
-export const equippedShieldBonus = (inventory: InventoryEntry[], shieldId?: string) => inventory
+export const equippedShieldBonus = (inventory: InventoryEntry[], shieldId?: string, additionalBonus = 0) => inventory
   .filter((entry) => entry.equipped && (!shieldId || entry.itemId === shieldId))
   .reduce((best, entry) => {
     const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
     return item?.category === "shield"
-      ? Math.max(best, (item.armorBonus ?? 0) + (entry.enhancementBonus ?? 0))
+      ? Math.max(best, (item.armorBonus ?? 0) + (entry.enhancementBonus ?? 0) + additionalBonus)
       : best;
   }, 0);
 

@@ -90,6 +90,7 @@ function checkFeatEffects(effects, file) {
   if (effects.initiative !== undefined && typeof effects.initiative !== "number") errors.push(`${file}: initiative effect must be numeric`);
   if (!numericRecord(effects.saves, ["fortitude", "reflex", "will"])) errors.push(`${file}: invalid save effects`);
   if (!numericRecord(effects.armorClass, ["normal", "touch", "flatFooted"])) errors.push(`${file}: invalid armor class effects`);
+  if (effects.shieldArmorClass !== undefined && (!Number.isInteger(effects.shieldArmorClass) || effects.shieldArmorClass < 1)) errors.push(`${file}: shield armor class effect must be a positive integer`);
   if (!numericRecord(effects.skillBonuses, Object.keys(effects.skillBonuses ?? {}))) errors.push(`${file}: invalid skill bonus effects`);
   if (effects.hitPoints !== undefined && (!effects.hitPoints || !Number.isInteger(effects.hitPoints.minimum) || effects.hitPoints.minimum < 0 || !Number.isInteger(effects.hitPoints.perLevel) || effects.hitPoints.perLevel < 0)) errors.push(`${file}: invalid hit point effect`);
   if (effects.chosenSkill !== undefined && (!effects.chosenSkill || typeof effects.chosenSkill.bonus !== "number" || (effects.chosenSkill.rankThreshold !== undefined && (!Number.isInteger(effects.chosenSkill.rankThreshold?.minimum) || effects.chosenSkill.rankThreshold.minimum < 0 || typeof effects.chosenSkill.rankThreshold?.bonus !== "number")))) errors.push(`${file}: invalid chosen skill effect`);
