@@ -2868,30 +2868,29 @@ export function normalizeSelectedFeats(
     ...repeatableFeatIds,
     ...feats.filter((feat) => feat.repeatable).map((feat) => feat.id),
   ]);
-  let result = selectedFeatIds
-    .filter(
-      (id, index, ids) =>
-        typeof id === "string" &&
-        (repeatable.has(id) || ids.indexOf(id) === index) &&
-        byId.has(id),
-    )
-    .slice(0, slotCount);
+  const preserveSlots = slotLevels.length > 0;
+  const entries = Array.from(selectedFeatIds, (id, index) =>
+    typeof id === "string" && byId.has(id) && (repeatable.has(id) || selectedFeatIds.indexOf(id) === index) ? id : "");
+  const granted = context?.selectedIds ?? [];
+  let result = (preserveSlots ? entries : entries.filter(Boolean)).slice(0, slotCount);
   let changed = true;
   while (changed) {
     changed = false;
-    const next = result.filter((id, index) => {
+    const next = result.map((id, index) => {
+      if (!id) return id;
       const feat = byId.get(id);
       const eligible = prerequisitesMet(feat.prerequisites, {
         ...context,
         acquisitionLevel: slotLevels[index],
         candidateId: id,
-        selectedIds: [...(context?.selectedIds ?? []), ...result].filter((otherId) => otherId !== id),
+        selectedIds: [...granted, ...result].filter((otherId) => otherId && otherId !== id),
       });
       if (!eligible) changed = true;
-      return eligible;
+      return eligible ? id : "";
     });
-    result = next;
+    result = preserveSlots ? next : next.filter(Boolean);
   }
+  while (result.at(-1) === "") result.pop();
   return result;
 }
 

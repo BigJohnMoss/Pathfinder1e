@@ -1750,11 +1750,8 @@ export default function Home() {
     );
   const updateFeat = (index: number, featId: string) => {
     setSelectedFeatChoices((current) => updateWeaponFeatChoices(current, selectedFeatIds, index, featId));
-    setSelectedFeatIds((current) => {
-      const next = [...current];
-      next[index] = featId;
-      return next;
-    });
+    setSelectedFeatIds((current) => Array.from({ length: Math.max(current.length, index + 1) },
+      (_, slot) => slot === index ? featId : current[slot] ?? ""));
   };
   const updateFeatChoice = (featId: string, choice: string) =>
     setSelectedFeatChoices((current) => ({ ...current, [featId]: choice }));
