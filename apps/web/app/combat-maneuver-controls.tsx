@@ -3,9 +3,13 @@ import type { EquipmentAttack } from "./equipment-panel";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
+  { id: "dirty-trick", name: "Dirty trick" },
   { id: "disarm", name: "Disarm", usesWeapon: true },
+  { id: "drag", name: "Drag" },
   { id: "grapple", name: "Grapple" },
   { id: "overrun", name: "Overrun" },
+  { id: "reposition", name: "Reposition" },
+  { id: "steal", name: "Steal" },
   { id: "sunder", name: "Sunder", usesWeapon: true },
   { id: "trip", name: "Trip", usesWeapon: true },
 ];
@@ -15,6 +19,7 @@ export type ManeuverStats = {
   defense: number;
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
+  featIds: ReadonlySet<string>;
 };
 
 const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${value}`;
@@ -37,14 +42,19 @@ export function CombatManeuverControls({ stats, attacks, onRoll }: {
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;
   const unarmedDisarmPenalty = maneuver.id === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
-  const modifier = stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier) + situational - unarmedDisarmPenalty;
+  const defenseFeatBonus = (id: string) => stats.featIds.has("improved-" + id) ? 2 : 0;
+  const improvedBonus = defenseFeatBonus(maneuver.id);
+  const greaterBonus = stats.featIds.has("greater-" + maneuver.id) ? 2 : 0;
+  const modifier = stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
+    + situational + improvedBonus + greaterBonus - unarmedDisarmPenalty;
   const weaponDefenses = attacks.flatMap((attack) => {
     if (attack.id === "unarmed-strike") return [];
     const training = stats.trainingByWeapon.get(attack.id)?.defense ?? 0;
     return training || attack.cannotBeDisarmed ? [{
       id: attack.id,
       name: attack.name,
-      defense: stats.defense + training,
+      disarmDefense: stats.defense + training + defenseFeatBonus("disarm"),
+      sunderDefense: stats.defense + training + defenseFeatBonus("sunder"),
       cannotBeDisarmed: attack.cannotBeDisarmed,
     }] : [];
   });
@@ -65,10 +75,13 @@ export function CombatManeuverControls({ stats, attacks, onRoll }: {
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
         <button type="button" onClick={() => onRoll(maneuver.name, modifier, targetDefense, weapon?.name)}>Roll {maneuver.name.toLowerCase()} ({signed(modifier)})</button>
       </div>
-      {unarmedDisarmPenalty > 0 && <p className="hint">Unarmed disarm takes a −4 penalty.</p>}
+      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {stats.defense + improvedBonus}.
+        {improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
+        {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
+      </p>
       {weaponDefenses.length > 0 && <ul className="maneuver-weapon-defenses" aria-label="Equipped weapon defenses">
         {weaponDefenses.map((weapon) => <li key={weapon.id}>
-          <strong>{weapon.name}</strong> · {weapon.cannotBeDisarmed ? "Immune to disarm" : `Disarm CMD ${weapon.defense}`} · Sunder CMD {weapon.defense}
+          <strong>{weapon.name}</strong> · {weapon.cannotBeDisarmed ? "Immune to disarm" : `Disarm CMD ${weapon.disarmDefense}`} · Sunder CMD {weapon.sunderDefense}
         </li>)}
       </ul>}
     </>}

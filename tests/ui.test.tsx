@@ -8,6 +8,7 @@ let screen: typeof import("@testing-library/react").screen;
 let cleanup: typeof import("@testing-library/react").cleanup;
 let fireEvent: typeof import("@testing-library/react").fireEvent;
 let waitFor: typeof import("@testing-library/react").waitFor;
+let within: typeof import("@testing-library/react").within;
 let userEvent: typeof import("@testing-library/user-event").default;
 let Home: typeof import("../apps/web/app/page").default;
 
@@ -16,7 +17,7 @@ test.before(async () => {
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, localStorage: dom.window.localStorage });
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: dom.window.navigator });
   Object.assign(globalThis, { React });
-  ({ render, screen, cleanup, fireEvent, waitFor } = await import("@testing-library/react"));
+  ({ render, screen, cleanup, fireEvent, waitFor, within } = await import("@testing-library/react"));
   userEvent = (await import("@testing-library/user-event")).default;
   Home = (await import("../apps/web/app/page")).default;
 });
@@ -27,8 +28,9 @@ const chooseFeat = async (user: ReturnType<typeof userEvent.setup>, slotName: st
   const search = screen.getByRole("searchbox", { name: "Search feats" });
   await user.clear(search);
   await user.type(search, featName);
-  await user.click(screen.getByText(featName, { selector: "summary strong", exact: true }));
-  await user.click(screen.getByRole("button", { name: `Choose for ${slotName}` }));
+  const title = screen.getByText(featName, { selector: "summary strong", exact: true });
+  await user.click(title);
+  await user.click(within(title.closest("details")!).getByRole("button", { name: "Choose for " + slotName }));
 };
 
 test("saves and restores character details", async () => {
@@ -1444,7 +1446,7 @@ test("rolls combat maneuvers against CMD with weapon training and protects a mas
 
     await user.selectOptions(control, "disarm");
     await user.selectOptions(weapon(), "unarmed-strike");
-    assert.ok(screen.getByText("Unarmed disarm takes a −4 penalty."));
+    assert.ok(screen.getByText(/Unarmed disarm takes a −4 penalty/));
     fireEvent.change(target, { target: { value: "1" } });
     Math.random = () => 0;
     await user.click(roll("disarm"));
@@ -1464,6 +1466,44 @@ test("rolls combat maneuvers against CMD with weapon training and protects a mas
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
   assert.match((await screen.findByRole("list", { name: "Equipped weapon defenses" })).textContent ?? "", /Club \+1 · Immune to disarm · Sunder CMD/);
+});
+
+test("applies Improved and Greater maneuver feats only to their own checks and defenses", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "7" } });
+  fireEvent.change(screen.getByLabelText("Intelligence base score"), { target: { value: "13" } });
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Combat Expertise");
+  await chooseFeat(user, "Feat 1", "Improved Trip");
+  await chooseFeat(user, "Feat 3", "Improved Dirty Trick");
+  await chooseFeat(user, "Feat 4", "Greater Trip");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const maneuver = await screen.findByLabelText("Maneuver");
+  const [baseCmb, baseCmd] = (screen.getByText("CMB / CMD").nextElementSibling?.textContent ?? "").split(" / ").map(Number);
+  const oldRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(screen.getByRole("button", { name: /^Roll trip/ }));
+    assert.equal(screen.getByLabelText("Trip maneuver total").textContent, String(11 + baseCmb + 4));
+    assert.ok(screen.getByText(new RegExp("Your CMD against trip is " + (baseCmd + 2))));
+    assert.ok(screen.getByText(/prevents the usual attack of opportunity/));
+
+    await user.selectOptions(maneuver, "dirty-trick");
+    await user.click(screen.getByRole("button", { name: /^Roll dirty trick/ }));
+    assert.equal(screen.getByLabelText("Dirty trick maneuver total").textContent, String(11 + baseCmb + 2));
+    assert.ok(screen.getByText(new RegExp("Your CMD against dirty trick is " + (baseCmd + 2))));
+
+    await user.selectOptions(maneuver, "sunder");
+    await user.click(screen.getByRole("button", { name: /^Roll sunder/ }));
+    assert.equal(screen.getByLabelText("Sunder maneuver total").textContent, String(11 + baseCmb));
+    assert.ok(screen.getByText(new RegExp("Your CMD against sunder is " + baseCmd)));
+    assert.equal(screen.queryByText(/prevents the usual attack of opportunity/), null);
+  } finally {
+    Math.random = oldRandom;
+  }
 });
 
 test("makes Monk available with its full-save progression", async () => {

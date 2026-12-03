@@ -4977,6 +4977,7 @@ export default function Home() {
                   defense: combat.combatManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
+                  featIds: new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
                 }}
                 checks={[
                   {
