@@ -268,18 +268,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     consumeOneShotEffects("healingReceived");
   };
   const inGrapple = grappleCondition === "grappled" || grappleCondition === "pinning";
-  const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false) => {
+  const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false) => {
     const result = rollDiceExpression(attack.damage, attack.damageBonus);
     const modifier = result.modifier;
     recordRoll({
       label,
-      formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}`,
+      formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}${doubleDamage ? " · Pinning Knockout ×2" : ""}`,
       rolls: result.rolls,
-      total: Math.max(1, result.total),
+      total: Math.max(1, result.total) * (doubleDamage ? 2 : 1),
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -326,7 +326,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
       else if (!neckbreaker) onGrappleConditionChange?.("grappled");
 
-      if (damageWeapon) recordGrappleDamage(damageWeapon, neckbreaker ? "Neckbreaker damage" : "Grapple damage", nonlethalGrappleDamage);
+      if (damageWeapon) {
+        recordGrappleDamage(damageWeapon, neckbreaker ? "Neckbreaker damage" : "Grapple damage", nonlethalGrappleDamage, pinningKnockout);
+        if (pinningRend) {
+          const bleed = rollDiceExpression(damageWeapon.damage);
+          recordRoll({ label: "Pinning Rend bleed", formula: damageWeapon.damage, rolls: bleed.rolls,
+            total: bleed.total, verdict: "Bleed damage at the start of the target’s turn." });
+        }
+      }
       if (strangleDice) {
         const damage = rollDice(strangleDice, 6);
         recordRoll({ label: "Strangle damage", formula: `${strangleDice}d6 precision`, rolls: damage.rolls,

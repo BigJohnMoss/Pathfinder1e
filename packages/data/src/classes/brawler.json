@@ -6,7 +6,7 @@
   "features":[
     {"id":"brawler-flexibility-1","name":"Martial Flexibility","level":1,"type":"resource","summary":"Spend a daily use to gain a combat feat temporarily; higher levels allow more simultaneous feats.","uses":"3 + half Brawler level uses per day","progressionKey":"brawler-flexibility"},
     {"id":"brawler-martial-training-1","name":"Martial Training","level":1,"type":"core","summary":"Count Brawler levels as Fighter and Monk levels for feat prerequisites and effects."},
-    {"id":"brawler-unarmed-strike-1","name":"Unarmed Strike","level":1,"type":"scaling","summary":"Gain Improved Unarmed Strike and Monk unarmed damage using Brawler level."},
+    {"id":"brawler-unarmed-strike-1","name":"Unarmed Strike","level":1,"type":"scaling","summary":"Gain Improved Unarmed Strike and Monk unarmed damage using Brawler level.","grantedFeatId":"improved-unarmed-strike"},
     {"id":"brawler-flurry-2","name":"Brawler's Flurry","level":2,"type":"scaling","summary":"Make a two-weapon-style full attack with close weapons or weapons from the close fighter group.","progressionKey":"brawler-flurry"},
     {"id":"brawler-bonus-combat-feat-2","name":"Bonus Combat Feat","level":2,"type":"bonus-feat","summary":"Choose a combat feat that affects or improves defenses or melee attacks. Brawler levels count as both Fighter and Monk levels for feat prerequisites.","choiceRequired":true,"optionGroupId":"brawler-bonus-feats","progressionKey":"brawler-bonus-feats"},
     {"id":"brawler-maneuver-training-3","name":"Maneuver Training","level":3,"type":"scaling","summary":"Gain +1 on checks and CMD with a chosen combat maneuver.","choiceRequired":true,"optionGroupId":"brawler-maneuvers","progressionKey":"brawler-maneuver-training"},

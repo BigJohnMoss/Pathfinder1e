@@ -41,6 +41,8 @@ export type ManeuverRollInput = {
   nonlethalGrappleDamage?: boolean;
   strangleDice?: number;
   targetFortitude?: number;
+  pinningKnockout?: boolean;
+  pinningRend?: boolean;
 };
 
 export type ManeuverStats = {
@@ -88,6 +90,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [situational, setSituational] = useState(0);
   const [targetFortitude, setTargetFortitude] = useState("");
   const [immuneToFinisher, setImmuneToFinisher] = useState({ "sleeper-hold": false, neckbreaker: false });
+  const [immuneToCriticalHits, setImmuneToCriticalHits] = useState(false);
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || stats.grappleCondition === "pinning";
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
@@ -114,6 +117,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const damageWeapon = grappling && (grappleAction === "damage" || neckbreaker)
     ? damageWeapons.find(({ id }) => id === grappleDamageWeaponId) ?? damageWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;
+  const damagingPinnedTarget = Boolean(damageWeapon && grappleAction === "damage" && stats.grappleCondition === "pinning");
+  const pinningKnockout = damagingPinnedTarget && nonlethalGrappleDamage && stats.featIds.has("pinning-knockout");
+  const pinningRend = damagingPinnedTarget && stats.featIds.has("pinning-rend");
   const strangleDice = grappling && (grappleAction === "damage" || grappleAction === "pin" || neckbreaker) ? stats.grappleAdjustments?.strangleDice ?? 0 : 0;
   const weapon = maneuver.usesWeapon
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
@@ -194,6 +200,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
           damageWeapon, nonlethalGrappleDamage: Boolean(damageWeapon && nonlethalGrappleDamage),
           strangleDice: applyStrangle ? strangleDice : 0,
           targetFortitude: finisher ? fortitude : undefined,
+          pinningKnockout: pinningKnockout && !immuneToCriticalHits,
+          pinningRend: pinningRend && !immuneToCriticalHits,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -208,6 +216,16 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         <input type="checkbox" checked={nonlethalGrappleDamage} onChange={(event) => setNonlethalGrappleDamage(event.target.checked)} />
         Deal nonlethal grapple damage
       </label>}
+      {(pinningKnockout || pinningRend) && <>
+        <label className="attack-damage-toggle">
+          <input type="checkbox" checked={immuneToCriticalHits} onChange={(event) => setImmuneToCriticalHits(event.target.checked)} />
+          Target is immune to critical hits
+        </label>
+        <p className="hint">
+          {pinningKnockout && "Pinning Knockout doubles nonlethal weapon damage. "}
+          {pinningRend && "Pinning Rend adds bleed based on the weapon’s damage dice."}
+        </p>
+      </>}
       {strangleDice > 0 && <label className="attack-damage-toggle">
         <input type="checkbox" checked={applyStrangle} onChange={(event) => setApplyStrangle(event.target.checked)} />
         Apply Strangle precision damage (+{strangleDice}d6)

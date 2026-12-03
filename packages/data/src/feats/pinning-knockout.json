@@ -13,6 +13,14 @@
       "id": "greater-grapple"
     },
     {
+      "type": "feat",
+      "id": "improved-grapple"
+    },
+    {
+      "type": "feat",
+      "id": "improved-unarmed-strike"
+    },
+    {
       "type": "any",
       "prerequisites": [
         {

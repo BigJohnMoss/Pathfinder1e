@@ -2043,6 +2043,51 @@ test("resolves Neckbreaker saves and grapple damage without spending Sleeper Hol
   }
 });
 
+test("applies Pinning Knockout and Pinning Rend only to eligible damage checks", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "14" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Feat 5", "Pinning Rend");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const condition = screen.getByLabelText("Current grapple condition");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "damage");
+  await user.click(screen.getByLabelText("Deal nonlethal grapple damage"));
+  const roll = () => user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+  const latest = (name: string) => screen.getAllByLabelText(name)[0];
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await roll();
+    assert.equal(latest("Grapple damage total").textContent, "7");
+    assert.equal(screen.queryByLabelText("Pinning Rend bleed total"), null);
+    await user.selectOptions(condition, "pinning");
+    await roll();
+    assert.equal(latest("Grapple damage total").textContent, "14");
+    assert.match(latest("Grapple damage total").closest("li")?.textContent ?? "", /Pinning Knockout ×2/);
+    assert.equal(latest("Pinning Rend bleed total").textContent, "6");
+    await user.selectOptions(condition, "pinning");
+    await user.click(screen.getByLabelText("Target is immune to critical hits"));
+    await roll();
+    assert.equal(latest("Grapple damage total").textContent, "7");
+    assert.equal(screen.getAllByLabelText("Pinning Rend bleed total").length, 1);
+    await user.selectOptions(condition, "pinning");
+    await user.click(screen.getByLabelText("Target is immune to critical hits"));
+    await user.click(screen.getByLabelText("Deal nonlethal grapple damage"));
+    await roll();
+    assert.equal(latest("Grapple damage total").textContent, "7");
+    assert.equal(screen.getAllByLabelText("Pinning Rend bleed total").length, 2);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
   const user = userEvent.setup();
   render(<Home />);
