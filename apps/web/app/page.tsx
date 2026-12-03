@@ -5126,6 +5126,7 @@ export default function Home() {
                   remaining: Math.max(0, stunningFistMaximum - stunningFistUsed),
                   spentThisRound: stunningFistSpentThisRound,
                   canPin: maneuverFeatIds.has("stunning-pin"),
+                  canNeckbreaker: maneuverFeatIds.has("neckbreaker"),
                   spend: () => {
                     setStunningFistUsed((used) => Math.min(stunningFistMaximum, used + 1));
                     setStunningFistSpentThisRound(true);

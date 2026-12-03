@@ -29,13 +29,14 @@ const stunningFistConditions = [
   { condition: "Deafened", level: 16, duration: " permanently" },
   { condition: "Paralyzed", level: 20, duration: "1d6+1" },
 ] as const;
+type NeckbreakerTarget = { ability: "Strength" | "Dexterity"; score: number; immune: boolean };
 type StunningFistAttempt = {
-  effect: typeof stunningFistConditions[number];
   dc: number;
   fortitude: number;
   immune: boolean;
-};
+} & ({ effect: typeof stunningFistConditions[number] } | { neckbreaker: NeckbreakerTarget });
 type PendingDamage = { multiplier: number; stunningFist?: StunningFistAttempt };
+const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 
 const magicSchools = [
   { id: "abjuration", name: "Abjuration" },
@@ -127,7 +128,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
-  stunningFist?: { dc: number; monkLevel: number; maximum: number; remaining: number; spentThisRound: boolean; canPin: boolean; spend: () => void; refresh: () => void };
+  stunningFist?: { dc: number; monkLevel: number; maximum: number; remaining: number; spentThisRound: boolean; canPin: boolean; canNeckbreaker: boolean; spend: () => void; refresh: () => void };
   onRoundReset?: () => void;
   checks: CheckRoll[];
   skills: CheckRoll[];
@@ -178,6 +179,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [stunningFortitude, setStunningFortitude] = useState(0);
   const [stunningImmune, setStunningImmune] = useState(false);
   const [stunningPinReady, setStunningPinReady] = useState(false);
+  const [neckbreakerReady, setNeckbreakerReady] = useState(false);
+  const [neckbreakerHelpless, setNeckbreakerHelpless] = useState(false);
+  const [neckbreakerLarger, setNeckbreakerLarger] = useState(false);
+  const [neckbreakerTarget, setNeckbreakerTarget] = useState<NeckbreakerTarget>({ ability: "Strength", score: 10, immune: false });
   const [selectedSkill, setSelectedSkill] = useState(skills[0]?.id ?? "");
   const selfSkillChecks = conditionalSkillModifiers.filter(({ selfCheck }) => selfCheck?.skill === selectedSkill);
   const [craftingSkillId, setCraftingSkillId] = useState(skills.find((skill) => skill.id.toLowerCase() === "spellcraft")?.id ?? skills[0]?.id ?? "");
@@ -202,6 +207,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const availableStunningConditions = stunningFistConditions.filter(({ level }) => level <= (stunningFist?.monkLevel ?? 0));
   const stunningEffect = availableStunningConditions.find(({ condition }) => condition === stunningCondition) ?? stunningFistConditions[0];
   const canUseStunningFist = Boolean(stunningFist && stunningFist.remaining > 0 && !stunningFist.spentThisRound);
+  const canTryNeckbreaker = canUseStunningFist && neckbreakerReady && !neckbreakerLarger && grappleCondition !== "pinned"
+    && (grappleCondition === "pinning" || (neckbreakerHelpless && (grappleCondition === "grappled" || Boolean(grabHold))));
   const deathReleaseActive = effects.some((effect) => effect.deathRelease);
   useEffect(() => {
     const available = new Set(precisionDamageRules.map((rule) => rule.id));
@@ -234,28 +241,44 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const id = `roll-${++rollSequence.current}`;
     setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
   };
-  const startStunningFist = (): StunningFistAttempt | undefined => {
+  const startStunningFist = (neckbreaker?: NeckbreakerTarget): StunningFistAttempt | undefined => {
     if (!stunningFist || !canUseStunningFist) return;
     stunningFist.spend();
-    return {
-      effect: stunningEffect, dc: stunningFist.dc, fortitude: stunningFortitude,
-      immune: stunningImmune || (incorporealOpponent && stunningEffect.condition === "Stunned"),
-    };
+    const save = { dc: stunningFist.dc, fortitude: stunningFortitude };
+    if (neckbreaker) return { ...save, neckbreaker, immune: neckbreaker.immune };
+    return { ...save, effect: stunningEffect, immune: stunningImmune || (incorporealOpponent && stunningEffect.condition === "Stunned") };
   };
-  const resolveStunningFist = ({ effect, dc, fortitude, immune }: StunningFistAttempt, label: string) => {
+  const resolveStunningFist = (attempt: StunningFistAttempt, label = stunningAttemptName(attempt)) => {
+    const { dc, fortitude, immune } = attempt;
     if (immune) {
-      recordRoll({ label, formula: "Target immunity", rolls: [], total: 0, verdict: `The target is immune to ${effect.condition.toLowerCase()}.` });
+      recordRoll({ label, formula: "Target immunity", rolls: [], total: 0, verdict: `The target is immune to ${"effect" in attempt ? attempt.effect.condition.toLowerCase() : "Neckbreaker"}.` });
       return;
     }
     const save = rollD20Check(fortitude);
     const saved = save.natural === 20 || (save.natural !== 1 && save.total >= dc);
-    const duration = !saved && effect.duration === "1d6+1" ? ` for ${rollDice(1, 6, 1).total} rounds` : effect.duration;
+    let effectResult = "";
+    if (!saved && "effect" in attempt) {
+      const { condition, duration } = attempt.effect;
+      effectResult = ` · ${condition}${duration === "1d6+1" ? ` for ${rollDice(1, 6, 1).total} rounds` : duration}.`;
+    }
     recordRoll({
       label: `${label} Fortitude save`,
       formula: `1d20 ${fortitude < 0 ? "−" : "+"} ${Math.abs(fortitude)}`,
       rolls: save.rolls, total: save.total, outcome: save.outcome,
-      verdict: saved ? `Success against DC ${dc}` : `Failure against DC ${dc} · ${effect.condition}${duration}.`,
+      verdict: saved ? `Success against DC ${dc}` : `Failure against DC ${dc}${effectResult}`,
     });
+    if (!saved && "neckbreaker" in attempt) {
+      const damage = rollDice(2, 6);
+      const abilityDamage = Math.min(damage.total, attempt.neckbreaker.score);
+      const constitutionDamage = damage.total - abilityDamage;
+      recordRoll({
+        label: "Neckbreaker ability damage",
+        formula: "2d6",
+        rolls: damage.rolls,
+        total: damage.total,
+        verdict: `${abilityDamage} ${attempt.neckbreaker.ability} damage${constitutionDamage ? ` and ${constitutionDamage} Constitution damage` : ""}.`,
+      });
+    }
   };
   const recurringRuleIsActive = (rule: RecurringHealingRule) => !rule.condition || effects.some((effect) => effect.id === `archetype-healing-${rule.id}`);
   const currentFastHealing = Math.max(
@@ -276,6 +299,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setHazardEscapePending(false);
     setGrabReady(false);
     setStunningPinReady(false);
+    setNeckbreakerReady(false);
     onRoundReset?.();
   };
   const advanceRound = () => {
@@ -357,6 +381,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setRapidGrapplerReady(false);
     setHazardEscapePending(false);
     setStunningPinReady(false);
+    setNeckbreakerReady(false);
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
@@ -379,6 +404,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       maneuvers.tetoriGrab.spend(grabKiCost);
     }
     setGrabReady(false);
+    setNeckbreakerReady(false);
     setHazardEscapePending(false);
     sleeperHold?.spend();
     if (grappleBlockedByFreedom) {
@@ -412,6 +438,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     });
     if (!success && maintainingChokehold) releaseChokehold();
     if (success && grappleAction) {
+      if (grappleAction !== "escape" && !finisher) setNeckbreakerReady(true);
       if (grappleAction === "move" && hazardousLanding) setHazardEscapePending(true);
       if (maintenanceTiming === "move" && maneuvers?.featIds.has("rapid-grappler") && !swiftMaintenanceSpent) setRapidGrapplerReady(true);
       if (finisher && targetFortitude !== undefined) {
@@ -481,6 +508,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
   };
   const rollAttack = (attack: EquipmentAttack, counterMissChance?: number, stunningAttempt?: StunningFistAttempt) => {
+    setNeckbreakerReady(false);
     const result = rollD20Check(attack.attack);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
     const concealment = resolution.hit && counterMissChance ? rollDice(1, 100).total : undefined;
@@ -497,7 +525,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         ? `Critical threat against AC ${targetArmorClass}`
         : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     recordRoll({
-      label: stunningAttempt ? "Stunning Fist attack" : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
+      label: stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack` : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
       formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${counterMissChance === undefined ? "" : attack.name + " · "}${verdict}`,
       rolls: result.rolls,
       total: result.total,
@@ -685,6 +713,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         setRapidGrapplerReady(false);
         setHazardEscapePending(false);
         setStunningPinReady(false);
+        setNeckbreakerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange(event.target.value as GrappleCondition);
       }}>
@@ -701,6 +730,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           setRapidGrapplerReady(false);
           setHazardEscapePending(false);
           setStunningPinReady(false);
+          setNeckbreakerReady(false);
           onGrabHoldChange?.(undefined);
           onGrappleConditionChange("none");
         }}>Release Grab hold</button>
@@ -734,14 +764,35 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
               resolveStunningFist(attempt, "Stunning Pin");
             }}>Use Stunning Pin (swift)</button>}
           {stunningFist.canPin && <p className="hint">A successful pin this round unlocks Stunning Pin.</p>}
+          {stunningFist.canNeckbreaker && <fieldset className="precision-damage-controls">
+            <legend>Neckbreaker feat</legend>
+            <p className="hint">After a successful grapple check, use one Stunning Fist attempt against a pinned or helpless target your size or smaller. The unarmed attack takes a −5 penalty.</p>
+            <label className="attack-damage-toggle"><input type="checkbox" checked={neckbreakerLarger} onChange={(event) => setNeckbreakerLarger(event.target.checked)} />
+              Neckbreaker target is larger than you</label>
+            {grappleCondition !== "pinning" && <label className="attack-damage-toggle">
+              <input type="checkbox" checked={neckbreakerHelpless} onChange={(event) => setNeckbreakerHelpless(event.target.checked)} />Neckbreaker target is helpless</label>}
+            <label className="attack-damage-toggle"><input type="checkbox" checked={neckbreakerTarget.immune}
+              onChange={(event) => setNeckbreakerTarget({ ...neckbreakerTarget, immune: event.target.checked })} />
+              Neckbreaker target has no distinct head and neck or is immune to critical hits</label>
+            <label>Neckbreaker target ability
+              <select value={neckbreakerTarget.ability} onChange={(event) => setNeckbreakerTarget({
+                ...neckbreakerTarget, ability: event.target.value === "Dexterity" ? "Dexterity" : "Strength",
+              })}><option>Strength</option><option>Dexterity</option></select>
+            </label>
+            <label>Neckbreaker target current {neckbreakerTarget.ability} score
+              <input type="number" min="0" max="99" step="1" value={neckbreakerTarget.score} onChange={(event) => setNeckbreakerTarget({
+                ...neckbreakerTarget, score: Math.max(0, Math.min(99, Math.trunc(Number(event.target.value)) || 0)),
+              })} />
+            </label>
+          </fieldset>}
           <button type="button" className="secondary-button" disabled={stunningFist.remaining === stunningFist.maximum} onClick={stunningFist.refresh}>Refresh Stunning Fist uses</button>
         </>}
         {pendingStunningSaves.length > 0 && <>
-          <p>Resolve the next Stunning Fist hit if the attack dealt damage to the target.</p>
+          <p>Resolve the next {stunningAttemptName(pendingStunningSaves[0])} hit if the attack dealt damage to the target.</p>
           <button type="button" onClick={() => {
-            resolveStunningFist(pendingStunningSaves[0], "Stunning Fist");
+            resolveStunningFist(pendingStunningSaves[0]);
             setPendingStunningSaves((current) => current.slice(1));
-          }}>Roll Stunning Fist Fortitude save</button>
+          }}>Roll {stunningAttemptName(pendingStunningSaves[0])} Fortitude save</button>
           <button type="button" className="secondary-button" onClick={() => setPendingStunningSaves((current) => current.slice(1))}>Skip save if no damage</button>
         </>}
       </fieldset>}
@@ -768,7 +819,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         const blocked = grappleCondition === "pinned" || requiresTwoHands;
         const nextDamage = pendingDamage[attack.id]?.[0];
         return <article key={attack.id}>
-          <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningFist && " · Stunning Fist hit"}</small>
+          <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningFist && ` · ${stunningAttemptName(nextDamage.stunningFist)} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
             {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
             {grabReady && attack.id === "unarmed-strike" && <small>Grab available under Combat maneuvers.</small>}
@@ -782,6 +833,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
                 const attempt = startStunningFist();
                 if (attempt) rollAttack(attack, undefined, attempt);
               }}>Roll Stunning Fist attack</button>}
+            {stunningFist?.canNeckbreaker && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canTryNeckbreaker}
+              onClick={() => {
+                const attempt = startStunningFist(neckbreakerTarget);
+                if (attempt) rollAttack({ ...attack, attack: attack.attack - 5 }, undefined, attempt);
+              }}>Roll Neckbreaker attack</button>}
           </div>
         </article>;
       })}</div>}
@@ -824,6 +880,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           setGrabReady(false);
           setRapidGrapplerReady(false);
           setStunningPinReady(false);
+          setNeckbreakerReady(false);
           onGrabHoldChange?.(undefined);
           onGrappleConditionChange?.("none");
         }
@@ -886,7 +943,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       </section>}
     </section>
     <section className="roll-history" aria-labelledby="roll-history-heading">
-      <div><h4 id="roll-history-heading">Roll history</h4>{rollHistory.length > 0 && <button type="button" className="secondary-button" onClick={() => { setRollHistory([]); setPendingDamage({}); }}>Clear rolls</button>}</div>
+      <div><h4 id="roll-history-heading">Roll history</h4>{rollHistory.length > 0 && <button type="button" className="secondary-button" onClick={() => { setRollHistory([]); setPendingDamage({}); setPendingStunningSaves([]); }}>Clear rolls</button>}</div>
       {rollHistory.length === 0 ? <p className="hint">Your latest 20 rolls will appear here.</p> : <ol aria-live="polite">{rollHistory.map(roll => <li key={roll.id}><div><strong>{roll.label}</strong><span>{roll.formula} · dice [{roll.rolls.join(", ")}]{roll.outcome === "natural-20" ? " · natural 20" : roll.outcome === "natural-1" ? " · natural 1" : ""}</span>{roll.verdict && <small>{roll.verdict}</small>}</div><output aria-label={`${roll.label} total`}>{roll.total}</output></li>)}</ol>}
     </section>
     <div className="effect-form">

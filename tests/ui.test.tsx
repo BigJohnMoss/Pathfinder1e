@@ -1999,6 +1999,44 @@ test("maintains Tetori Chokehold and resolves a suffocating opponent's turns", a
   }
 });
 
+test("resolves the Tetori Neckbreaker feat using a Stunning Fist attempt", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  const attack = () => screen.getByRole("button", { name: "Roll Neckbreaker attack" }) as HTMLButtonElement;
+  assert.equal(attack().disabled, true);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(screen.getByRole("button", { name: /^Roll grapple \(/ }));
+    assert.equal(attack().disabled, true);
+    await user.selectOptions(screen.getByLabelText("Grapple action"), "pin");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal(attack().disabled, false);
+    await user.click(screen.getByLabelText("Neckbreaker target is larger than you"));
+    assert.equal(attack().disabled, true);
+    await user.click(screen.getByLabelText("Neckbreaker target is larger than you"));
+    await user.selectOptions(screen.getByLabelText("Neckbreaker target ability"), "Dexterity");
+    fireEvent.change(screen.getByLabelText("Neckbreaker target current Dexterity score"), { target: { value: "3" } });
+    await user.click(attack());
+    assert.ok(screen.getByText(/Uses remaining 17 \/ 18.*Used this round/));
+    assert.equal(attack().disabled, true);
+    assert.equal(screen.queryByRole("button", { name: "Roll Neckbreaker Fortitude save" }), null);
+    await user.click(screen.getByRole("button", { name: "Roll Unarmed strike damage" }));
+    await user.click(screen.getByRole("button", { name: "Roll Neckbreaker Fortitude save" }));
+    assert.match(screen.getByLabelText("Neckbreaker ability damage total").closest("li")?.textContent ?? "", /3 Dexterity damage and 5 Constitution damage/);
+    assert.equal(screen.queryByLabelText("Stunning Fist Fortitude save total"), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
