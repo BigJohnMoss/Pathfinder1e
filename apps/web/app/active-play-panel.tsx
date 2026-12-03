@@ -279,10 +279,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude }: ManeuverRollInput) => {
+    const isSleeperHold = grappleAction === "sleeper-hold";
+    const sleeperHold = isSleeperHold ? maneuvers?.sleeperHold : undefined;
+    if (isSleeperHold) {
+      if (!sleeperHold || grappleCondition !== "pinning" || sleeperHold.remaining < 1 || targetFortitude === undefined) return;
+      sleeperHold.spend();
+    }
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
-      grappleAction,
+      grappleAction: isSleeperHold ? "maintain" : grappleAction,
       escapeArtist,
       takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
@@ -297,6 +303,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
     });
     if (success && grappleAction) {
+      if (sleeperHold && targetFortitude !== undefined) {
+        const save = rollD20Check(targetFortitude);
+        const saved = save.natural === 20 || (save.natural !== 1 && save.total >= sleeperHold.dc);
+        const duration = saved ? 0 : rollDice(1, 6).total;
+        recordRoll({
+          label: "Sleeper Hold Fortitude save",
+          formula: `1d20 ${targetFortitude < 0 ? "−" : "+"} ${Math.abs(targetFortitude)}`,
+          rolls: save.rolls, total: save.total, outcome: save.outcome,
+          verdict: saved ? `Success against DC ${sleeperHold.dc}`
+            : `Failure against DC ${sleeperHold.dc} · Unconscious for ${duration} round${duration === 1 ? "" : "s"}. The target can retry the save each turn as a full-round action.`,
+        });
+        return;
+      }
       if (grappleAction === "escape") onGrappleConditionChange?.(takeControl ? "grappled" : "none");
       else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
       else onGrappleConditionChange?.("grappled");

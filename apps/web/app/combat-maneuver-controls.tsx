@@ -21,6 +21,7 @@ const grappleActions = [
   { id: "move", name: "Maintain and move" },
   { id: "damage", name: "Maintain and deal damage" },
   { id: "pin", name: "Maintain and pin" },
+  { id: "sleeper-hold", name: "Sleeper Hold" },
   { id: "escape", name: "Escape the grapple" },
 ] as const;
 
@@ -38,6 +39,7 @@ export type ManeuverRollInput = {
   damageWeapon?: EquipmentAttack;
   nonlethalGrappleDamage?: boolean;
   strangleDice?: number;
+  targetFortitude?: number;
 };
 
 export type ManeuverStats = {
@@ -51,6 +53,7 @@ export type ManeuverStats = {
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
   grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
+  sleeperHold?: { dc: number; remaining: number; spend: () => void };
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -81,13 +84,22 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
+  const [targetFortitude, setTargetFortitude] = useState("");
+  const [immuneToSleeperHold, setImmuneToSleeperHold] = useState(false);
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || stats.grappleCondition === "pinning";
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
-  const grappleAction = pinned ? "escape" : selectedGrappleAction;
+  const availableGrappleActions = grappleActions.filter(({ id }) => id !== "sleeper-hold" || stats.sleeperHold);
+  const grappleAction = pinned ? "escape" : availableGrappleActions.some(({ id }) => id === selectedGrappleAction)
+    ? selectedGrappleAction : "start";
   const grappling = maneuver.id === "grapple";
   const escaping = grappling && grappleAction === "escape";
   const maintaining = grappling && grappleAction !== "start" && !escaping;
+  const sleeperHold = grappling && grappleAction === "sleeper-hold" ? stats.sleeperHold : undefined;
+  const fortitude = Number(targetFortitude);
+  const validFortitude = targetFortitude.trim() !== "" && Number.isInteger(fortitude) && Math.abs(fortitude) <= 99;
+  const canUseSleeperHold = Boolean(sleeperHold && stats.grappleCondition === "pinning" && sleeperHold.remaining > 0
+    && validFortitude && !immuneToSleeperHold);
   const escapeArtist = escaping && useEscapeArtist && escapeArtistModifier !== undefined;
   const canReverseGrapple = escaping && !pinned && !escapeArtist;
   const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
@@ -122,9 +134,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
       + grappleModifier + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus;
-  const rollName = escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
+  const rollName = sleeperHold ? "Sleeper Hold" : escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name;
-  const buttonName = escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
+  const buttonName = sleeperHold ? "Roll Sleeper Hold" : escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
     : maintaining ? "Roll grapple maintenance" : "Roll " + maneuver.name.toLowerCase();
   const weaponDefenses = attacks.flatMap((attack) => {
     if (attack.id === "unarmed-strike") return [];
@@ -155,7 +167,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
           const selected = grappleActions.find(({ id }) => id === event.target.value);
           if (selected) setGrappleAction(selected.id);
         }}>
-          {grappleActions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          {availableGrappleActions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>}
         {(defensiveTraining || deepWarrior) && <label>Opponent type<select value={opponentType} onChange={(event) => setOpponentType(event.target.value)}>
           <option value="other">Other</option>
@@ -166,12 +178,15 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
-        <button type="button" onClick={() => onRoll({
+        {sleeperHold && <label>Opponent Fortitude bonus<input type="number" step="1" min="-99" max="99"
+          value={targetFortitude} onChange={(event) => setTargetFortitude(event.target.value)} /></label>}
+        <button type="button" disabled={Boolean(sleeperHold && !canUseSleeperHold)} onClick={() => onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
           grappleAction: grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
           damageWeapon, nonlethalGrappleDamage: Boolean(damageWeapon && nonlethalGrappleDamage),
           strangleDice: applyStrangle ? strangleDice : 0,
+          targetFortitude: sleeperHold ? fortitude : undefined,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -190,6 +205,14 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         <input type="checkbox" checked={applyStrangle} onChange={(event) => setApplyStrangle(event.target.checked)} />
         Apply Strangle precision damage (+{strangleDice}d6)
       </label>}
+      {sleeperHold && <>
+        <label className="attack-damage-toggle">
+          <input type="checkbox" checked={immuneToSleeperHold} onChange={(event) => setImmuneToSleeperHold(event.target.checked)} />
+          Target is immune to Sleeper Hold
+        </label>
+        <p className="hint">Requires a pinned opponent. Fortitude DC {sleeperHold.dc} · {sleeperHold.remaining} daily {sleeperHold.remaining === 1 ? "use" : "uses"} remaining.
+          {" "}A target is immune if it can go without breathing or is immune to critical hits or nonlethal damage.</p>
+      </>}
       {escaping && escapeArtistModifier !== undefined && <label className="attack-damage-toggle">
         <input type="checkbox" checked={useEscapeArtist} onChange={(event) => setUseEscapeArtist(event.target.checked)} />
         Use Escape Artist
