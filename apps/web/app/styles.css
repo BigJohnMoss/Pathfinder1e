@@ -2047,3 +2047,23 @@ main#character-builder-main {
   grid-column: 1 / -1;
   justify-self: start;
 }
+
+.maneuver-controls {
+  border-top: 1px solid #e3ddd0;
+  margin-top: 22px;
+  padding-top: 16px;
+}
+
+.maneuver-controls summary {
+  cursor: pointer;
+  font: 1.15rem Georgia, serif;
+}
+
+.maneuver-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  margin-top: 14px;
+}
+
+.maneuver-weapon-defenses {
+  padding-inline-start: 20px;
+}

@@ -28,7 +28,21 @@ export type EquipmentItem = {
   ranged?: boolean;
   magicBonus?: { armorClass?: { deflection?: number; natural?: number }; saves?: number };
 };
-export type EquipmentAttack = { id: string; name: string; attack: number; damage: string; damageBonus: number; critical: string; range?: number; enhancementBonus?: number; nonproficiencyPenalty?: number; criticalConfirmationBonus?: number; automaticallyConfirmsCriticals?: boolean };
+export type EquipmentAttack = {
+  id: string;
+  name: string;
+  attack: number;
+  damage: string;
+  damageBonus: number;
+  critical: string;
+  range?: number;
+  enhancementBonus?: number;
+  nonproficiencyPenalty?: number;
+  criticalConfirmationBonus?: number;
+  automaticallyConfirmsCriticals?: boolean;
+  maneuverModifier?: number;
+  cannotBeDisarmed?: boolean;
+};
 
 export const equipmentItems = coreEquipment.items as EquipmentItem[];
 
@@ -39,6 +53,7 @@ export function masteredWeaponAttack(attack: EquipmentAttack): EquipmentAttack {
     ...attack,
     critical: minimum === 20 ? increased : `${minimum}–20/${increased}`,
     automaticallyConfirmsCriticals: true,
+    cannotBeDisarmed: true,
   };
 }
 
@@ -179,10 +194,12 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
   const featBonus = weaponBonuses[item.id] ?? weaponBonuses[item.name.toLowerCase()] ?? { attack: 0, damage: 0 };
   const enhancement = Math.max(entry.enhancementBonus ?? 0, minimumWeaponEnhancements[item.id] ?? minimumWeaponEnhancements[item.name.toLowerCase()] ?? 0);
   const nonproficiencyPenalty = nonproficientWeaponIds.has(item.id) ? -4 : 0;
+  const maneuverModifier = featBonus.attack + enhancement + nonproficiencyPenalty;
   return {
     id: item.id,
     name: `${item.name}${enhancement > 0 ? ` +${enhancement}` : ""}`,
-    attack: baseAttackBonus + (item.ranged ? dexterityModifier : strengthModifier) + featBonus.attack + enhancement + combatSizeModifier(size) + nonproficiencyPenalty,
+    attack: baseAttackBonus + (item.ranged ? dexterityModifier : strengthModifier) + maneuverModifier + combatSizeModifier(size),
+    maneuverModifier,
     damage: size.toLowerCase() === "small" ? item.smallDamage ?? item.damage : item.damage,
     damageBonus: strengthDamageBonus(item, strengthModifier) + featBonus.damage + enhancement,
     critical: item.critical ?? "×2",
@@ -212,6 +229,7 @@ export const unarmedStrikeAttack = (baseAttackBonus: number, strengthModifier: n
     id: "unarmed-strike",
     name: "Unarmed strike",
     attack: baseAttackBonus + strengthModifier + bonus.attack + combatSizeModifier(size),
+    maneuverModifier: bonus.attack,
     damage: monkLevel > 0 ? monkDamage : small ? "1d2" : "1d3",
     damageBonus: strengthModifier + bonus.damage,
     critical: "×2",

@@ -33,19 +33,18 @@ weaponNames.set("unarmed-strike", "unarmed strike");
 
 type WeaponBonuses = Record<string, { attack: number; damage: number }>;
 
-export function withFighterWeaponTraining(
-  weaponBonuses: WeaponBonuses,
+export function fighterWeaponTraining(
   features: CharacterClass["features"],
   fighterLevel: number,
   selectedOptions: Record<string, string>,
   twoHandedOnly: boolean,
-): WeaponBonuses {
-  if (fighterLevel < 5) return weaponBonuses;
+): Map<string, { attack: number; defense: number }> {
+  const trainingBonuses = new Map<string, { attack: number; defense: number }>();
+  if (fighterLevel < 5) return trainingBonuses;
 
   const trainingStages = features.filter(({ optionGroupId }) => optionGroupId === "fighter-weapon-groups")
     .sort((left, right) => left.level - right.level);
   const trainingRanks = new Map(trainingStages.map(({ id }, index) => [id, trainingStages.length - index]));
-  const trainingBonuses = new Map<string, number>();
   for (const feature of features) {
     const rank = trainingRanks.get(feature.id);
     const groups = rank
@@ -57,14 +56,24 @@ export function withFighterWeaponTraining(
       for (const weapon of groupWeapons.get(group) ?? []) {
         if (rank && twoHandedOnly && !twoHandedMeleeWeapons.has(weapon)) continue;
         // A weapon can belong to several groups. Only its highest training bonus applies.
-        trainingBonuses.set(weapon, Math.max(trainingBonuses.get(weapon) ?? 0, amount));
+        const current = trainingBonuses.get(weapon);
+        trainingBonuses.set(weapon, {
+          attack: Math.max(current?.attack ?? 0, amount),
+          defense: Math.max(current?.defense ?? 0, rank ?? 0),
+        });
       }
     }
   }
+  return trainingBonuses;
+}
 
+export function withFighterWeaponTraining(
+  weaponBonuses: WeaponBonuses,
+  trainingBonuses: ReadonlyMap<string, { attack: number }>,
+): WeaponBonuses {
   if (!trainingBonuses.size) return weaponBonuses;
   const combined = { ...weaponBonuses };
-  for (const [weapon, amount] of trainingBonuses) {
+  for (const [weapon, { attack: amount }] of trainingBonuses) {
     const existing = weaponBonuses[weapon] ?? weaponBonuses[weaponNames.get(weapon) ?? ""] ?? { attack: 0, damage: 0 };
     combined[weapon] = { attack: existing.attack + amount, damage: existing.damage + amount };
   }
