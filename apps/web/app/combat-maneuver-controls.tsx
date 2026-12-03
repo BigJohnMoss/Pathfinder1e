@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
-import type { GrappleCondition } from "../../../packages/types/src/index.js";
+import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
@@ -45,6 +45,7 @@ export type ManeuverRollInput = {
   pinningKnockout?: boolean;
   pinningRend?: boolean;
   grabKiCost?: number;
+  grabWithOneLimb?: boolean;
 };
 
 export type ManeuverStats = {
@@ -52,6 +53,7 @@ export type ManeuverStats = {
   defense: number;
   flatFootedDefense?: number;
   grappleCondition: GrappleCondition;
+  grabHold?: GrabHold;
   deniesDodge: boolean;
   grappleCheckPenaltyExemption: number;
   attackModifier: number;
@@ -96,8 +98,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [immuneToFinisher, setImmuneToFinisher] = useState({ "sleeper-hold": false, neckbreaker: false });
   const [immuneToCriticalHits, setImmuneToCriticalHits] = useState(false);
   const [grabLargerTarget, setGrabLargerTarget] = useState(false);
+  const [grabWithOneLimb, setGrabWithOneLimb] = useState(false);
   const pinned = stats.grappleCondition === "pinned";
-  const inGrapple = stats.grappleCondition === "grappled" || stats.grappleCondition === "pinning";
+  const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
   const availableGrappleActions = grappleActions.filter(({ id }) =>
     (id !== "sleeper-hold" || stats.sleeperHold) && (id !== "neckbreaker" || stats.neckbreaker) && (id !== "grab" || stats.tetoriGrab));
@@ -119,7 +122,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     && validFortitude && !immuneToFinisher[finisherId]);
   const escapeArtist = escaping && useEscapeArtist && escapeArtistModifier !== undefined;
   const canReverseGrapple = escaping && !pinned && !escapeArtist;
-  const grappleModifier = usingGrab ? 4 : maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
+  const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
+  const grabMaintenance = maintaining && stats.grabHold;
+  const grabModifier = usingGrab || grabMaintenance ? 4 : 0;
+  const oneLimbPenalty = (usingGrab && grabWithOneLimb) || grabMaintenance === "one-limb" ? 20 : 0;
   const meleeWeapons = attacks.filter(({ range, requiresTwoHands }) => range === undefined && (!inGrapple || !requiresTwoHands));
   const damageWeapons = meleeWeapons.filter(({ requiresTwoHands }) => !requiresTwoHands);
   const damageWeapon = grappling && (grappleAction === "damage" || neckbreaker)
@@ -153,7 +159,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
-      + grappleModifier + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus - (neckbreaker ? 5 : 0);
+      + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus - (neckbreaker ? 5 : 0);
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker" : undefined;
   const rollName = finisherName ?? (usingGrab ? "Tetori Grab" : escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name);
@@ -211,6 +217,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           pinningKnockout: pinningKnockout && !immuneToCriticalHits,
           pinningRend: pinningRend && !immuneToCriticalHits,
           grabKiCost: usingGrab ? grabKiCost : undefined,
+          grabWithOneLimb: usingGrab && grabWithOneLimb,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -221,6 +228,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <label className="attack-damage-toggle">
           <input type="checkbox" checked={grabLargerTarget} onChange={(event) => setGrabLargerTarget(event.target.checked)} />
           Target is larger than you
+        </label>
+        <label className="attack-damage-toggle">
+          <input type="checkbox" checked={grabWithOneLimb} onChange={(event) => setGrabWithOneLimb(event.target.checked)} />
+          Hold with one limb (−20 CMB)
         </label>
         <p className="hint">After an unarmed hit, spend {grabKiCost} ki to attempt Grab as a free action with +4 CMB.
           {" "}{stats.tetoriGrab?.remaining ?? 0} ki remaining.</p>
@@ -284,6 +295,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {!escaping && !maintaining && !usingGrab && improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
         {maintaining && !finisher && (greaterBonus ? " Greater Grapple lets you maintain as a move action." : " Maintaining normally takes a standard action.")}
         {grappling && !escaping && stats.grappleAdjustments?.constrict && " Constrict deals unarmed strike damage on success."}
+        {grabMaintenance && ` Grab adds +4 CMB to maintain this hold${grabMaintenance === "one-limb" ? " with the −20 one-limb penalty" : ""}.`}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
       </p>
       {weaponDefenses.length > 0 && <ul className="maneuver-weapon-defenses" aria-label="Equipped weapon defenses">

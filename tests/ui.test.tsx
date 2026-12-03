@@ -2123,7 +2123,10 @@ test("links Tetori Grab to an unarmed hit and spends ki for the target size", as
     assert.equal(condition.value, "grappled");
     assert.equal(grab().disabled, true);
     assert.match(screen.getByLabelText("Tetori Grab maneuver total").closest("li")?.textContent ?? "", /Both creatures become grappled/);
+    await user.selectOptions(action, "maintain");
+    assert.match(screen.getByRole("button", { name: /^Roll grapple maintenance/ }).textContent ?? "", new RegExp(`\\+${normalBonus + 9}\\)`));
     await user.selectOptions(condition, "none");
+    await user.selectOptions(action, "grab");
     await user.click(screen.getByLabelText("Target is larger than you"));
     fireEvent.change(screen.getByLabelText("Opponent CMD"), { target: { value: "999" } });
     await strike();
@@ -2135,6 +2138,48 @@ test("links Tetori Grab to an unarmed hit and spends ki for the target size", as
     const ki = screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "";
     const [remaining, maximum] = (ki.match(/\d+/g) ?? []).map(Number);
     assert.equal(maximum - remaining, 3);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
+test("tracks one-limb Grab maintenance and restores the hold from a save", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const walkingSpeed = () => screen.getByText("Land speed").nextElementSibling?.textContent;
+  const originalSpeed = walkingSpeed();
+  await user.selectOptions(action, "maintain");
+  const normalMaintenance = Number(screen.getByRole("button", { name: /^Roll grapple maintenance/ }).textContent?.match(/\+([0-9]+)/)?.[1]);
+  await user.selectOptions(action, "grab");
+  await user.click(screen.getByLabelText("Hold with one limb (−20 CMB)"));
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.99;
+    await user.click(screen.getByRole("button", { name: "Roll Unarmed strike attack" }));
+    await user.click(screen.getByRole("button", { name: /^Roll Tetori Grab/ }));
+    assert.match(screen.getByLabelText("Tetori Grab maneuver total").closest("li")?.textContent ?? "", /You hold it with one limb/);
+    assert.equal(condition.value, "none");
+    assert.equal(walkingSpeed(), originalSpeed);
+    await user.selectOptions(action, "maintain");
+    const penalty = normalMaintenance - 16;
+    assert.equal(screen.getByRole("button", { name: /^Roll grapple maintenance/ }).textContent, `Roll grapple maintenance (${penalty >= 0 ? "+" : "−"}${Math.abs(penalty)})`);
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal(condition.value, "none");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Release Grab hold" }));
+    assert.equal(screen.queryByText("Holding an opponent with one limb."), null);
+    await user.click(screen.getByRole("button", { name: "Load" }));
+    await waitFor(() => assert.ok(screen.getByText("Holding an opponent with one limb.")));
+    assert.equal(walkingSpeed(), originalSpeed);
   } finally {
     Math.random = oldRandom;
   }

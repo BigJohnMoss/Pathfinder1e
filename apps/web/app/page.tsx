@@ -158,6 +158,7 @@ import { oracleCureInflictSpells } from "../../../packages/engine/src/oracle-spe
 import type {
   ActiveEffect,
   GrappleCondition,
+  GrabHold,
   AbilityName,
   Alignment,
   CharacterClass,
@@ -552,6 +553,7 @@ export default function Home() {
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
+  const [grabHold, setGrabHold] = useState<GrabHold>();
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
@@ -867,7 +869,8 @@ export default function Home() {
   );
   const pinned = grappleCondition === "pinned";
   const pinning = grappleCondition === "pinning";
-  const grappled = grappleCondition === "grappled" || pinning;
+  const grappled = grappleCondition === "grappled" || (pinning && grabHold !== "one-limb");
+  const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
   const combatAbilities = useMemo(() => grappleDexterityPenalty
@@ -3432,7 +3435,7 @@ export default function Home() {
   const concentrationBonus = (maneuverFeatIds.has("combat-casting") ? 4 : 0)
     + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + eldritchSurgeCasterLevelBonus;
   const grappleCastingRules = (castingClass: CharacterClass, spellcastingLevel: number, ability: AbilityName | null): GrappleCastingRules => ({
-    condition: grappleCondition,
+    condition: grappleCastingCondition,
     modifier: concentrationCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
     divine: spellcastingTradition(castingClass) === "divine",
   });
@@ -3602,7 +3605,7 @@ export default function Home() {
         earnedClassLevel={extraActiveClassLevel.level}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
-        grappleCasting={{ condition: grappleCondition, bonus: concentrationBonus }}
+        grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
           extraActiveClassLevel.level
@@ -3716,6 +3719,7 @@ export default function Home() {
     temporaryHitPoints,
     nonlethalDamage,
     ...(grappleCondition !== "none" ? { grappleCondition } : {}),
+    ...(grabHold ? { grabHold } : {}),
     activeEffects,
     inventory,
     coins,
@@ -4501,6 +4505,7 @@ export default function Home() {
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
     setGrappleCondition(draft.grappleCondition ?? "none");
+    setGrabHold(draft.grabHold);
     setImmobilizedOrHelpless(false);
     setActiveEffects(draft.activeEffects);
     setInventory(draft.inventory);
@@ -4647,6 +4652,7 @@ export default function Home() {
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
     setGrappleCondition("none");
+    setGrabHold(undefined);
     setImmobilizedOrHelpless(false);
     setActiveEffects([]);
     setInventory([]);
@@ -5054,7 +5060,7 @@ export default function Home() {
             <div className="actions-workspace">
               <CombatPanel
                 combat={combat}
-                landSpeed={grappleCondition !== "none" ? {
+                landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
                   adjustments: [...landSpeed.adjustments, { label: "Movement restricted", bonus: -landSpeed.speed, source: pinned ? "Pinned" : "Grappled" }],
                 } : landSpeed}
@@ -5087,6 +5093,8 @@ export default function Home() {
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
                 grappleCondition={grappleCondition}
+                grabHold={grabHold}
+                onGrabHoldChange={setGrabHold}
                 grappleDexterityPenalty={grappleDexterityPenalty}
                 onGrappleConditionChange={setGrappleCondition}
                 passiveDamageReduction={armorMasteryDefense?.value}
@@ -5095,6 +5103,7 @@ export default function Home() {
                   bonus: combat.combatManeuverBonus,
                   defense: combat.combatManeuverDefense,
                   grappleCondition,
+                  grabHold,
                   deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   sleeperHold,
