@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Urgathoa"
+      "type": "deity",
+      "id": "deity-urgathoa"
     }
   ],
   "benefit": "Drink potables as a move action instead of a standard action",
