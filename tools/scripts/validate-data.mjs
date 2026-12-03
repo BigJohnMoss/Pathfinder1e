@@ -89,7 +89,7 @@ function checkFeatEffects(effects, file) {
   );
   if (effects.initiative !== undefined && typeof effects.initiative !== "number") errors.push(`${file}: initiative effect must be numeric`);
   if (!numericRecord(effects.saves, ["fortitude", "reflex", "will"])) errors.push(`${file}: invalid save effects`);
-  if (effects.combatManeuverDefense !== undefined && !Number.isInteger(effects.combatManeuverDefense)) errors.push(`${file}: combat maneuver defense effect must be an integer`);
+  if (!numericRecord(effects.combatManeuverDefense, ["general", "dodge"])) errors.push(`${file}: invalid combat maneuver defense effects`);
   if (!numericRecord(effects.armorClass, ["normal", "touch", "flatFooted"])) errors.push(`${file}: invalid armor class effects`);
   if (effects.shieldArmorClass !== undefined && (!Number.isInteger(effects.shieldArmorClass) || effects.shieldArmorClass < 1)) errors.push(`${file}: shield armor class effect must be a positive integer`);
   if (!numericRecord(effects.skillBonuses, Object.keys(effects.skillBonuses ?? {}))) errors.push(`${file}: invalid skill bonus effects`);
