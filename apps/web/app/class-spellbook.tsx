@@ -13,8 +13,9 @@ import { bloodlineBonusSpells } from "../../../packages/engine/src/sorcerer-bloo
 import { mysteryBonusSpells } from "../../../packages/engine/src/oracle-mysteries.js";
 import { hauntedCurseSpells } from "../../../packages/engine/src/oracle-curses.js";
 import { oracleCureInflictSpells } from "../../../packages/engine/src/oracle-spellcasting.js";
-import type { AbilityScores, ActiveEffect, CharacterClass, CharacterOption, CharacterSpell } from "../../../packages/types/src/index.js";
+import type { AbilityScores, ActiveEffect, CharacterClass, CharacterOption, CharacterSpell, GrappleCondition } from "../../../packages/types/src/index.js";
 import { equippedArcaneSpellFailureChance, type InventoryEntry } from "./equipment-panel";
+import { concentrationCasterLevel } from "./grapple-casting";
 
 type SpellTraitBonuses = Record<string, { casterLevel: number; metamagicLevelAdjustment: number }>;
 
@@ -74,6 +75,7 @@ export function ClassSpellbook({
   onAddEffect,
   onRemoveEffectByName,
   inventory = [],
+  grappleCasting,
 }: {
   characterClass: CharacterClass;
   spells: CharacterSpell[];
@@ -97,10 +99,16 @@ export function ClassSpellbook({
   onAddEffect?: (effect: ActiveEffect) => void;
   onRemoveEffectByName?: (name: string) => void;
   inventory?: InventoryEntry[];
+  grappleCasting?: { condition: GrappleCondition; bonus: number };
 }) {
   const spellcasting = characterClass.spellcasting;
   const castingAbility = spellcasting?.ability ?? "intelligence";
   const abilityScore = abilities[castingAbility];
+  const grappleRules = grappleCasting && {
+    condition: grappleCasting.condition,
+    modifier: concentrationCasterLevel(characterClass.id, classLevel) + calculateAbilityModifiers(abilities)[castingAbility] + grappleCasting.bonus,
+    divine: spellcastingTradition(characterClass) === "divine",
+  };
   const spontaneous = spellcasting?.castingType === "spontaneous";
   const preparedCasting = useMemo(() => spellcasting && !spontaneous ? spellcastingProgression(characterClass, classLevel, { abilityScore }) : null, [abilityScore, characterClass, classLevel, spellcasting, spontaneous]);
   const spontaneousCasting = useMemo(() => spellcasting && spontaneous ? spontaneousSpellcastingProgression(characterClass, classLevel, { abilityScore }) : null, [abilityScore, characterClass, classLevel, spellcasting, spontaneous]);
@@ -226,6 +234,7 @@ export function ClassSpellbook({
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))} onRefreshDay={refreshDay}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     silentCasting={silentCasting}
+    grappleCasting={grappleRules}
   />;
   return <Spellbook
     key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
@@ -241,5 +250,6 @@ export function ClassSpellbook({
     abilityModifiers={calculateAbilityModifiers(abilities)} activeEffects={activeEffects} onAddEffect={onAddEffect} onRemoveEffectByName={onRemoveEffectByName}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     silentCasting={silentCasting}
+    grappleCasting={grappleRules}
   />;
 }
