@@ -2088,6 +2088,53 @@ test("applies Pinning Knockout and Pinning Rend only to eligible damage checks",
   }
 });
 
+test("enforces Counter-Grapple timing, exceptions, and opportunity attacks", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(screen.queryByText("Counter-Grapple", { selector: "summary" }), null);
+  const level = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  level("4");
+  await user.click(screen.getByText("Counter-Grapple", { selector: "summary" }));
+  const roll = () => screen.getByRole("button", { name: "Roll Counter-Grapple", exact: true }) as HTMLButtonElement;
+  const concealment = screen.getByLabelText("Attacker concealment");
+  await user.click(screen.getByLabelText("Attacker has Greater Grapple"));
+  assert.equal(roll().disabled, true);
+  await user.click(screen.getByLabelText("Attacker has Greater Grapple"));
+  await user.selectOptions(concealment, "50");
+  assert.equal(roll().disabled, true);
+  level("6");
+  assert.equal(roll().disabled, false);
+  const oldRandom = Math.random;
+  try {
+    const dice = [0.5, 0];
+    Math.random = () => dice.shift() ?? 0.5;
+    await user.click(roll());
+    const latest = () => screen.getAllByLabelText("Counter-Grapple attack total")[0].closest("li")?.textContent ?? "";
+    assert.match(latest(), /Miss from concealment.*50%/);
+    assert.equal(roll().disabled, true);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    await user.selectOptions(concealment, "0");
+    await user.click(screen.getByLabelText("You are flat-footed"));
+    assert.equal(roll().disabled, true);
+    level("8");
+    assert.equal(roll().disabled, false);
+    await user.click(screen.getByLabelText("Attacker is beyond your reach"));
+    assert.equal(roll().disabled, true);
+    level("10");
+    assert.equal(roll().disabled, false);
+    await user.click(roll());
+    assert.match(latest(), /Unarmed strike.*Hit against AC 10/);
+    assert.equal(roll().disabled, true);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
   const user = userEvent.setup();
   render(<Home />);

@@ -5099,6 +5099,11 @@ export default function Home() {
                 onGrappleConditionChange={setGrappleCondition}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
+                counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
+                  level: monkClassLevel,
+                  combatReflexes: maneuverFeatIds.has("combat-reflexes"),
+                  attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
+                } : undefined}
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
                   defense: combat.combatManeuverDefense,
