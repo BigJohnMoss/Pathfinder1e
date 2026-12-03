@@ -1180,6 +1180,7 @@ export interface CharacterFeat {
     saves?: Partial<Record<"fortitude" | "reflex" | "will", number>>;
     armorClass?: Partial<Record<"normal" | "touch" | "flatFooted", number>>;
     shieldArmorClass?: number;
+    combatManeuverDefense?: number;
     hitPoints?: { minimum: number; perLevel: number };
     skillBonuses?: Record<string, number>;
     chosenSkill?: {

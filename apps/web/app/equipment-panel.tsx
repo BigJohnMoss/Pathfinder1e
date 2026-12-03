@@ -87,6 +87,7 @@ export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorC
   const armorClassBonus = armor + equippedShieldBonus(inventory, undefined, shieldArmorClass) + deflection + natural;
   return {
     armorClass: { normal: armorClassBonus, touch: deflection, flatFooted: armorClassBonus },
+    combatManeuverDefense: deflection,
     saves: { fortitude: resistance, reflex: resistance, will: resistance }
   };
 };

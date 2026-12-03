@@ -1506,6 +1506,38 @@ test("applies Improved and Greater maneuver feats only to their own checks and d
   }
 });
 
+test("applies Agile Maneuvers, Defensive Combat Training, and eligible AC adjustments to combat maneuvers", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "5" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "16" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const maneuverStats = () => (screen.getByText("CMB / CMD").nextElementSibling?.textContent ?? "").split(" / ").map(Number);
+  const [baseCmb, baseCmd] = maneuverStats();
+
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Agile Maneuvers");
+  await chooseFeat(user, "Feat 1", "Defensive Combat Training");
+  await chooseFeat(user, "Feat 3", "Dodge");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.deepEqual(maneuverStats(), [baseCmb + 3, baseCmd + 4]);
+
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["ring-protection-1", "ring-protection-2", "amulet-natural-armor-2", "leather-armor", "buckler"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.deepEqual(maneuverStats(), [baseCmb + 3, baseCmd + 6]);
+  const effectName = screen.getByLabelText("Effect name");
+  await user.type(effectName, "Armor Class penalty");
+  fireEvent.change(within(effectName.closest(".effect-form")!).getByLabelText("Modifier"), { target: { value: "-2" } });
+  await user.click(screen.getByRole("button", { name: "Add effect" }));
+  assert.deepEqual(maneuverStats(), [baseCmb + 3, baseCmd + 4]);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);
