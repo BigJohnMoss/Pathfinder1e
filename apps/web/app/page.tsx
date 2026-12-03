@@ -3669,7 +3669,13 @@ export default function Home() {
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
-  const equipmentWeaponBonuses = withFighterWeaponTraining(selectedFeatBonuses.weaponBonuses, progression.features, classLevelMap.fighter ?? 0, selectedOptions);
+  const equipmentWeaponBonuses = withFighterWeaponTraining(
+    selectedFeatBonuses.weaponBonuses,
+    progression.features,
+    classLevelMap.fighter ?? 0,
+    selectedOptions,
+    allSelectedArchetypes.some(({ id }) => id === "fighter-two-handed-fighter"),
+  );
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), equipmentWeaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
