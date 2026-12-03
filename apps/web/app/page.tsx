@@ -3249,6 +3249,8 @@ export default function Home() {
     remaining: Math.max(0, tetoriKi.maximum - tetoriKi.used),
     spend: (points: number) => tetoriKi.onUsedChange(tetoriKi.used + points),
   } : undefined;
+  const inescapableGrasp = progression.features.some(({ id }) => id === "monk-tetori-inescapable-grasp-su-9")
+    && activeEffects.some(({ name }) => name === "Inescapable Grasp");
   const updateSpellSlotUses = (uses: Record<number, number>) =>
     setSpellSlotUses(normalizeSpellSlotUses(uses, spellSlots));
   const updateSecondarySpellSlotUses = (uses: Record<number, number>) =>
@@ -5099,6 +5101,7 @@ export default function Home() {
                 onGrappleConditionChange={setGrappleCondition}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
+                ghostTouchGrappleDc={inescapableGrasp && monkClassLevel >= 17 ? 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom : undefined}
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,
                   combatReflexes: maneuverFeatIds.has("combat-reflexes"),
@@ -5113,7 +5116,7 @@ export default function Home() {
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   sleeperHold,
                   tetoriGrab,
-                  inescapableGrasp: monkClassLevel >= 9 && gracefulGrapplerImprovement && activeEffects.some(({ name }) => name === "Inescapable Grasp"),
+                  inescapableGrasp,
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,

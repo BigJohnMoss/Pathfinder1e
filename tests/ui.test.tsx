@@ -2218,6 +2218,47 @@ test("rolls opponent escapes against grapple CMD and suppresses magical escape b
   }
 });
 
+test("resolves the Inescapable Grasp ghost-touch save on an incorporeal hit", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "16" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "16" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.click(screen.getByRole("button", { name: "Activate Inescapable Grasp" }));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(screen.queryByLabelText("Target is incorporeal"), null);
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "17" } });
+  const strike = () => user.click(screen.getByRole("button", { name: "Roll Unarmed strike attack" }));
+  const latest = () => screen.getAllByLabelText("Inescapable Grasp Reflex save total")[0].closest("li")?.textContent ?? "";
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await strike();
+    assert.equal(screen.queryByLabelText("Inescapable Grasp Reflex save total"), null);
+    await user.click(screen.getByLabelText("Target is incorporeal"));
+    fireEvent.change(screen.getByLabelText("Incorporeal opponent Reflex bonus"), { target: { value: "99" } });
+    Math.random = () => 0;
+    await strike();
+    assert.equal(screen.queryByLabelText("Inescapable Grasp Reflex save total"), null);
+    let dice = [0.5, 0];
+    Math.random = () => dice.shift() ?? 0.5;
+    await strike();
+    assert.match(latest(), /Failure against DC 21.*incorporeal opponent becomes grappled/);
+    assert.equal((screen.getByLabelText("Current grapple condition") as HTMLSelectElement).value, "none");
+    fireEvent.change(screen.getByLabelText("Incorporeal opponent Reflex bonus"), { target: { value: "-99" } });
+    dice = [0.5, 0.99];
+    await strike();
+    assert.match(latest(), /Success against DC 21/);
+    assert.equal(screen.queryByText("Grab available under Combat maneuvers."), null);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.equal(screen.queryByLabelText("Target is incorporeal"), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
   const user = userEvent.setup();
   render(<Home />);

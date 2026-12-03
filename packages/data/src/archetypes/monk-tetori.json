@@ -154,6 +154,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp blocks Freedom of Movement and magical escape bonuses and tracks dimensional anchor. Apply its incorporeal hit effect at the table."
+    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp blocks Freedom of Movement and magical escape bonuses, tracks dimensional anchor, and resolves its Reflex save on unarmed hits against incorporeal opponents."
   ]
 }
