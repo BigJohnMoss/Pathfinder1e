@@ -4,7 +4,7 @@ import type { CharacterArchetype } from "../../../packages/types/src/index.js";
 import { characterAlignmentLabel, characterAlignments } from "../../../packages/engine/src/index.js";
 import { ArchetypePicker } from "./archetype-picker";
 
-export function CharacterDetails({ name, classId, additionalClassLevels, additionalArchetypeIds, archetypeStacksByClass, prestigeSpellcastingTargets, archetypeId, ancestryId, alignment, level, classes, archetypes, ancestries, saveNotice, autosaveStatus, recoveryAvailable, onRecover, onDismissRecovery, onNameChange, onClassChange, onAdditionalClassLevelsChange, onAdditionalArchetypeChange, onArchetypeStackChange, onPrestigeSpellcastingTargetChange, onArchetypeChange, onAncestryChange, onAlignmentChange, onLevelChange, onReviewLevelUp, onSave, onLoad, onImport, onExport, onPrint, onReset }: {
+export function CharacterDetails({ name, classId, additionalClassLevels, additionalArchetypeIds, archetypeStacksByClass, prestigeSpellcastingTargets, archetypeId, ancestryId, alignment, worshippedDeityId, worshipChoices, classDeityLabel, onWorshippedDeityChange, level, classes, archetypes, ancestries, saveNotice, autosaveStatus, recoveryAvailable, onRecover, onDismissRecovery, onNameChange, onClassChange, onAdditionalClassLevelsChange, onAdditionalArchetypeChange, onArchetypeStackChange, onPrestigeSpellcastingTargetChange, onArchetypeChange, onAncestryChange, onAlignmentChange, onLevelChange, onReviewLevelUp, onSave, onLoad, onImport, onExport, onPrint, onReset }: {
   name: string;
   classId: string;
   additionalClassLevels: CharacterClassLevel[];
@@ -14,6 +14,10 @@ export function CharacterDetails({ name, classId, additionalClassLevels, additio
   archetypeId: string;
   ancestryId: string;
   alignment: Alignment;
+  worshippedDeityId: string;
+  worshipChoices: ReadonlyArray<{id: string; name: string}>;
+  classDeityLabel?: string;
+  onWorshippedDeityChange: (id: string) => void;
   level: number;
   classes: CharacterClass[];
   archetypes: CharacterArchetype[];
@@ -127,6 +131,9 @@ export function CharacterDetails({ name, classId, additionalClassLevels, additio
     <ArchetypePicker className={selectedClassName} characterClass={classes.find((item) => item.id === classId)} archetypes={primaryArchetypes} selectedIds={archetypeStacksByClass[classId] ?? (archetypeId ? [archetypeId] : [])} ancestryId={ancestryId} alignment={alignment} onChange={ids => { onArchetypeChange(ids[0] ?? ""); onArchetypeStackChange(classId, ids); }} />
     <label>Ancestry<select value={ancestryId} onChange={(event) => onAncestryChange(event.target.value)}>{ancestries.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <label>Alignment<select aria-label="Alignment" value={alignment} onChange={(event) => onAlignmentChange(event.target.value as Alignment)}>{characterAlignments.map((item) => <option key={item} value={item}>{characterAlignmentLabel(item)}</option>)}</select></label>
+    {classDeityLabel
+      ? <div><strong>Worshipped deity:</strong> {classDeityLabel}</div>
+      : <label>Worshipped deity<select value={worshippedDeityId} onChange={(event) => onWorshippedDeityChange(event.target.value)}><option value="">None selected</option>{worshipChoices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>}
     <label>Level<input type="number" min="1" max="20" value={level} onChange={(event) => onLevelChange(Math.max(1, Math.min(20, Number(event.target.value) || 1)))} />{level < 20 && <button type="button" className="level-up-trigger" onClick={onReviewLevelUp}>Review level {level + 1}</button>}</label>
     </div>
     </details>
