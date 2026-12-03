@@ -97,6 +97,7 @@ import {
   bardicPerformanceRounds,
   characterCombatStats,
   combatSizeModifier,
+  combatManeuverAbilityModifier,
   channelEnergyPolarityOptionIdsForAlignment,
   characterLandSpeed,
   characterPrecisionDamageRules,
@@ -1147,6 +1148,10 @@ export default function Home() {
     () => [...new Set(activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []))],
     [activeEffects],
   );
+  const maneuverFeatIds = useMemo(
+    () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
+    [selectedFeatIds, selectedClassFeatIds, activeTemporaryFeatIds],
+  );
   const shieldEquipped = useMemo(() => equippedShieldBonus(inventory) > 0, [inventory]);
   const selectedFeatBonuses = useMemo(
     () =>
@@ -1256,6 +1261,11 @@ export default function Home() {
     : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
+    const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
+      - combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size);
+    const defensiveTrainingAdjustment = maneuverFeatIds.has("defensive-combat-training") ? level - baseCombat.baseAttackBonus : 0;
+    const armorClassPenalties = activeEffects.filter((effect) => effect.target === "armorClass" && effect.bonus < 0)
+      .reduce((total, effect) => total + effect.bonus, 0);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
@@ -1325,14 +1335,17 @@ export default function Home() {
         favoredClassHitPoints,
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
-        selectedArchetypeCombatBonuses.combatManeuverBonus,
+        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment,
       combatManeuverDefense:
         baseCombat.combatManeuverDefense +
-        selectedArchetypeCombatBonuses.combatManeuverDefense + kensaiCannyDefense,
+        selectedArchetypeCombatBonuses.combatManeuverDefense + kensaiCannyDefense
+        + equipmentBonuses.combatManeuverDefense + selectedFeatBonuses.combatManeuverDefense
+        + defensiveTrainingAdjustment + armorClassPenalties,
     };
   }, [
     activeEffects,
     armorLimits.maximumDexterityBonus,
+    ancestry.size,
     shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
@@ -1340,6 +1353,8 @@ export default function Home() {
     inventory,
     kensaiCannyDefense,
     kensaiIntelligenceBonus,
+    level,
+    maneuverFeatIds,
     oracleCurse.initiative,
     selectedArchetypeInitiativeBonus,
     selectedArchetypeArmorBenefits.armorClass,
@@ -4977,7 +4992,7 @@ export default function Home() {
                   defense: combat.combatManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
-                  featIds: new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
+                  featIds: maneuverFeatIds,
                 }}
                 checks={[
                   {

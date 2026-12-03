@@ -65,6 +65,7 @@ export function abilityBoostCount(level: number): number;
 export function normalizeAbilityBoosts(boosts: unknown, level: number): AbilityName[];
 export function abilityModifiers(abilities: AbilityScores): AbilityScores;
 export function combatSizeModifier(size: string): number;
+export function combatManeuverAbilityModifier(modifiers: Pick<AbilityScores, "strength" | "dexterity">, size: string, agile?: boolean): number;
 export function characterCombatStats(characterClass: CharacterClass, level: number, abilities: AbilityScores, size?: string): CharacterCombatStats;
 export function averageHitPoints(hitDie: number, level: number, constitutionModifier?: number): number;
 export function multiclassAverageHitPoints(classes: CharacterClass[], classLevels: Array<{ classId: string; level: number }>, constitutionModifier?: number): number;
@@ -131,6 +132,7 @@ export function featBonuses(selectedFeatIds: string[], feats: CharacterFeat[], s
   saves: Record<"fortitude" | "reflex" | "will", number>;
   armorClass: Record<"normal" | "touch" | "flatFooted", number>;
   shieldArmorClass: number;
+  combatManeuverDefense: number;
   hitPoints: number;
   skillBonuses: Record<string, number>;
   weaponBonuses: Record<string, { attack: number; damage: number }>;

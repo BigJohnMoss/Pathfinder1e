@@ -296,14 +296,18 @@ export function combatSizeModifier(size) {
   return Object.hasOwn(combatSizeModifiers, key) ? combatSizeModifiers[key] : 0;
 }
 
+export function combatManeuverAbilityModifier(modifiers, size, agile = false) {
+  return agile || ["fine", "diminutive", "tiny"].includes(size.toLowerCase())
+    ? modifiers.dexterity
+    : modifiers.strength;
+}
+
 export function characterCombatStats(characterClass, level, abilities, size = "medium") {
   assertClassLevel(characterClass, level);
   const modifiers = abilityModifiers(abilities);
   const bab = classBaseAttackBonus(characterClass, level);
   const sizeModifier = combatSizeModifier(size);
-  const maneuverAbility = ["fine", "diminutive", "tiny"].includes(size.toLowerCase())
-    ? modifiers.dexterity
-    : modifiers.strength;
+  const maneuverAbility = combatManeuverAbilityModifier(modifiers, size);
   const baseSaves = Object.fromEntries(
     Object.keys(characterClass.saves).map((save) => [
       save,
@@ -2498,6 +2502,7 @@ export function featBonuses(
     saves: { fortitude: 0, reflex: 0, will: 0 },
     armorClass: { normal: 0, touch: 0, flatFooted: 0 },
     shieldArmorClass: 0,
+    combatManeuverDefense: 0,
     hitPoints: 0,
     skillBonuses: {},
     weaponBonuses: {},
@@ -2517,6 +2522,8 @@ export function featBonuses(
     const effects = feat.effects ?? {};
     result.initiative += effects.initiative ?? 0;
     addSource(feat.name, "Initiative", effects.initiative ?? 0);
+    result.combatManeuverDefense += effects.combatManeuverDefense ?? 0;
+    addSource(feat.name, "CMD", effects.combatManeuverDefense ?? 0);
     if (shieldEquipped && effects.shieldArmorClass) {
       result.shieldArmorClass += effects.shieldArmorClass;
       addSource(feat.name, "Shield bonus", effects.shieldArmorClass);
