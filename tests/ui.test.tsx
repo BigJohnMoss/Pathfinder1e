@@ -2259,6 +2259,52 @@ test("resolves the Inescapable Grasp ghost-touch save on an incorporeal hit", as
   }
 });
 
+test("unlocks Rapid Grappler only after successful move-action maintenance", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "16" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Feat 5", "Rapid Grappler");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  await user.selectOptions(screen.getByLabelText("Current grapple condition"), "grappled");
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "maintain");
+  const timing = screen.getByLabelText("Maintenance action");
+  const swift = screen.getByRole("option", { name: "Swift (Rapid Grappler)" }) as HTMLOptionElement;
+  const roll = () => screen.getByRole("button", { name: /^Roll grapple maintenance/ }) as HTMLButtonElement;
+  const ordinaryBonus = Number(roll().textContent?.match(/\+([0-9]+)/)?.[1]);
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(roll());
+    assert.equal(swift.disabled, true);
+    await user.selectOptions(timing, "move");
+    Math.random = () => 0;
+    await user.click(roll());
+    assert.equal(swift.disabled, true);
+    Math.random = () => 0.5;
+    await user.click(roll());
+    assert.equal(swift.disabled, false);
+    await user.selectOptions(timing, "swift");
+    assert.equal(roll().textContent, `Roll grapple maintenance (+${ordinaryBonus - 5})`);
+    await user.click(roll());
+    assert.match(screen.getAllByLabelText("Grapple maintenance maneuver total")[0].closest("li")?.textContent ?? "", /swift action.*Success/);
+    assert.equal(roll().disabled, true);
+    await user.selectOptions(timing, "move");
+    await user.click(roll());
+    assert.equal(swift.disabled, true);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    await user.click(roll());
+    assert.equal(swift.disabled, false);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
   const user = userEvent.setup();
   render(<Home />);
