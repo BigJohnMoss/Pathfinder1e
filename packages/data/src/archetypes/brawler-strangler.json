@@ -3,14 +3,15 @@
   "name": "Strangler",
   "classId": "brawler",
   "summary": "A strangler is trained to choke the life out of her victims with her vise-like grip.",
-  "replacesText": "Class Skills; Brawler’s Flurry; AC Bonus; Knockout; Awesome Blow; Improved Awesome Blow",
+  "replacesText": "Class Skills; Unarmed Strike; Brawler’s Flurry; AC Bonus; Knockout; Awesome Blow; Improved Awesome Blow",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Strangle damage and Practiced Strangler defenses apply in active play. Sleeper Hold and Neckbreaker still require manual resolution."
   ],
   "replacements": [
     {
       "featureIds": [
+        "brawler-unarmed-strike-1",
         "brawler-flurry-2",
         "brawler-ac-bonus-4",
         "brawler-knockout-4",

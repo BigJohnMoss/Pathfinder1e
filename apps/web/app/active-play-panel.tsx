@@ -92,12 +92,13 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
   grappleCondition?: GrappleCondition;
+  grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
   attacks: EquipmentAttack[];
@@ -278,7 +279,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice }: ManeuverRollInput) => {
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction,
@@ -301,6 +302,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       else onGrappleConditionChange?.("grappled");
 
       if (damageWeapon) recordGrappleDamage(damageWeapon, "Grapple damage", nonlethalGrappleDamage);
+      if (strangleDice) {
+        const damage = rollDice(strangleDice, 6);
+        recordRoll({ label: "Strangle damage", formula: `${strangleDice}d6 precision`, rolls: damage.rolls,
+          total: damage.total, verdict: nonlethalGrappleDamage ? "Nonlethal damage" : undefined });
+      }
       if (maneuvers?.grappleAdjustments?.constrict && (grappleAction !== "escape" || takeControl)) {
         const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
         if (unarmedStrike) recordGrappleDamage(unarmedStrike, "Tetori constrict damage");
@@ -492,7 +498,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <option value="pinning">Holding an opponent pinned</option>
         <option value="pinned">Pinned</option>
       </select></label>
-      {grappleCondition === "grappled" && <p className="hint">Grappling restricts movement and reduces Dexterity by 4.</p>}
+      {inGrapple && <p className="hint">Grappling restricts movement{grappleDexterityPenalty ? ` and reduces Dexterity by ${grappleDexterityPenalty}` : ""}.</p>}
       {grappleCondition === "pinned" && <p className="hint">Escape the pin under Combat maneuvers. The pin restricts movement and prevents weapon attacks.</p>}
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
