@@ -1630,6 +1630,50 @@ test("handles grapple stages and distinguishes maneuver rolls from Escape Artist
   }
 });
 
+test("applies dwarven maneuver traits only against their listed conditions and opponents", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "dwarf");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const baseCmd = Number(screen.getByText("CMB / CMD").nextElementSibling?.textContent?.split(" / ")[1]);
+  const open = async () => {
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    return screen.findByLabelText("Maneuver");
+  };
+  const defense = (name: string, value: number) => assert.ok(screen.getByText(new RegExp("Your CMD against " + name + " is " + value + "\\.")));
+  let maneuver = await open();
+  defense("trip", baseCmd + 4);
+  await user.click(screen.getByLabelText("You stand on the ground"));
+  defense("trip", baseCmd);
+  await user.selectOptions(maneuver, "drag");
+  await user.click(screen.getByLabelText("You stand on the ground"));
+  defense("drag", baseCmd + 4);
+  await user.selectOptions(maneuver, "reposition");
+  defense("reposition", baseCmd);
+  await user.selectOptions(screen.getByLabelText("Opponent type"), "giant");
+  defense("reposition", baseCmd + 4);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.click(screen.getByRole("checkbox", { name: "Relentless" }));
+  await user.click(screen.getByRole("checkbox", { name: "Deep Warrior" }));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  maneuver = await open();
+  defense("trip", baseCmd);
+  await user.selectOptions(maneuver, "overrun");
+  assert.ok(screen.getByRole("button", { name: "Roll overrun (+3)" }));
+  await user.click(screen.getByLabelText("Both creatures stand on the ground"));
+  assert.ok(screen.getByRole("button", { name: "Roll overrun (+1)" }));
+
+  await user.selectOptions(maneuver, "grapple");
+  await user.selectOptions(screen.getByLabelText("Opponent type"), "aberration");
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (+3)" }));
+  defense("grapple", baseCmd + 2);
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "escape");
+  assert.ok(screen.getByRole("button", { name: "Roll grapple escape (+1)" }));
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

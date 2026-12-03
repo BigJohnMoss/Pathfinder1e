@@ -14,7 +14,7 @@
     {"id": "dwarf-greed", "name": "Greed", "summary": "Gain +2 Appraise to determine the price of nonmagical goods containing precious metals or gemstones."},
     {"id": "dwarf-hatred", "name": "Hatred", "summary": "Gain +1 on attacks against humanoids of the orc and goblinoid subtypes."},
     {"id": "dwarf-hardy", "name": "Hardy", "summary": "Gain +2 on saves against poison, spells, and spell-like abilities."},
-    {"id": "dwarf-stability", "name": "Stability", "summary": "Gain +4 CMD against bull rush and trip while standing on the ground."},
+    {"id": "dwarf-stability", "name": "Stability", "summary": "Gain +4 CMD against bull rush, drag, and trip while standing on the ground."},
     {"id": "dwarf-stonecunning", "name": "Stonecunning", "summary": "Gain +2 Perception to notice unusual stonework and automatically check within 10 feet."},
     {"id": "dwarf-weapon-familiarity", "name": "Weapon Familiarity", "summary": "Treat dwarven weapons as martial and gain the traditional dwarven weapon proficiencies."}
   ],

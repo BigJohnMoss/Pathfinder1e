@@ -41,6 +41,7 @@ export type ManeuverStats = {
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   featIds: ReadonlySet<string>;
+  ancestryTraitIds: ReadonlySet<string>;
 };
 
 const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${value}`;
@@ -60,6 +61,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [handsOccupied, setHandsOccupied] = useState(false);
   const [subsequentRound, setSubsequentRound] = useState(true);
   const [useEscapeArtist, setUseEscapeArtist] = useState(false);
+  const [grounded, setGrounded] = useState(true);
+  const [opponentType, setOpponentType] = useState("other");
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
   const maneuver = maneuvers.find(({ id }) => id === maneuverId) ?? maneuvers[0];
@@ -76,9 +79,18 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const defenseFeatBonus = (id: string) => stats.featIds.has("improved-" + id) ? 2 : 0;
   const improvedBonus = defenseFeatBonus(maneuver.id);
   const greaterBonus = stats.featIds.has("greater-" + maneuver.id) ? 2 : 0;
+  const stability = stats.ancestryTraitIds.has("dwarf-stability") && ["bull-rush", "drag", "trip"].includes(maneuver.id);
+  const relentless = stats.ancestryTraitIds.has("dwarf-relentless") && ["bull-rush", "overrun"].includes(maneuver.id);
+  const defensiveTraining = stats.ancestryTraitIds.has("dwarf-defensive-training");
+  const deepWarrior = stats.ancestryTraitIds.has("dwarf-deep-warrior");
+  const againstAberration = deepWarrior && opponentType === "aberration";
+  const opponentDodgeBonus = defensiveTraining && opponentType === "giant" ? 4 : againstAberration ? 2 : 0;
+  const stabilityBonus = stability && grounded ? 4 : 0;
+  const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
+  const defense = stats.defense + opponentDodgeBonus;
   const modifier = escapeArtist ? escapeArtistModifier + situational
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + (escaping ? 0 : improvedBonus + greaterBonus) - unarmedDisarmPenalty + grappleModifier;
+      + situational + (escaping ? 0 : improvedBonus + greaterBonus) - unarmedDisarmPenalty + grappleModifier + racialCheckBonus;
   const rollName = escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name;
   const buttonName = escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
@@ -89,8 +101,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
     return training || attack.cannotBeDisarmed ? [{
       id: attack.id,
       name: attack.name,
-      disarmDefense: stats.defense + training + defenseFeatBonus("disarm"),
-      sunderDefense: stats.defense + training + defenseFeatBonus("sunder"),
+      disarmDefense: defense + training + defenseFeatBonus("disarm"),
+      sunderDefense: defense + training + defenseFeatBonus("sunder"),
       cannotBeDisarmed: attack.cannotBeDisarmed,
     }] : [];
   });
@@ -110,6 +122,11 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
           if (selected) setGrappleAction(selected.id);
         }}>
           {grappleActions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>}
+        {(defensiveTraining || deepWarrior) && <label>Opponent type<select value={opponentType} onChange={(event) => setOpponentType(event.target.value)}>
+          <option value="other">Other</option>
+          {defensiveTraining && <option value="giant">Giant subtype</option>}
+          {deepWarrior && <option value="aberration">Aberration</option>}
         </select></label>}
         <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
@@ -132,7 +149,14 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         <input type="checkbox" checked={useEscapeArtist} onChange={(event) => setUseEscapeArtist(event.target.checked)} />
         Use Escape Artist
       </label>}
-      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {stats.defense + improvedBonus}.
+      {(stability || relentless) && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={grounded} onChange={(event) => setGrounded(event.target.checked)} />
+        {relentless ? "Both creatures stand on the ground" : "You stand on the ground"}
+      </label>}
+      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus}.
+        {stabilityBonus > 0 && " Stability adds +4 CMD."}
+        {relentless && grounded && " Relentless adds +2 CMB."}
+        {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}
         {escaping && " Escaping a grapple does not provoke an attack of opportunity."}
         {!escaping && !maintaining && improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
         {maintaining && (greaterBonus ? " Greater Grapple lets you maintain as a move action." : " Maintaining normally takes a standard action.")}
