@@ -29,7 +29,7 @@ const boundedInteger = (value: string, minimum: number, maximum: number) =>
 export function CombatManeuverControls({ stats, attacks, onRoll }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
-  onRoll: (name: string, modifier: number, targetDefense: number, weaponName?: string) => void;
+  onRoll: (id: string, name: string, modifier: number, targetDefense: number, weapon?: EquipmentAttack) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [maneuverId, setManeuverId] = useState("trip");
@@ -73,7 +73,7 @@ export function CombatManeuverControls({ stats, attacks, onRoll }: {
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
         <label>Situational CMB modifier<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
-        <button type="button" onClick={() => onRoll(maneuver.name, modifier, targetDefense, weapon?.name)}>Roll {maneuver.name.toLowerCase()} ({signed(modifier)})</button>
+        <button type="button" onClick={() => onRoll(maneuver.id, maneuver.name, modifier, targetDefense, weapon)}>Roll {maneuver.name.toLowerCase()} ({signed(modifier)})</button>
       </div>
       <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {stats.defense + improvedBonus}.
         {improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}

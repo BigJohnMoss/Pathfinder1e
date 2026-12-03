@@ -66,3 +66,46 @@ export function confirmCriticalThreat(attackResolution, confirmationRoll) {
   const confirmation = resolveAttackRoll(confirmationRoll, attackResolution.armorClass);
   return { attempted: true, confirmed: confirmation.hit, confirmation };
 }
+
+export function resolveCombatManeuver(roll, targetDefense, maneuver, { armed = false, greaterDirtyTrick = false, random = Math.random } = {}) {
+  const success = resolveAttackRoll(roll, targetDefense).hit;
+  const margin = roll.total - targetDefense;
+  if (!success) {
+    if (margin <= -10 && maneuver === "trip") return { success, consequence: "You fall prone." };
+    if (margin <= -10 && maneuver === "disarm" && armed) return { success, consequence: "You drop the weapon used in the attempt." };
+    return { success };
+  }
+
+  const extraSteps = Math.max(0, Math.floor(margin / 5));
+  const distance = 5 * (1 + extraSteps);
+  let consequence;
+  switch (maneuver) {
+    case "bull-rush":
+      consequence = `Push the target up to ${distance} ft.`;
+      break;
+    case "drag":
+      consequence = `Drag the target up to ${distance} ft., limited by your available movement.`;
+      break;
+    case "reposition":
+      consequence = `Reposition the target up to ${distance} ft.`;
+      break;
+    case "overrun":
+      consequence = margin >= 5 ? "Move through the target’s space and knock it prone." : "Move through the target’s space.";
+      break;
+    case "trip":
+      consequence = "The target falls prone.";
+      break;
+    case "disarm":
+      consequence = margin >= 10 ? "The target drops up to two held items." : "The target drops one held item.";
+      break;
+    case "dirty-trick": {
+      const baseRounds = greaterDirtyTrick ? rollDice(1, 4, 0, random).total : 1;
+      const rounds = baseRounds + extraSteps;
+      const removal = greaterDirtyTrick ? "standard" : "move";
+      const durationRoll = greaterDirtyTrick ? ` (d4 rolled ${baseRounds})` : "";
+      consequence = `The condition lasts ${rounds} ${rounds === 1 ? "round" : "rounds"}${durationRoll}. Removing it takes a ${removal} action.`;
+      break;
+    }
+  }
+  return { success, consequence };
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { confirmCriticalThreat, parseCriticalThreatRange, parseDiceExpression, resolveAttackRoll, rollD20Check, rollDice, rollDiceExpression } from "../packages/engine/src/index.js";
+import { confirmCriticalThreat, parseCriticalThreatRange, parseDiceExpression, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression } from "../packages/engine/src/index.js";
 
 test("rolls bounded dice and applies modifiers", () => {
   assert.deepEqual(rollDice(3, 6, 2, () => 0.5), {
@@ -49,4 +49,34 @@ test("confirms only threatened critical hits against the same Armor Class", () =
   assert.equal(confirmCriticalThreat(threat, roll(8, 13)).confirmed, false);
   assert.equal(confirmCriticalThreat(threat, roll(12, 18)).confirmed, true);
   assert.equal(confirmCriticalThreat(threat, roll(20, 15)).confirmed, true);
+});
+
+test("combat maneuvers report effects determined by the margin against CMD", () => {
+  const againstTen = (total, maneuver, context) =>
+    resolveCombatManeuver({ total, natural: 11 }, 10, maneuver, context);
+  assert.match(againstTen(19, "bull-rush").consequence, /10 ft/);
+  assert.match(againstTen(20, "drag").consequence, /15 ft/);
+  assert.match(againstTen(10, "reposition").consequence, /5 ft/);
+  assert.doesNotMatch(againstTen(14, "overrun").consequence, /prone/);
+  assert.match(againstTen(15, "overrun").consequence, /prone/);
+  assert.match(againstTen(19, "disarm").consequence, /one held item/);
+  assert.match(againstTen(20, "disarm").consequence, /two held items/);
+  assert.equal(againstTen(1, "trip").consequence, undefined);
+  assert.match(againstTen(0, "trip").consequence, /You fall prone/);
+  assert.match(againstTen(0, "disarm", { armed: true }).consequence, /You drop the weapon/);
+  assert.equal(againstTen(0, "disarm").consequence, undefined);
+});
+
+test("natural maneuver results respect the threshold and Greater Dirty Trick rolls duration once", () => {
+  assert.deepEqual(resolveCombatManeuver({ total: 14, natural: 20 }, 30, "bull-rush"), {
+    success: true,
+    consequence: "Push the target up to 5 ft.",
+  });
+  assert.equal(resolveCombatManeuver({ total: 32, natural: 1 }, 30, "trip").success, false);
+  assert.match(resolveCombatManeuver({ total: 22, natural: 12 }, 12, "dirty-trick").consequence, /3 rounds.*move action/);
+  let durationRolls = 0;
+  const greater = { greaterDirtyTrick: true, random: () => { durationRolls += 1; return 0.6; } };
+  assert.match(resolveCombatManeuver({ total: 22, natural: 12 }, 12, "dirty-trick", greater).consequence, /5 rounds.*d4 rolled 3.*standard action/);
+  assert.equal(resolveCombatManeuver({ total: 9, natural: 2 }, 12, "dirty-trick", greater).success, false);
+  assert.equal(durationRolls, 1);
 });

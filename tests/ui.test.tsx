@@ -1436,7 +1436,7 @@ test("rolls combat maneuvers against CMD with weapon training and protects a mas
     Math.random = () => 0.5;
     await user.click(roll("trip"));
     assert.equal(result("Trip").textContent, String(11 + baseCmb + 4));
-    assert.match(verdict("Trip"), /Success against CMD/);
+    assert.match(verdict("Trip"), /Success against CMD.*The target falls prone/);
 
     await user.selectOptions(control, "grapple");
     assert.equal(screen.queryByLabelText("Maneuver weapon"), null);
