@@ -1587,7 +1587,7 @@ test("handles grapple stages and distinguishes maneuver rolls from Escape Artist
   render(<Home />);
   await user.selectOptions(screen.getByLabelText("Class"), "fighter");
   fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
-  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "14" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
   await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
@@ -1597,26 +1597,35 @@ test("handles grapple stages and distinguishes maneuver rolls from Escape Artist
 
   const step = screen.getByLabelText("Grapple action");
   const target = screen.getByLabelText("Opponent CMD");
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const armorClass = () => screen.getByText("AC / touch / flat-footed").nextElementSibling?.textContent;
   const latest = (name: string) => screen.getAllByLabelText(name)[0].closest("li")?.textContent ?? "";
   const oldRandom = Math.random;
   try {
     Math.random = () => 0.5;
     await user.click(screen.getByRole("button", { name: "Roll grapple (+1)" }));
     assert.match(latest("Grapple maneuver total"), /Both creatures become grappled/);
+    assert.equal(condition.value, "grappled");
+    assert.equal(armorClass(), "12 / 12 / 10");
 
     await user.selectOptions(step, "pin");
     fireEvent.change(target, { target: { value: "15" } });
     await user.click(screen.getByRole("button", { name: "Roll grapple maintenance (+6)" }));
     assert.match(latest("Grapple maintenance maneuver total"), /target becomes pinned/);
+    assert.equal(condition.value, "pinning");
+    assert.equal(armorClass(), "10 / 10 / 10");
     await user.click(screen.getByLabelText(/Hold continues from an earlier round/));
     await user.click(screen.getByRole("button", { name: "Roll grapple maintenance (+1)" }));
     assert.match(latest("Grapple maintenance maneuver total"), /Failure against CMD 15/);
+    assert.equal(condition.value, "pinning");
 
     await user.selectOptions(step, "escape");
+    await user.click(screen.getByLabelText("Take control of the grapple on success"));
     fireEvent.change(target, { target: { value: "999" } });
     Math.random = () => 0.99;
     await user.click(screen.getByRole("button", { name: /^Roll grapple escape/ }));
-    assert.match(latest("Grapple escape maneuver total"), /Success against CMD 999.*end the grapple or take control/);
+    assert.match(latest("Grapple escape maneuver total"), /Success against CMD 999.*You take control of the grapple/);
+    assert.equal(condition.value, "grappled");
     await user.click(screen.getByLabelText("Use Escape Artist"));
     await user.click(screen.getByRole("button", { name: /^Roll Escape Artist/ }));
     assert.match(latest("Escape Artist grapple escape check total"), /Failure against CMD 999/);
@@ -1625,6 +1634,15 @@ test("handles grapple stages and distinguishes maneuver rolls from Escape Artist
     Math.random = () => 0;
     await user.click(screen.getByRole("button", { name: /^Roll Escape Artist/ }));
     assert.match(latest("Escape Artist grapple escape check total"), /Success against CMD 1.*You escape the grapple/);
+    assert.equal(condition.value, "none");
+
+    await user.selectOptions(condition, "pinned");
+    await user.click(screen.getByLabelText("Use Escape Artist"));
+    assert.equal(screen.queryByLabelText("Take control of the grapple on success"), null);
+    Math.random = () => 0.5;
+    await user.click(screen.getByRole("button", { name: /^Roll grapple escape/ }));
+    assert.match(latest("Grapple escape maneuver total"), /Success against CMD 1.*You escape the grapple/);
+    assert.equal(condition.value, "none");
   } finally {
     Math.random = oldRandom;
   }

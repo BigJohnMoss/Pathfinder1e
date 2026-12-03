@@ -77,7 +77,7 @@ const grappleConsequences = {
 };
 
 export function resolveCombatManeuver(roll, targetDefense, maneuver, {
-  armed = false, grappleAction = "start", escapeArtist = false, greaterDirtyTrick = false, random = Math.random,
+  armed = false, grappleAction = "start", escapeArtist = false, takeControl, greaterDirtyTrick = false, random = Math.random,
 } = {}) {
   const skillEscape = maneuver === "grapple" && grappleAction === "escape" && escapeArtist;
   const success = skillEscape ? roll.total >= targetDefense : resolveAttackRoll(roll, targetDefense).hit;
@@ -93,7 +93,10 @@ export function resolveCombatManeuver(roll, targetDefense, maneuver, {
   let consequence;
   switch (maneuver) {
     case "grapple":
-      consequence = skillEscape ? "You escape the grapple." : grappleConsequences[grappleAction];
+      consequence = grappleConsequences[grappleAction];
+      if (grappleAction === "escape" && (skillEscape || takeControl !== undefined)) {
+        consequence = takeControl && !skillEscape ? "You take control of the grapple." : "You escape the grapple.";
+      }
       break;
     case "bull-rush":
       consequence = `Push the target up to ${distance} ft.`;

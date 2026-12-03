@@ -34,6 +34,7 @@ export type ManeuverRollInput = {
   weapon?: EquipmentAttack;
   grappleAction?: GrappleAction;
   escapeArtist?: boolean;
+  takeControl?: boolean;
 };
 
 export type ManeuverStats = {
@@ -41,6 +42,7 @@ export type ManeuverStats = {
   defense: number;
   flatFootedDefense?: number;
   grappleCondition: GrappleCondition;
+  deniesDodge: boolean;
   grappleCheckPenaltyExemption: number;
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
@@ -67,6 +69,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [handsOccupied, setHandsOccupied] = useState(false);
   const [subsequentRound, setSubsequentRound] = useState(true);
   const [useEscapeArtist, setUseEscapeArtist] = useState(false);
+  const [reverseGrapple, setReverseGrapple] = useState(false);
   const [grounded, setGrounded] = useState(true);
   const [opponentType, setOpponentType] = useState("other");
   const [flatFooted, setFlatFooted] = useState(false);
@@ -79,6 +82,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const escaping = grappling && grappleAction === "escape";
   const maintaining = grappling && grappleAction !== "start" && !escaping;
   const escapeArtist = escaping && useEscapeArtist && escapeArtistModifier !== undefined;
+  const canReverseGrapple = escaping && !pinned && !escapeArtist;
   const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
   const meleeWeapons = attacks.filter(({ range }) => range === undefined);
   const weapon = maneuver.usesWeapon
@@ -98,7 +102,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const stabilityBonus = stability && grounded ? 4 : 0;
   const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
   const flatFootedDefense = flatFooted ? stats.flatFootedDefense : undefined;
-  const defense = flatFootedDefense ?? stats.defense + (pinned ? 0 : opponentDodgeBonus);
+  const defense = flatFootedDefense ?? stats.defense + (stats.deniesDodge ? 0 : opponentDodgeBonus);
   const grappleCheckBonus = grappling ? (stats.grappleAdjustments?.check ?? 0) + stats.grappleCheckPenaltyExemption : 0;
   const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
@@ -150,6 +154,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         <button type="button" onClick={() => onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
           grappleAction: grappling ? grappleAction : undefined, escapeArtist,
+          takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -163,6 +168,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
       {escaping && escapeArtistModifier !== undefined && <label className="attack-damage-toggle">
         <input type="checkbox" checked={useEscapeArtist} onChange={(event) => setUseEscapeArtist(event.target.checked)} />
         Use Escape Artist
+      </label>}
+      {canReverseGrapple && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={reverseGrapple} onChange={(event) => setReverseGrapple(event.target.checked)} />
+        Take control of the grapple on success
       </label>}
       {(stability || relentless) && <label className="attack-damage-toggle">
         <input type="checkbox" checked={grounded} onChange={(event) => setGrounded(event.target.checked)} />
