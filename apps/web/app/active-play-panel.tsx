@@ -280,15 +280,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     });
   };
   const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude }: ManeuverRollInput) => {
-    const isSleeperHold = grappleAction === "sleeper-hold";
-    const sleeperHold = isSleeperHold ? maneuvers?.sleeperHold : undefined;
-    if (isSleeperHold) {
-      if (!sleeperHold || grappleCondition !== "pinning" || sleeperHold.remaining < 1 || targetFortitude === undefined) return;
-      sleeperHold.spend();
-    }
+    const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
+    const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
+    const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
+    const finisher = sleeperHold ?? neckbreaker;
+    if (usesFinisher && (!finisher || grappleCondition !== "pinning" || (sleeperHold?.remaining ?? 1) < 1 || targetFortitude === undefined)) return;
+    sleeperHold?.spend();
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
-      grappleAction: isSleeperHold ? "maintain" : grappleAction,
+      grappleAction: usesFinisher ? "maintain" : grappleAction,
       escapeArtist,
       takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
@@ -303,24 +303,30 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
     });
     if (success && grappleAction) {
-      if (sleeperHold && targetFortitude !== undefined) {
+      if (finisher && targetFortitude !== undefined) {
         const save = rollD20Check(targetFortitude);
-        const saved = save.natural === 20 || (save.natural !== 1 && save.total >= sleeperHold.dc);
-        const duration = saved ? 0 : rollDice(1, 6).total;
+        const saved = save.natural === 20 || (save.natural !== 1 && save.total >= finisher.dc);
+        const duration = sleeperHold && !saved ? rollDice(1, 6).total : 0;
+        const verdict = saved ? `Success against DC ${finisher.dc}${neckbreaker ? " · The target takes grapple damage." : ""}`
+          : `Failure against DC ${finisher.dc} · ${neckbreaker ? "The target dies."
+            : `Unconscious for ${duration} round${duration === 1 ? "" : "s"}. The target can retry the save each turn as a full-round action.`}`;
         recordRoll({
-          label: "Sleeper Hold Fortitude save",
+          label: `${name} Fortitude save`,
           formula: `1d20 ${targetFortitude < 0 ? "−" : "+"} ${Math.abs(targetFortitude)}`,
           rolls: save.rolls, total: save.total, outcome: save.outcome,
-          verdict: saved ? `Success against DC ${sleeperHold.dc}`
-            : `Failure against DC ${sleeperHold.dc} · Unconscious for ${duration} round${duration === 1 ? "" : "s"}. The target can retry the save each turn as a full-round action.`,
+          verdict,
         });
-        return;
+        if (sleeperHold) return;
+        if (!saved) {
+          onGrappleConditionChange?.("none");
+          return;
+        }
       }
       if (grappleAction === "escape") onGrappleConditionChange?.(takeControl ? "grappled" : "none");
       else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
-      else onGrappleConditionChange?.("grappled");
+      else if (!neckbreaker) onGrappleConditionChange?.("grappled");
 
-      if (damageWeapon) recordGrappleDamage(damageWeapon, "Grapple damage", nonlethalGrappleDamage);
+      if (damageWeapon) recordGrappleDamage(damageWeapon, neckbreaker ? "Neckbreaker damage" : "Grapple damage", nonlethalGrappleDamage);
       if (strangleDice) {
         const damage = rollDice(strangleDice, 6);
         recordRoll({ label: "Strangle damage", formula: `${strangleDice}d6 precision`, rolls: damage.rolls,
