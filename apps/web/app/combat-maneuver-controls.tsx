@@ -38,6 +38,7 @@ export type ManeuverRollInput = {
 export type ManeuverStats = {
   bonus: number;
   defense: number;
+  flatFootedDefense?: number;
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   featIds: ReadonlySet<string>;
@@ -63,6 +64,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [useEscapeArtist, setUseEscapeArtist] = useState(false);
   const [grounded, setGrounded] = useState(true);
   const [opponentType, setOpponentType] = useState("other");
+  const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
   const maneuver = maneuvers.find(({ id }) => id === maneuverId) ?? maneuvers[0];
@@ -87,7 +89,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const opponentDodgeBonus = defensiveTraining && opponentType === "giant" ? 4 : againstAberration ? 2 : 0;
   const stabilityBonus = stability && grounded ? 4 : 0;
   const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
-  const defense = stats.defense + opponentDodgeBonus;
+  const flatFootedDefense = flatFooted ? stats.flatFootedDefense : undefined;
+  const defense = flatFootedDefense ?? stats.defense + opponentDodgeBonus;
   const modifier = escapeArtist ? escapeArtistModifier + situational
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus) - unarmedDisarmPenalty + grappleModifier + racialCheckBonus;
@@ -152,6 +155,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
       {(stability || relentless) && <label className="attack-damage-toggle">
         <input type="checkbox" checked={grounded} onChange={(event) => setGrounded(event.target.checked)} />
         {relentless ? "Both creatures stand on the ground" : "You stand on the ground"}
+      </label>}
+      {stats.flatFootedDefense !== undefined && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={flatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />
+        Use flat-footed CMD
       </label>}
       <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus}.
         {stabilityBonus > 0 && " Stability adds +4 CMD."}

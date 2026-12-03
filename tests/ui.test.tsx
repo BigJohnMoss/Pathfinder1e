@@ -1674,6 +1674,42 @@ test("applies dwarven maneuver traits only against their listed conditions and o
   assert.ok(screen.getByRole("button", { name: "Roll grapple escape (+1)" }));
 });
 
+test("calculates flat-footed CMD while retaining deflection and honoring Uncanny Dodge", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "16" } });
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Dodge");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "ring-protection-2");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const baseCmd = () => Number(screen.getByText("CMB / CMD").nextElementSibling?.textContent?.split(" / ")[1]);
+  const open = async () => {
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await screen.findByLabelText("Maneuver");
+  };
+  const defense = (value: number) => assert.ok(screen.getByText(new RegExp("Your CMD against trip is " + value + "\\.")));
+  await open();
+  const flatFooted = await screen.findByLabelText("Use flat-footed CMD");
+  const normal = baseCmd();
+  defense(normal);
+  await user.click(flatFooted);
+  defense(normal - 4);
+  await user.click(flatFooted);
+  defense(normal);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Class"), "rogue");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await open();
+  assert.equal(screen.queryByLabelText("Use flat-footed CMD"), null);
+  defense(baseCmd());
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

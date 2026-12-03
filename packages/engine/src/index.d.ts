@@ -132,7 +132,7 @@ export function featBonuses(selectedFeatIds: string[], feats: CharacterFeat[], s
   saves: Record<"fortitude" | "reflex" | "will", number>;
   armorClass: Record<"normal" | "touch" | "flatFooted", number>;
   shieldArmorClass: number;
-  combatManeuverDefense: number;
+  combatManeuverDefense: Record<"normal" | "flatFooted", number>;
   hitPoints: number;
   skillBonuses: Record<string, number>;
   weaponBonuses: Record<string, { attack: number; damage: number }>;

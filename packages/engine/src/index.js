@@ -2502,7 +2502,7 @@ export function featBonuses(
     saves: { fortitude: 0, reflex: 0, will: 0 },
     armorClass: { normal: 0, touch: 0, flatFooted: 0 },
     shieldArmorClass: 0,
-    combatManeuverDefense: 0,
+    combatManeuverDefense: { normal: 0, flatFooted: 0 },
     hitPoints: 0,
     skillBonuses: {},
     weaponBonuses: {},
@@ -2522,8 +2522,11 @@ export function featBonuses(
     const effects = feat.effects ?? {};
     result.initiative += effects.initiative ?? 0;
     addSource(feat.name, "Initiative", effects.initiative ?? 0);
-    result.combatManeuverDefense += effects.combatManeuverDefense ?? 0;
-    addSource(feat.name, "CMD", effects.combatManeuverDefense ?? 0);
+    const generalDefense = effects.combatManeuverDefense?.general ?? 0;
+    const dodgeDefense = effects.combatManeuverDefense?.dodge ?? 0;
+    result.combatManeuverDefense.normal += generalDefense + dodgeDefense;
+    result.combatManeuverDefense.flatFooted += generalDefense;
+    addSource(feat.name, "CMD", generalDefense + dodgeDefense);
     if (shieldEquipped && effects.shieldArmorClass) {
       result.shieldArmorClass += effects.shieldArmorClass;
       addSource(feat.name, "Shield bonus", effects.shieldArmorClass);

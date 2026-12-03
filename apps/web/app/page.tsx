@@ -1224,6 +1224,8 @@ export default function Home() {
     ],
     [activeEffects, allSelectedArchetypes, classLevelMap, selectedOptions, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds],
   );
+  const uncannyDodge = progression.features.some(({ name }) => /^Uncanny Dodge(?: \(Ex\))?$/.test(name))
+    || selectedArchetypeDefenses.some(({ kind, condition }) => kind === "uncannyDodge" && !condition);
   const selectedArchetypeSkillCheckRules = useMemo(
     () => archetypeSkillCheckRules(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
@@ -1267,6 +1269,9 @@ export default function Home() {
     const armorClassPenalties = activeEffects.filter((effect) => effect.target === "armorClass" && effect.bonus < 0)
       .reduce((total, effect) => total + effect.bonus, 0);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
+    const maneuverDefense = baseCombat.combatManeuverDefense
+      + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
+      + defensiveTrainingAdjustment + armorClassPenalties;
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -1336,11 +1341,9 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment,
-      combatManeuverDefense:
-        baseCombat.combatManeuverDefense +
-        selectedArchetypeCombatBonuses.combatManeuverDefense + kensaiCannyDefense
-        + equipmentBonuses.combatManeuverDefense + selectedFeatBonuses.combatManeuverDefense
-        + defensiveTrainingAdjustment + armorClassPenalties,
+      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + selectedFeatBonuses.combatManeuverDefense.normal,
+      flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
+        + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
   }, [
     activeEffects,
@@ -4996,6 +4999,7 @@ export default function Home() {
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
                   defense: combat.combatManeuverDefense,
+                  flatFootedDefense: uncannyDodge ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   featIds: maneuverFeatIds,
