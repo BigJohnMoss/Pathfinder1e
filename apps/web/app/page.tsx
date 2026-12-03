@@ -868,9 +868,11 @@ export default function Home() {
   const pinned = grappleCondition === "pinned";
   const pinning = grappleCondition === "pinning";
   const grappled = grappleCondition === "grappled" || pinning;
-  const combatAbilities = useMemo(() => grappled
-    ? { ...abilities, dexterity: Math.max(1, abilities.dexterity - 4) }
-    : abilities, [abilities, grappled]);
+  const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
+  const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
+  const combatAbilities = useMemo(() => grappleDexterityPenalty
+    ? { ...abilities, dexterity: Math.max(1, abilities.dexterity - grappleDexterityPenalty) }
+    : abilities, [abilities, grappleDexterityPenalty]);
   const pointBuy = pointBuySummary(baseAbilities, pointBuyBudget);
   useEffect(
     () =>
@@ -1270,7 +1272,8 @@ export default function Home() {
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
-  const deniedDexterityToAc = pinned || (pinning && !gracefulGrapplerImprovement);
+  const penalizedWhilePinned = pinned && stranglerLevel < 9;
+  const deniedDexterityToAc = penalizedWhilePinned || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
   const kensaiCannyDefense = !deniedDexterityToAc && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
     ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
@@ -1298,7 +1301,7 @@ export default function Home() {
     const armorClassPenalties = activeEffects.filter((effect) => effect.target === "armorClass" && effect.bonus < 0)
       .reduce((total, effect) => total + effect.bonus, 0);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
-    const pinnedArmorPenalty = pinned ? 4 : 0;
+    const pinnedArmorPenalty = penalizedWhilePinned ? 4 : 0;
     const lostDexterityToAc = deniedDexterityToAc ? Math.max(0, baseCombat.abilityModifiers.dexterity - dexterityReduction) : 0;
     const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
     const maneuverDefense = baseCombat.combatManeuverDefense
@@ -1375,7 +1378,7 @@ export default function Home() {
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
-        - (pinned ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
+        - (penalizedWhilePinned ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
@@ -1390,7 +1393,7 @@ export default function Home() {
     monkArmorBonus,
     grappleAttackPenalty,
     deniedDexterityToAc,
-    pinned,
+    penalizedWhilePinned,
     iaijutsu,
     inventory,
     kensaiCannyDefense,
@@ -3721,6 +3724,8 @@ export default function Home() {
         .map((rule) => Math.max(0, (classLevelMap[rule.classId] ?? 0) + (rule.levelAdjustment ?? 0))),
     ),
   );
+  const brawlerUnarmedDamageLevel = progression.features.some(({ id }) => id === "brawler-unarmed-strike-1") ? classLevelMap.brawler ?? 0 : 0;
+  const strangleDice = [1, 2, 8, 15].filter((milestone) => stranglerLevel >= milestone).length;
   const nonproficientWeaponIds = useMemo(() => hasSelectedArchetype && !archetypeCatalogueLoaded
     ? new Set<string>() : nonproficientWeapons({
     classes: progressionClasses,
@@ -3764,7 +3769,7 @@ export default function Home() {
     maneuver: Math.max(0, combat.abilityModifiers.dexterity + armorLimits.finesseShieldPenalty
       - combatManeuverAbilityModifier(combat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
-  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
+  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
     progression.baseAttackBonus,
@@ -5070,6 +5075,7 @@ export default function Home() {
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
                 grappleCondition={grappleCondition}
+                grappleDexterityPenalty={grappleDexterityPenalty}
                 onGrappleConditionChange={setGrappleCondition}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
@@ -5079,15 +5085,16 @@ export default function Home() {
                   grappleCondition,
                   deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
-                  flatFootedDefense: uncannyDodge || pinned ? undefined : combat.flatFootedManeuverDefense,
+                  flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   maneuverTraining,
-                  grappleAdjustments: gracefulGrappler || breakFree ? {
+                  grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
                     escape: breakFree,
                     constrict: gracefulGrappler && monkClassLevel >= 15,
+                    strangleDice,
                   } : undefined,
                   featIds: maneuverFeatIds,
                   ancestryTraitIds: new Set([

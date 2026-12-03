@@ -1892,6 +1892,48 @@ test("applies Tetori grapple base attack, progression feats, and Break Free", as
   }
 });
 
+test("applies Strangler damage and preserves defenses at the published levels", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "brawler");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const unarmed = () => screen.getByRole("button", { name: "Roll Unarmed strike attack" }).closest("article")?.textContent ?? "";
+  assert.match(unarmed(), /Damage 1d6/);
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Archetype"), "brawler-strangler");
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.match(unarmed(), /Damage 1d3/);
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const ac = () => screen.getByText("AC / touch / flat-footed").nextElementSibling?.textContent;
+  await user.selectOptions(condition, "grappled");
+  assert.equal(ac(), "12 / 12 / 10");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "2" } });
+  assert.equal(ac(), "14 / 14 / 10");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "pin");
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal(condition.value, "pinning");
+    assert.equal(ac(), "14 / 14 / 10");
+    assert.equal(screen.getByLabelText("Strangle damage total").textContent, "8");
+    await user.click(screen.getByRole("checkbox", { name: /Apply Strangle precision damage/ }));
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal(screen.getAllByLabelText("Strangle damage total").length, 1);
+  } finally {
+    Math.random = oldRandom;
+  }
+  await user.selectOptions(condition, "pinned");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  assert.equal(ac(), "6 / 6 / 6");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "9" } });
+  assert.equal(ac(), "14 / 14 / 10");
+  assert.equal((screen.getByRole("button", { name: "Roll Unarmed strike attack" }) as HTMLButtonElement).disabled, true);
+});
+
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
   const user = userEvent.setup();
   render(<Home />);

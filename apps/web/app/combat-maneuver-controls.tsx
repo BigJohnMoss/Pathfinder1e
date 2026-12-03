@@ -37,6 +37,7 @@ export type ManeuverRollInput = {
   takeControl?: boolean;
   damageWeapon?: EquipmentAttack;
   nonlethalGrappleDamage?: boolean;
+  strangleDice?: number;
 };
 
 export type ManeuverStats = {
@@ -49,7 +50,7 @@ export type ManeuverStats = {
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
-  grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean };
+  grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -74,6 +75,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [reverseGrapple, setReverseGrapple] = useState(false);
   const [grappleDamageWeaponId, setGrappleDamageWeaponId] = useState("unarmed-strike");
   const [nonlethalGrappleDamage, setNonlethalGrappleDamage] = useState(false);
+  const [applyStrangle, setApplyStrangle] = useState(true);
   const [grounded, setGrounded] = useState(true);
   const [opponentType, setOpponentType] = useState("other");
   const [flatFooted, setFlatFooted] = useState(false);
@@ -94,6 +96,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const damageWeapon = grappleAction === "damage" && grappling
     ? damageWeapons.find(({ id }) => id === grappleDamageWeaponId) ?? damageWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;
+  const strangleDice = grappling && (grappleAction === "damage" || grappleAction === "pin") ? stats.grappleAdjustments?.strangleDice ?? 0 : 0;
   const weapon = maneuver.usesWeapon
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;
@@ -167,7 +170,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
           id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
           grappleAction: grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
-          damageWeapon, nonlethalGrappleDamage,
+          damageWeapon, nonlethalGrappleDamage: Boolean(damageWeapon && nonlethalGrappleDamage),
+          strangleDice: applyStrangle ? strangleDice : 0,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -181,6 +185,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
       {damageWeapon && <label className="attack-damage-toggle">
         <input type="checkbox" checked={nonlethalGrappleDamage} onChange={(event) => setNonlethalGrappleDamage(event.target.checked)} />
         Deal nonlethal grapple damage
+      </label>}
+      {strangleDice > 0 && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={applyStrangle} onChange={(event) => setApplyStrangle(event.target.checked)} />
+        Apply Strangle precision damage (+{strangleDice}d6)
       </label>}
       {escaping && escapeArtistModifier !== undefined && <label className="attack-damage-toggle">
         <input type="checkbox" checked={useEscapeArtist} onChange={(event) => setUseEscapeArtist(event.target.checked)} />
