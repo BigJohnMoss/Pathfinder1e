@@ -67,8 +67,20 @@ export function confirmCriticalThreat(attackResolution, confirmationRoll) {
   return { attempted: true, confirmed: confirmation.hit, confirmation };
 }
 
-export function resolveCombatManeuver(roll, targetDefense, maneuver, { armed = false, greaterDirtyTrick = false, random = Math.random } = {}) {
-  const success = resolveAttackRoll(roll, targetDefense).hit;
+const grappleConsequences = {
+  start: "Both creatures become grappled.",
+  maintain: "The hold continues.",
+  move: "The hold continues. Move up to half your speed and place the target adjacent to you.",
+  damage: "The hold continues. Roll damage with an eligible weapon, natural attack, or unarmed strike.",
+  pin: "The hold continues and the target becomes pinned.",
+  escape: "You can end the grapple or take control of it.",
+};
+
+export function resolveCombatManeuver(roll, targetDefense, maneuver, {
+  armed = false, grappleAction = "start", escapeArtist = false, greaterDirtyTrick = false, random = Math.random,
+} = {}) {
+  const skillEscape = maneuver === "grapple" && grappleAction === "escape" && escapeArtist;
+  const success = skillEscape ? roll.total >= targetDefense : resolveAttackRoll(roll, targetDefense).hit;
   const margin = roll.total - targetDefense;
   if (!success) {
     if (margin <= -10 && maneuver === "trip") return { success, consequence: "You fall prone." };
@@ -80,6 +92,9 @@ export function resolveCombatManeuver(roll, targetDefense, maneuver, { armed = f
   const distance = 5 * (1 + extraSteps);
   let consequence;
   switch (maneuver) {
+    case "grapple":
+      consequence = skillEscape ? "You escape the grapple." : grappleConsequences[grappleAction];
+      break;
     case "bull-rush":
       consequence = `Push the target up to ${distance} ft.`;
       break;

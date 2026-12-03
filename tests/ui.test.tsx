@@ -1582,6 +1582,54 @@ test("uses Weapon Finesse for eligible attacks and maneuvers with the applicable
   assert.match(gear("Rapier").textContent ?? "", /Attack -1 · Damage 1d6/);
 });
 
+test("handles grapple stages and distinguishes maneuver rolls from Escape Artist", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "14" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  await user.click(screen.getByLabelText(/Humanoid without two free hands/));
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (−3)" }));
+  await user.click(screen.getByLabelText(/Humanoid without two free hands/));
+
+  const step = screen.getByLabelText("Grapple action");
+  const target = screen.getByLabelText("Opponent CMD");
+  const latest = (name: string) => screen.getAllByLabelText(name)[0].closest("li")?.textContent ?? "";
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(screen.getByRole("button", { name: "Roll grapple (+1)" }));
+    assert.match(latest("Grapple maneuver total"), /Both creatures become grappled/);
+
+    await user.selectOptions(step, "pin");
+    fireEvent.change(target, { target: { value: "15" } });
+    await user.click(screen.getByRole("button", { name: "Roll grapple maintenance (+6)" }));
+    assert.match(latest("Grapple maintenance maneuver total"), /target becomes pinned/);
+    await user.click(screen.getByLabelText(/Hold continues from an earlier round/));
+    await user.click(screen.getByRole("button", { name: "Roll grapple maintenance (+1)" }));
+    assert.match(latest("Grapple maintenance maneuver total"), /Failure against CMD 15/);
+
+    await user.selectOptions(step, "escape");
+    fireEvent.change(target, { target: { value: "999" } });
+    Math.random = () => 0.99;
+    await user.click(screen.getByRole("button", { name: /^Roll grapple escape/ }));
+    assert.match(latest("Grapple escape maneuver total"), /Success against CMD 999.*end the grapple or take control/);
+    await user.click(screen.getByLabelText("Use Escape Artist"));
+    await user.click(screen.getByRole("button", { name: /^Roll Escape Artist/ }));
+    assert.match(latest("Escape Artist grapple escape check total"), /Failure against CMD 999/);
+
+    fireEvent.change(target, { target: { value: "1" } });
+    Math.random = () => 0;
+    await user.click(screen.getByRole("button", { name: /^Roll Escape Artist/ }));
+    assert.match(latest("Escape Artist grapple escape check total"), /Success against CMD 1.*You escape the grapple/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

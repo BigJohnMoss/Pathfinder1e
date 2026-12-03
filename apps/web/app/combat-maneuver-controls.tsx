@@ -14,6 +14,27 @@ const maneuvers = [
   { id: "trip", name: "Trip", usesWeapon: true },
 ];
 
+const grappleActions = [
+  { id: "start", name: "Start a grapple" },
+  { id: "maintain", name: "Maintain the hold" },
+  { id: "move", name: "Maintain and move" },
+  { id: "damage", name: "Maintain and deal damage" },
+  { id: "pin", name: "Maintain and pin" },
+  { id: "escape", name: "Escape the grapple" },
+] as const;
+
+type GrappleAction = typeof grappleActions[number]["id"];
+
+export type ManeuverRollInput = {
+  id: string;
+  name: string;
+  modifier: number;
+  targetDefense: number;
+  weapon?: EquipmentAttack;
+  grappleAction?: GrappleAction;
+  escapeArtist?: boolean;
+};
+
 export type ManeuverStats = {
   bonus: number;
   defense: number;
@@ -26,17 +47,27 @@ const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${valu
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
 
-export function CombatManeuverControls({ stats, attacks, onRoll }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, onRoll }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
-  onRoll: (id: string, name: string, modifier: number, targetDefense: number, weapon?: EquipmentAttack) => void;
+  escapeArtistModifier?: number;
+  onRoll: (input: ManeuverRollInput) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [maneuverId, setManeuverId] = useState("trip");
   const [weaponId, setWeaponId] = useState("unarmed-strike");
+  const [grappleAction, setGrappleAction] = useState<GrappleAction>("start");
+  const [handsOccupied, setHandsOccupied] = useState(false);
+  const [subsequentRound, setSubsequentRound] = useState(true);
+  const [useEscapeArtist, setUseEscapeArtist] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
   const maneuver = maneuvers.find(({ id }) => id === maneuverId) ?? maneuvers[0];
+  const grappling = maneuver.id === "grapple";
+  const escaping = grappling && grappleAction === "escape";
+  const maintaining = grappling && grappleAction !== "start" && !escaping;
+  const escapeArtist = escaping && useEscapeArtist && escapeArtistModifier !== undefined;
+  const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
   const meleeWeapons = attacks.filter(({ range }) => range === undefined);
   const weapon = maneuver.usesWeapon
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
@@ -45,8 +76,13 @@ export function CombatManeuverControls({ stats, attacks, onRoll }: {
   const defenseFeatBonus = (id: string) => stats.featIds.has("improved-" + id) ? 2 : 0;
   const improvedBonus = defenseFeatBonus(maneuver.id);
   const greaterBonus = stats.featIds.has("greater-" + maneuver.id) ? 2 : 0;
-  const modifier = stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-    + situational + improvedBonus + greaterBonus - unarmedDisarmPenalty;
+  const modifier = escapeArtist ? escapeArtistModifier + situational
+    : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
+      + situational + (escaping ? 0 : improvedBonus + greaterBonus) - unarmedDisarmPenalty + grappleModifier;
+  const rollName = escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
+    : maintaining ? "Grapple maintenance" : maneuver.name;
+  const buttonName = escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
+    : maintaining ? "Roll grapple maintenance" : "Roll " + maneuver.name.toLowerCase();
   const weaponDefenses = attacks.flatMap((attack) => {
     if (attack.id === "unarmed-strike") return [];
     const training = stats.trainingByWeapon.get(attack.id)?.defense ?? 0;
@@ -69,14 +105,37 @@ export function CombatManeuverControls({ stats, attacks, onRoll }: {
         {maneuver.usesWeapon && <label>Maneuver weapon<select value={weapon?.id ?? ""} onChange={(event) => setWeaponId(event.target.value)}>
           {meleeWeapons.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>}
+        {grappling && <label>Grapple action<select value={grappleAction} onChange={(event) => {
+          const selected = grappleActions.find(({ id }) => id === event.target.value);
+          if (selected) setGrappleAction(selected.id);
+        }}>
+          {grappleActions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>}
         <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
-        <label>Situational CMB modifier<input type="number" min="-99" max="99" value={situational}
+        <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
-        <button type="button" onClick={() => onRoll(maneuver.id, maneuver.name, modifier, targetDefense, weapon)}>Roll {maneuver.name.toLowerCase()} ({signed(modifier)})</button>
+        <button type="button" onClick={() => onRoll({
+          id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
+          grappleAction: grappling ? grappleAction : undefined, escapeArtist,
+        })}>{buttonName} ({signed(modifier)})</button>
       </div>
+      {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />
+        Humanoid without two free hands (−4)
+      </label>}
+      {maintaining && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={subsequentRound} onChange={(event) => setSubsequentRound(event.target.checked)} />
+        Hold continues from an earlier round (+5)
+      </label>}
+      {escaping && escapeArtistModifier !== undefined && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={useEscapeArtist} onChange={(event) => setUseEscapeArtist(event.target.checked)} />
+        Use Escape Artist
+      </label>}
       <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {stats.defense + improvedBonus}.
-        {improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
+        {escaping && " Escaping a grapple does not provoke an attack of opportunity."}
+        {!escaping && !maintaining && improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
+        {maintaining && (greaterBonus ? " Greater Grapple lets you maintain as a move action." : " Maintaining normally takes a standard action.")}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
       </p>
       {weaponDefenses.length > 0 && <ul className="maneuver-weapon-defenses" aria-label="Equipped weapon defenses">
