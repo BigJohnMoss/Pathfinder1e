@@ -4999,6 +4999,10 @@ export default function Home() {
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   featIds: maneuverFeatIds,
+                  ancestryTraitIds: new Set([
+                    ...effectiveRacialTraits.map(({ id }) => id),
+                    ...(ancestry.alternateTraits ?? []).filter(({ id }) => selectedAlternateRacialTraitIds.includes(id)).map(({ id }) => id),
+                  ]),
                 }}
                 checks={[
                   {
