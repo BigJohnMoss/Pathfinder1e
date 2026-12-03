@@ -1538,6 +1538,50 @@ test("applies Agile Maneuvers, Defensive Combat Training, and eligible AC adjust
   assert.deepEqual(maneuverStats(), [baseCmb + 3, baseCmd + 4]);
 });
 
+test("uses Weapon Finesse for eligible attacks and maneuvers with the applicable shield penalty", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "rogue");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Weapon Finesse");
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["rapier", "longsword", "longbow", "buckler"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    if (id !== "buckler") await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  const gear = (name: string) => screen.getByLabelText(name + " quantity").closest("article")!;
+  assert.match(gear("Rapier").textContent ?? "", /Attack \+5 · Damage 1d6 ·/);
+  assert.match(gear("Longsword").textContent ?? "", /Attack \+1 · Damage 1d8 ·/);
+  assert.match(gear("Longbow").textContent ?? "", /Attack \+5 · Damage 1d8 ·/);
+
+  await user.click(within(gear("Buckler")).getByLabelText("Equipped"));
+  assert.match(gear("Rapier").textContent ?? "", /Attack \+4 · Damage 1d6 ·/);
+  assert.match(gear("Longsword").textContent ?? "", /Attack \+1 · Damage 1d8 ·/);
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.match(screen.getByRole("button", { name: "Roll Rapier attack" }).closest("article")?.textContent ?? "", /Attack \+4/);
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver weapon"), "rapier");
+  assert.ok(screen.getByRole("button", { name: "Roll trip (+4)" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver weapon"), "longsword");
+  assert.ok(screen.getByRole("button", { name: "Roll trip (+1)" }));
+
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Feat 1", "Agile Maneuvers");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver weapon"), "rapier");
+  assert.ok(screen.getByRole("button", { name: "Roll trip (+5)" }));
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Class"), "wizard");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Rapier").textContent ?? "", /Attack -1 · Damage 1d6/);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

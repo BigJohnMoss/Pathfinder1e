@@ -3692,7 +3692,12 @@ export default function Home() {
   );
   const equipmentWeaponBonuses = withFighterWeaponTraining(selectedFeatBonuses.weaponBonuses, trainingByWeapon);
   const meleeAttackModifier = selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty;
-  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), equipmentWeaponBonuses);
+  const finesse = maneuverFeatIds.has("weapon-finesse") ? {
+    attack: Math.max(0, combat.abilityModifiers.dexterity - combat.abilityModifiers.strength + armorLimits.finesseShieldPenalty),
+    maneuver: Math.max(0, combat.abilityModifiers.dexterity + armorLimits.finesseShieldPenalty
+      - combatManeuverAbilityModifier(combat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))),
+  } : undefined;
+  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
     progression.baseAttackBonus,
@@ -3702,6 +3707,7 @@ export default function Home() {
     intrinsicWeaponEnhancements,
     ancestry.size,
     nonproficientWeaponIds,
+    finesse,
   ).map((attack) => {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
@@ -5060,6 +5066,7 @@ export default function Home() {
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 weaponBonuses={equipmentWeaponBonuses}
+                finesse={finesse}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
                 nonproficientWeaponIds={nonproficientWeaponIds}
