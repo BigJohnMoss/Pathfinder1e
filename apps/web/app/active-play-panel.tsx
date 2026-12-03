@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ActiveEffect, ActiveEffectTarget } from "../../../packages/types/src/index.js";
-import { confirmCriticalThreat, resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
+import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, type ManeuverStats } from "./combat-maneuver-controls";
@@ -261,16 +261,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
   };
-  const rollManeuver = (name: string, modifier: number, targetDefense: number, weaponName?: string) => {
+  const rollManeuver = (id: string, name: string, modifier: number, targetDefense: number, weapon?: EquipmentAttack) => {
     const result = rollD20Check(modifier);
-    const success = resolveAttackRoll(result, targetDefense).hit;
+    const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
+      armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
+      greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
+    });
     recordRoll({
       label: `${name} maneuver`,
-      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weaponName ? " · " + weaponName : ""}`,
+      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}`,
       rolls: result.rolls,
       total: result.total,
       outcome: result.outcome,
-      verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}`,
+      verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
     });
   };
   const rollAttack = (attack: EquipmentAttack) => {
