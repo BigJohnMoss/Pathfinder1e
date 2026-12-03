@@ -1892,6 +1892,57 @@ test("applies Tetori grapple base attack, progression feats, and Break Free", as
   }
 });
 
+test("shares Stunning Fist attempts between unarmed attacks and Stunning Pin", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "14" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const attack = () => screen.getByRole("button", { name: "Roll Stunning Fist attack" }) as HTMLButtonElement;
+  const pin = () => screen.getByRole("button", { name: "Use Stunning Pin (swift)" }) as HTMLButtonElement;
+  const save = () => screen.queryByRole("button", { name: "Roll Stunning Fist Fortitude save" });
+  assert.ok(screen.getByText(/Uses remaining 8 \/ 8 · Fortitude DC 16/));
+  assert.equal(pin().disabled, true);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    await user.click(attack());
+    assert.ok(screen.getByText(/Uses remaining 7 \/ 8.*Used this round/));
+    assert.equal(attack().disabled, true);
+    assert.equal(save(), null);
+
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    await user.selectOptions(screen.getByLabelText("Stunning Fist condition"), "Sickened");
+    Math.random = () => 0.5;
+    await user.click(attack());
+    assert.equal(save(), null);
+    await user.selectOptions(screen.getByLabelText("Stunning Fist condition"), "Fatigued");
+    await user.click(screen.getByRole("button", { name: "Roll Unarmed strike damage" }));
+    assert.ok(save());
+    await user.click(save()!);
+    assert.match(screen.getByLabelText("Stunning Fist Fortitude save total").closest("li")?.textContent ?? "", /Failure against DC 16 · Sickened for 1 minute/);
+    assert.equal(save(), null);
+
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple \(/ }));
+    await user.selectOptions(screen.getByLabelText("Grapple action"), "pin");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal(pin().disabled, false);
+    await user.click(pin());
+    assert.match(screen.getByLabelText("Stunning Pin Fortitude save total").closest("li")?.textContent ?? "", /Failure against DC 16 · Fatigued/);
+    assert.ok(screen.getByText(/Uses remaining 5 \/ 8.*Used this round/));
+    assert.equal(pin().disabled, true);
+    assert.equal(attack().disabled, true);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
