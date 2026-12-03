@@ -121,7 +121,8 @@
   "featureOverrides": [
     {
       "featureId": "weapon-mastery-20",
-      "summary": "Master one type of crossbow and improve its critical performance."
+      "summary": "Master one type of crossbow and improve its critical performance.",
+      "optionChoiceIds": ["fighter-mastery-light-crossbow","fighter-mastery-heavy-crossbow","fighter-mastery-other"]
     }
   ],
   "source": {

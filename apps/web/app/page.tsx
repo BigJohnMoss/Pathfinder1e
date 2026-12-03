@@ -1089,6 +1089,19 @@ export default function Home() {
   const criticalPerfection = progression.features.some(({ id }) => id === "magus-kensai-critical-perfection-ex-9");
   const iaijutsuMaster = progression.features.some(({ id }) => id === "magus-kensai-iaijutsu-master-ex-19");
   const kensaiWeaponMastery = progression.features.some(({ id }) => id === "magus-kensai-weapon-mastery-ex-20");
+  const fighterWeaponMastery = selectableProgressionFeatures.find(({ optionGroupId }) => optionGroupId === "fighter-mastered-weapons");
+  const fighterMasteryOption = fighterWeaponMastery && optionGroups.find(({ id }) => id === fighterWeaponMastery.optionGroupId)?.options
+    .find(({ id }) => id === selectedOptions[fighterWeaponMastery.id]);
+  let fighterMasteredWeaponId: string | undefined;
+  if (fighterWeaponMastery && fighterMasteryOption && (!fighterWeaponMastery.optionChoiceIds?.length || fighterWeaponMastery.optionChoiceIds.includes(fighterMasteryOption.id))) {
+    const prefix = "fighter-mastery-";
+    const weaponId = fighterMasteryOption.choice
+      ? catalogueWeaponId(selectedOptions[fighterWeaponMastery.id + "-weapon"])
+      : fighterMasteryOption.id.slice(prefix.length);
+    if (weaponId && (!fighterWeaponMastery.optionChoiceIds?.length || fighterWeaponMastery.optionChoiceIds.includes(prefix + weaponId))) {
+      fighterMasteredWeaponId = weaponId;
+    }
+  }
   const selectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
@@ -3668,9 +3681,10 @@ export default function Home() {
       damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
       criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
     };
-    return kensaiWeaponMastery && isKensaiWeapon ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
+    const hasWeaponMastery = (kensaiWeaponMastery && isKensaiWeapon) || attack.id === fighterMasteredWeaponId;
+    return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
-    ...unarmedAttack,
+    ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
     attack: unarmedAttack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
   }];

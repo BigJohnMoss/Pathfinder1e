@@ -1,0 +1,45 @@
+{
+  "id": "fighter-mastered-weapons",
+  "name": "Fighter Weapon Mastery",
+  "classIds": [
+    "fighter"
+  ],
+  "optionDefaults": {
+    "minimumLevel": 20,
+    "prerequisites": [],
+    "source": {
+      "title": "Core Rulebook",
+      "page": 57,
+      "url": "https://legacy.aonprd.com/coreRulebook/classes/fighter.html"
+    },
+    "benefit": "Automatically confirm critical threats and increase the chosen weapon's critical multiplier by 1."
+  },
+  "options": [
+    {"id":"fighter-mastery-battleaxe","name":"Battleaxe"},
+    {"id":"fighter-mastery-club","name":"Club"},
+    {"id":"fighter-mastery-dagger","name":"Dagger"},
+    {"id":"fighter-mastery-glaive","name":"Glaive"},
+    {"id":"fighter-mastery-greataxe","name":"Greataxe"},
+    {"id":"fighter-mastery-greatclub","name":"Greatclub"},
+    {"id":"fighter-mastery-greatsword","name":"Greatsword"},
+    {"id":"fighter-mastery-handaxe","name":"Handaxe"},
+    {"id":"fighter-mastery-heavy-crossbow","name":"Heavy crossbow"},
+    {"id":"fighter-mastery-heavy-mace","name":"Heavy mace"},
+    {"id":"fighter-mastery-javelin","name":"Javelin"},
+    {"id":"fighter-mastery-light-crossbow","name":"Light crossbow"},
+    {"id":"fighter-mastery-light-mace","name":"Light mace"},
+    {"id":"fighter-mastery-longbow","name":"Longbow"},
+    {"id":"fighter-mastery-longsword","name":"Longsword"},
+    {"id":"fighter-mastery-quarterstaff","name":"Quarterstaff"},
+    {"id":"fighter-mastery-rapier","name":"Rapier"},
+    {"id":"fighter-mastery-scimitar","name":"Scimitar"},
+    {"id":"fighter-mastery-shortbow","name":"Shortbow"},
+    {"id":"fighter-mastery-shortspear","name":"Shortspear"},
+    {"id":"fighter-mastery-shortsword","name":"Shortsword"},
+    {"id":"fighter-mastery-sling","name":"Sling"},
+    {"id":"fighter-mastery-spear","name":"Spear"},
+    {"id":"fighter-mastery-unarmed-strike","name":"Unarmed strike"},
+    {"id":"fighter-mastery-warhammer","name":"Warhammer"},
+    {"id":"fighter-mastery-other","name":"Other weapon","benefit":"Record a weapon outside the equipment catalogue.","choice":{"key":"weapon","label":"Weapon name","allowCustom":true}}
+  ]
+}

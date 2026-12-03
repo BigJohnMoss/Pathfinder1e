@@ -333,9 +333,9 @@
       "name": "Weapon Mastery",
       "level": 20,
       "type": "capstone",
-      "summary": "Master one weapon and improve critical performance.",
-      "choiceRequired": false,
-      "optionGroupId": null,
+      "summary": "Choose one weapon. Its critical threats confirm automatically and its critical damage multiplier increases by 1. You cannot be disarmed while wielding it.",
+      "choiceRequired": true,
+      "optionGroupId": "fighter-mastered-weapons",
       "progressionKey": null,
       "scaling": null,
       "uses": null

@@ -757,7 +757,7 @@ test("selects and persists the Fighter Archer archetype", async () => {
   assert.ok(screen.getByText("Ranged Defense"));
   assert.equal(screen.queryByText("Bravery +1"), null);
   assert.equal(screen.queryByText("Armor Training 1"), null);
-  assert.match(screen.getByText("Weapon Mastery").closest("li")?.textContent ?? "", /bow/);
+  assert.match(screen.getByText("Weapon Mastery", { selector: "li strong" }).closest("li")?.textContent ?? "", /bow/);
   await user.click(screen.getByRole("button", { name: "Save" }));
   assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").archetypeId, "fighter-archer");
 });
@@ -1270,6 +1270,46 @@ test("automatically confirms a level 20 Kensai's chosen weapon and increases cri
   } finally {
     Math.random = oldRandom;
   }
+});
+
+test("applies Fighter Weapon Mastery at level 20 and respects archetype weapon restrictions", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  const level = screen.getByLabelText("Level");
+  fireEvent.change(level, { target: { value: "19" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  assert.equal(screen.queryByLabelText("Weapon Mastery level 20"), null);
+
+  fireEvent.change(level, { target: { value: "20" } });
+  const mastery = () => screen.getByLabelText("Weapon Mastery level 20") as HTMLSelectElement;
+  await user.selectOptions(mastery(), "fighter-mastery-rapier");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  for (const id of ["rapier", "longbow"]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
+  }
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const rapier = () => screen.getByRole("button", { name: "Roll Rapier attack" });
+  assert.match(rapier().closest("article")?.textContent ?? "", /Critical 18–20\/×3/);
+  const oldRandom = Math.random;
+  Math.random = () => 0.94;
+  try {
+    await user.click(rapier());
+    assert.match(screen.getByLabelText("Rapier attack total").closest("li")?.textContent ?? "", /Critical confirmed automatically \(×3 damage\)/);
+    assert.equal(screen.queryByLabelText("Rapier critical confirmation total"), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-archer");
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  assert.deepEqual(Array.from(mastery().options).map(({ value }) => value), ["", "fighter-mastery-longbow", "fighter-mastery-shortbow", "fighter-mastery-other"]);
+  await user.selectOptions(mastery(), "fighter-mastery-longbow");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.match(rapier().closest("article")?.textContent ?? "", /Critical 18–20\/×2/);
+  assert.match(screen.getByRole("button", { name: "Roll Longbow attack" }).closest("article")?.textContent ?? "", /Critical ×4/);
 });
 
 test("makes Monk available with its full-save progression", async () => {
