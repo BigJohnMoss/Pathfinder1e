@@ -864,7 +864,8 @@ export default function Home() {
     [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, selectedArchetypeAbilityScoreBonuses],
   );
   const pinned = grappleCondition === "pinned";
-  const grappled = grappleCondition === "grappled";
+  const pinning = grappleCondition === "pinning";
+  const grappled = grappleCondition === "grappled" || pinning;
   const combatAbilities = useMemo(() => grappled
     ? { ...abilities, dexterity: Math.max(1, abilities.dexterity - 4) }
     : abilities, [abilities, grappled]);
@@ -1266,7 +1267,9 @@ export default function Home() {
     [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory],
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
-  const kensaiCannyDefense = !pinned && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
+  const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
+  const deniedDexterityToAc = pinned || (pinning && !gracefulGrapplerImprovement);
+  const kensaiCannyDefense = !deniedDexterityToAc && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
     ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
     : 0;
@@ -1283,9 +1286,8 @@ export default function Home() {
     && progression.features.some(({ id }) => id === "brawler-ac-bonus-4"))
     ? [4, 9, 13, 18].filter((milestone) => (classLevelMap.brawler ?? 0) >= milestone).length : 0;
   const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
-  const brawlerArmorBonus = immobilizedOrHelpless || pinned ? 0 : brawlerDefense;
-  const ignoresGrappleAttackPenalty = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
-  const grappleAttackPenalty = grappled && !ignoresGrappleAttackPenalty ? -2 : 0;
+  const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
+  const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
@@ -1295,8 +1297,8 @@ export default function Home() {
       .reduce((total, effect) => total + effect.bonus, 0);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
     const pinnedArmorPenalty = pinned ? 4 : 0;
-    const lostDexterityToAc = pinned ? Math.max(0, baseCombat.abilityModifiers.dexterity - dexterityReduction) : 0;
-    const lostDodgeFromFeats = pinned ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
+    const lostDexterityToAc = deniedDexterityToAc ? Math.max(0, baseCombat.abilityModifiers.dexterity - dexterityReduction) : 0;
+    const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
     const maneuverDefense = baseCombat.combatManeuverDefense
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
       + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty;
@@ -1369,9 +1371,9 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty,
-      combatManeuverDefense: pinned
-        ? maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity) + selectedFeatBonuses.combatManeuverDefense.flatFooted
-        : maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + selectedFeatBonuses.combatManeuverDefense.normal,
+      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus
+        + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
+        - (pinned ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
@@ -1385,6 +1387,7 @@ export default function Home() {
     brawlerArmorBonus,
     monkArmorBonus,
     grappleAttackPenalty,
+    deniedDexterityToAc,
     pinned,
     iaijutsu,
     inventory,
@@ -5060,6 +5063,7 @@ export default function Home() {
                   bonus: combat.combatManeuverBonus,
                   defense: combat.combatManeuverDefense,
                   grappleCondition,
+                  deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   flatFootedDefense: uncannyDodge || pinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,

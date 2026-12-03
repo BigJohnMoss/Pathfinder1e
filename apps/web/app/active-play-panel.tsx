@@ -263,11 +263,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl }: ManeuverRollInput) => {
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction,
       escapeArtist,
+      takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
       greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
     });
@@ -279,6 +280,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
     });
+    if (success && grappleAction && onGrappleConditionChange) {
+      if (grappleAction === "escape") onGrappleConditionChange(takeControl ? "grappled" : "none");
+      else if (grappleAction === "pin") onGrappleConditionChange("pinning");
+      else onGrappleConditionChange("grappled");
+    }
   };
   const rollAttack = (attack: EquipmentAttack) => {
     const result = rollD20Check(attack.attack);
@@ -459,12 +465,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     </section>}
     {onGrappleConditionChange && <fieldset className="precision-damage-controls">
       <legend>Grapple condition</legend>
-      <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
-        const condition = event.target.value;
-        onGrappleConditionChange(condition === "grappled" || condition === "pinned" ? condition : "none");
-      }}>
+      <label>Current grapple condition<select value={grappleCondition} onChange={(event) => onGrappleConditionChange(event.target.value as GrappleCondition)}>
         <option value="none">None</option>
         <option value="grappled">Grappled</option>
+        <option value="pinning">Holding an opponent pinned</option>
         <option value="pinned">Pinned</option>
       </select></label>
       {grappleCondition === "grappled" && <p className="hint">Grappling restricts movement and reduces Dexterity by 4.</p>}
