@@ -1810,6 +1810,40 @@ test("applies Monk and Brawler defenses at the correct levels and equipment stat
   assert.equal(Number(stat("CMB / CMD")?.split(" / ")[1]), levelEightCmd);
 });
 
+test("applies Tetori grapple base attack, progression feats, and Break Free", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const maneuver = await screen.findByLabelText("Maneuver");
+  await user.selectOptions(maneuver, "grapple");
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (+3)" }));
+  assert.ok(screen.getByText(/Your CMD against grapple is 13\./));
+  assert.ok(screen.getByText(/Your Improved feat prevents/));
+
+  const step = screen.getByLabelText("Grapple action");
+  await user.selectOptions(step, "escape");
+  await user.click(screen.getByLabelText("Use Escape Artist"));
+  assert.ok(screen.getByRole("button", { name: "Roll Escape Artist (+0)" }));
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "5" } });
+  assert.ok(screen.getByRole("button", { name: "Roll Escape Artist (+5)" }));
+  await user.click(screen.getByLabelText("Use Escape Artist"));
+  assert.ok(screen.getByRole("button", { name: "Roll grapple escape (+10)" }));
+
+  await user.selectOptions(step, "start");
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (+7)" }));
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "6" } });
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (+10)" }));
+  await user.selectOptions(step, "maintain");
+  assert.ok(screen.getByText(/Greater Grapple lets you maintain as a move action/));
+  await user.selectOptions(maneuver, "trip");
+  assert.ok(screen.getByRole("button", { name: "Roll trip (+6)" }));
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

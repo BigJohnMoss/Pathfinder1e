@@ -39,11 +39,18 @@
           "summary": "A tetori gains the following bonus feats: 1st level—Improved Grapple, 2nd level—Stunning Pin, 6th Level—Greater Grapple, 10th level—Pinning Knockout, 14th level—Choke Hold, 18th level—Neckbreaker. These feats replace a monk’s normal bonus feats."
         },
         {
+          "id": "monk-tetori-graceful-grappler-ex-1",
+          "name": "Graceful Grappler (Ex)",
+          "level": 1,
+          "type": "archetype",
+          "summary": "Use your Monk level for the Monk portion of base attack bonus when calculating grapple CMB and CMD."
+        },
+        {
           "id": "monk-tetori-graceful-grappler-ex-4",
           "name": "Graceful Grappler (Ex)",
           "level": 4,
           "type": "archetype",
-          "summary": "A tetori uses his monk level in place of his base attack bonus to determine CMB and CMD for grappling. At 4th level, he suffers no penalties on attack rolls, can make attacks of opportunity while grappling, and retains his Dexterity bonus to AC when pinning an opponent or when grappled. At 8th level, a tetori gains the grab special attack when using unarmed strikes ( Pathfinder RPG Bestiary 301), and can use this ability against creatures his own size or smaller by spending 1 point from his ki pool, or against larger creatures by spending 2 points from his ki pool. At 15th level, a tetori gains the constrict special attack ( Bestiary 298), inflicting his unarmed strike damage on any successful grapple check. This ability replaces flurry of blows."
+          "summary": "At 4th level, he suffers no penalties on attack rolls, can make attacks of opportunity while grappling, and retains his Dexterity bonus to AC when pinning an opponent or when grappled. At 8th level, a tetori gains the grab special attack when using unarmed strikes ( Pathfinder RPG Bestiary 301), and can use this ability against creatures his own size or smaller by spending 1 point from his ki pool, or against larger creatures by spending 2 points from his ki pool. At 15th level, a tetori gains the constrict special attack ( Bestiary 298), inflicting his unarmed strike damage on any successful grapple check. This ability replaces flurry of blows."
         },
         {
           "id": "monk-tetori-counter-grapple-ex-4",
