@@ -46,6 +46,7 @@ export type ManeuverRollInput = {
   pinningRend?: boolean;
   grabKiCost?: number;
   grabWithOneLimb?: boolean;
+  grappleBlockedByFreedom?: boolean;
 };
 
 export type ManeuverStats = {
@@ -63,6 +64,7 @@ export type ManeuverStats = {
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
   tetoriGrab?: { remaining: number; spend: (points: number) => void };
+  inescapableGrasp?: boolean;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -94,6 +96,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
+  const [opponentFreedomOfMovement, setOpponentFreedomOfMovement] = useState(false);
   const [targetFortitude, setTargetFortitude] = useState("");
   const [immuneToFinisher, setImmuneToFinisher] = useState({ "sleeper-hold": false, neckbreaker: false });
   const [immuneToCriticalHits, setImmuneToCriticalHits] = useState(false);
@@ -218,12 +221,18 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           pinningRend: pinningRend && !immuneToCriticalHits,
           grabKiCost: usingGrab ? grabKiCost : undefined,
           grabWithOneLimb: usingGrab && grabWithOneLimb,
+          grappleBlockedByFreedom: grappling && !escaping && opponentFreedomOfMovement && !stats.inescapableGrasp,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />
         Humanoid without two free hands (−4)
       </label>}
+      {grappling && !escaping && <>
+        <label className="attack-damage-toggle"><input type="checkbox" checked={opponentFreedomOfMovement}
+          onChange={(event) => setOpponentFreedomOfMovement(event.target.checked)} />Opponent has Freedom of Movement</label>
+        {opponentFreedomOfMovement && <p className="hint">{stats.inescapableGrasp ? "Inescapable Grasp suppresses the opponent’s Freedom of Movement." : "Grapple checks against this opponent automatically fail."}</p>}
+      </>}
       {usingGrab && <>
         <label className="attack-damage-toggle">
           <input type="checkbox" checked={grabLargerTarget} onChange={(event) => setGrabLargerTarget(event.target.checked)} />

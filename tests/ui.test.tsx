@@ -2135,6 +2135,52 @@ test("enforces Counter-Grapple timing, exceptions, and opportunity attacks", asy
   }
 });
 
+test("tracks Inescapable Grasp and suppresses Freedom of Movement for one round", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "13" } });
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const condition = () => screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const open = async () => {
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+    await user.click(screen.getByLabelText("Opponent has Freedom of Movement"));
+  };
+  const roll = () => user.click(screen.getByRole("button", { name: /^Roll grapple \(/ }));
+  const latest = () => screen.getAllByLabelText("Grapple maneuver total")[0].closest("li")?.textContent ?? "";
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.99;
+    await tab("Actions");
+    await open();
+    await roll();
+    assert.match(latest(), /Automatic failure.*Freedom of Movement prevents this grapple/);
+    assert.equal(condition().value, "none");
+    await tab("Features");
+    const remaining = () => (screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/g) ?? []).map(Number);
+    const activate = screen.getByRole("button", { name: "Activate Inescapable Grasp" }) as HTMLButtonElement;
+    await user.click(activate);
+    assert.equal(activate.disabled, true);
+    const [available, maximum] = remaining();
+    assert.equal(maximum - available, 1);
+    await tab("Actions");
+    assert.ok(screen.getByText("Inescapable Grasp dimensional anchor", { exact: true }));
+    await open();
+    assert.ok(screen.getByText(/Inescapable Grasp suppresses the opponent’s Freedom of Movement/));
+    await roll();
+    assert.match(latest(), /Success against CMD/);
+    assert.equal(condition().value, "grappled");
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.equal(screen.queryByText("Inescapable Grasp dimensional anchor", { exact: true }), null);
+    await roll();
+    assert.match(latest(), /Automatic failure.*Freedom of Movement prevents this grapple/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
   const user = userEvent.setup();
   render(<Home />);

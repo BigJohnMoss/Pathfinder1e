@@ -5113,6 +5113,7 @@ export default function Home() {
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   sleeperHold,
                   tetoriGrab,
+                  inescapableGrasp: monkClassLevel >= 9 && gracefulGrapplerImprovement && activeEffects.some(({ name }) => name === "Inescapable Grasp"),
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
