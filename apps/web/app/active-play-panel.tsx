@@ -93,7 +93,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, counterGrapple, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -107,6 +107,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   attacks: EquipmentAttack[];
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
+  ghostTouchGrappleDc?: number;
   checks: CheckRoll[];
   skills: CheckRoll[];
   effects: ActiveEffect[];
@@ -160,6 +161,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [customSides, setCustomSides] = useState(20);
   const [customModifier, setCustomModifier] = useState(0);
   const [targetArmorClass, setTargetArmorClass] = useState(10);
+  const [incorporealOpponent, setIncorporealOpponent] = useState(false);
+  const [opponentReflex, setOpponentReflex] = useState(0);
   const [targetDistance, setTargetDistance] = useState(5);
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
@@ -381,7 +384,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const concealmentMiss = concealment !== undefined && concealment <= (counterMissChance ?? 0);
     const hit = resolution.hit && !concealmentMiss;
     const criticalThreat = hit && resolution.criticalThreat;
-    setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && hit));
+    const ghostTouch = attack.id === "unarmed-strike" && ghostTouchGrappleDc !== undefined;
+    const incorporealHit = ghostTouch && incorporealOpponent && hit;
+    setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && hit && !incorporealHit));
     const automatic = criticalThreat && attack.automaticallyConfirmsCriticals;
     const verdict = concealmentMiss ? `Miss from concealment (rolled ${concealment} against ${counterMissChance}%)` : automatic
       ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
@@ -418,6 +423,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (hit) {
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), multiplier] }));
+    }
+    if (incorporealHit && ghostTouchGrappleDc !== undefined) {
+      const save = rollD20Check(opponentReflex);
+      const saved = save.natural === 20 || (save.natural !== 1 && save.total >= ghostTouchGrappleDc);
+      recordRoll({
+        label: "Inescapable Grasp Reflex save",
+        formula: `1d20 ${opponentReflex < 0 ? "−" : "+"} ${Math.abs(opponentReflex)}`,
+        rolls: save.rolls,
+        total: save.total,
+        outcome: save.outcome,
+        verdict: `${saved ? "Success" : "Failure"} against DC ${ghostTouchGrappleDc}${saved ? "" : " · The incorporeal opponent becomes grappled."}`,
+      });
     }
   };
   const rollDamage = (attack: EquipmentAttack) => {
@@ -581,6 +598,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
+      {ghostTouchGrappleDc !== undefined && <fieldset className="precision-damage-controls">
+        <legend>Inescapable Grasp ghost touch</legend>
+        <label className="attack-damage-toggle"><input type="checkbox" checked={incorporealOpponent} onChange={(event) => {
+          setIncorporealOpponent(event.target.checked);
+          setGrabReady(false);
+        }} />Target is incorporeal</label>
+        {incorporealOpponent && <>
+          <label>Incorporeal opponent Reflex bonus<input type="number" min="-99" max="99" step="1" value={opponentReflex}
+            onChange={(event) => setOpponentReflex(Math.max(-99, Math.min(99, Math.trunc(Number(event.target.value)) || 0)))} /></label>
+          <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
+        </>}
+      </fieldset>}
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
         <legend>Precision damage</legend>
         <label className="precision-target-distance">Target distance<input aria-label="Target distance in feet" type="number" min="0" max="999" value={targetDistance} onChange={event => setTargetDistance(Math.max(0, Math.min(999, Number(event.target.value) || 0)))} /> ft.</label>
@@ -595,6 +624,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             {requiresTwoHands && <small>Requires two hands.</small>}
             {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
             {grabReady && attack.id === "unarmed-strike" && <small>Grab available under Combat maneuvers.</small>}
+            {ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike" && <small>Ghost touch</small>}
           </div>
           <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)} disabled={blocked}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button></div>
         </article>;
