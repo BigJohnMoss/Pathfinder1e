@@ -3765,7 +3765,7 @@ export default function Home() {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
       ...attack,
-      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty,
+      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
       maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
       damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
       criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
@@ -5145,6 +5145,7 @@ export default function Home() {
                 size={ancestry.size}
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
                 equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty}
+                grappled={grappled}
                 weaponBonuses={equipmentWeaponBonuses}
                 finesse={finesse}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}

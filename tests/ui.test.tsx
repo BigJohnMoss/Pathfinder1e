@@ -1873,21 +1873,36 @@ test("tracks grappled and pinned defenses, checks, and save restoration", async 
   await user.click(screen.getByRole("tab", { name: "Storage" }));
   await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "longbow");
   await user.click(screen.getByLabelText("Equipped"));
+  for (const [id, name] of [["greatsword", "Greatsword"], ["light-crossbow", "Light crossbow"], ["dagger", "Dagger"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(within(screen.getByLabelText(`${name} quantity`).closest("article")!).getByLabelText("Equipped"));
+  }
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   const stat = (name: string) => screen.getByText(name, { exact: true }).nextElementSibling?.textContent;
   const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
   const attack = screen.getByRole("button", { name: "Roll Longbow attack" }) as HTMLButtonElement;
+  const attackButton = (name: string) => screen.getByRole("button", { name: `Roll ${name} attack` }) as HTMLButtonElement;
+  const lightCrossbow = attackButton("Light crossbow");
   assert.equal(stat("AC / touch / flat-footed"), "15 / 15 / 10");
   assert.match(attack.closest("article")?.textContent ?? "", /Attack \+5/);
+  assert.match(lightCrossbow.closest("article")?.textContent ?? "", /Attack \+5/);
 
   await user.selectOptions(condition, "grappled");
   assert.equal(stat("AC / touch / flat-footed"), "13 / 13 / 10");
   assert.equal(stat("CMB / CMD"), "-1 / 14");
   assert.equal(stat("Land speed"), "0 ft.");
   assert.match(attack.closest("article")?.textContent ?? "", /Attack \+1/);
+  assert.equal(attack.disabled, true);
+  assert.equal(attackButton("Greatsword").disabled, true);
+  assert.equal(lightCrossbow.disabled, false);
+  assert.match(lightCrossbow.closest("article")?.textContent ?? "", /Attack -1.*already loaded/);
+  assert.equal(attackButton("Dagger").disabled, false);
+  assert.equal(attackButton("Unarmed strike").disabled, false);
   assert.ok(screen.getByRole("button", { name: "Reflex roll, modifier +2" }));
   await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
   const maneuver = await screen.findByLabelText("Maneuver") as HTMLSelectElement;
+  assert.equal(screen.queryByRole("option", { name: "Greatsword", exact: true }), null);
+  assert.ok(within(screen.getByLabelText("Maneuver weapon")).getByRole("option", { name: "Dagger", exact: true }));
   await user.selectOptions(maneuver, "grapple");
   assert.ok(screen.getByRole("button", { name: "Roll grapple (+1)" }));
 
@@ -1900,6 +1915,7 @@ test("tracks grappled and pinned defenses, checks, and save restoration", async 
   await user.click(screen.getByRole("button", { name: "Save" }));
   await user.selectOptions(condition, "none");
   assert.equal(attack.disabled, false);
+  assert.match(lightCrossbow.closest("article")?.textContent ?? "", /Attack \+5/);
   assert.equal(stat("AC / touch / flat-footed"), "15 / 15 / 10");
   await user.click(screen.getByRole("button", { name: "Load" }));
   await waitFor(() => assert.equal(condition.value, "pinned"));

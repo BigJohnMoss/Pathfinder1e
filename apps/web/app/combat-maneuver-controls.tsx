@@ -76,6 +76,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
   const pinned = stats.grappleCondition === "pinned";
+  const inGrapple = stats.grappleCondition === "grappled" || stats.grappleCondition === "pinning";
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
   const grappleAction = pinned ? "escape" : selectedGrappleAction;
   const grappling = maneuver.id === "grapple";
@@ -84,7 +85,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const escapeArtist = escaping && useEscapeArtist && escapeArtistModifier !== undefined;
   const canReverseGrapple = escaping && !pinned && !escapeArtist;
   const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
-  const meleeWeapons = attacks.filter(({ range }) => range === undefined);
+  const meleeWeapons = attacks.filter(({ range, requiresTwoHands }) => range === undefined && (!inGrapple || !requiresTwoHands));
   const weapon = maneuver.usesWeapon
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;

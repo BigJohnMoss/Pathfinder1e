@@ -263,6 +263,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
   };
+  const inGrapple = grappleCondition === "grappled" || grappleCondition === "pinning";
   const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl }: ManeuverRollInput) => {
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
@@ -482,10 +483,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <div>{precisionDamageRules.map((rule) => <label key={rule.id}><input type="checkbox" aria-label={`Apply ${rule.label} from ${rule.source}`} checked={enabledPrecisionDamageIds.includes(rule.id)} onChange={event => setEnabledPrecisionDamageIds((current) => event.target.checked ? [...new Set([...current, rule.id])] : current.filter((id) => id !== rule.id))} /><span><strong>{rule.label} +{rule.dice}d6</strong><small>{rule.source} · {rule.condition}{rule.maximumRange ? ` · within ${rule.maximumRange} ft.` : ""}{rule.attackMode === "ranged" ? " · ranged attacks only" : ""}</small></span></label>)}</div>
         <p className="hint">Select a rule only when its listed condition is true. Eligible dice are added automatically to weapon damage rolls.</p>
       </fieldset>}
-      {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => <article key={attack.id}>
-        <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{(pendingDamage[attack.id]?.[0] ?? 1) > 1 ? ` · Next damage ×${pendingDamage[attack.id][0]}` : ""}</small></div>
-        <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)} disabled={grappleCondition === "pinned"}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={grappleCondition === "pinned"}>Roll {attack.name} damage</button></div>
-      </article>)}</div>}
+      {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => {
+        const requiresTwoHands = inGrapple && attack.requiresTwoHands;
+        const blocked = grappleCondition === "pinned" || requiresTwoHands;
+        return <article key={attack.id}>
+          <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{(pendingDamage[attack.id]?.[0] ?? 1) > 1 ? ` · Next damage ×${pendingDamage[attack.id][0]}` : ""}</small>
+            {requiresTwoHands && <small>Requires two hands.</small>}
+            {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
+          </div>
+          <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)} disabled={blocked}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button></div>
+        </article>;
+      })}</div>}
     </section>
     {maneuvers && <CombatManeuverControls
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
