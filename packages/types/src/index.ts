@@ -106,6 +106,7 @@ export interface CharacterDraftV1 {
   nonlethalDamage?: number;
   grappleCondition?: Exclude<GrappleCondition, "none">;
   grabHold?: GrabHold;
+  chokehold?: Chokehold;
   activeEffects: ActiveEffect[];
   inventory: Array<{
     itemId: string;
@@ -119,6 +120,12 @@ export interface CharacterDraftV1 {
 export type CharacterDraft = CharacterDraftV1;
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
 export type GrabHold = "normal" | "one-limb";
+export type Chokehold = {
+  constitution: number;
+  breathRemaining: number;
+  checkDc: number;
+  suffocation?: "unconscious" | "dying";
+};
 export type ActiveEffectTarget =
   | "initiative" | "armorClass" | "fortitude" | "reflex" | "will"
   | "attackRolls" | "meleeAttackRolls" | "damageRolls" | "weaponDamageRolls" | "damageReduction" | "spellResistance"

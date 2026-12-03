@@ -22,6 +22,7 @@ const grappleActions = [
   { id: "move", name: "Maintain and move" },
   { id: "damage", name: "Maintain and deal damage" },
   { id: "pin", name: "Maintain and pin" },
+  { id: "chokehold", name: "Chokehold" },
   { id: "sleeper-hold", name: "Sleeper Hold" },
   { id: "neckbreaker", name: "Neckbreaker" },
   { id: "escape", name: "Escape the grapple" },
@@ -50,6 +51,7 @@ export type ManeuverRollInput = {
   grappleBlockedByFreedom?: boolean;
   maintenanceTiming?: MaintenanceTiming;
   hazardousLanding?: boolean;
+  chokeholdConstitution?: number;
 };
 
 export type ManeuverStats = {
@@ -77,13 +79,14 @@ const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${valu
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, rapidGrapplerReady = false, hazardEscapePending = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
   grabReady?: boolean;
   rapidGrapplerReady?: boolean;
   hazardEscapePending?: boolean;
+  chokeholdActive?: boolean;
   onRoll: (input: ManeuverRollInput) => void;
   onOpponentEscape: (input: { modifier: number; defense: number; escapeArtist: boolean; automatic: boolean }) => void;
   onDeclineHazardEscape: () => void;
@@ -115,17 +118,23 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [immuneToCriticalHits, setImmuneToCriticalHits] = useState(false);
   const [grabLargerTarget, setGrabLargerTarget] = useState(false);
   const [grabWithOneLimb, setGrabWithOneLimb] = useState(false);
+  const [chokeholdOversized, setChokeholdOversized] = useState(false);
+  const [chokeholdImmune, setChokeholdImmune] = useState(false);
+  const [chokeholdConstitution, setChokeholdConstitution] = useState(10);
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
   const availableGrappleActions = grappleActions.filter(({ id }) =>
-    (id !== "sleeper-hold" || stats.sleeperHold) && (id !== "neckbreaker" || stats.neckbreaker) && (id !== "grab" || stats.tetoriGrab));
+    (id !== "sleeper-hold" || stats.sleeperHold) && (id !== "neckbreaker" || stats.neckbreaker) && (id !== "grab" || stats.tetoriGrab)
+    && (id !== "chokehold" || stats.featIds.has("chokehold")));
   const grappleAction = pinned ? "escape" : availableGrappleActions.some(({ id }) => id === selectedGrappleAction)
     ? selectedGrappleAction : "start";
   const grappling = maneuver.id === "grapple";
   const canRollOpponentEscape = grappling && !pinned && (inGrapple || Boolean(stats.grabHold));
   const escaping = grappling && grappleAction === "escape";
   const usingGrab = grappling && grappleAction === "grab";
+  const usingChokehold = grappling && grappleAction === "chokehold";
+  const canChokehold = (inGrapple || Boolean(stats.grabHold)) && !chokeholdOversized && !chokeholdActive;
   const movingGrapple = grappling && grappleAction === "move";
   const grappleMoveDistance = Math.floor(stats.landSpeed / 2);
   const grabKiCost = usingGrab ? (grabLargerTarget ? 2 : 1) : 0;
@@ -186,8 +195,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
-      + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus - (neckbreaker || swiftMaintenance ? 5 : 0);
-  const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker" : undefined;
+      + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
+      - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0);
+  const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker" : usingChokehold ? "Chokehold" : undefined;
   const rollName = finisherName ?? (usingGrab ? "Tetori Grab" : escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name);
   const buttonName = finisherName ? `Roll ${finisherName}` : usingGrab ? "Roll Tetori Grab" : escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
@@ -238,7 +248,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="standard">Standard</option><option value="move">Move</option>
           {hasRapidGrappler && <option value="swift" disabled={!rapidGrapplerReady && !swiftMaintenance}>Swift (Rapid Grappler)</option>}
         </select></label>}
-        <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab) || (swiftMaintenance && !rapidGrapplerReady)} onClick={() => onRoll({
+        <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
+          || (usingChokehold && !canChokehold) || (swiftMaintenance && !rapidGrapplerReady)} onClick={() => onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
           grappleAction: grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
@@ -252,6 +263,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           grappleBlockedByFreedom: grappling && !escaping && opponentEscapesAutomatically,
           maintenanceTiming,
           hazardousLanding: movingGrapple && grappleMoveDistance > 0 && hazardousLanding,
+          chokeholdConstitution: usingChokehold && !chokeholdImmune ? chokeholdConstitution : undefined,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -274,6 +286,15 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         </label>
         <p className="hint">After an unarmed hit, spend {grabKiCost} ki to attempt Grab as a free action with +4 CMB.
           {" "}{stats.tetoriGrab?.remaining ?? 0} ki remaining.</p>
+      </>}
+      {usingChokehold && <>
+        <p className="hint">Requires an existing grapple and takes a −5 CMB penalty. Maintain the grapple to continue an active chokehold.</p>
+        <label className="attack-damage-toggle"><input type="checkbox" checked={chokeholdOversized} onChange={(event) => setChokeholdOversized(event.target.checked)} />
+          Target is more than one size category larger than you</label>
+        <label className="attack-damage-toggle"><input type="checkbox" checked={chokeholdImmune} onChange={(event) => setChokeholdImmune(event.target.checked)} />
+          Target does not breathe or is immune to bleed damage or critical hits</label>
+        {!chokeholdImmune && <label>Chokehold target Constitution<input type="number" min="1" max="99" step="1" value={chokeholdConstitution}
+          onChange={(event) => setChokeholdConstitution(boundedInteger(event.target.value, 1, 99))} /></label>}
       </>}
       {maintaining && <label className="attack-damage-toggle">
         <input type="checkbox" checked={subsequentRound} onChange={(event) => setSubsequentRound(event.target.checked)} />
