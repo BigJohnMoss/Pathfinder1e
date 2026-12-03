@@ -304,7 +304,8 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
         const dieSides = action.diceRoll?.dieSidesByLevel.filter((step) => step.level <= actionLevel).sort((left, right) => left.level - right.level).at(-1)?.sides;
         const diceFlatModifier = action.diceRoll?.flatModifierByLevel?.filter((step) => step.level <= actionLevel).sort((left, right) => left.level - right.level).at(-1)?.modifier ?? 0;
         const diceEnteredModifier = action.diceRoll?.modifierInputLabel ? rerollInput.modifier : 0;
-        const diceModifier = (skill?.total ?? (action.diceRoll?.abilityModifier ? abilityModifiers[action.diceRoll.abilityModifier] ?? 0 : 0)) + diceFlatModifier + diceEnteredModifier;
+        const diceModifier = (skill?.total ?? (action.diceRoll?.abilityModifier ? abilityModifiers[action.diceRoll.abilityModifier] ?? 0 : 0))
+          + diceFlatModifier + diceEnteredModifier + (action.diceRoll?.addsClassLevel ? actionLevel : 0);
         const modeDc = selectedMode ? action.diceRoll?.targetDcByMode?.[selectedMode.id] : undefined;
         const diceResultDivisor = action.diceRoll?.resultDivisorByMode?.find((step) => step.modeId === selectedMode?.id)?.divisor ?? 1;
         const numericEffectInput = action.numericInputEffect ? Math.max(action.numericInputEffect.minimum, Math.min(action.numericInputEffect.maximum, numericEffectInputs[action.id] ?? action.numericInputEffect.minimum)) : 0;
@@ -504,11 +505,12 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
               });
             }
             const mode = selectedMode?.label ?? action.diceRoll.label;
-            const targetDc = modeDc ?? rerollInput.original;
+            const targetDc = modeDc ?? rerollInput.original + (action.diceRoll.targetDcInputOffset ?? 0);
             const targetMargin = resolvedTotal - targetDc;
             const targetOutcome = action.diceRoll.outcomesByMargin?.filter((outcome) => targetMargin >= outcome.minimumMargin).sort((left, right) => right.minimumMargin - left.minimumMargin)[0]?.label ?? action.diceRoll.failureLabel;
             const tableOutcome = action.diceRoll.outcomesByTotal?.find((outcome) => resolvedTotal >= outcome.minimumTotal && (outcome.maximumTotal === undefined || resolvedTotal <= outcome.maximumTotal));
-            const targetDcLabel = action.diceRoll.targetDcInputLabel ?? (modeDc === undefined ? undefined : "DC");
+            const targetDcLabel = action.diceRoll.targetDcInputOffset !== undefined ? "DC"
+              : action.diceRoll.targetDcInputLabel ?? (modeDc === undefined ? undefined : "DC");
             const targetText = targetDcLabel ? ` vs ${targetDcLabel} ${targetDc}${targetOutcome ? ` — ${targetOutcome}` : ""}` : "";
             const tableText = tableOutcome ? ` — ${tableOutcome.label}${tableOutcome.summary ? `: ${tableOutcome.summary}` : ""}` : "";
             const diceExpression = action.diceRoll.takeHighest ? `${roll.rolls.join(" and ")} (keep ${Math.max(...roll.rolls)})` : roll.rolls.join(" + ");
