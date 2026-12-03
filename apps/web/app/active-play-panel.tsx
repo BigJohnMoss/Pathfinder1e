@@ -3,7 +3,7 @@ import type { ActiveEffect, ActiveEffectTarget } from "../../../packages/types/s
 import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
-import { CombatManeuverControls, type ManeuverStats } from "./combat-maneuver-controls";
+import { CombatManeuverControls, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -261,18 +261,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
   };
-  const rollManeuver = (id: string, name: string, modifier: number, targetDefense: number, weapon?: EquipmentAttack) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist }: ManeuverRollInput) => {
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
+      grappleAction,
+      escapeArtist,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
       greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
     });
     recordRoll({
-      label: `${name} maneuver`,
+      label: `${name}${escapeArtist ? " check" : " maneuver"}`,
       formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}`,
       rolls: result.rolls,
       total: result.total,
-      outcome: result.outcome,
+      outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
     });
   };
@@ -359,6 +361,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       consumeOneShotEffects("meleeDamageRolls");
     }
   };
+  const escapeArtist = skills.find(({ id }) => id === "Escape Artist");
+  const escapeArtistEffects = effects.filter((effect) => effect.target === "skillChecks"
+    && (!effect.skillIds?.length || effect.skillIds.includes("Escape Artist")));
+  const escapeArtistBonus = escapeArtistEffects.reduce((total, effect) => total + effect.bonus, 0);
   const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard") => {
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
     const timedSkillEffects = kind === "skill" ? effects.filter((effect) => effect.target === "skillChecks" && !effect.consumeOnUse && (!effect.skillIds?.length || effect.skillIds.includes(check.id))) : [];
@@ -465,7 +471,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {maneuvers && <CombatManeuverControls
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
-      onRoll={rollManeuver}
+      escapeArtistModifier={escapeArtist ? escapeArtist.modifier + escapeArtistBonus : undefined}
+      onRoll={(input) => {
+        rollManeuver(input);
+        if (input.escapeArtist) {
+          const used = new Set(escapeArtistEffects.filter((effect) => effect.consumeOnUse).map(({ id }) => id));
+          if (used.size) onEffectsChange(effects.filter(({ id }) => !used.has(id)));
+        }
+      }}
     />}
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
