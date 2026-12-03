@@ -1132,6 +1132,9 @@ export function normalizeCharacterDraft(
       Number.isInteger(draft.wildShapeUsed) && draft.wildShapeUsed >= 0
         ? draft.wildShapeUsed
         : 0,
+    ...(Number.isInteger(draft.stunningFistUsed) && draft.stunningFistUsed > 0
+      ? { stunningFistUsed: Math.min(20, draft.stunningFistUsed) }
+      : {}),
     currentHitPoints:
       Number.isInteger(draft.currentHitPoints) && draft.currentHitPoints >= 0
         ? Math.min(9999, draft.currentHitPoints)

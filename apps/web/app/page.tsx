@@ -553,6 +553,8 @@ export default function Home() {
   const [currentHitPoints, setCurrentHitPoints] = useState<number | null>(null);
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
+  const [stunningFistUsed, setStunningFistUsed] = useState(0);
+  const [stunningFistSpentThisRound, setStunningFistSpentThisRound] = useState(false);
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [grabHold, setGrabHold] = useState<GrabHold>();
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
@@ -1284,6 +1286,8 @@ export default function Home() {
     : 0;
   const monkClass = progressionClasses.find(({ id }) => id === "monk");
   const monkClassLevel = classLevelMap.monk ?? 0;
+  const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
+  const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
   const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
   const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
@@ -3281,6 +3285,7 @@ export default function Home() {
     }));
   const refreshDay = () => {
     setSpellSlotUses({});
+    setStunningFistUsed(0);
     refreshTrackedClassResources(classId);
     if (reservoir) setReservoirPoints(reservoir.dailyRefresh);
     if (classId === "bard" && hasBardicPerformance) setBardicPerformanceUsed(0);
@@ -3289,6 +3294,7 @@ export default function Home() {
   };
   const refreshSecondaryDay = () => {
     setSecondarySpellSlotUses({});
+    setStunningFistUsed(0);
     if (secondaryCharacterClass)
       refreshTrackedClassResources(secondaryCharacterClass.id);
     if (secondaryReservoir) setReservoirPoints(secondaryReservoir.dailyRefresh);
@@ -3728,6 +3734,7 @@ export default function Home() {
     currentHitPoints,
     temporaryHitPoints,
     nonlethalDamage,
+    ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(grappleCondition !== "none" ? { grappleCondition } : {}),
     ...(grabHold ? { grabHold } : {}),
     activeEffects,
@@ -4515,6 +4522,8 @@ export default function Home() {
     setCurrentHitPoints(draft.currentHitPoints);
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
+    setStunningFistUsed(draft.stunningFistUsed ?? 0);
+    setStunningFistSpentThisRound(false);
     setGrappleCondition(draft.grappleCondition ?? "none");
     setGrabHold(draft.grabHold);
     setImmobilizedOrHelpless(false);
@@ -4663,6 +4672,8 @@ export default function Home() {
     setCurrentHitPoints(null);
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
+    setStunningFistUsed(0);
+    setStunningFistSpentThisRound(false);
     setGrappleCondition("none");
     setGrabHold(undefined);
     setImmobilizedOrHelpless(false);
@@ -5115,6 +5126,20 @@ export default function Home() {
                 onGrappleConditionChange={setGrappleCondition}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
+                stunningFist={maneuverFeatIds.has("stunning-fist") ? {
+                  dc: 10 + Math.floor(level / 2) + combat.abilityModifiers.wisdom,
+                  monkLevel: stunningFistMonkLevel,
+                  maximum: stunningFistMaximum,
+                  remaining: Math.max(0, stunningFistMaximum - stunningFistUsed),
+                  spentThisRound: stunningFistSpentThisRound,
+                  canPin: maneuverFeatIds.has("stunning-pin"),
+                  spend: () => {
+                    setStunningFistUsed((used) => Math.min(stunningFistMaximum, used + 1));
+                    setStunningFistSpentThisRound(true);
+                  },
+                  refresh: () => setStunningFistUsed(0),
+                } : undefined}
+                onRoundReset={() => setStunningFistSpentThisRound(false)}
                 ghostTouchGrappleDc={inescapableGrasp && monkClassLevel >= 17 ? 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom : undefined}
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,

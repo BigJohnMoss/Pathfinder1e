@@ -101,6 +101,7 @@ export interface CharacterDraftV1 {
   arcaneReservoir: number | null;
   bardicPerformanceUsed: number;
   wildShapeUsed: number;
+  stunningFistUsed?: number;
   currentHitPoints: number | null;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
