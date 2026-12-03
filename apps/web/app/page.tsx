@@ -1265,8 +1265,10 @@ export default function Home() {
     : 0;
   const monkClass = progressionClasses.find(({ id }) => id === "monk");
   const monkClassLevel = classLevelMap.monk ?? 0;
-  const monkManeuverTraining = monkClass && monkClassLevel > 0 && progression.features.some(({ id }) => id === "monk-maneuver-training-3")
-    ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
+  const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
+  const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
+  const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
+  const breakFree = progression.features.some(({ id }) => id === "monk-tetori-break-free-ex-5") ? monkClassLevel : 0;
   const monkDefense = (armorCategory === "none" && !shieldEquipped && equipmentLoad === "light"
     && progression.features.some(({ id }) => id === "monk-ac-bonus-4"))
     ? Math.max(0, baseCombat.abilityModifiers.wisdom) + Math.floor(monkClassLevel / 4) : 0;
@@ -5037,6 +5039,11 @@ export default function Home() {
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   maneuverTraining,
+                  grappleAdjustments: gracefulGrappler || breakFree ? {
+                    check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
+                    defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
+                    escape: breakFree,
+                  } : undefined,
                   featIds: maneuverFeatIds,
                   ancestryTraitIds: new Set([
                     ...effectiveRacialTraits.map(({ id }) => id),

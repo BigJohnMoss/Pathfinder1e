@@ -42,6 +42,7 @@ export type ManeuverStats = {
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
+  grappleAdjustments?: { check: number; defense: number; escape: number };
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -93,9 +94,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
   const flatFootedDefense = flatFooted ? stats.flatFootedDefense : undefined;
   const defense = flatFootedDefense ?? stats.defense + opponentDodgeBonus;
-  const modifier = escapeArtist ? escapeArtistModifier + situational
+  const grappleCheckBonus = grappling ? stats.grappleAdjustments?.check ?? 0 : 0;
+  const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
+  const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
+  const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + grappleModifier + racialCheckBonus;
+      + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
+      + grappleModifier + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus;
   const rollName = escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name;
   const buttonName = escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
@@ -162,7 +167,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         <input type="checkbox" checked={flatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />
         Use flat-footed CMD
       </label>}
-      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus + maneuverTraining}.
+      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus}.
         {stabilityBonus > 0 && " Stability adds +4 CMD."}
         {relentless && grounded && " Relentless adds +2 CMB."}
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}
