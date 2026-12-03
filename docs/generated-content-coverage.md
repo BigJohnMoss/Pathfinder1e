@@ -37,7 +37,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Reusable subsystem | Archetypes |
 |---|---:|
-| Resources and limited uses | 125 |
+| Resources and limited uses | 126 |
 | Companions and effective levels | 41 |
 | Spell lists, slots, and casting | 60 |
 | Class skills and skill-rank progressions | 62 |

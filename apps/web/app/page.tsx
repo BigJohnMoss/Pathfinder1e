@@ -3234,6 +3234,12 @@ export default function Home() {
       : []),
     ...apgDailyResources,
   ];
+  const sleeperHoldResource = stranglerLevel >= 4 ? apgDailyResources.find(({ classId, id }) => classId === "brawler" && id === "knockout") : undefined;
+  const sleeperHold = sleeperHoldResource && sleeperHoldResource.maximum !== null ? {
+    dc: 10 + Math.floor(stranglerLevel / 2) + Math.max(combat.abilityModifiers.strength, combat.abilityModifiers.dexterity),
+    remaining: Math.max(0, sleeperHoldResource.maximum - sleeperHoldResource.used),
+    spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
+  } : undefined;
   const updateSpellSlotUses = (uses: Record<number, number>) =>
     setSpellSlotUses(normalizeSpellSlotUses(uses, spellSlots));
   const updateSecondarySpellSlotUses = (uses: Record<number, number>) =>
@@ -5085,6 +5091,7 @@ export default function Home() {
                   grappleCondition,
                   deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
+                  sleeperHold,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,

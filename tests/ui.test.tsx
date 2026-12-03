@@ -1934,6 +1934,64 @@ test("applies Strangler damage and preserves defenses at the published levels", 
   assert.equal((screen.getByRole("button", { name: "Roll Unarmed strike attack" }) as HTMLButtonElement).disabled, true);
 });
 
+test("resolves Sleeper Hold on pinned targets and persists daily uses", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "brawler");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "brawler-strangler");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const condition = () => screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const roll = () => screen.getByRole("button", { name: /^Roll Sleeper Hold/ }) as HTMLButtonElement;
+  const open = async () => {
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+    await user.selectOptions(screen.getByLabelText("Grapple action"), "sleeper-hold");
+  };
+  await tab("Actions");
+  await open();
+  fireEvent.change(screen.getByLabelText("Opponent Fortitude bonus"), { target: { value: "4" } });
+  assert.equal(roll().disabled, true);
+  await user.selectOptions(condition(), "pinning");
+  assert.match(screen.getByText(/Fortitude DC 16/).textContent ?? "", /1 daily use remaining/);
+  const immunity = screen.getByLabelText("Target is immune to Sleeper Hold");
+  await user.click(immunity);
+  assert.equal(roll().disabled, true);
+  await user.click(immunity);
+  const oldRandom = Math.random;
+  try {
+    const dice = [0.5, 0, 0.5];
+    Math.random = () => dice.shift() ?? 0.5;
+    await user.click(roll());
+    const save = screen.getByLabelText("Sleeper Hold Fortitude save total").closest("li");
+    assert.match(save?.textContent ?? "", /Failure against DC 16.*Unconscious for 4 rounds/);
+    assert.equal(condition().value, "pinning");
+    assert.equal(roll().disabled, true);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await tab("Features");
+    const uses = () => screen.getByLabelText("Brawler Sleeper Hold remaining").textContent;
+    assert.equal(uses(), "0/1 use remaining");
+    await user.click(screen.getByRole("button", { name: "Refresh brawler sleeper hold" }));
+    assert.equal(uses(), "1/1 use remaining");
+    await user.click(screen.getByRole("button", { name: "Load" }));
+    await waitFor(() => assert.equal(uses(), "0/1 use remaining"));
+
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
+    assert.equal(uses(), "1/2 use remaining");
+    await tab("Actions");
+    await open();
+    fireEvent.change(screen.getByLabelText("Opponent Fortitude bonus"), { target: { value: "4" } });
+    Math.random = () => 0;
+    await user.click(roll());
+    assert.match(screen.getByLabelText("Sleeper Hold maneuver total").closest("li")?.textContent ?? "", /Failure against CMD/);
+    assert.equal(screen.queryByLabelText("Sleeper Hold Fortitude save total"), null);
+    assert.equal(roll().disabled, true);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
   const user = userEvent.setup();
   render(<Home />);
