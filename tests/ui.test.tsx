@@ -2088,6 +2088,58 @@ test("applies Pinning Knockout and Pinning Rend only to eligible damage checks",
   }
 });
 
+test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "7" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  assert.equal(screen.queryByRole("option", { name: "Grab after an unarmed hit" }), null);
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  const action = screen.getByLabelText("Grapple action");
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const normalBonus = Number(screen.getByRole("button", { name: /^Roll grapple \(/ }).textContent?.match(/\+([0-9]+)/)?.[1]);
+  await user.selectOptions(action, "grab");
+  const grab = () => screen.getByRole("button", { name: /^Roll Tetori Grab/ }) as HTMLButtonElement;
+  assert.match(grab().textContent ?? "", new RegExp(`\\+${normalBonus + 4}\\)`));
+  assert.equal(grab().disabled, true);
+  const strike = () => user.click(screen.getByRole("button", { name: "Roll Unarmed strike attack" }));
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    await strike();
+    assert.equal(grab().disabled, true);
+    Math.random = () => 0.5;
+    await strike();
+    assert.equal(grab().disabled, false);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.equal(grab().disabled, true);
+    await strike();
+    await user.click(grab());
+    assert.equal(condition.value, "grappled");
+    assert.equal(grab().disabled, true);
+    assert.match(screen.getByLabelText("Tetori Grab maneuver total").closest("li")?.textContent ?? "", /Both creatures become grappled/);
+    await user.selectOptions(condition, "none");
+    await user.click(screen.getByLabelText("Target is larger than you"));
+    fireEvent.change(screen.getByLabelText("Opponent CMD"), { target: { value: "999" } });
+    await strike();
+    await user.click(grab());
+    assert.match(screen.getAllByLabelText("Tetori Grab maneuver total")[0].closest("li")?.textContent ?? "", /Failure against CMD 999/);
+    assert.equal(condition.value, "none");
+    assert.equal(grab().disabled, true);
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    const ki = screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "";
+    const [remaining, maximum] = (ki.match(/\d+/g) ?? []).map(Number);
+    assert.equal(maximum - remaining, 3);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
   const user = userEvent.setup();
   render(<Home />);

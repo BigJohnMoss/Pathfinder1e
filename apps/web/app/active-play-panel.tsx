@@ -160,6 +160,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
+  const [grabReady, setGrabReady] = useState(false);
   const [roundHealingResult, setRoundHealingResult] = useState("");
   const deathReleaseActive = effects.some((effect) => effect.deathRelease);
   useEffect(() => {
@@ -207,6 +208,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const currentDamageReduction = Math.max(passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
   const advanceRound = () => {
     setCombatRound((current) => current + 1);
+    setGrabReady(false);
     const healed = Math.min(currentFastHealing, Math.max(0, maximumHitPoints - currentHitPoints));
     const regenerated = Math.min(currentRegeneration, nonlethalDamage);
     if (healed > 0) onCurrentHitPointsChange(currentHitPoints + healed);
@@ -279,16 +281,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
     const finisher = sleeperHold ?? neckbreaker;
     if (usesFinisher && (!finisher || grappleCondition !== "pinning" || (sleeperHold?.remaining ?? 1) < 1 || targetFortitude === undefined)) return;
+    const usingGrab = grappleAction === "grab";
+    if (usingGrab) {
+      if (!grabReady || !grabKiCost || !maneuvers?.tetoriGrab || maneuvers.tetoriGrab.remaining < grabKiCost) return;
+      maneuvers.tetoriGrab.spend(grabKiCost);
+    }
+    setGrabReady(false);
     sleeperHold?.spend();
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
-      grappleAction: usesFinisher ? "maintain" : grappleAction,
+      grappleAction: usesFinisher ? "maintain" : usingGrab ? "start" : grappleAction,
       escapeArtist,
       takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
@@ -348,6 +356,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const rollAttack = (attack: EquipmentAttack) => {
     const result = rollD20Check(attack.attack);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
+    setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && resolution.hit));
     const automatic = resolution.criticalThreat && attack.automaticallyConfirmsCriticals;
     const verdict = automatic
       ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
@@ -524,7 +533,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     </section>}
     {onGrappleConditionChange && <fieldset className="precision-damage-controls">
       <legend>Grapple condition</legend>
-      <label>Current grapple condition<select value={grappleCondition} onChange={(event) => onGrappleConditionChange(event.target.value as GrappleCondition)}>
+      <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
+        setGrabReady(false);
+        onGrappleConditionChange(event.target.value as GrappleCondition);
+      }}>
         <option value="none">None</option>
         <option value="grappled">Grappled</option>
         <option value="pinning">Holding an opponent pinned</option>
@@ -548,6 +560,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{(pendingDamage[attack.id]?.[0] ?? 1) > 1 ? ` · Next damage ×${pendingDamage[attack.id][0]}` : ""}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
             {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
+            {grabReady && attack.id === "unarmed-strike" && <small>Grab available under Combat maneuvers.</small>}
           </div>
           <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)} disabled={blocked}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button></div>
         </article>;
@@ -556,6 +569,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {maneuvers && <CombatManeuverControls
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
+      grabReady={grabReady}
       escapeArtistModifier={escapeArtist ? escapeArtist.modifier + escapeArtistBonus : undefined}
       onRoll={(input) => {
         rollManeuver(input);
