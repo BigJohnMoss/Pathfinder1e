@@ -1318,7 +1318,7 @@ test("scales Fighter Weapon Training by the chosen group and uses the highest ov
   await user.selectOptions(screen.getByLabelText("Class"), "fighter");
   fireEvent.change(screen.getByLabelText("Level"), { target: { value: "9" } });
   await user.click(screen.getByRole("tab", { name: "Storage" }));
-  for (const id of ["club", "light-mace", "longbow"]) {
+  for (const id of ["club", "light-mace", "longbow", "greatsword", "longsword"]) {
     await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
     await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
   }
@@ -1328,7 +1328,7 @@ test("scales Fighter Weapon Training by the chosen group and uses the highest ov
     assert.ok(parts, row);
     return [Number(parts[1]), Number(parts[2] ?? 0)];
   };
-  const names = ["Club", "Light mace", "Longbow"];
+  const names = ["Club", "Light mace", "Longbow", "Greatsword", "Longsword"];
   const baseline = Object.fromEntries(names.map(name => [name, attacks(name)]));
   const assertTraining = (name: string, value: number) => assert.deepEqual(attacks(name), baseline[name].map(bonus => bonus + value));
 
@@ -1351,6 +1351,14 @@ test("scales Fighter Weapon Training by the chosen group and uses the highest ov
   assertTraining("Club", 0);
   assertTraining("Light mace", 0);
   assertTraining("Longbow", 2);
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Archetype"), "fighter-two-handed-fighter");
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Weapon Training 1 level 5"), "weapon-group-heavy-blades");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assertTraining("Greatsword", 2);
+  assertTraining("Longsword", 0);
 });
 
 test("makes Monk available with its full-save progression", async () => {

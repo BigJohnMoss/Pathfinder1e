@@ -24,9 +24,11 @@ const fixedTrainingGroups: Readonly<Record<string, readonly string[]>> = {
   "polearm-training": ["weapon-group-spears", "weapon-group-polearms"],
 };
 
-const weaponNames = new Map(coreEquipment.items
-  .filter(({ category }) => category === "weapon")
-  .map(({ id, name }) => [id, name.toLowerCase()]));
+const weapons = coreEquipment.items.filter(({ category }) => category === "weapon");
+const weaponNames = new Map(weapons.map(({ id, name }) => [id, name.toLowerCase()]));
+const twoHandedMeleeWeapons = new Set(weapons
+  .filter((weapon) => weapon.weaponHandling === "two-handed" && !weapon.ranged)
+  .map(({ id }) => id));
 weaponNames.set("unarmed-strike", "unarmed strike");
 
 type WeaponBonuses = Record<string, { attack: number; damage: number }>;
@@ -36,21 +38,24 @@ export function withFighterWeaponTraining(
   features: CharacterClass["features"],
   fighterLevel: number,
   selectedOptions: Record<string, string>,
+  twoHandedOnly: boolean,
 ): WeaponBonuses {
   if (fighterLevel < 5) return weaponBonuses;
 
+  const trainingStages = features.filter(({ optionGroupId }) => optionGroupId === "fighter-weapon-groups")
+    .sort((left, right) => left.level - right.level);
+  const trainingRanks = new Map(trainingStages.map(({ id }, index) => [id, trainingStages.length - index]));
   const trainingBonuses = new Map<string, number>();
   for (const feature of features) {
-    const isWeaponTraining = feature.optionGroupId === "fighter-weapon-groups";
-    const groups = isWeaponTraining
+    const rank = trainingRanks.get(feature.id);
+    const groups = rank
       ? [selectedOptions[feature.id]]
       : fixedTrainingGroups[feature.progressionKey ?? ""] ?? [];
-    const amount = isWeaponTraining
-      ? 1 + Math.floor((fighterLevel - feature.level) / 4)
-      : Number(feature.scaling);
+    const amount = rank ?? Number(feature.scaling);
     if (!(amount > 0)) continue;
     for (const group of groups) {
       for (const weapon of groupWeapons.get(group) ?? []) {
+        if (rank && twoHandedOnly && !twoHandedMeleeWeapons.has(weapon)) continue;
         // A weapon can belong to several groups. Only its highest training bonus applies.
         trainingBonuses.set(weapon, Math.max(trainingBonuses.get(weapon) ?? 0, amount));
       }
