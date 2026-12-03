@@ -2268,6 +2268,12 @@ test("unlocks Rapid Grappler only after successful move-action maintenance", asy
   fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
   await user.click(screen.getByRole("tab", { name: "Feats" }));
   await chooseFeat(user, "Feat 5", "Rapid Grappler");
+  assert.ok(screen.getByRole("button", { name: "Replace Feat 5" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(screen.getByRole("button", { name: "Remove Feat 5" }));
+  assert.ok(screen.getByRole("button", { name: "Choose Feat 5" }));
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  await screen.findByRole("button", { name: "Replace Feat 5" });
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
   await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
