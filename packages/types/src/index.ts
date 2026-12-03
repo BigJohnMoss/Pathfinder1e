@@ -104,6 +104,7 @@ export interface CharacterDraftV1 {
   temporaryHitPoints: number;
   nonlethalDamage?: number;
   grappleCondition?: Exclude<GrappleCondition, "none">;
+  grabHold?: GrabHold;
   activeEffects: ActiveEffect[];
   inventory: Array<{
     itemId: string;
@@ -116,6 +117,7 @@ export interface CharacterDraftV1 {
 
 export type CharacterDraft = CharacterDraftV1;
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
+export type GrabHold = "normal" | "one-limb";
 export type ActiveEffectTarget =
   | "initiative" | "armorClass" | "fortitude" | "reflex" | "will"
   | "attackRolls" | "meleeAttackRolls" | "damageRolls" | "weaponDamageRolls" | "damageReduction" | "spellResistance"

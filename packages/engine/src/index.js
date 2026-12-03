@@ -1146,6 +1146,10 @@ export function normalizeCharacterDraft(
     ...(draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning" || draft.grappleCondition === "pinned"
       ? { grappleCondition: draft.grappleCondition }
       : {}),
+    ...((draft.grabHold === "normal" && (draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning"))
+      || (draft.grabHold === "one-limb" && (draft.grappleCondition === undefined || draft.grappleCondition === "none" || draft.grappleCondition === "pinning"))
+      ? { grabHold: draft.grabHold }
+      : {}),
     activeEffects: Array.isArray(draft.activeEffects)
       ? draft.activeEffects
           .filter(

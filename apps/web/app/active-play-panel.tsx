@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ActiveEffect, ActiveEffectTarget, GrappleCondition } from "../../../packages/types/src/index.js";
+import type { ActiveEffect, ActiveEffectTarget, GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
 import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
@@ -92,12 +92,14 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
   grappleCondition?: GrappleCondition;
+  grabHold?: GrabHold;
+  onGrabHoldChange?: (hold: GrabHold | undefined) => void;
   grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
@@ -269,7 +271,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
   };
-  const inGrapple = grappleCondition === "grappled" || grappleCondition === "pinning";
+  const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false) => {
     const result = rollDiceExpression(attack.damage, attack.damageBonus);
     const modifier = result.modifier;
@@ -281,7 +283,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -302,13 +304,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
       greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
     });
+    const grappleResult = success && usingGrab && grabWithOneLimb ? "The target is grappled. You hold it with one limb." : consequence;
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
       formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}`,
       rolls: result.rolls,
       total: result.total,
       outcome: escapeArtist ? undefined : result.outcome,
-      verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
+      verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${grappleResult ? " · " + grappleResult : ""}`,
     });
     if (success && grappleAction) {
       if (finisher && targetFortitude !== undefined) {
@@ -327,12 +330,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         if (sleeperHold) return;
         if (!saved) {
           onGrappleConditionChange?.("none");
+          onGrabHoldChange?.(undefined);
           return;
         }
       }
-      if (grappleAction === "escape") onGrappleConditionChange?.(takeControl ? "grappled" : "none");
-      else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
-      else if (!neckbreaker) onGrappleConditionChange?.("grappled");
+      if (usingGrab) {
+        onGrabHoldChange?.(grabWithOneLimb ? "one-limb" : "normal");
+        onGrappleConditionChange?.(grabWithOneLimb ? "none" : "grappled");
+      } else if (grappleAction === "escape") {
+        onGrabHoldChange?.(undefined);
+        onGrappleConditionChange?.(takeControl ? "grappled" : "none");
+      } else if (grappleAction === "start") {
+        onGrabHoldChange?.(undefined);
+        onGrappleConditionChange?.("grappled");
+      } else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
+      else if (!neckbreaker) onGrappleConditionChange?.(grabHold === "one-limb" ? "none" : "grappled");
 
       if (damageWeapon) {
         recordGrappleDamage(damageWeapon, neckbreaker ? "Neckbreaker damage" : "Grapple damage", nonlethalGrappleDamage, pinningKnockout);
@@ -535,6 +547,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <legend>Grapple condition</legend>
       <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
         setGrabReady(false);
+        onGrabHoldChange?.(undefined);
         onGrappleConditionChange(event.target.value as GrappleCondition);
       }}>
         <option value="none">None</option>
@@ -543,6 +556,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <option value="pinned">Pinned</option>
       </select></label>
       {inGrapple && <p className="hint">Grappling restricts movement{grappleDexterityPenalty ? ` and reduces Dexterity by ${grappleDexterityPenalty}` : ""}.</p>}
+      {grabHold && <>
+        <p className="hint">{grabHold === "one-limb" ? "Holding an opponent with one limb." : "Holding an opponent with Grab."}</p>
+        <button type="button" className="secondary-button" onClick={() => {
+          setGrabReady(false);
+          onGrabHoldChange?.(undefined);
+          onGrappleConditionChange("none");
+        }}>Release Grab hold</button>
+      </>}
       {grappleCondition === "pinned" && <p className="hint">Escape the pin under Combat maneuvers. The pin restricts movement and prevents weapon attacks.</p>}
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
