@@ -156,6 +156,7 @@ import { hauntedCurseSpells, oracleCurseBenefits } from "../../../packages/engin
 import { oracleCureInflictSpells } from "../../../packages/engine/src/oracle-spellcasting.js";
 import type {
   ActiveEffect,
+  GrappleCondition,
   AbilityName,
   Alignment,
   CharacterClassLevel,
@@ -548,6 +549,7 @@ export default function Home() {
   const [currentHitPoints, setCurrentHitPoints] = useState<number | null>(null);
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
+  const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
@@ -861,6 +863,11 @@ export default function Home() {
       ) as typeof baseAbilities,
     [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, selectedArchetypeAbilityScoreBonuses],
   );
+  const pinned = grappleCondition === "pinned";
+  const grappled = grappleCondition === "grappled";
+  const combatAbilities = useMemo(() => grappled
+    ? { ...abilities, dexterity: Math.max(1, abilities.dexterity - 4) }
+    : abilities, [abilities, grappled]);
   const pointBuy = pointBuySummary(baseAbilities, pointBuyBudget);
   useEffect(
     () =>
@@ -1044,7 +1051,7 @@ export default function Home() {
     selectedAlternateRacialTraitIds,
   ]);
   const baseCombat = useMemo(() => {
-    const base = characterCombatStats(characterClass, level, abilities, ancestry.size);
+    const base = characterCombatStats(characterClass, level, combatAbilities, ancestry.size);
     const willAbility = allSelectedArchetypes
       .map((archetype) => archetype.saveAbilityOverrides?.will)
       .find((ability): ability is AbilityName => Boolean(ability));
@@ -1071,7 +1078,7 @@ export default function Home() {
       ),
     };
   }, [
-    abilities,
+    combatAbilities,
     allSelectedArchetypes,
     additionalCharacterClasses.length,
     ancestry.size,
@@ -1259,7 +1266,7 @@ export default function Home() {
     [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory],
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
-  const kensaiCannyDefense = kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
+  const kensaiCannyDefense = !pinned && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
     ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
     : 0;
@@ -1276,7 +1283,9 @@ export default function Home() {
     && progression.features.some(({ id }) => id === "brawler-ac-bonus-4"))
     ? [4, 9, 13, 18].filter((milestone) => (classLevelMap.brawler ?? 0) >= milestone).length : 0;
   const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
-  const brawlerArmorBonus = immobilizedOrHelpless ? 0 : brawlerDefense;
+  const brawlerArmorBonus = immobilizedOrHelpless || pinned ? 0 : brawlerDefense;
+  const ignoresGrappleAttackPenalty = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
+  const grappleAttackPenalty = grappled && !ignoresGrappleAttackPenalty ? -2 : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
@@ -1285,9 +1294,12 @@ export default function Home() {
     const armorClassPenalties = activeEffects.filter((effect) => effect.target === "armorClass" && effect.bonus < 0)
       .reduce((total, effect) => total + effect.bonus, 0);
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
+    const pinnedArmorPenalty = pinned ? 4 : 0;
+    const lostDexterityToAc = pinned ? Math.max(0, baseCombat.abilityModifiers.dexterity - dexterityReduction) : 0;
+    const lostDodgeFromFeats = pinned ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
     const maneuverDefense = baseCombat.combatManeuverDefense
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
-      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus;
+      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty;
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -1333,7 +1345,7 @@ export default function Home() {
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus +
-          activeBonus("armorClass") - dexterityReduction,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         touch:
           baseCombat.armorClass.touch +
           selectedArchetypeCombatBonuses.armorClass.touch +
@@ -1341,14 +1353,14 @@ export default function Home() {
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus +
-          activeBonus("armorClass") - dexterityReduction,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
           baseCombat.armorClass.flatFooted +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
           selectedFeatBonuses.armorClass.flatFooted + monkArmorBonus +
-          activeBonus("armorClass"),
+          activeBonus("armorClass") - pinnedArmorPenalty,
       },
       averageHitPoints:
         baseCombat.averageHitPoints +
@@ -1356,8 +1368,10 @@ export default function Home() {
         favoredClassHitPoints,
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
-        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining,
-      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + selectedFeatBonuses.combatManeuverDefense.normal,
+        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty,
+      combatManeuverDefense: pinned
+        ? maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity) + selectedFeatBonuses.combatManeuverDefense.flatFooted
+        : maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + selectedFeatBonuses.combatManeuverDefense.normal,
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
@@ -1370,6 +1384,8 @@ export default function Home() {
     favoredClassHitPoints,
     brawlerArmorBonus,
     monkArmorBonus,
+    grappleAttackPenalty,
+    pinned,
     iaijutsu,
     inventory,
     kensaiCannyDefense,
@@ -1772,7 +1788,7 @@ export default function Home() {
     const result = skillTotal(
       skillCharacterClass,
       skill,
-      abilities[ability],
+      combatAbilities[ability],
       ranks,
       ancestry.size,
     );
@@ -3667,6 +3683,7 @@ export default function Home() {
     currentHitPoints,
     temporaryHitPoints,
     nonlethalDamage,
+    ...(grappleCondition !== "none" ? { grappleCondition } : {}),
     activeEffects,
     inventory,
     coins,
@@ -3745,7 +3762,7 @@ export default function Home() {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
       ...attack,
-      attack: attack.attack + meleeAttackModifier,
+      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty,
       maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
       damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
       criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
@@ -3754,7 +3771,7 @@ export default function Home() {
     return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
-    attack: unarmedAttack.attack + meleeAttackModifier,
+    attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty,
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
   }];
@@ -4449,6 +4466,7 @@ export default function Home() {
     setCurrentHitPoints(draft.currentHitPoints);
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
+    setGrappleCondition(draft.grappleCondition ?? "none");
     setImmobilizedOrHelpless(false);
     setActiveEffects(draft.activeEffects);
     setInventory(draft.inventory);
@@ -4594,6 +4612,7 @@ export default function Home() {
     setCurrentHitPoints(null);
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
+    setGrappleCondition("none");
     setImmobilizedOrHelpless(false);
     setActiveEffects([]);
     setInventory([]);
@@ -5001,7 +5020,10 @@ export default function Home() {
             <div className="actions-workspace">
               <CombatPanel
                 combat={combat}
-                landSpeed={landSpeed}
+                landSpeed={grappleCondition !== "none" ? {
+                  ...landSpeed, speed: 0,
+                  adjustments: [...landSpeed.adjustments, { label: "Movement restricted", bonus: -landSpeed.speed, source: pinned ? "Pinned" : "Grappled" }],
+                } : landSpeed}
                 armorLimits={armorLimits}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
@@ -5030,12 +5052,16 @@ export default function Home() {
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
+                grappleCondition={grappleCondition}
+                onGrappleConditionChange={setGrappleCondition}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
                   defense: combat.combatManeuverDefense,
-                  flatFootedDefense: uncannyDodge ? undefined : combat.flatFootedManeuverDefense,
+                  grappleCondition,
+                  grappleCheckPenaltyExemption: -grappleAttackPenalty,
+                  flatFootedDefense: uncannyDodge || pinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   maneuverTraining,
@@ -5114,7 +5140,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 size={ancestry.size}
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
-                equipmentAttackPenalty={equipmentAttackPenalty}
+                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty}
                 weaponBonuses={equipmentWeaponBonuses}
                 finesse={finesse}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}

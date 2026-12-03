@@ -1143,6 +1143,9 @@ export function normalizeCharacterDraft(
       Number.isInteger(draft.nonlethalDamage) && draft.nonlethalDamage >= 0
         ? Math.min(9999, draft.nonlethalDamage)
         : 0,
+    ...(draft.grappleCondition === "grappled" || draft.grappleCondition === "pinned"
+      ? { grappleCondition: draft.grappleCondition }
+      : {}),
     activeEffects: Array.isArray(draft.activeEffects)
       ? draft.activeEffects
           .filter(

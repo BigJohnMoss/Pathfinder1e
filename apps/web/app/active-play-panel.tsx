@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ActiveEffect, ActiveEffectTarget } from "../../../packages/types/src/index.js";
+import type { ActiveEffect, ActiveEffectTarget, GrappleCondition } from "../../../packages/types/src/index.js";
 import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
@@ -92,11 +92,13 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
+  grappleCondition?: GrappleCondition;
+  onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
   attacks: EquipmentAttack[];
   maneuvers?: ManeuverStats;
@@ -455,6 +457,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         return <li key={rule.id}><div><strong>{rule.kind === "fastHealing" ? "Fast healing" : "Regeneration"} {rule.value}</strong><span>{rule.source} · {rule.condition ?? "Always active"}</span></div>{rule.condition && <button type="button" aria-pressed={active} onClick={() => toggleRecurringHealing(rule)}>{active ? `Deactivate ${rule.label}` : `Activate ${rule.label}`}</button>}</li>;
       })}</ul>
     </section>}
+    {onGrappleConditionChange && <fieldset className="precision-damage-controls">
+      <legend>Grapple condition</legend>
+      <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
+        const condition = event.target.value;
+        onGrappleConditionChange(condition === "grappled" || condition === "pinned" ? condition : "none");
+      }}>
+        <option value="none">None</option>
+        <option value="grappled">Grappled</option>
+        <option value="pinned">Pinned</option>
+      </select></label>
+      {grappleCondition === "grappled" && <p className="hint">Grappling restricts movement and reduces Dexterity by 4.</p>}
+      {grappleCondition === "pinned" && <p className="hint">Escape the pin under Combat maneuvers. The pin restricts movement and prevents weapon attacks.</p>}
+    </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
@@ -465,7 +480,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       </fieldset>}
       {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => <article key={attack.id}>
         <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{(pendingDamage[attack.id]?.[0] ?? 1) > 1 ? ` · Next damage ×${pendingDamage[attack.id][0]}` : ""}</small></div>
-        <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)}>Roll {attack.name} damage</button></div>
+        <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)} disabled={grappleCondition === "pinned"}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={grappleCondition === "pinned"}>Roll {attack.name} damage</button></div>
       </article>)}</div>}
     </section>
     {maneuvers && <CombatManeuverControls

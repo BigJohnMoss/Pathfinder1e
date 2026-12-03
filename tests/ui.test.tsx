@@ -1844,6 +1844,50 @@ test("applies Tetori grapple base attack, progression feats, and Break Free", as
   assert.ok(screen.getByRole("button", { name: "Roll trip (+6)" }));
 });
 
+test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Feats" }));
+  await chooseFeat(user, "Human bonus feat", "Dodge");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "longbow");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const stat = (name: string) => screen.getByText(name, { exact: true }).nextElementSibling?.textContent;
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const attack = screen.getByRole("button", { name: "Roll Longbow attack" }) as HTMLButtonElement;
+  assert.equal(stat("AC / touch / flat-footed"), "15 / 15 / 10");
+  assert.match(attack.closest("article")?.textContent ?? "", /Attack \+5/);
+
+  await user.selectOptions(condition, "grappled");
+  assert.equal(stat("AC / touch / flat-footed"), "13 / 13 / 10");
+  assert.equal(stat("CMB / CMD"), "-1 / 14");
+  assert.equal(stat("Land speed"), "0 ft.");
+  assert.match(attack.closest("article")?.textContent ?? "", /Attack \+1/);
+  assert.ok(screen.getByRole("button", { name: "Reflex roll, modifier +2" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const maneuver = await screen.findByLabelText("Maneuver") as HTMLSelectElement;
+  await user.selectOptions(maneuver, "grapple");
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (+1)" }));
+
+  await user.selectOptions(condition, "pinned");
+  assert.equal(stat("AC / touch / flat-footed"), "6 / 6 / 6");
+  assert.equal(stat("CMB / CMD"), "+1 / 7");
+  assert.equal(maneuver.disabled, true);
+  assert.equal((screen.getByLabelText("Grapple action") as HTMLSelectElement).value, "escape");
+  assert.equal(attack.disabled, true);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.selectOptions(condition, "none");
+  assert.equal(attack.disabled, false);
+  assert.equal(stat("AC / touch / flat-footed"), "15 / 15 / 10");
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  await waitFor(() => assert.equal(condition.value, "pinned"));
+  assert.equal(stat("CMB / CMD"), "+1 / 7");
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);
