@@ -130,6 +130,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Grapple training, Grab, Constrict, Break Free, and Form Lock resolve in the builder. Counter-Grapple timing and Inescapable Grasp effects still require manual resolution."
+    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp effects still require manual resolution."
   ]
 }

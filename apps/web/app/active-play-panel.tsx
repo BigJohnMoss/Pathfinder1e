@@ -4,6 +4,7 @@ import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD2
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
+import { CounterGrappleControls } from "./counter-grapple-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -92,7 +93,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, counterGrapple, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -105,6 +106,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   passiveDamageReduction?: number;
   attacks: EquipmentAttack[];
   maneuvers?: ManeuverStats;
+  counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   checks: CheckRoll[];
   skills: CheckRoll[];
   effects: ActiveEffect[];
@@ -163,6 +165,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
   const [grabReady, setGrabReady] = useState(false);
+  const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
   const [roundHealingResult, setRoundHealingResult] = useState("");
   const deathReleaseActive = effects.some((effect) => effect.deathRelease);
   useEffect(() => {
@@ -210,6 +213,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const currentDamageReduction = Math.max(passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
   const advanceRound = () => {
     setCombatRound((current) => current + 1);
+    setOpportunityAttacksSpent(0);
     setGrabReady(false);
     const healed = Math.min(currentFastHealing, Math.max(0, maximumHitPoints - currentHitPoints));
     const regenerated = Math.min(currentRegeneration, nonlethalDamage);
@@ -365,28 +369,32 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }
     }
   };
-  const rollAttack = (attack: EquipmentAttack) => {
+  const rollAttack = (attack: EquipmentAttack, counterMissChance?: number) => {
     const result = rollD20Check(attack.attack);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
-    setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && resolution.hit));
-    const automatic = resolution.criticalThreat && attack.automaticallyConfirmsCriticals;
-    const verdict = automatic
+    const concealment = resolution.hit && counterMissChance ? rollDice(1, 100).total : undefined;
+    const concealmentMiss = concealment !== undefined && concealment <= (counterMissChance ?? 0);
+    const hit = resolution.hit && !concealmentMiss;
+    const criticalThreat = hit && resolution.criticalThreat;
+    setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && hit));
+    const automatic = criticalThreat && attack.automaticallyConfirmsCriticals;
+    const verdict = concealmentMiss ? `Miss from concealment (rolled ${concealment} against ${counterMissChance}%)` : automatic
       ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
-      : resolution.criticalThreat
+      : criticalThreat
         ? `Critical threat against AC ${targetArmorClass}`
-        : `${resolution.hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
+        : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     recordRoll({
-      label: `${attack.name} attack`,
-      formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${verdict}`,
+      label: counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
+      formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${counterMissChance === undefined ? "" : attack.name + " · "}${verdict}`,
       rolls: result.rolls,
       total: result.total,
       outcome: result.outcome,
       verdict,
     });
-    if (attack.range === undefined) setSuccessfulMeleeAttackIds((current) => resolution.hit ? [...new Set([...current, attack.id])] : current.filter((id) => id !== attack.id));
+    if (attack.range === undefined) setSuccessfulMeleeAttackIds((current) => hit ? [...new Set([...current, attack.id])] : current.filter((id) => id !== attack.id));
 
     let confirmed = Boolean(automatic);
-    if (resolution.criticalThreat && !automatic) {
+    if (criticalThreat && !automatic) {
       const confirmationModifier = attack.attack + (attack.criticalConfirmationBonus ?? 0);
       const confirmationRoll = rollD20Check(confirmationModifier);
       confirmed = confirmCriticalThreat(resolution, confirmationRoll).confirmed;
@@ -402,7 +410,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict: confirmationVerdict,
       });
     }
-    if (resolution.hit) {
+    if (hit) {
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), multiplier] }));
     }
@@ -513,7 +521,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   return <section className="active-play" aria-labelledby="active-play-heading">
     <div className="active-play-heading">
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
-      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => setCombatRound(1)}>Reset rounds</button></div>
+      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); setOpportunityAttacksSpent(0); setGrabReady(false); }}>Reset rounds</button></div>
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
@@ -587,6 +595,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         </article>;
       })}</div>}
     </section>
+    {counterGrapple && <CounterGrappleControls
+      level={counterGrapple.level}
+      remaining={Math.max(0, counterGrapple.attacksPerRound - opportunityAttacksSpent)}
+      combatReflexes={counterGrapple.combatReflexes}
+      attacks={activeAttacks.filter(({ range, requiresTwoHands }) => range === undefined && (!inGrapple || !requiresTwoHands))}
+      pinned={grappleCondition === "pinned"}
+      targetArmorClass={targetArmorClass}
+      onAttack={(attack, missChance) => {
+        setOpportunityAttacksSpent((spent) => spent + 1);
+        rollAttack(attack, missChance);
+      }}
+    />}
     {maneuvers && <CombatManeuverControls
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
