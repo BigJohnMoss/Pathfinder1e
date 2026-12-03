@@ -617,6 +617,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       attacks={activeAttacks}
       grabReady={grabReady}
       escapeArtistModifier={escapeArtist ? escapeArtist.modifier + escapeArtistBonus : undefined}
+      onOpponentEscape={({ modifier, defense, escapeArtist, automatic }) => {
+        const roll = automatic ? undefined : rollD20Check(modifier);
+        const success = automatic || Boolean(roll && (escapeArtist ? roll.total >= defense
+          : roll.natural === 20 || (roll.natural !== 1 && roll.total >= defense)));
+        recordRoll({
+          label: escapeArtist ? "Opponent Escape Artist" : "Opponent grapple escape",
+          formula: automatic ? "Freedom of Movement" : `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}`,
+          rolls: roll?.rolls ?? [],
+          total: roll?.total ?? 0,
+          outcome: escapeArtist ? undefined : roll?.outcome,
+          verdict: automatic ? "The opponent automatically escapes." : `${success ? "Success" : "Failure"} against CMD ${defense}${success ? " · The opponent escapes." : ""}`,
+        });
+        if (success) {
+          setGrabReady(false);
+          onGrabHoldChange?.(undefined);
+          onGrappleConditionChange?.("none");
+        }
+      }}
       onRoll={(input) => {
         rollManeuver(input);
         if (input.escapeArtist) {

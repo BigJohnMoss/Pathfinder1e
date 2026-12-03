@@ -2181,6 +2181,43 @@ test("tracks Inescapable Grasp and suppresses Freedom of Movement for one round"
   }
 });
 
+test("rolls opponent escapes against grapple CMD and suppresses magical escape bonuses", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "9" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.click(screen.getByRole("button", { name: "Activate Inescapable Grasp" }));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  await user.selectOptions(condition, "pinning");
+  await user.selectOptions(screen.getByLabelText("Opponent escape method"), "skill");
+  fireEvent.change(screen.getByLabelText("Opponent magical escape bonus"), { target: { value: "99" } });
+  const latest = (name: string) => screen.getAllByLabelText(name)[0].closest("li")?.textContent ?? "";
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(screen.getByRole("button", { name: "Roll opponent escape" }));
+    assert.match(latest("Opponent Escape Artist total"), /1d20 \+ 0.*Failure against CMD/);
+    assert.equal(condition.value, "pinning");
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    Math.random = () => 0;
+    await user.click(screen.getByRole("button", { name: "Roll opponent escape" }));
+    assert.match(latest("Opponent Escape Artist total"), /\+ 99.*Success against CMD.*The opponent escapes/);
+    assert.equal(condition.value, "none");
+    await user.selectOptions(condition, "pinning");
+    await user.click(screen.getByLabelText("Opponent has Freedom of Movement"));
+    await user.click(screen.getByRole("button", { name: "Resolve automatic escape" }));
+    assert.match(latest("Opponent Escape Artist total"), /Freedom of Movement.*automatically escapes/);
+    assert.equal(condition.value, "none");
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
   const user = userEvent.setup();
   render(<Home />);
