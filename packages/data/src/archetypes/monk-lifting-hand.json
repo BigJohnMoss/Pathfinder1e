@@ -18,6 +18,14 @@
       ],
       "features": [
         {
+          "id": "monk-lifting-hand-savage-slam-1",
+          "name": "Savage Slam",
+          "level": 1,
+          "type": "bonus-feat",
+          "summary": "Gain Savage Slam as a bonus feat.",
+          "grantedFeatId": "savage-slam"
+        },
+        {
           "id": "monk-lifting-hand-savage-toss-ex-4",
           "name": "Savage Toss (Ex)",
           "level": 4,

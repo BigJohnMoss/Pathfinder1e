@@ -2084,6 +2084,53 @@ test("spends Tetori ki on Iron Body and expires its combat modifiers after ten r
   assert.match(unarmed(), /Damage 2d8/);
 });
 
+test("resolves Savage Slam and Lifting Hand's increased throw range", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-lifting-hand");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(screen.queryByRole("button", { name: "Roll Stunning Fist attack" }), null);
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const slam = () => screen.getByRole("button", { name: /^Roll Savage Slam/ }) as HTMLButtonElement;
+  await user.selectOptions(action, "savage-slam");
+  assert.equal(slam().disabled, true);
+  const oldRandom = Math.random;
+  Math.random = () => 0.75;
+  try {
+    await user.selectOptions(action, "start");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple \(/ }));
+    await user.selectOptions(action, "savage-slam");
+    assert.equal(slam().disabled, true);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.equal(slam().disabled, false);
+    await user.click(screen.getByLabelText("Hold continues from an earlier round (+5)"));
+    assert.equal(slam().disabled, true);
+    await user.click(screen.getByLabelText("Hold continues from an earlier round (+5)"));
+    await user.click(screen.getByLabelText("Slam the opponent into a hazard"));
+    assert.ok(screen.getByText(/increases the opponent’s CMD to 14/));
+    await user.click(slam());
+    assert.equal(condition.value, "none");
+    const result = () => screen.getAllByLabelText("Savage Slam maneuver total")[0].closest("li")?.textContent ?? "";
+    assert.match(result(), /CMD 14.*falls prone.*adjacent to you/);
+    assert.ok(screen.getByLabelText("Savage Slam damage total"));
+
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+    await user.selectOptions(condition, "grappled");
+    assert.ok(screen.getByText("Savage Toss removes the hazard bonus to CMD."));
+    await user.click(screen.getByLabelText("Opponent lands on a solid surface"));
+    await user.click(slam());
+    assert.match(result(), /CMD 10.*falls prone.*up to \d+ ft. away/);
+    assert.equal(screen.getAllByLabelText("Savage Slam damage total").length, 1);
+    assert.equal(condition.value, "none");
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
