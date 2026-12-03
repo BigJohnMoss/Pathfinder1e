@@ -2881,7 +2881,7 @@ export function normalizeSelectedFeats(
         ...context,
         acquisitionLevel: slotLevels[index],
         candidateId: id,
-        selectedIds: result.filter((otherId) => otherId !== id),
+        selectedIds: [...(context?.selectedIds ?? []), ...result].filter((otherId) => otherId !== id),
       });
       if (!eligible) changed = true;
       return eligible;
