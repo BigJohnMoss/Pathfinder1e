@@ -381,6 +381,8 @@ export interface ClassFeatureOccurrence {
       abilityModifier?: AbilityName;
       modifierInputLabel?: string;
       targetDcInputLabel?: string;
+      targetDcInputOffset?: number;
+      addsClassLevel?: boolean;
       outcomesByMargin?: Array<{ minimumMargin: number; label: string }>;
       outcomesByTotal?: Array<{
         minimumTotal: number;

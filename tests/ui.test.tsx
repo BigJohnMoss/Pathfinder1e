@@ -2185,6 +2185,42 @@ test("tracks one-limb Grab maintenance and restores the hold from a save", async
   }
 });
 
+test("resolves Tetori Break Free and Form Lock checks through the ki pool", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "16" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "13" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  const action = "Attempt a new saving throw with Break Free";
+  const retry = screen.getByRole("button", { name: action, exact: true }) as HTMLButtonElement;
+  assert.equal(retry.disabled, true);
+  await user.click(screen.getByLabelText("I failed a save against becoming entangled, paralyzed, slowed, or staggered"));
+  fireEvent.change(screen.getByLabelText(action + " modifier"), { target: { value: "8" } });
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(retry);
+    assert.match(screen.getByLabelText(action + " result").textContent ?? "", /11 \+ 8 = 19/);
+    const formLock = screen.getByRole("button", { name: "Roll Form Lock", exact: true });
+    const casterLevel = screen.getByLabelText(/Roll Form Lock effect caster level/);
+    assert.equal(screen.getByLabelText("Roll Form Lock roll profile").textContent, "1d20+16");
+    fireEvent.change(casterLevel, { target: { value: "16" } });
+    await user.click(formLock);
+    const result = () => screen.getByLabelText("Roll Form Lock result").textContent ?? "";
+    assert.match(result(), /27 vs DC 27.*Polymorph effect negated/);
+    fireEvent.change(casterLevel, { target: { value: "18" } });
+    await user.click(formLock);
+    assert.match(result(), /27 vs DC 29.*Polymorph effect continues/);
+    const ki = screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "";
+    const [remaining, maximum] = (ki.match(/\d+/g) ?? []).map(Number);
+    assert.equal(maximum - remaining, 5);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
   const user = userEvent.setup();
   render(<Home />);

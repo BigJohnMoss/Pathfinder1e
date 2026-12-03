@@ -64,7 +64,17 @@
           "name": "Break Free (Ex)",
           "level": 5,
           "type": "archetype",
-          "summary": "At 5th level, a tetori adds his monk level on combat maneuver or Escape Artist checks made to escape a grapple. If a tetori fails a save against an effect that causes him to become entangled, paralyzed, slowed, or staggered, he may spend 1 point from his ki pool as an immediate action to attempt a new save. This ability replaces high jump."
+          "summary": "At 5th level, a tetori adds his monk level on combat maneuver or Escape Artist checks made to escape a grapple. If a tetori fails a save against an effect that causes him to become entangled, paralyzed, slowed, or staggered, he may spend 1 point from his ki pool as an immediate action to attempt a new save. This ability replaces high jump.",
+          "resourceActions": [{
+            "id": "tetori-break-free-save",
+            "label": "Attempt a new saving throw with Break Free",
+            "classId": "monk",
+            "resourceId": "kiPool",
+            "cost": 1,
+            "actionTypeByLevel": [{ "level": 5, "actionType": "immediate" }],
+            "confirmations": [{ "id": "failed-save", "label": "I failed a save against becoming entangled, paralyzed, slowed, or staggered", "requiredForActivation": true }],
+            "rerollAction": { "kind": "d20", "label": "New saving throw" }
+          }]
         },
         {
           "id": "monk-tetori-inescapable-grasp-su-9",
@@ -78,7 +88,30 @@
           "name": "Form Lock (Su)",
           "level": 13,
           "type": "archetype",
-          "summary": "At 13th level, a tetori can negate a polymorph effect by touch with a Wisdom check, adding a bonus equal to his monk level, against a DC of 11 + the caster level of the effect (or HD of the creature, for supernatural polymorph effects). This is a standard action requiring 2 points from the tetori’s ki pool, or an immediate action if a creature the tetori is grappling attempts to use a polymorph effect. This ability replaces diamond soul."
+          "summary": "At 13th level, a tetori can negate a polymorph effect by touch with a Wisdom check, adding a bonus equal to his monk level, against a DC of 11 + the caster level of the effect (or HD of the creature, for supernatural polymorph effects). This is a standard action requiring 2 points from the tetori’s ki pool, or an immediate action if a creature the tetori is grappling attempts to use a polymorph effect. This ability replaces diamond soul.",
+          "resourceActions": [{
+            "id": "tetori-form-lock-check",
+            "label": "Roll Form Lock",
+            "classId": "monk",
+            "resourceId": "kiPool",
+            "cost": 2,
+            "modeLabel": "Form Lock timing",
+            "modes": [
+              { "id": "touch", "label": "Negate by touch", "summary": "Touch a target affected by polymorph.", "actionType": "standard" },
+              { "id": "interrupt-grappled-target", "label": "Interrupt a grappled target", "summary": "Use when a creature you are grappling attempts to polymorph.", "actionType": "immediate" }
+            ],
+            "diceRoll": {
+              "label": "Form Lock Wisdom check",
+              "diceCountByLevel": [{ "level": 13, "count": 1 }],
+              "dieSidesByLevel": [{ "level": 13, "sides": 20 }],
+              "abilityModifier": "wisdom",
+              "addsClassLevel": true,
+              "targetDcInputLabel": "Effect caster level or supernatural target HD",
+              "targetDcInputOffset": 11,
+              "outcomesByMargin": [{ "minimumMargin": 0, "label": "Polymorph effect negated" }],
+              "failureLabel": "Polymorph effect continues"
+            }
+          }]
         },
         {
           "id": "monk-tetori-iron-body-su-19",
@@ -97,6 +130,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Grapple training, Grab, Constrict, Break Free, and Form Lock resolve in the builder. Counter-Grapple timing and Inescapable Grasp effects still require manual resolution."
   ]
 }

@@ -300,6 +300,8 @@ for (const [index, url] of archetypeUrls.entries()) {
         }
         if (action.diceRoll?.modifierInputLabel !== undefined && (typeof action.diceRoll.modifierInputLabel !== "string" || !action.diceRoll.modifierInputLabel.trim())) errors.push(`${file}: ${feature.id} ${action.id} has an invalid dice modifier input label`);
         if (action.diceRoll?.targetDcInputLabel !== undefined && (typeof action.diceRoll.targetDcInputLabel !== "string" || !action.diceRoll.targetDcInputLabel.trim())) errors.push(`${file}: ${feature.id} ${action.id} has an invalid dice target DC input label`);
+        if (action.diceRoll?.targetDcInputOffset !== undefined && (!action.diceRoll.targetDcInputLabel || !Number.isInteger(action.diceRoll.targetDcInputOffset) || Math.abs(action.diceRoll.targetDcInputOffset) > 999)) errors.push(`${file}: ${feature.id} ${action.id} has an invalid dice target DC offset`);
+        if (action.diceRoll?.addsClassLevel !== undefined && typeof action.diceRoll.addsClassLevel !== "boolean") errors.push(`${file}: ${feature.id} ${action.id} has an invalid class-level dice modifier`);
         if (action.diceRoll?.trainedSkill !== undefined && (typeof action.diceRoll.trainedSkill !== "string" || !action.diceRoll.trainedSkill.trim())) errors.push(`${file}: ${feature.id} ${action.id} has an invalid trained skill`);
         if (action.diceRoll?.healsSelf !== undefined && typeof action.diceRoll.healsSelf !== "boolean") errors.push(`${file}: ${feature.id} ${action.id} has an invalid healsSelf flag`);
         if (action.chosenDieResult !== undefined) {
