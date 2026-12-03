@@ -1619,6 +1619,18 @@ test("handles grapple stages and distinguishes maneuver rolls from Escape Artist
     assert.match(latest("Grapple maintenance maneuver total"), /Failure against CMD 15/);
     assert.equal(condition.value, "pinning");
 
+    await user.selectOptions(step, "damage");
+    const weapon = screen.getByLabelText("Grapple damage weapon") as HTMLSelectElement;
+    assert.equal(weapon.value, "unarmed-strike");
+    await user.click(screen.getByLabelText("Deal nonlethal grapple damage"));
+    fireEvent.change(target, { target: { value: "10" } });
+    await user.click(screen.getByRole("button", { name: "Roll grapple maintenance (+1)" }));
+    assert.match(latest("Grapple damage total"), /1d3 .*Unarmed strike.*Nonlethal damage/);
+    assert.equal(condition.value, "grappled");
+    fireEvent.change(target, { target: { value: "999" } });
+    await user.click(screen.getByRole("button", { name: "Roll grapple maintenance (+1)" }));
+    assert.equal(screen.getAllByLabelText("Grapple damage total").length, 1);
+
     await user.selectOptions(step, "escape");
     await user.click(screen.getByLabelText("Take control of the grapple on success"));
     fireEvent.change(target, { target: { value: "999" } });
@@ -1860,6 +1872,24 @@ test("applies Tetori grapple base attack, progression feats, and Break Free", as
   assert.ok(screen.getByText(/Greater Grapple lets you maintain as a move action/));
   await user.selectOptions(maneuver, "trip");
   assert.ok(screen.getByRole("button", { name: "Roll trip (+6)" }));
+
+  await user.selectOptions(maneuver, "grapple");
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "damage");
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "14" } });
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal(screen.queryByLabelText("Tetori constrict damage total"), null);
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    const constrict = screen.getByLabelText("Tetori constrict damage total");
+    assert.equal(constrict.textContent, "9");
+    assert.match(constrict.closest("li")?.textContent ?? "", /2d6 \+ 1 .*Unarmed strike/);
+    assert.equal(screen.getAllByLabelText("Grapple damage total").length, 2);
+  } finally {
+    Math.random = oldRandom;
+  }
 });
 
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {

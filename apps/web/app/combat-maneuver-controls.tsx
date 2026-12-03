@@ -35,6 +35,8 @@ export type ManeuverRollInput = {
   grappleAction?: GrappleAction;
   escapeArtist?: boolean;
   takeControl?: boolean;
+  damageWeapon?: EquipmentAttack;
+  nonlethalGrappleDamage?: boolean;
 };
 
 export type ManeuverStats = {
@@ -47,7 +49,7 @@ export type ManeuverStats = {
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
-  grappleAdjustments?: { check: number; defense: number; escape: number };
+  grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean };
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -70,6 +72,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [subsequentRound, setSubsequentRound] = useState(true);
   const [useEscapeArtist, setUseEscapeArtist] = useState(false);
   const [reverseGrapple, setReverseGrapple] = useState(false);
+  const [grappleDamageWeaponId, setGrappleDamageWeaponId] = useState("unarmed-strike");
+  const [nonlethalGrappleDamage, setNonlethalGrappleDamage] = useState(false);
   const [grounded, setGrounded] = useState(true);
   const [opponentType, setOpponentType] = useState("other");
   const [flatFooted, setFlatFooted] = useState(false);
@@ -86,6 +90,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const canReverseGrapple = escaping && !pinned && !escapeArtist;
   const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
   const meleeWeapons = attacks.filter(({ range, requiresTwoHands }) => range === undefined && (!inGrapple || !requiresTwoHands));
+  const damageWeapons = meleeWeapons.filter(({ requiresTwoHands }) => !requiresTwoHands);
+  const damageWeapon = grappleAction === "damage" && grappling
+    ? damageWeapons.find(({ id }) => id === grappleDamageWeaponId) ?? damageWeapons.find(({ id }) => id === "unarmed-strike")
+    : undefined;
   const weapon = maneuver.usesWeapon
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;
@@ -137,6 +145,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         {maneuver.usesWeapon && <label>Maneuver weapon<select value={weapon?.id ?? ""} onChange={(event) => setWeaponId(event.target.value)}>
           {meleeWeapons.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>}
+        {damageWeapon && <label>Grapple damage weapon<select value={damageWeapon.id} onChange={(event) => setGrappleDamageWeaponId(event.target.value)}>
+          {damageWeapons.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>}
         {grappling && <label>Grapple action<select disabled={pinned} value={grappleAction} onChange={(event) => {
           const selected = grappleActions.find(({ id }) => id === event.target.value);
           if (selected) setGrappleAction(selected.id);
@@ -156,6 +167,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
           id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
           grappleAction: grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
+          damageWeapon, nonlethalGrappleDamage,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -165,6 +177,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
       {maintaining && <label className="attack-damage-toggle">
         <input type="checkbox" checked={subsequentRound} onChange={(event) => setSubsequentRound(event.target.checked)} />
         Hold continues from an earlier round (+5)
+      </label>}
+      {damageWeapon && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={nonlethalGrappleDamage} onChange={(event) => setNonlethalGrappleDamage(event.target.checked)} />
+        Deal nonlethal grapple damage
       </label>}
       {escaping && escapeArtistModifier !== undefined && <label className="attack-damage-toggle">
         <input type="checkbox" checked={useEscapeArtist} onChange={(event) => setUseEscapeArtist(event.target.checked)} />
@@ -189,6 +205,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         {escaping && " Escaping a grapple does not provoke an attack of opportunity."}
         {!escaping && !maintaining && improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
         {maintaining && (greaterBonus ? " Greater Grapple lets you maintain as a move action." : " Maintaining normally takes a standard action.")}
+        {grappling && !escaping && stats.grappleAdjustments?.constrict && " Constrict deals unarmed strike damage on success."}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
       </p>
       {weaponDefenses.length > 0 && <ul className="maneuver-weapon-defenses" aria-label="Equipped weapon defenses">

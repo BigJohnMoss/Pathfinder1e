@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ActiveEffect, ActiveEffectTarget, GrappleCondition } from "../../../packages/types/src/index.js";
-import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
+import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
@@ -187,8 +187,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const consumedIds = new Set(oneShotEffects(effectTarget).map((effect) => effect.id));
     if (consumedIds.size) onEffectsChange(effects.filter((effect) => !consumedIds.has(effect.id)));
   };
-  const recordRoll = (roll: Omit<RollHistory, "id">) =>
-    setRollHistory(current => [{ ...roll, id: globalThis.crypto?.randomUUID?.() ?? `roll-${Date.now()}-${Math.random()}` }, ...current].slice(0, 20));
+  const rollSequence = useRef(0);
+  const recordRoll = (roll: Omit<RollHistory, "id">) => {
+    const id = `roll-${++rollSequence.current}`;
+    setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
+  };
   const recurringRuleIsActive = (rule: RecurringHealingRule) => !rule.condition || effects.some((effect) => effect.id === `archetype-healing-${rule.id}`);
   const currentFastHealing = Math.max(
     0,
@@ -264,7 +267,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     consumeOneShotEffects("healingReceived");
   };
   const inGrapple = grappleCondition === "grappled" || grappleCondition === "pinning";
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl }: ManeuverRollInput) => {
+  const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false) => {
+    const result = rollDiceExpression(attack.damage, attack.damageBonus);
+    const modifier = result.modifier;
+    recordRoll({
+      label,
+      formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}`,
+      rolls: result.rolls,
+      total: Math.max(1, result.total),
+      verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
+    });
+  };
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage }: ManeuverRollInput) => {
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction,
@@ -281,10 +295,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${consequence ? " · " + consequence : ""}`,
     });
-    if (success && grappleAction && onGrappleConditionChange) {
-      if (grappleAction === "escape") onGrappleConditionChange(takeControl ? "grappled" : "none");
-      else if (grappleAction === "pin") onGrappleConditionChange("pinning");
-      else onGrappleConditionChange("grappled");
+    if (success && grappleAction) {
+      if (grappleAction === "escape") onGrappleConditionChange?.(takeControl ? "grappled" : "none");
+      else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
+      else onGrappleConditionChange?.("grappled");
+
+      if (damageWeapon) recordGrappleDamage(damageWeapon, "Grapple damage", nonlethalGrappleDamage);
+      if (maneuvers?.grappleAdjustments?.constrict && (grappleAction !== "escape" || takeControl)) {
+        const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
+        if (unarmedStrike) recordGrappleDamage(unarmedStrike, "Tetori constrict damage");
+      }
     }
   };
   const rollAttack = (attack: EquipmentAttack) => {
