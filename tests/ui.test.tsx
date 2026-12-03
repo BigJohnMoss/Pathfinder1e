@@ -1747,10 +1747,10 @@ test("scales each Brawler maneuver choice and removes replaced training", async 
   };
   const maneuver = await open();
   assert.ok(screen.getByRole("button", { name: "Roll trip (+9)" }));
-  assert.ok(screen.getByText(/Your CMD against trip is 19\./));
+  assert.ok(screen.getByText(/Your CMD against trip is 20\./));
   await user.selectOptions(maneuver, "grapple");
   assert.ok(screen.getByRole("button", { name: "Roll grapple (+8)" }));
-  assert.ok(screen.getByText(/Your CMD against grapple is 18\./));
+  assert.ok(screen.getByText(/Your CMD against grapple is 19\./));
   await user.selectOptions(maneuver, "drag");
   assert.ok(screen.getByRole("button", { name: "Roll drag (+7)" }));
 
@@ -1760,6 +1760,54 @@ test("scales each Brawler maneuver choice and removes replaced training", async 
   await open();
   assert.ok(screen.getByRole("button", { name: "Roll trip (+7)" }));
   assert.ok(screen.getByText(/Your CMD against trip is 17\./));
+});
+
+test("applies Monk and Brawler defenses at the correct levels and equipment states", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const stat = (name: string) => screen.getByText(name, { exact: true }).nextElementSibling?.textContent;
+  const setLevel = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "16" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(stat("AC / touch / flat-footed"), "13 / 13 / 13");
+  assert.ok(stat("CMB / CMD")?.endsWith(" / 13"));
+  setLevel("4");
+  assert.equal(stat("AC / touch / flat-footed"), "14 / 14 / 14");
+  assert.ok(stat("CMB / CMD")?.endsWith(" / 17"));
+  const suspend = screen.getByLabelText(/Suspend class defense bonuses/);
+  await user.click(suspend);
+  assert.equal(stat("AC / touch / flat-footed"), "10 / 10 / 10");
+  assert.ok(stat("CMB / CMD")?.endsWith(" / 13"));
+  await user.click(suspend);
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "buckler");
+  const buckler = screen.getByLabelText("Buckler quantity").closest("article")!;
+  await user.click(within(buckler).getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(stat("AC / touch / flat-footed"), "11 / 10 / 11");
+  assert.ok(stat("CMB / CMD")?.endsWith(" / 13"));
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Class"), "brawler");
+  setLevel("8");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(stat("AC / touch / flat-footed"), "12 / 11 / 11");
+  const levelEightCmd = Number(stat("CMB / CMD")?.split(" / ")[1]);
+  setLevel("9");
+  assert.equal(stat("AC / touch / flat-footed"), "13 / 12 / 11");
+  assert.equal(Number(stat("CMB / CMD")?.split(" / ")[1]), levelEightCmd + 2);
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.click(await screen.findByLabelText("Use flat-footed CMD"));
+  assert.ok(screen.getByText(new RegExp("Your CMD against trip is " + levelEightCmd)));
+
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "chainmail");
+  const armor = screen.getByLabelText("Chainmail quantity").closest("article")!;
+  await user.click(within(armor).getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(stat("AC / touch / flat-footed"), "17 / 10 / 17");
+  assert.equal(Number(stat("CMB / CMD")?.split(" / ")[1]), levelEightCmd);
 });
 
 test("makes Monk available with its full-save progression", async () => {

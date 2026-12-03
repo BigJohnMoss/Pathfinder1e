@@ -548,6 +548,7 @@ export default function Home() {
   const [currentHitPoints, setCurrentHitPoints] = useState<number | null>(null);
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
+  const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
     setActiveEffects((current) => [
@@ -1266,6 +1267,14 @@ export default function Home() {
   const monkClassLevel = classLevelMap.monk ?? 0;
   const monkManeuverTraining = monkClass && monkClassLevel > 0 && progression.features.some(({ id }) => id === "monk-maneuver-training-3")
     ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
+  const monkDefense = (armorCategory === "none" && !shieldEquipped && equipmentLoad === "light"
+    && progression.features.some(({ id }) => id === "monk-ac-bonus-4"))
+    ? Math.max(0, baseCombat.abilityModifiers.wisdom) + Math.floor(monkClassLevel / 4) : 0;
+  const brawlerDefense = ((armorCategory === "none" || armorCategory === "light") && equipmentLoad === "light"
+    && progression.features.some(({ id }) => id === "brawler-ac-bonus-4"))
+    ? [4, 9, 13, 18].filter((milestone) => (classLevelMap.brawler ?? 0) >= milestone).length : 0;
+  const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
+  const brawlerArmorBonus = immobilizedOrHelpless ? 0 : brawlerDefense;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
@@ -1276,7 +1285,7 @@ export default function Home() {
     const dexterityReduction = Math.max(0, baseCombat.abilityModifiers.dexterity - (armorLimits.maximumDexterityBonus ?? Infinity));
     const maneuverDefense = baseCombat.combatManeuverDefense
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
-      + defensiveTrainingAdjustment + armorClassPenalties;
+      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus;
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -1321,7 +1330,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
-          kensaiCannyDefense +
+          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus +
           activeBonus("armorClass") - dexterityReduction,
         touch:
           baseCombat.armorClass.touch +
@@ -1329,14 +1338,14 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
-          kensaiCannyDefense +
+          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus +
           activeBonus("armorClass") - dexterityReduction,
         flatFooted:
           baseCombat.armorClass.flatFooted +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
-          selectedFeatBonuses.armorClass.flatFooted +
+          selectedFeatBonuses.armorClass.flatFooted + monkArmorBonus +
           activeBonus("armorClass"),
       },
       averageHitPoints:
@@ -1346,7 +1355,7 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining,
-      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + selectedFeatBonuses.combatManeuverDefense.normal,
+      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + selectedFeatBonuses.combatManeuverDefense.normal,
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
@@ -1357,6 +1366,8 @@ export default function Home() {
     shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
+    brawlerArmorBonus,
+    monkArmorBonus,
     iaijutsu,
     inventory,
     kensaiCannyDefense,
@@ -4436,6 +4447,7 @@ export default function Home() {
     setCurrentHitPoints(draft.currentHitPoints);
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
+    setImmobilizedOrHelpless(false);
     setActiveEffects(draft.activeEffects);
     setInventory(draft.inventory);
     setCoins(draft.coins);
@@ -4580,6 +4592,7 @@ export default function Home() {
     setCurrentHitPoints(null);
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
+    setImmobilizedOrHelpless(false);
     setActiveEffects([]);
     setInventory([]);
     setCoins({ cp: 0, sp: 0, gp: 0, pp: 0 });
@@ -5006,6 +5019,10 @@ export default function Home() {
                   ...oracleCurse.conditionalModifiers,
                 ]}
               />
+              {(monkDefense > 0 || brawlerDefense > 0) && <label className="attack-damage-toggle">
+                <input type="checkbox" checked={immobilizedOrHelpless} onChange={(event) => setImmobilizedOrHelpless(event.target.checked)} />
+                Suspend class defense bonuses while immobilized or helpless
+              </label>}
               <ActivePlayPanel
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
