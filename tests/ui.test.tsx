@@ -1403,6 +1403,69 @@ test("applies Fighter Armor Mastery when armored or shielded and respects bypass
   assert.equal(bypass(), null);
 });
 
+test("rolls combat maneuvers against CMD with weapon training and protects a mastered weapon", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  const level = screen.getByLabelText("Level");
+  fireEvent.change(level, { target: { value: "9" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Weapon Training 1 level 5"), "weapon-group-thrown");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "club");
+  await user.selectOptions(screen.getByLabelText("Club enhancement"), "1");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const [baseCmb, baseCmd] = (screen.getByText("CMB / CMD").nextElementSibling?.textContent ?? "").split(" / ").map(Number);
+  const target = await screen.findByLabelText("Opponent CMD");
+  const control = screen.getByLabelText("Maneuver");
+  const weapon = () => screen.getByLabelText("Maneuver weapon");
+  const roll = (name: string) => screen.getByRole("button", { name: new RegExp("^Roll " + name) });
+  const result = (name: string) => screen.getAllByLabelText(name + " maneuver total")[0];
+  const verdict = (name: string) => result(name).closest("li")?.textContent ?? "";
+  assert.match(screen.getByRole("list", { name: "Equipped weapon defenses" }).textContent ?? "", new RegExp("Disarm CMD " + (baseCmd + 2)));
+  await user.selectOptions(weapon(), "club");
+  fireEvent.change(screen.getByLabelText("Situational CMB modifier"), { target: { value: "1" } });
+  fireEvent.change(target, { target: { value: String(11 + baseCmb + 4) } });
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(roll("trip"));
+    assert.equal(result("Trip").textContent, String(11 + baseCmb + 4));
+    assert.match(verdict("Trip"), /Success against CMD/);
+
+    await user.selectOptions(control, "grapple");
+    assert.equal(screen.queryByLabelText("Maneuver weapon"), null);
+    await user.click(roll("grapple"));
+    assert.equal(result("Grapple").textContent, String(11 + baseCmb + 1));
+    assert.match(verdict("Grapple"), /Failure against CMD/);
+
+    await user.selectOptions(control, "disarm");
+    await user.selectOptions(weapon(), "unarmed-strike");
+    assert.ok(screen.getByText("Unarmed disarm takes a −4 penalty."));
+    fireEvent.change(target, { target: { value: "1" } });
+    Math.random = () => 0;
+    await user.click(roll("disarm"));
+    assert.equal(result("Disarm").textContent, String(1 + baseCmb + 1 - 4));
+    assert.match(verdict("Disarm"), /natural 1.*Failure against CMD 1/);
+    fireEvent.change(target, { target: { value: "999" } });
+    Math.random = () => 0.99;
+    await user.click(roll("disarm"));
+    assert.match(verdict("Disarm"), /natural 20.*Success against CMD 999/);
+  } finally {
+    Math.random = oldRandom;
+  }
+
+  fireEvent.change(level, { target: { value: "20" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Weapon Mastery level 20"), "fighter-mastery-club");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  assert.match((await screen.findByRole("list", { name: "Equipped weapon defenses" })).textContent ?? "", /Club \+1 · Immune to disarm · Sunder CMD/);
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);

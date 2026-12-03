@@ -29,7 +29,7 @@ import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
-import { withFighterWeaponTraining } from "./fighter-weapon-training";
+import { fighterWeaponTraining, withFighterWeaponTraining } from "./fighter-weapon-training";
 import { catalogueWeaponId, nonproficientWeapons, racialWeaponGrant, selectedWeaponProficiencies } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
@@ -3669,13 +3669,14 @@ export default function Home() {
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
-  const equipmentWeaponBonuses = withFighterWeaponTraining(
-    selectedFeatBonuses.weaponBonuses,
+  const trainingByWeapon = fighterWeaponTraining(
     progression.features,
     classLevelMap.fighter ?? 0,
     selectedOptions,
     allSelectedArchetypes.some(({ id }) => id === "fighter-two-handed-fighter"),
   );
+  const equipmentWeaponBonuses = withFighterWeaponTraining(selectedFeatBonuses.weaponBonuses, trainingByWeapon);
+  const meleeAttackModifier = selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty;
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), equipmentWeaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
@@ -3690,7 +3691,8 @@ export default function Home() {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
       ...attack,
-      attack: attack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
+      attack: attack.attack + meleeAttackModifier,
+      maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
       damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
       criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
     };
@@ -3698,7 +3700,8 @@ export default function Home() {
     return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
-    attack: unarmedAttack.attack + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty,
+    attack: unarmedAttack.attack + meleeAttackModifier,
+    maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
   }];
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
@@ -4969,6 +4972,12 @@ export default function Home() {
                 nonlethalDamage={nonlethalDamage}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
+                maneuvers={{
+                  bonus: combat.combatManeuverBonus,
+                  defense: combat.combatManeuverDefense,
+                  attackModifier: meleeAttackModifier,
+                  trainingByWeapon,
+                }}
                 checks={[
                   {
                     id: "initiative", name: "Initiative", modifier: combat.initiative,

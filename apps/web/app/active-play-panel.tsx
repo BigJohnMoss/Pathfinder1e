@@ -3,6 +3,7 @@ import type { ActiveEffect, ActiveEffectTarget } from "../../../packages/types/s
 import { confirmCriticalThreat, resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
+import { CombatManeuverControls, type ManeuverStats } from "./combat-maneuver-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -91,13 +92,14 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, passiveDamageReduction = 0, attacks, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, passiveDamageReduction = 0, attacks, maneuvers, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
   passiveDamageReduction?: number;
   attacks: EquipmentAttack[];
+  maneuvers?: ManeuverStats;
   checks: CheckRoll[];
   skills: CheckRoll[];
   effects: ActiveEffect[];
@@ -113,11 +115,23 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
 }) {
   const appliesToAttack = (effect: ActiveEffect, attack: EquipmentAttack) => !effect.weaponIds?.length || effect.weaponIds.includes(attack.id);
   const attackEffectBonus = (effect: ActiveEffect, attack: EquipmentAttack) => effect.weaponEnhancementBonus ? Math.max(0, effect.bonus - (attack.enhancementBonus ?? 0)) : effect.bonus;
+  const attackRollEffects = effects.filter((effect) => !effect.consumeOnUse
+    && (effect.target === "attackRolls" || effect.target === "meleeAttackRolls"));
+  const meleeManeuverBonus = attackRollEffects.filter((effect) => !effect.weaponIds?.length && !effect.weaponEnhancementBonus)
+    .reduce((total, effect) => total + effect.bonus, 0);
   const activeAttacks = attacks.map((attack) => {
-    const attackRollBonus = effects.filter((effect) => !effect.consumeOnUse && (effect.target === "attackRolls" || (effect.target === "meleeAttackRolls" && !attack.range)) && appliesToAttack(effect, attack)).reduce((total, effect) => total + attackEffectBonus(effect, attack), 0);
+    const attackRollBonus = attackRollEffects.filter((effect) =>
+      (effect.target === "attackRolls" || attack.range === undefined) && appliesToAttack(effect, attack))
+      .reduce((total, effect) => total + attackEffectBonus(effect, attack), 0);
     const damageEffects = effects.filter((effect) => !effect.consumeOnUse && (effect.target === "damageRolls" || effect.target === "weaponDamageRolls" || (effect.target === "meleeDamageRolls" && !attack.range)) && appliesToAttack(effect, attack));
     const damageRollBonus = damageEffects.reduce((total, effect) => total + attackEffectBonus(effect, attack), 0);
-    return { ...attack, attack: attack.attack + attackRollBonus, damageBonus: attack.damageBonus + damageRollBonus, damageType: damageEffects.findLast((effect) => effect.damageType)?.damageType };
+    return {
+      ...attack,
+      attack: attack.attack + attackRollBonus,
+      maneuverModifier: (attack.maneuverModifier ?? 0) + attackRollBonus,
+      damageBonus: attack.damageBonus + damageRollBonus,
+      damageType: damageEffects.findLast((effect) => effect.damageType)?.damageType,
+    };
   });
   const [name, setName] = useState("");
   const [target, setTarget] = useState<ActiveEffectTarget>("armorClass");
@@ -246,6 +260,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + amount));
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
+  };
+  const rollManeuver = (name: string, modifier: number, targetDefense: number, weaponName?: string) => {
+    const result = rollD20Check(modifier);
+    const success = resolveAttackRoll(result, targetDefense).hit;
+    recordRoll({
+      label: `${name} maneuver`,
+      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weaponName ? " · " + weaponName : ""}`,
+      rolls: result.rolls,
+      total: result.total,
+      outcome: result.outcome,
+      verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}`,
+    });
   };
   const rollAttack = (attack: EquipmentAttack) => {
     const result = rollD20Check(attack.attack);
@@ -433,6 +459,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <div className="attack-roll-actions"><button type="button" onClick={() => rollAttack(attack)}>Roll {attack.name} attack</button><button type="button" className="secondary-button" onClick={() => rollDamage(attack)}>Roll {attack.name} damage</button></div>
       </article>)}</div>}
     </section>
+    {maneuvers && <CombatManeuverControls
+      stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
+      attacks={activeAttacks}
+      onRoll={rollManeuver}
+    />}
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
       <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
