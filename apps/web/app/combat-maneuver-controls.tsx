@@ -49,6 +49,7 @@ export type ManeuverRollInput = {
   grabWithOneLimb?: boolean;
   grappleBlockedByFreedom?: boolean;
   maintenanceTiming?: MaintenanceTiming;
+  hazardousLanding?: boolean;
 };
 
 export type ManeuverStats = {
@@ -56,6 +57,7 @@ export type ManeuverStats = {
   defense: number;
   flatFootedDefense?: number;
   grappleCondition: GrappleCondition;
+  landSpeed: number;
   grabHold?: GrabHold;
   deniesDodge: boolean;
   grappleCheckPenaltyExemption: number;
@@ -75,14 +77,16 @@ const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${valu
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, rapidGrapplerReady = false, onRoll, onOpponentEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, rapidGrapplerReady = false, hazardEscapePending = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
   grabReady?: boolean;
   rapidGrapplerReady?: boolean;
+  hazardEscapePending?: boolean;
   onRoll: (input: ManeuverRollInput) => void;
   onOpponentEscape: (input: { modifier: number; defense: number; escapeArtist: boolean; automatic: boolean }) => void;
+  onDeclineHazardEscape: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [maneuverId, setManeuverId] = useState("trip");
@@ -105,6 +109,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [opponentEscapeArtist, setOpponentEscapeArtist] = useState(false);
   const [opponentEscapeModifier, setOpponentEscapeModifier] = useState(0);
   const [opponentMagicBonus, setOpponentMagicBonus] = useState(0);
+  const [hazardousLanding, setHazardousLanding] = useState(false);
   const [targetFortitude, setTargetFortitude] = useState("");
   const [immuneToFinisher, setImmuneToFinisher] = useState({ "sleeper-hold": false, neckbreaker: false });
   const [immuneToCriticalHits, setImmuneToCriticalHits] = useState(false);
@@ -121,6 +126,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const canRollOpponentEscape = grappling && !pinned && (inGrapple || Boolean(stats.grabHold));
   const escaping = grappling && grappleAction === "escape";
   const usingGrab = grappling && grappleAction === "grab";
+  const movingGrapple = grappling && grappleAction === "move";
+  const grappleMoveDistance = Math.floor(stats.landSpeed / 2);
   const grabKiCost = usingGrab ? (grabLargerTarget ? 2 : 1) : 0;
   const canGrab = grabReady && (stats.tetoriGrab?.remaining ?? 0) >= grabKiCost;
   const maintaining = grappling && grappleAction !== "start" && !usingGrab && !escaping;
@@ -244,6 +251,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           grabWithOneLimb: usingGrab && grabWithOneLimb,
           grappleBlockedByFreedom: grappling && !escaping && opponentEscapesAutomatically,
           maintenanceTiming,
+          hazardousLanding: movingGrapple && grappleMoveDistance > 0 && hazardousLanding,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -271,6 +279,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <input type="checkbox" checked={subsequentRound} onChange={(event) => setSubsequentRound(event.target.checked)} />
         Hold continues from an earlier round (+5)
       </label>}
+      {movingGrapple && <>
+        <p className="hint">A successful check moves both creatures up to {grappleMoveDistance} ft. using your land speed.</p>
+        {grappleMoveDistance > 0 && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={hazardousLanding} onChange={(event) => setHazardousLanding(event.target.checked)} />
+          Move the opponent into a hazard
+        </label>}
+      </>}
       {damageWeapon && <label className="attack-damage-toggle">
         <input type="checkbox" checked={nonlethalGrappleDamage} onChange={(event) => setNonlethalGrappleDamage(event.target.checked)} />
         Deal nonlethal grapple damage
@@ -343,11 +358,12 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <label>Opponent magical escape bonus<input type="number" min="0" max="99" value={opponentMagicBonus}
             onChange={(event) => setOpponentMagicBonus(boundedInteger(event.target.value, 0, 99))} /></label>
           <button type="button" onClick={() => onOpponentEscape({
-            modifier: opponentEscapeModifier + (stats.inescapableGrasp ? 0 : opponentMagicBonus),
+            modifier: opponentEscapeModifier + (stats.inescapableGrasp ? 0 : opponentMagicBonus) + (hazardEscapePending ? 4 : 0),
             defense: maneuverDefense,
             escapeArtist: opponentEscapeArtist,
             automatic: opponentEscapesAutomatically,
-          })}>{opponentEscapesAutomatically ? "Resolve automatic escape" : "Roll opponent escape"}</button>
+          })}>{opponentEscapesAutomatically ? "Resolve automatic escape" : hazardEscapePending ? "Roll free hazard escape (+4)" : "Roll opponent escape"}</button>
+          {hazardEscapePending && <button type="button" className="secondary-button" onClick={onDeclineHazardEscape}>Decline free escape</button>}
         </div>
         {stats.inescapableGrasp && <p className="hint">Inescapable Grasp suppresses the opponent’s magical escape bonus.</p>}
       </fieldset>}

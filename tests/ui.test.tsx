@@ -2305,6 +2305,47 @@ test("unlocks Rapid Grappler only after successful move-action maintenance", asy
   }
 });
 
+test("uses adjusted land speed for grapple movement and offers one free hazard escape", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "chainmail");
+  await user.click(screen.getByLabelText("Equipped"));
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(screen.getByText("Land speed").nextElementSibling?.textContent, "20 ft.");
+  const condition = screen.getByLabelText("Current grapple condition");
+  await user.selectOptions(condition, "grappled");
+  assert.equal(screen.getByText("Land speed").nextElementSibling?.textContent, "0 ft.");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "move");
+  assert.ok(screen.getByText(/moves both creatures up to 10 ft./));
+  await user.click(screen.getByLabelText("Move the opponent into a hazard"));
+  const maintenance = () => user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+  const latest = (name: string) => screen.getAllByLabelText(name)[0].closest("li")?.textContent ?? "";
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    await maintenance();
+    assert.equal(screen.queryByRole("button", { name: "Roll free hazard escape (+4)" }), null);
+    Math.random = () => 0.5;
+    await maintenance();
+    assert.match(latest("Grapple maintenance maneuver total"), /Move up to 10 ft.*free escape attempt with a \+4 bonus/);
+    Math.random = () => 0;
+    await user.click(screen.getByRole("button", { name: "Roll free hazard escape (+4)" }));
+    assert.match(latest("Opponent grapple escape total"), /1d20 \+ 4.*Failure against CMD/);
+    await user.click(screen.getByRole("button", { name: "Roll opponent escape" }));
+    assert.match(latest("Opponent grapple escape total"), /1d20 \+ 0.*Failure against CMD/);
+    Math.random = () => 0.5;
+    await maintenance();
+    await user.click(screen.getByRole("button", { name: "Decline free escape" }));
+    assert.equal(screen.queryByRole("button", { name: "Roll free hazard escape (+4)" }), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("links Tetori Grab to an unarmed hit and spends ki for the target size", async () => {
   const user = userEvent.setup();
   render(<Home />);

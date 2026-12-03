@@ -5111,6 +5111,7 @@ export default function Home() {
                   bonus: combat.combatManeuverBonus,
                   defense: combat.combatManeuverDefense,
                   grappleCondition,
+                  landSpeed: landSpeed.speed,
                   grabHold,
                   deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
