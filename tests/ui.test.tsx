@@ -2153,6 +2153,57 @@ test("stacks compatible archetypes and restores the complete stack", async () =>
   assert.equal(document.querySelectorAll(".selected-archetypes article").length, 2);
 });
 
+test("checks concentration and component restrictions in prepared and spontaneous spellbooks", async () => {
+  const user = userEvent.setup();
+  for (const [classId, ability, selection, total] of [
+    ["wizard", "Intelligence", "Add", 12],
+    ["sorcerer", "Charisma", "Learn", 11],
+  ] as const) {
+    const sheet = render(<Home />);
+    try {
+      await user.selectOptions(screen.getByLabelText("Class"), classId);
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+      fireEvent.change(screen.getByLabelText(`${ability} base score`), { target: { value: "16" } });
+      await user.click(screen.getByRole("tab", { name: "Feats" }));
+      await chooseFeat(user, "Human bonus feat", "Combat Casting");
+      await user.click(screen.getByRole("tab", { name: "Spells" }));
+      await user.selectOptions(screen.getByLabelText("Spell level filter"), "1");
+      for (const name of ["Magic Missile", "Hold Portal"]) {
+        const learn = screen.getByRole("button", { name: `${selection} ${name}` }) as HTMLButtonElement;
+        assert.equal(learn.disabled, false, `${classId} can select ${name}`);
+        await user.click(learn);
+      }
+
+      await user.click(screen.getByRole("tab", { name: "Actions" }));
+      await user.selectOptions(screen.getByLabelText("Current grapple condition"), "pinned");
+      await user.click(screen.getByRole("tab", { name: "Spells" }));
+      await user.selectOptions(screen.getByLabelText("Spell level filter"), "1");
+      const verbalSpell = screen.getByRole("button", { name: "Cast Hold Portal", exact: true }) as HTMLButtonElement;
+      const somaticSpell = screen.getByRole("button", { name: "Cast Magic Missile", exact: true }) as HTMLButtonElement;
+      assert.equal(verbalSpell.disabled, true);
+      fireEvent.change(screen.getByLabelText("Grappler CMB"), { target: { value: "-2" } });
+      assert.equal(verbalSpell.disabled, false, `${classId} can cast Hold Portal when pinned`);
+      assert.equal(somaticSpell.disabled, true);
+      const slots = screen.getByText(classId === "wizard" ? /Wizard slots:/ : /Sorcerer slots:/);
+      const before = Number(slots.textContent?.match(/(\d+)(?:\/\d+)? 1st-level/)?.[1]);
+      const oldRandom = Math.random;
+      try {
+        Math.random = () => 0;
+        await user.click(verbalSpell);
+        assert.match(screen.getByLabelText("Grapple concentration result").textContent ?? "", new RegExp(`concentration ${total} against DC 9.*Success`), classId);
+        fireEvent.change(screen.getByLabelText("Grappler CMB"), { target: { value: "10" } });
+        await user.click(verbalSpell);
+        assert.match(screen.getByLabelText("Grapple concentration result").textContent ?? "", /DC 21.*Spell lost/);
+        assert.equal(Number(slots.textContent?.match(/(\d+)\/\d+ 1st-level/)?.[1]), before - 2);
+      } finally {
+        Math.random = oldRandom;
+      }
+    } finally {
+      sheet.unmount();
+    }
+  }
+});
+
 test("makes Wizard selectable with prepared arcane spells and class features", async () => {
   const user = userEvent.setup();
   render(<Home />);

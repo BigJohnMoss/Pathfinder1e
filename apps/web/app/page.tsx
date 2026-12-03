@@ -18,6 +18,7 @@ import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
+import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
 import { SkillAllocation } from "./skill-allocation";
 import { FeatChoices } from "./feat-choices";
@@ -159,6 +160,7 @@ import type {
   GrappleCondition,
   AbilityName,
   Alignment,
+  CharacterClass,
   CharacterClassLevel,
   CharacterDraftV1,
   CharacterOption,
@@ -3412,10 +3414,18 @@ export default function Home() {
     [wildShapeMaximum],
   );
 
+  const concentrationBonus = (maneuverFeatIds.has("combat-casting") ? 4 : 0)
+    + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + eldritchSurgeCasterLevelBonus;
+  const grappleCastingRules = (castingClass: CharacterClass, spellcastingLevel: number, ability: AbilityName | null): GrappleCastingRules => ({
+    condition: grappleCondition,
+    modifier: concentrationCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
+    divine: spellcastingTradition(castingClass) === "divine",
+  });
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
+      grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
@@ -3444,6 +3454,7 @@ export default function Home() {
     <Spellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
+      grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -3486,6 +3497,7 @@ export default function Home() {
       <SpontaneousSpellbook
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
+        grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
@@ -3516,6 +3528,7 @@ export default function Home() {
       <Spellbook
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
+        grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -3574,6 +3587,7 @@ export default function Home() {
         earnedClassLevel={extraActiveClassLevel.level}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
+        grappleCasting={{ condition: grappleCondition, bonus: concentrationBonus }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
           extraActiveClassLevel.level

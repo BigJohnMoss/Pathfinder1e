@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterSpell } from "../../../packages/types/src/index.js";
 import { SpellDetails } from "./spell-details";
+import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 
 type Spell = CharacterSpell;
 type Slot = { level: number; base: number; bonus: number; count: number };
@@ -10,7 +11,7 @@ type SpellArchetypeBonuses = Record<string, { casterLevel: number; saveDc: numbe
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, arcaneSpellFailureChance = 0, silentCasting = false }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -31,11 +32,13 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   onRefreshDay: () => void;
   arcaneSpellFailureChance?: number;
   silentCasting?: boolean;
+  grappleCasting?: GrappleCastingRules;
 }) {
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState(String(maximumSpellLevel));
   const [visibleLimit, setVisibleLimit] = useState(250);
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
+  const grapple = useGrappleCasting(grappleCasting);
   useEffect(() => setLevelFilter(String(maximumSpellLevel)), [maximumSpellLevel]);
 
   const granted = useMemo(() => new Set(grantedSpellIds), [grantedSpellIds]);
@@ -61,6 +64,21 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   }, {} as Record<number, Spell[]>), [classId, filteredSpells, visibleLimit]);
   useEffect(() => setVisibleLimit(250), [query, levelFilter, classId]);
 
+  const castSpell = (spell: Spell, level: number) => {
+    if (!grapple.canAttempt(spell)) return;
+    if (level > 0) onSlotUsesChange({ ...slotUses, [level]: (slotUses[level] ?? 0) + 1 });
+    const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
+    const archetypeBonus = spellArchetypeBonuses[spell.id];
+    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0))) {
+      setArcaneSpellFailureResult("");
+      return;
+    }
+    if (arcaneSpellFailureChance > 0 && spell.components?.some((component) => component.split("/").includes("S"))) {
+      const roll = Math.floor(Math.random() * 100) + 1;
+      setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${roll > arcaneSpellFailureChance ? "spell cast" : "spell lost"}.`);
+    } else setArcaneSpellFailureResult("");
+  };
+
   return <section className="spell-panel">
     <p className="eyebrow">SPELLS KNOWN</p>
     <h2>Spontaneous spells</h2>
@@ -68,6 +86,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     <p>{className} slots: {slots.length > 0 ? slots.map((slot) => `${remainingSlots(slot.level)}/${slot.count} ${levelLabel(slot.level)}${slot.bonus ? ` (${slot.base} base + ${slot.bonus} ${castingAbilityName})` : ""}`).join(", ") : "no leveled spell slots available"}.</p>
     {arcaneSpellFailureChance > 0 && <p role="status"><strong>Equipped arcane spell failure:</strong> {arcaneSpellFailureChance}% for spells with somatic components.</p>}
     {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
+    {grapple.controls}
     <p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>
     <div className="spell-day-controls"><button type="button" onClick={onRefreshDay}>Refresh day</button></div>
     {maximumSpellLevel === 0 && <p className="hint">Increase {castingAbilityName} to 11 or higher to cast 1st-level spells.</p>}
@@ -84,11 +103,11 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           const isGranted = granted.has(spell.id);
           const known = learned || isGranted;
           const full = knownCount(level) >= limitFor(level);
-          const canCast = level === 0 || remainingSlots(level) > 0;
+          const canCast = (level === 0 || remainingSlots(level) > 0) && grapple.canAttempt(spell);
           const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id];
           return <article key={spell.id}>
             <div><strong>{spell.name}</strong><small>level {level} · DC {spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0)} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
-            <div className="spell-actions"><button type="button" className="cast-spell-button" aria-label={`Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => { if (level > 0) onSlotUsesChange({ ...slotUses, [level]: (slotUses[level] ?? 0) + 1 }); if (arcaneSpellFailureChance > 0 && spell.components?.some((component) => component.split("/").includes("S"))) { const roll = Math.floor(Math.random() * 100) + 1; setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${roll > arcaneSpellFailureChance ? "spell cast" : "spell lost"}.`); } else setArcaneSpellFailureResult(""); }}>Cast</button><div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div></div>
+            <div className="spell-actions"><button type="button" className="cast-spell-button" aria-label={`Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>Cast</button><div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div></div>
             <SpellDetails spell={spell} silentCasting={silentCasting} />
           </article>;
         })}</div>
