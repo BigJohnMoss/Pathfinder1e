@@ -218,8 +218,8 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     critical: item.critical ?? "×2",
     range: item.ranged ? item.range : undefined,
     enhancementBonus: enhancement,
-    requiresTwoHands: item.requiresTwoHands || item.weaponHandling === "two-handed",
-    oneHandedFiringPenalty: item.oneHandedFiringPenalty,
+    ...(item.requiresTwoHands || item.weaponHandling === "two-handed" ? { requiresTwoHands: true } : {}),
+    ...(item.oneHandedFiringPenalty !== undefined ? { oneHandedFiringPenalty: item.oneHandedFiringPenalty } : {}),
     ...(nonproficiencyPenalty !== 0 ? { nonproficiencyPenalty } : {}),
   };
 };
