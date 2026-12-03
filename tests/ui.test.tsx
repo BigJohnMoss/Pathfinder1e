@@ -2053,7 +2053,7 @@ test("spends Tetori ki on Iron Body and expires its combat modifiers after ten r
   assert.match(unarmed(), /Damage 2d8/);
 
   await user.click(screen.getByRole("tab", { name: "Features" }));
-  await user.click(screen.getByRole("button", { name: "Activate Iron Body", exact: true }));
+  await user.click(screen.getByRole("button", { name: "Cast iron body", exact: true }));
   const [remaining, maximum] = (screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/g) ?? []).map(Number);
   assert.equal(maximum - remaining, 3);
   await user.click(screen.getByRole("tab", { name: "Actions" }));

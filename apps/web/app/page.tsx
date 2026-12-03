@@ -857,7 +857,8 @@ export default function Home() {
     () => archetypeAbilityScoreBonuses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
-  const ironBodyActive = activeEffects.some(({ name, target }) => name === "Tetori Iron Body" && target === "self");
+  const ironBodyActive = activeEffects.some(({ id, target }) =>
+    id.startsWith("monk-tetori-iron-body-su-19-resource-spell-iron-body-") && target === "self");
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(inventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
