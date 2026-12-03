@@ -321,7 +321,7 @@
       "name": "Armor Mastery",
       "level": 19,
       "type": "core",
-      "summary": "Gain damage reduction while wearing armor.",
+      "summary": "Gain DR 5/— while wearing armor or using a shield.",
       "choiceRequired": false,
       "optionGroupId": null,
       "progressionKey": null,
