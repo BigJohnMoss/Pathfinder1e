@@ -3241,6 +3241,11 @@ export default function Home() {
     remaining: Math.max(0, sleeperHoldResource.maximum - sleeperHoldResource.used),
     spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
   } : undefined;
+  const tetoriKi = gracefulGrapplerImprovement && monkClassLevel >= 8 ? apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool") : undefined;
+  const tetoriGrab = tetoriKi && tetoriKi.maximum !== null ? {
+    remaining: Math.max(0, tetoriKi.maximum - tetoriKi.used),
+    spend: (points: number) => tetoriKi.onUsedChange(tetoriKi.used + points),
+  } : undefined;
   const updateSpellSlotUses = (uses: Record<number, number>) =>
     setSpellSlotUses(normalizeSpellSlotUses(uses, spellSlots));
   const updateSecondarySpellSlotUses = (uses: Record<number, number>) =>
@@ -5093,6 +5098,7 @@ export default function Home() {
                   deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   sleeperHold,
+                  tetoriGrab,
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
