@@ -287,7 +287,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -300,6 +300,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     setGrabReady(false);
     sleeperHold?.spend();
+    if (grappleBlockedByFreedom) {
+      recordRoll({ label: `${name} maneuver`, formula: "Automatic failure", rolls: [], total: 0,
+        verdict: "The opponent’s Freedom of Movement prevents this grapple." });
+      return;
+    }
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction: usesFinisher ? "maintain" : usingGrab ? "start" : grappleAction,

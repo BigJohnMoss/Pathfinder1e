@@ -81,7 +81,31 @@
           "name": "Inescapable Grasp (Su)",
           "level": 9,
           "type": "archetype",
-          "summary": "At 9th level, a tetori can spend 1 point from his ki pool to suppress his opponents’ freedom of movement and magical bonuses to Escape Artist or on checks to escape a grapple. At 13th level, this ability also duplicates the effect of dimensional anchor . At 17th level, the tetori’s unarmed strike gains the ghost touch special ability, and an incorporeal creature that he strikes gains the grappled condition (Reflex negates, DC 10 + 1/2 the wrestler’s level + his Wisdom modifier). Inescapable grasp is a swift action and lasts until the beginning of the wrestler’s next turn. This ability replaces abundant step, improved evasion, timeless body, and tongue of sun and moon."
+          "summary": "At 9th level, a tetori can spend 1 point from his ki pool to suppress his opponents’ freedom of movement and magical bonuses to Escape Artist or on checks to escape a grapple. At 13th level, this ability also duplicates the effect of dimensional anchor . At 17th level, the tetori’s unarmed strike gains the ghost touch special ability, and an incorporeal creature that he strikes gains the grappled condition (Reflex negates, DC 10 + 1/2 the wrestler’s level + his Wisdom modifier). Inescapable grasp is a swift action and lasts until the beginning of the wrestler’s next turn. This ability replaces abundant step, improved evasion, timeless body, and tongue of sun and moon.",
+          "resourceActions": [{
+            "id": "tetori-inescapable-grasp",
+            "label": "Activate Inescapable Grasp",
+            "classId": "monk",
+            "resourceId": "kiPool",
+            "cost": 1,
+            "actionTypeByLevel": [{ "level": 9, "actionType": "swift" }],
+            "blockedByActiveEffectName": "Inescapable Grasp",
+            "activeEffect": {
+              "name": "Inescapable Grasp",
+              "targets": ["enemy"],
+              "bonus": 0,
+              "description": "Suppress Freedom of Movement and magical grapple-escape bonuses until your next turn.",
+              "defaultRounds": 1,
+              "fixedRounds": true,
+              "additionalEffectsByLevel": [{
+                "minimumLevel": 13,
+                "name": "Inescapable Grasp dimensional anchor",
+                "target": "enemy",
+                "bonus": 0,
+                "description": "Affected opponents cannot use extradimensional travel while Inescapable Grasp lasts."
+              }]
+            }
+          }]
         },
         {
           "id": "monk-tetori-form-lock-su-13",
@@ -130,6 +154,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp effects still require manual resolution."
+    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp suppresses Freedom of Movement and tracks dimensional anchor. Apply its magical escape suppression and incorporeal hit effect at the table."
   ]
 }
