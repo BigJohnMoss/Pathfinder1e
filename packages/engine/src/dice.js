@@ -71,7 +71,7 @@ const grappleConsequences = {
   start: "Both creatures become grappled.",
   maintain: "The hold continues.",
   move: "The hold continues. Move up to half your speed and place the target adjacent to you.",
-  damage: "The hold continues. Roll damage with an eligible weapon, natural attack, or unarmed strike.",
+  damage: "The hold continues and you can damage the target.",
   pin: "The hold continues and the target becomes pinned.",
   escape: "You can end the grapple or take control of it.",
 };

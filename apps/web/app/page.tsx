@@ -5073,6 +5073,7 @@ export default function Home() {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
                     escape: breakFree,
+                    constrict: gracefulGrappler && monkClassLevel >= 15,
                   } : undefined,
                   featIds: maneuverFeatIds,
                   ancestryTraitIds: new Set([
