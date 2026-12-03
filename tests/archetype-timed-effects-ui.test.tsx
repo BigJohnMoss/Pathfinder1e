@@ -79,7 +79,7 @@ test("timed effect activation spends ki and applies every scaled target", async 
 
 test("unarmed attacks use normal and monk damage progressions", () => {
   assert.equal(unarmedStrikeAttack(1, 2, "Small").damage, "1d2");
-  assert.deepEqual(unarmedStrikeAttack(15, 4, "Medium", 20), { id: "unarmed-strike", name: "Unarmed strike", attack: 19, damage: "2d10", damageBonus: 4, critical: "×2", enhancementBonus: 0 });
+  assert.deepEqual(unarmedStrikeAttack(15, 4, "Medium", 20), { id: "unarmed-strike", name: "Unarmed strike", attack: 19, maneuverModifier: 0, damage: "2d10", damageBonus: 4, critical: "×2", enhancementBonus: 0 });
 });
 
 test("weapon enhancement effects raise rather than stack with an existing enhancement", () => {
