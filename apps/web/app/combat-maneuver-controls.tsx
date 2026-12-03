@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
+import type { GrappleCondition } from "../../../packages/types/src/index.js";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
@@ -39,6 +40,8 @@ export type ManeuverStats = {
   bonus: number;
   defense: number;
   flatFootedDefense?: number;
+  grappleCondition: GrappleCondition;
+  grappleCheckPenaltyExemption: number;
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
@@ -60,7 +63,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [expanded, setExpanded] = useState(false);
   const [maneuverId, setManeuverId] = useState("trip");
   const [weaponId, setWeaponId] = useState("unarmed-strike");
-  const [grappleAction, setGrappleAction] = useState<GrappleAction>("start");
+  const [selectedGrappleAction, setGrappleAction] = useState<GrappleAction>("start");
   const [handsOccupied, setHandsOccupied] = useState(false);
   const [subsequentRound, setSubsequentRound] = useState(true);
   const [useEscapeArtist, setUseEscapeArtist] = useState(false);
@@ -69,7 +72,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
-  const maneuver = maneuvers.find(({ id }) => id === maneuverId) ?? maneuvers[0];
+  const pinned = stats.grappleCondition === "pinned";
+  const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
+  const grappleAction = pinned ? "escape" : selectedGrappleAction;
   const grappling = maneuver.id === "grapple";
   const escaping = grappling && grappleAction === "escape";
   const maintaining = grappling && grappleAction !== "start" && !escaping;
@@ -93,8 +98,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const stabilityBonus = stability && grounded ? 4 : 0;
   const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
   const flatFootedDefense = flatFooted ? stats.flatFootedDefense : undefined;
-  const defense = flatFootedDefense ?? stats.defense + opponentDodgeBonus;
-  const grappleCheckBonus = grappling ? stats.grappleAdjustments?.check ?? 0 : 0;
+  const defense = flatFootedDefense ?? stats.defense + (pinned ? 0 : opponentDodgeBonus);
+  const grappleCheckBonus = grappling ? (stats.grappleAdjustments?.check ?? 0) + stats.grappleCheckPenaltyExemption : 0;
   const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
@@ -121,13 +126,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
     <summary>Combat maneuvers</summary>
     {expanded && <>
       <div className="custom-roll maneuver-fields">
-        <label>Maneuver<select value={maneuver.id} onChange={(event) => setManeuverId(event.target.value)}>
+        <label>Maneuver<select disabled={pinned} value={maneuver.id} onChange={(event) => setManeuverId(event.target.value)}>
           {maneuvers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         {maneuver.usesWeapon && <label>Maneuver weapon<select value={weapon?.id ?? ""} onChange={(event) => setWeaponId(event.target.value)}>
           {meleeWeapons.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>}
-        {grappling && <label>Grapple action<select value={grappleAction} onChange={(event) => {
+        {grappling && <label>Grapple action<select disabled={pinned} value={grappleAction} onChange={(event) => {
           const selected = grappleActions.find(({ id }) => id === event.target.value);
           if (selected) setGrappleAction(selected.id);
         }}>
