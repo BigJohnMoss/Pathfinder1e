@@ -28,6 +28,7 @@ const grappleActions = [
 ] as const;
 
 type GrappleAction = typeof grappleActions[number]["id"];
+type MaintenanceTiming = "standard" | "move" | "swift";
 
 export type ManeuverRollInput = {
   id: string;
@@ -47,6 +48,7 @@ export type ManeuverRollInput = {
   grabKiCost?: number;
   grabWithOneLimb?: boolean;
   grappleBlockedByFreedom?: boolean;
+  maintenanceTiming?: MaintenanceTiming;
 };
 
 export type ManeuverStats = {
@@ -73,11 +75,12 @@ const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${valu
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, onRoll, onOpponentEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, rapidGrapplerReady = false, onRoll, onOpponentEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
   grabReady?: boolean;
+  rapidGrapplerReady?: boolean;
   onRoll: (input: ManeuverRollInput) => void;
   onOpponentEscape: (input: { modifier: number; defense: number; escapeArtist: boolean; automatic: boolean }) => void;
 }) {
@@ -87,6 +90,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [selectedGrappleAction, setGrappleAction] = useState<GrappleAction>("start");
   const [handsOccupied, setHandsOccupied] = useState(false);
   const [subsequentRound, setSubsequentRound] = useState(true);
+  const [selectedMaintenanceTiming, setMaintenanceTiming] = useState<MaintenanceTiming>("standard");
   const [useEscapeArtist, setUseEscapeArtist] = useState(false);
   const [reverseGrapple, setReverseGrapple] = useState(false);
   const [grappleDamageWeaponId, setGrappleDamageWeaponId] = useState("unarmed-strike");
@@ -150,6 +154,12 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const defenseFeatBonus = (id: string) => stats.featIds.has("improved-" + id) ? 2 : 0;
   const improvedBonus = defenseFeatBonus(maneuver.id);
   const greaterBonus = stats.featIds.has("greater-" + maneuver.id) ? 2 : 0;
+  const canChooseMaintenanceTiming = maintaining && !finisher && greaterBonus > 0;
+  const hasRapidGrappler = stats.featIds.has("rapid-grappler");
+  const maintenanceTiming = canChooseMaintenanceTiming
+    ? selectedMaintenanceTiming === "swift" && !hasRapidGrappler ? "standard" : selectedMaintenanceTiming
+    : undefined;
+  const swiftMaintenance = maintenanceTiming === "swift";
   const maneuverTraining = stats.maneuverTraining.get(maneuver.id) ?? 0;
   const stability = stats.ancestryTraitIds.has("dwarf-stability") && ["bull-rush", "drag", "trip"].includes(maneuver.id);
   const relentless = stats.ancestryTraitIds.has("dwarf-relentless") && ["bull-rush", "overrun"].includes(maneuver.id);
@@ -169,7 +179,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
-      + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus - (neckbreaker ? 5 : 0);
+      + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus - (neckbreaker || swiftMaintenance ? 5 : 0);
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker" : undefined;
   const rollName = finisherName ?? (usingGrab ? "Tetori Grab" : escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name);
@@ -217,7 +227,11 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
         {finisher && <label>Opponent Fortitude bonus<input type="number" step="1" min="-99" max="99"
           value={targetFortitude} onChange={(event) => setTargetFortitude(event.target.value)} /></label>}
-        <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)} onClick={() => onRoll({
+        {canChooseMaintenanceTiming && <label>Maintenance action<select value={maintenanceTiming} onChange={(event) => setMaintenanceTiming(event.target.value as MaintenanceTiming)}>
+          <option value="standard">Standard</option><option value="move">Move</option>
+          {hasRapidGrappler && <option value="swift" disabled={!rapidGrapplerReady && !swiftMaintenance}>Swift (Rapid Grappler)</option>}
+        </select></label>}
+        <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab) || (swiftMaintenance && !rapidGrapplerReady)} onClick={() => onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense, weapon,
           grappleAction: grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
@@ -229,6 +243,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           grabKiCost: usingGrab ? grabKiCost : undefined,
           grabWithOneLimb: usingGrab && grabWithOneLimb,
           grappleBlockedByFreedom: grappling && !escaping && opponentEscapesAutomatically,
+          maintenanceTiming,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
@@ -310,6 +325,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {escaping && " Escaping a grapple does not provoke an attack of opportunity."}
         {!escaping && !maintaining && !usingGrab && improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
         {maintaining && !finisher && (greaterBonus ? " Greater Grapple lets you maintain as a move action." : " Maintaining normally takes a standard action.")}
+        {canChooseMaintenanceTiming && hasRapidGrappler && (rapidGrapplerReady
+          ? " Rapid Grappler’s swift check is available at −5 CMB."
+          : " Rapid Grappler requires a successful move-action check this round and an unused swift action.")}
         {grappling && !escaping && stats.grappleAdjustments?.constrict && " Constrict deals unarmed strike damage on success."}
         {grabMaintenance && ` Grab adds +4 CMB to maintain this hold${grabMaintenance === "one-limb" ? " with the −20 one-limb penalty" : ""}.`}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}

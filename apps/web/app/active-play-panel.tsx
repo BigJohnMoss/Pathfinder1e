@@ -169,6 +169,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
   const [grabReady, setGrabReady] = useState(false);
   const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
+  const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
+  const [swiftMaintenanceSpent, setSwiftMaintenanceSpent] = useState(false);
   const [roundHealingResult, setRoundHealingResult] = useState("");
   const deathReleaseActive = effects.some((effect) => effect.deathRelease);
   useEffect(() => {
@@ -217,6 +219,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const advanceRound = () => {
     setCombatRound((current) => current + 1);
     setOpportunityAttacksSpent(0);
+    setRapidGrapplerReady(false);
+    setSwiftMaintenanceSpent(false);
     setGrabReady(false);
     const healed = Math.min(currentFastHealing, Math.max(0, maximumHitPoints - currentHitPoints));
     const regenerated = Math.min(currentRegeneration, nonlethalDamage);
@@ -290,12 +294,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
     const finisher = sleeperHold ?? neckbreaker;
     if (usesFinisher && (!finisher || grappleCondition !== "pinning" || (sleeperHold?.remaining ?? 1) < 1 || targetFortitude === undefined)) return;
+    if (maintenanceTiming === "swift") {
+      if (!rapidGrapplerReady || swiftMaintenanceSpent) return;
+      setRapidGrapplerReady(false);
+      setSwiftMaintenanceSpent(true);
+    }
     const usingGrab = grappleAction === "grab";
     if (usingGrab) {
       if (!grabReady || !grabKiCost || !maneuvers?.tetoriGrab || maneuvers.tetoriGrab.remaining < grabKiCost) return;
@@ -319,13 +328,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const grappleResult = success && usingGrab && grabWithOneLimb ? "The target is grappled. You hold it with one limb." : consequence;
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
-      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}`,
+      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}`,
       rolls: result.rolls,
       total: result.total,
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${grappleResult ? " · " + grappleResult : ""}`,
     });
     if (success && grappleAction) {
+      if (maintenanceTiming === "move" && maneuvers?.featIds.has("rapid-grappler") && !swiftMaintenanceSpent) setRapidGrapplerReady(true);
       if (finisher && targetFortitude !== undefined) {
         const save = rollD20Check(targetFortitude);
         const saved = save.natural === 20 || (save.natural !== 1 && save.total >= finisher.dc);
@@ -343,16 +353,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         if (!saved) {
           onGrappleConditionChange?.("none");
           onGrabHoldChange?.(undefined);
+          setRapidGrapplerReady(false);
           return;
         }
       }
       if (usingGrab) {
+        setRapidGrapplerReady(false);
         onGrabHoldChange?.(grabWithOneLimb ? "one-limb" : "normal");
         onGrappleConditionChange?.(grabWithOneLimb ? "none" : "grappled");
       } else if (grappleAction === "escape") {
+        setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange?.(takeControl ? "grappled" : "none");
       } else if (grappleAction === "start") {
+        setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange?.("grappled");
       } else if (grappleAction === "pin") onGrappleConditionChange?.("pinning");
@@ -543,7 +557,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   return <section className="active-play" aria-labelledby="active-play-heading">
     <div className="active-play-heading">
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
-      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); setOpportunityAttacksSpent(0); setGrabReady(false); }}>Reset rounds</button></div>
+      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); setOpportunityAttacksSpent(0); setGrabReady(false); setRapidGrapplerReady(false); setSwiftMaintenanceSpent(false); }}>Reset rounds</button></div>
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
@@ -577,6 +591,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <legend>Grapple condition</legend>
       <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
         setGrabReady(false);
+        setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange(event.target.value as GrappleCondition);
       }}>
@@ -590,6 +605,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <p className="hint">{grabHold === "one-limb" ? "Holding an opponent with one limb." : "Holding an opponent with Grab."}</p>
         <button type="button" className="secondary-button" onClick={() => {
           setGrabReady(false);
+          setRapidGrapplerReady(false);
           onGrabHoldChange?.(undefined);
           onGrappleConditionChange("none");
         }}>Release Grab hold</button>
@@ -646,6 +662,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
       grabReady={grabReady}
+      rapidGrapplerReady={rapidGrapplerReady}
       escapeArtistModifier={escapeArtist ? escapeArtist.modifier + escapeArtistBonus : undefined}
       onOpponentEscape={({ modifier, defense, escapeArtist, automatic }) => {
         const roll = automatic ? undefined : rollD20Check(modifier);
@@ -661,6 +678,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         });
         if (success) {
           setGrabReady(false);
+          setRapidGrapplerReady(false);
           onGrabHoldChange?.(undefined);
           onGrappleConditionChange?.("none");
         }

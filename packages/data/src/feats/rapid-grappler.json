@@ -35,7 +35,7 @@
       ]
     }
   ],
-  "benefit": "Spend a swift action to make a combat maneuver check to grapple while using Greater Grapple .",
+  "benefit": "After using Greater Grapple to maintain as a move action successfully, spend a swift action to attempt another grapple check at a −5 penalty.",
   "source": {
     "title": "Ultimate Combat",
     "page": null,
