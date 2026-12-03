@@ -6,7 +6,7 @@
   "replacesText": "Class Skills; Unarmed Strike; Brawler’s Flurry; AC Bonus; Knockout; Awesome Blow; Improved Awesome Blow",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Strangle damage, Practiced Strangler defenses, and Sleeper Hold resolve in active play. Neckbreaker still requires manual resolution."
+    "Strangle damage, Practiced Strangler defenses, Sleeper Hold, and Neckbreaker resolve in active play. Apply conditions to opponents and adjudicate attacks of opportunity at the table."
   ],
   "resourceAdjustments": [
     { "resourceId": "knockout", "label": "Sleeper Hold", "unit": "use", "operation": "replace", "minimumLevel": 4, "base": 1,

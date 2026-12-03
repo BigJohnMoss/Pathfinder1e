@@ -1992,6 +1992,57 @@ test("resolves Sleeper Hold on pinned targets and persists daily uses", async ()
   }
 });
 
+test("resolves Neckbreaker saves and grapple damage without spending Sleeper Hold", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "brawler");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "brawler-strangler");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  assert.equal(screen.queryByRole("option", { name: "Neckbreaker" }), null);
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "16" } });
+  await user.selectOptions(condition, "pinning");
+  await user.selectOptions(action, "maintain");
+  const regular = Number(screen.getByRole("button", { name: /^Roll grapple maintenance/ }).textContent?.match(/\+([0-9]+)/)?.[1]);
+  await user.selectOptions(action, "neckbreaker");
+  const roll = () => screen.getByRole("button", { name: /^Roll Neckbreaker/ }) as HTMLButtonElement;
+  assert.match(roll().textContent ?? "", new RegExp(`\\+${regular - 5}\\)`));
+  assert.ok(screen.getByText(/Uses a standard action and takes a −5 CMB penalty/));
+  fireEvent.change(screen.getByLabelText("Opponent Fortitude bonus"), { target: { value: "9" } });
+  const immunity = screen.getByLabelText("Target is immune to Neckbreaker");
+  await user.click(immunity);
+  assert.equal(roll().disabled, true);
+  await user.click(immunity);
+  const oldRandom = Math.random;
+  try {
+    let dice = [0.5, 0.99, 0.5];
+    Math.random = () => dice.shift() ?? 0.5;
+    await user.click(roll());
+    const latestSave = () => screen.getAllByLabelText("Neckbreaker Fortitude save total")[0].closest("li")?.textContent ?? "";
+    assert.match(latestSave(), /Success against DC 24.*takes grapple damage/);
+    assert.ok(screen.getByLabelText("Neckbreaker damage total"));
+    assert.equal(screen.getByLabelText("Strangle damage total").textContent, "16");
+    assert.equal(condition.value, "pinning");
+    dice = [0.5, 0];
+    await user.click(roll());
+    assert.match(latestSave(), /Failure against DC 24.*target dies/);
+    assert.equal(condition.value, "none");
+    assert.equal(screen.getAllByLabelText("Neckbreaker damage total").length, 1);
+    assert.equal(roll().disabled, true);
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "20" } });
+    assert.ok(screen.getByText(/Uses a move action and takes a −5 CMB penalty/));
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    assert.equal(screen.getByLabelText("Brawler Sleeper Hold remaining").textContent, "3/3 use remaining");
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("tracks grappled and pinned defenses, checks, and save restoration", async () => {
   const user = userEvent.setup();
   render(<Home />);
