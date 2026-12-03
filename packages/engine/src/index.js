@@ -1064,6 +1064,8 @@ export function normalizeCharacterDraft(
         ? draft.ancestryId
         : "human",
     alignment: characterAlignments.includes(draft.alignment) ? draft.alignment : "neutral",
+    ...(typeof draft.worshippedDeityId === "string" && /^deity-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.worshippedDeityId)
+      ? { worshippedDeityId: draft.worshippedDeityId } : {}),
     selectedAlternateRacialTraitIds: Array.isArray(
       draft.selectedAlternateRacialTraitIds,
     )
@@ -3007,6 +3009,8 @@ function prerequisiteMet(prerequisite, context) {
     );
   if (prerequisite.type === "ancestry")
     return context.ancestryId === prerequisite.id;
+  if (prerequisite.type === "deity")
+    return context.deityId === prerequisite.id;
   if (prerequisite.type === "size") {
     const sizes = [
       "fine",
