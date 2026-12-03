@@ -41,6 +41,7 @@ export type ManeuverStats = {
   flatFootedDefense?: number;
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
+  maneuverTraining: ReadonlyMap<string, number>;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -81,6 +82,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const defenseFeatBonus = (id: string) => stats.featIds.has("improved-" + id) ? 2 : 0;
   const improvedBonus = defenseFeatBonus(maneuver.id);
   const greaterBonus = stats.featIds.has("greater-" + maneuver.id) ? 2 : 0;
+  const maneuverTraining = stats.maneuverTraining.get(maneuver.id) ?? 0;
   const stability = stats.ancestryTraitIds.has("dwarf-stability") && ["bull-rush", "drag", "trip"].includes(maneuver.id);
   const relentless = stats.ancestryTraitIds.has("dwarf-relentless") && ["bull-rush", "overrun"].includes(maneuver.id);
   const defensiveTraining = stats.ancestryTraitIds.has("dwarf-defensive-training");
@@ -93,7 +95,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
   const defense = flatFootedDefense ?? stats.defense + opponentDodgeBonus;
   const modifier = escapeArtist ? escapeArtistModifier + situational
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + (escaping ? 0 : improvedBonus + greaterBonus) - unarmedDisarmPenalty + grappleModifier + racialCheckBonus;
+      + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + grappleModifier + racialCheckBonus;
   const rollName = escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name;
   const buttonName = escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
@@ -104,8 +106,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
     return training || attack.cannotBeDisarmed ? [{
       id: attack.id,
       name: attack.name,
-      disarmDefense: defense + training + defenseFeatBonus("disarm"),
-      sunderDefense: defense + training + defenseFeatBonus("sunder"),
+      disarmDefense: defense + training + defenseFeatBonus("disarm") + (stats.maneuverTraining.get("disarm") ?? 0),
+      sunderDefense: defense + training + defenseFeatBonus("sunder") + (stats.maneuverTraining.get("sunder") ?? 0),
       cannotBeDisarmed: attack.cannotBeDisarmed,
     }] : [];
   });
@@ -160,7 +162,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, o
         <input type="checkbox" checked={flatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />
         Use flat-footed CMD
       </label>}
-      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus}.
+      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus + maneuverTraining}.
         {stabilityBonus > 0 && " Stability adds +4 CMD."}
         {relentless && grounded && " Relentless adds +2 CMB."}
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}

@@ -101,6 +101,7 @@ import {
   channelEnergyPolarityOptionIdsForAlignment,
   characterLandSpeed,
   characterPrecisionDamageRules,
+  classBaseAttackBonus,
   classProgression,
   druidWildShapeUses,
   effectiveArchetypeSkillAbility,
@@ -1261,6 +1262,10 @@ export default function Home() {
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
     ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
     : 0;
+  const monkClass = progressionClasses.find(({ id }) => id === "monk");
+  const monkClassLevel = classLevelMap.monk ?? 0;
+  const monkManeuverTraining = monkClass && monkClassLevel > 0 && progression.features.some(({ id }) => id === "monk-maneuver-training-3")
+    ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
@@ -1340,7 +1345,7 @@ export default function Home() {
         favoredClassHitPoints,
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
-        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment,
+        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + selectedFeatBonuses.combatManeuverDefense.normal,
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
@@ -1358,6 +1363,7 @@ export default function Home() {
     kensaiIntelligenceBonus,
     level,
     maneuverFeatIds,
+    monkManeuverTraining,
     oracleCurse.initiative,
     selectedArchetypeInitiativeBonus,
     selectedArchetypeArmorBenefits.armorClass,
@@ -3687,6 +3693,17 @@ export default function Home() {
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
+  const maneuverTraining = new Map<string, number>();
+  const brawlerTrainingStages = progression.features.filter(({ optionGroupId }) => optionGroupId === "brawler-maneuvers")
+    .sort((left, right) => left.level - right.level);
+  const brawlerManeuvers = optionGroups.find(({ id }) => id === "brawler-maneuvers")?.options ?? [];
+  brawlerTrainingStages.forEach(({ id }, index) => {
+    const selected = brawlerManeuvers.find(({ id: optionId }) => optionId === selectedOptions[id]);
+    if (selected) {
+      const maneuver = selected.id.slice("brawler-".length);
+      maneuverTraining.set(maneuver, Math.max(maneuverTraining.get(maneuver) ?? 0, brawlerTrainingStages.length - index));
+    }
+  });
   const trainingByWeapon = fighterWeaponTraining(
     progression.features,
     classLevelMap.fighter ?? 0,
@@ -5002,6 +5019,7 @@ export default function Home() {
                   flatFootedDefense: uncannyDodge ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
+                  maneuverTraining,
                   featIds: maneuverFeatIds,
                   ancestryTraitIds: new Set([
                     ...effectiveRacialTraits.map(({ id }) => id),
