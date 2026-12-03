@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Gozreh"
+      "type": "deity",
+      "id": "deity-gozreh"
     }
   ],
   "benefit": "When you succeed at a Swim check you can move your full speed as a full-round action, or half your speed as a move action",

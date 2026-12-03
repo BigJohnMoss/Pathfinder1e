@@ -64,6 +64,7 @@ export interface CharacterDraftV1 {
   prestigeSpellcastingTargets: Record<string, string[]>;
   ancestryId: string;
   alignment: Alignment;
+  worshippedDeityId?: string;
   selectedAlternateRacialTraitIds: string[];
   selectedRacialTraitChoices?: Record<string, string>;
   level: number;
@@ -1047,6 +1048,7 @@ export type Prerequisite =
   | { type: "ability" | "skill"; key: string; minimum: number }
   | { type: "save"; key: "fortitude" | "reflex" | "will"; minimum: number }
   | { type: "feat" | "feature" | "spell-access"; id: string }
+  | { type: "deity"; id: string }
   | { type: "rule"; description: string }
   | { type: "ancestry"; id: string }
   | {

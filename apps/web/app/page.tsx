@@ -487,6 +487,7 @@ export default function Home() {
     useState<Record<string, string[]>>({});
   const [ancestryId, setAncestryId] = useState("human");
   const [alignment, setAlignment] = useState<Alignment>("neutral");
+  const [worshippedDeityId, setWorshippedDeityId] = useState("");
   const [selectedAlternateRacialTraitIds, setSelectedAlternateRacialTraitIds] =
     useState<string[]>([]);
   const [selectedRacialTraitChoices, setSelectedRacialTraitChoices] = useState<Record<string, string>>({});
@@ -1592,6 +1593,26 @@ export default function Home() {
         .filter((id): id is string => Boolean(id)),
     [effectiveSelectedOptionIds],
   );
+  const selectedDeitiesByClass = useMemo(() => {
+    const deities = new Map<string, CharacterOption>();
+    for (const feature of selectableProgressionFeatures) {
+      if (!feature.choiceRequired || !feature.id.endsWith("-deity-1")) continue;
+      const selectedId = selectedOptions[feature.id];
+      if (!selectedId || (feature.optionChoiceIds?.length && !feature.optionChoiceIds.includes(selectedId))) continue;
+      const deity = optionGroups.find(({ id }) => id === feature.optionGroupId)?.options.find(({ id }) => id === selectedId);
+      if (!deity) continue;
+      const owner = "classId" in feature && typeof feature.classId === "string" ? feature.classId : characterClass.id;
+      deities.set(owner, deity);
+    }
+    return deities;
+  }, [characterClass.id, optionGroups, selectableProgressionFeatures, selectedOptions]);
+  const worshipChoices = optionGroups.find(({ id }) => id === "cleric-deities")?.options ?? [];
+  const hasClassDeityChoice = selectableProgressionFeatures.some(({ id, choiceRequired }) => choiceRequired && id.endsWith("-deity-1"));
+  const chosenClassDeities = [...new Map([...selectedDeitiesByClass.values()].map((deity) => [deity.name.toLowerCase(), deity])).values()];
+  const classDeity = chosenClassDeities.length === 1 ? chosenClassDeities[0] : undefined;
+  const featDeityId = hasClassDeityChoice
+    ? worshipChoices.find(({ name }) => name.toLowerCase() === classDeity?.name.toLowerCase())?.id
+    : worshipChoices.find(({ id }) => id === worshippedDeityId)?.id;
   const featContext = useMemo(
     () => {
       const bardLevelAsBab = selectedArchetypes.some((archetype) => archetype.featPrerequisiteBabUsesClassLevel)
@@ -1600,6 +1621,7 @@ export default function Home() {
       return ({
       classId: characterClass.id,
       classLevels: featClassLevelMap,
+      deityId: featDeityId,
       ancestryId,
       size: ancestry.size,
       classLevel: level,
@@ -1636,6 +1658,7 @@ export default function Home() {
       casterLevel,
       characterClass.id,
       featClassLevelMap,
+      featDeityId,
       featSpellIds,
       featSpellLevels,
       grantedArmorFeatIds,
@@ -1840,19 +1863,6 @@ export default function Home() {
     [level, progression.skillRanks],
   );
 
-  const selectedDeitiesByClass = useMemo(() => {
-    const deities = new Map<string, CharacterOption>();
-    for (const feature of selectableProgressionFeatures) {
-      if (!feature.choiceRequired || !feature.id.endsWith("-deity-1")) continue;
-      const selectedId = selectedOptions[feature.id];
-      if (!selectedId || (feature.optionChoiceIds?.length && !feature.optionChoiceIds.includes(selectedId))) continue;
-      const deity = optionGroups.find(({ id }) => id === feature.optionGroupId)?.options.find(({ id }) => id === selectedId);
-      if (!deity) continue;
-      const owner = "classId" in feature && typeof feature.classId === "string" ? feature.classId : characterClass.id;
-      deities.set(owner, deity);
-    }
-    return deities;
-  }, [characterClass.id, optionGroups, selectableProgressionFeatures, selectedOptions]);
   const favoredWeapons = useMemo(() => Object.fromEntries([...selectedDeitiesByClass].flatMap(([classId, deity]) =>
     deity.favoredWeapon !== undefined ? [[classId, deity.favoredWeapon]] : [])), [selectedDeitiesByClass]);
 
@@ -3683,6 +3693,7 @@ export default function Home() {
     prestigeSpellcastingTargets,
     ancestryId,
     alignment,
+    ...(worshippedDeityId ? { worshippedDeityId } : {}),
     selectedAlternateRacialTraitIds,
     ...(Object.keys(selectedRacialTraitChoices).length ? { selectedRacialTraitChoices } : {}),
     level,
@@ -4404,6 +4415,7 @@ export default function Home() {
     setPrestigeSpellcastingTargets(draft.prestigeSpellcastingTargets);
     setAncestryId(draft.ancestryId);
     setAlignment(draft.alignment);
+    setWorshippedDeityId(draft.worshippedDeityId ?? "");
     setLevel(draft.level);
     setHumanAbility(draft.humanAbility);
     setBaseAbilities(draft.baseAbilities);
@@ -4616,6 +4628,7 @@ export default function Home() {
     setSelectedAlternateRacialTraitIds([]);
     setSelectedRacialTraitChoices({});
     setAlignment("neutral");
+    setWorshippedDeityId("");
     setLevel(1);
     setHumanAbility("intelligence");
     setBaseAbilities(defaultAbilities);
@@ -4764,6 +4777,10 @@ export default function Home() {
               archetypeId={archetypeId}
               ancestryId={ancestryId}
               alignment={alignment}
+              worshippedDeityId={featDeityId ?? ""}
+              worshipChoices={worshipChoices}
+              classDeityLabel={hasClassDeityChoice ? (chosenClassDeities.length > 1 ? "Resolve conflicting deity choices in Features." : classDeity?.name ?? "Choose a deity in Features.") : undefined}
+              onWorshippedDeityChange={setWorshippedDeityId}
               level={level}
               classes={classes}
               archetypes={archetypes}
