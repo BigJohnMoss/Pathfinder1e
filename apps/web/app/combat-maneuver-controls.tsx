@@ -73,12 +73,13 @@ const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${valu
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, onRoll }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, onRoll, onOpponentEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
   grabReady?: boolean;
   onRoll: (input: ManeuverRollInput) => void;
+  onOpponentEscape: (input: { modifier: number; defense: number; escapeArtist: boolean; automatic: boolean }) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [maneuverId, setManeuverId] = useState("trip");
@@ -97,6 +98,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
   const [opponentFreedomOfMovement, setOpponentFreedomOfMovement] = useState(false);
+  const [opponentEscapeArtist, setOpponentEscapeArtist] = useState(false);
+  const [opponentEscapeModifier, setOpponentEscapeModifier] = useState(0);
+  const [opponentMagicBonus, setOpponentMagicBonus] = useState(0);
   const [targetFortitude, setTargetFortitude] = useState("");
   const [immuneToFinisher, setImmuneToFinisher] = useState({ "sleeper-hold": false, neckbreaker: false });
   const [immuneToCriticalHits, setImmuneToCriticalHits] = useState(false);
@@ -110,6 +114,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const grappleAction = pinned ? "escape" : availableGrappleActions.some(({ id }) => id === selectedGrappleAction)
     ? selectedGrappleAction : "start";
   const grappling = maneuver.id === "grapple";
+  const canRollOpponentEscape = grappling && !pinned && (inGrapple || Boolean(stats.grabHold));
   const escaping = grappling && grappleAction === "escape";
   const usingGrab = grappling && grappleAction === "grab";
   const grabKiCost = usingGrab ? (grabLargerTarget ? 2 : 1) : 0;
@@ -158,6 +163,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const defense = flatFootedDefense ?? stats.defense + (stats.deniesDodge ? 0 : opponentDodgeBonus);
   const grappleCheckBonus = grappling ? (stats.grappleAdjustments?.check ?? 0) + stats.grappleCheckPenaltyExemption : 0;
   const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
+  const maneuverDefense = defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus;
+  const opponentEscapesAutomatically = opponentFreedomOfMovement && !stats.inescapableGrasp;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
@@ -221,14 +228,14 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           pinningRend: pinningRend && !immuneToCriticalHits,
           grabKiCost: usingGrab ? grabKiCost : undefined,
           grabWithOneLimb: usingGrab && grabWithOneLimb,
-          grappleBlockedByFreedom: grappling && !escaping && opponentFreedomOfMovement && !stats.inescapableGrasp,
+          grappleBlockedByFreedom: grappling && !escaping && opponentEscapesAutomatically,
         })}>{buttonName} ({signed(modifier)})</button>
       </div>
       {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />
         Humanoid without two free hands (−4)
       </label>}
-      {grappling && !escaping && <>
+      {grappling && (!escaping || canRollOpponentEscape) && <>
         <label className="attack-damage-toggle"><input type="checkbox" checked={opponentFreedomOfMovement}
           onChange={(event) => setOpponentFreedomOfMovement(event.target.checked)} />Opponent has Freedom of Movement</label>
         {opponentFreedomOfMovement && <p className="hint">{stats.inescapableGrasp ? "Inescapable Grasp suppresses the opponent’s Freedom of Movement." : "Grapple checks against this opponent automatically fail."}</p>}
@@ -296,7 +303,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <input type="checkbox" checked={flatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />
         Use flat-footed CMD
       </label>}
-      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus}.
+      <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {maneuverDefense}.
         {stabilityBonus > 0 && " Stability adds +4 CMD."}
         {relentless && grounded && " Relentless adds +2 CMB."}
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}
@@ -307,6 +314,25 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {grabMaintenance && ` Grab adds +4 CMB to maintain this hold${grabMaintenance === "one-limb" ? " with the −20 one-limb penalty" : ""}.`}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
       </p>
+      {canRollOpponentEscape && <fieldset className="precision-damage-controls">
+        <legend>Opponent escapes your hold</legend>
+        <div className="custom-roll maneuver-fields">
+          <label>Opponent escape method<select value={opponentEscapeArtist ? "skill" : "cmb"} onChange={(event) => setOpponentEscapeArtist(event.target.value === "skill")}>
+            <option value="cmb">Combat maneuver</option><option value="skill">Escape Artist</option>
+          </select></label>
+          <label>Opponent escape modifier before magic<input type="number" min="-99" max="99" value={opponentEscapeModifier}
+            onChange={(event) => setOpponentEscapeModifier(boundedInteger(event.target.value, -99, 99))} /></label>
+          <label>Opponent magical escape bonus<input type="number" min="0" max="99" value={opponentMagicBonus}
+            onChange={(event) => setOpponentMagicBonus(boundedInteger(event.target.value, 0, 99))} /></label>
+          <button type="button" onClick={() => onOpponentEscape({
+            modifier: opponentEscapeModifier + (stats.inescapableGrasp ? 0 : opponentMagicBonus),
+            defense: maneuverDefense,
+            escapeArtist: opponentEscapeArtist,
+            automatic: opponentEscapesAutomatically,
+          })}>{opponentEscapesAutomatically ? "Resolve automatic escape" : "Roll opponent escape"}</button>
+        </div>
+        {stats.inescapableGrasp && <p className="hint">Inescapable Grasp suppresses the opponent’s magical escape bonus.</p>}
+      </fieldset>}
       {weaponDefenses.length > 0 && <ul className="maneuver-weapon-defenses" aria-label="Equipped weapon defenses">
         {weaponDefenses.map((weapon) => <li key={weapon.id}>
           <strong>{weapon.name}</strong> · {weapon.cannotBeDisarmed ? "Immune to disarm" : `Disarm CMD ${weapon.disarmDefense}`} · Sunder CMD {weapon.sunderDefense}
