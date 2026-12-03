@@ -76,6 +76,10 @@ export function ClassSpellbook({
   onRemoveEffectByName,
   inventory = [],
   grappleCasting,
+  arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
+    spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
+    classLevel,
+  ),
 }: {
   characterClass: CharacterClass;
   spells: CharacterSpell[];
@@ -100,6 +104,7 @@ export function ClassSpellbook({
   onRemoveEffectByName?: (name: string) => void;
   inventory?: InventoryEntry[];
   grappleCasting?: { condition: GrappleCondition; bonus: number };
+  arcaneSpellFailureChance?: number;
 }) {
   const spellcasting = characterClass.spellcasting;
   const castingAbility = spellcasting?.ability ?? "intelligence";
@@ -198,7 +203,6 @@ export function ClassSpellbook({
   const slots = casting?.slots ?? [];
   const spellDcs = casting ? Object.fromEntries(Array.from({ length: Math.max(maximumSpellLevel, ...spellOptions.map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [spellLevel, spellSaveDC(abilityScore, spellLevel)])) : {};
   const reservoir = characterClass.id === "arcanist" ? arcaneReservoir(classLevel) : null;
-  const arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory, spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure ?? { applies: true } : { applies: false }, classLevel);
   const requiredSchool = characterClass.features.some((feature) => feature.id === "arcanist-twilight-sage-necromantic-focus-ex-1") ? "necromancy" : undefined;
   const normalizeSelections = (spellIds: string[]) => spontaneous
     ? normalizeKnownSpells(spellIds, availableSpells, spellListClassId, limits, grantedSpellIds)

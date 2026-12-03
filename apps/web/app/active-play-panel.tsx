@@ -111,7 +111,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -124,6 +124,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
+  ironBodyActive?: boolean;
   attacks: EquipmentAttack[];
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
@@ -169,6 +170,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [rounds, setRounds] = useState(1);
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
+  const [ironBodyDamageType, setIronBodyDamageType] = useState("physical");
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
@@ -291,7 +293,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     ...recurringHealing.filter((rule) => rule.kind === "regeneration" && recurringRuleIsActive(rule)).map((rule) => rule.value),
     ...effects.filter((effect) => ["self", "allies"].includes(effect.target)).map((effect) => effect.regeneration ?? 0),
   );
-  const currentDamageReduction = Math.max(passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
+  const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
   const resetRoundActions = () => {
     setOpportunityAttacksSpent(0);
     setRapidGrapplerReady(false);
@@ -336,7 +338,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }]);
   };
   const takeDamage = () => {
-    const reducedDamage = Math.max(0, adjustment - (damageBypassesDamageReduction ? 0 : currentDamageReduction));
+    const energyDamage = ironBodyActive && ironBodyDamageType !== "physical";
+    const damage = ironBodyActive && ironBodyDamageType === "electricity" ? 0
+      : ironBodyActive && (ironBodyDamageType === "fire" || ironBodyDamageType === "acid") ? Math.floor(adjustment / 2)
+        : adjustment;
+    const reducedDamage = Math.max(0, damage - (damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
     const expiringEffects = losesLastTemporaryHitPoint
@@ -695,6 +701,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" onClick={receiveMagicalHealing}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
       <small>Damage reduction applies first, then temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}/—.` : ""}</small>
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
+      {ironBodyActive && <label>Incoming damage type
+        <select value={ironBodyDamageType} onChange={(event) => setIronBodyDamageType(event.target.value)}>
+          <option value="physical">Physical</option><option value="acid">Acid</option><option value="fire">Fire</option>
+          <option value="electricity">Electricity</option><option value="other">Other energy or damage that bypasses DR</option>
+        </select>
+      </label>}
       {currentDamageReduction > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses damage reduction" type="checkbox" checked={damageBypassesDamageReduction} onChange={event => setDamageBypassesDamageReduction(event.target.checked)} />Damage bypasses damage reduction</label>}
       {currentRegeneration > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses regeneration" type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />Damage bypasses regeneration</label>}
     </div>

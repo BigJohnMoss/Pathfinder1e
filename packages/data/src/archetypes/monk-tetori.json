@@ -17,9 +17,9 @@
         "monk-slow-fall-4",
         "monk-high-jump-5",
         "monk-abundant-step-12",
-        "monk-evasion-2",
         "monk-improved-evasion-9",
         "monk-timeless-body-17",
+        "monk-tongue-of-sun-and-moon-17",
         "monk-diamond-soul-13",
         "monk-empty-body-19"
       ],
@@ -142,7 +142,24 @@
           "name": "Iron Body (Su)",
           "level": 19,
           "type": "archetype",
-          "summary": "At 19th level, as a move action, a tetori can make his tissues ultra-dense for 1 minute as the iron body spell by spending 3 points from his ki pool. This ability replaces empty body."
+          "summary": "At 19th level, as a move action, a tetori can make his tissues ultra-dense for 1 minute as the iron body spell by spending 3 points from his ki pool. This ability replaces empty body.",
+          "resourceActions": [{
+            "id": "tetori-iron-body",
+            "label": "Activate Iron Body",
+            "classId": "monk",
+            "resourceId": "kiPool",
+            "cost": 3,
+            "actionTypeByLevel": [{ "level": 19, "actionType": "move" }],
+            "blockedByActiveEffectName": "Tetori Iron Body",
+            "activeEffect": {
+              "name": "Tetori Iron Body",
+              "targets": ["self"],
+              "bonus": 0,
+              "description": "Living iron grants DR 15/adamantine and immunity to blindness, critical hits, ability damage, deafness, disease, drowning, electricity, poison, stunning, and effects that require physiology or respiration. Acid and fire damage are halved. Attacks that specially affect iron golems can affect you. You cannot drink or play wind instruments. Your body weighs ten times as much and sinks in water.",
+              "defaultRounds": 10,
+              "fixedRounds": true
+            }
+          }]
         }
       ]
     }
@@ -154,6 +171,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp blocks Freedom of Movement and magical escape bonuses, tracks dimensional anchor, and resolves its Reflex save on unarmed hits against incorporeal opponents."
+    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp blocks Freedom of Movement and magical escape bonuses, tracks dimensional anchor, and resolves its Reflex save on unarmed hits against incorporeal opponents.",
+    "Iron Body spends ki and applies its time limit, ability scores, movement, damage reduction, energy defenses, and unarmed damage. The active effect lists the physiology, item-use, and environment restrictions for table adjudication."
   ]
 }
