@@ -1710,6 +1710,58 @@ test("calculates flat-footed CMD while retaining deflection and honoring Uncanny
   defense(baseCmd());
 });
 
+test("applies Monk Maneuver Training only to CMB and keeps other classes' BAB", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "6" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+  await user.selectOptions(screen.getByLabelText("Additional class"), "monk");
+  fireEvent.change(screen.getByLabelText("Additional class levels"), { target: { value: "3" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const stats = () => screen.getByText("CMB / CMD").nextElementSibling?.textContent;
+  assert.equal(stats(), "+6 / 15");
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Monk archetype"), "monk-zen-archer");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(stats(), "+5 / 15");
+});
+
+test("scales each Brawler maneuver choice and removes replaced training", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "brawler");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "7" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "10" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver Training level 3"), "brawler-trip");
+  const second = screen.getByLabelText("Maneuver Training level 7") as HTMLSelectElement;
+  assert.ok(!Array.from(second.options).some(({ value }) => value === "brawler-trip"));
+  await user.selectOptions(second, "brawler-grapple");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const open = async () => {
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    return screen.findByLabelText("Maneuver");
+  };
+  const maneuver = await open();
+  assert.ok(screen.getByRole("button", { name: "Roll trip (+9)" }));
+  assert.ok(screen.getByText(/Your CMD against trip is 19\./));
+  await user.selectOptions(maneuver, "grapple");
+  assert.ok(screen.getByRole("button", { name: "Roll grapple (+8)" }));
+  assert.ok(screen.getByText(/Your CMD against grapple is 18\./));
+  await user.selectOptions(maneuver, "drag");
+  assert.ok(screen.getByRole("button", { name: "Roll drag (+7)" }));
+
+  await user.click(screen.getByRole("tab", { name: "Basic info" }));
+  await user.selectOptions(screen.getByLabelText("Archetype"), "brawler-exemplar");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await open();
+  assert.ok(screen.getByRole("button", { name: "Roll trip (+7)" }));
+  assert.ok(screen.getByText(/Your CMD against trip is 17\./));
+});
+
 test("makes Monk available with its full-save progression", async () => {
   const user = userEvent.setup();
   render(<Home />);
