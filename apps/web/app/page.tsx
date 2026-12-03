@@ -29,6 +29,7 @@ import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
+import { withFighterWeaponTraining } from "./fighter-weapon-training";
 import { catalogueWeaponId, nonproficientWeapons, racialWeaponGrant, selectedWeaponProficiencies } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
@@ -3663,13 +3664,20 @@ export default function Home() {
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
-  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), selectedFeatBonuses.weaponBonuses);
+  const equipmentWeaponBonuses = withFighterWeaponTraining(
+    selectedFeatBonuses.weaponBonuses,
+    progression.features,
+    classLevelMap.fighter ?? 0,
+    selectedOptions,
+    allSelectedArchetypes.some(({ id }) => id === "fighter-two-handed-fighter"),
+  );
+  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, archetypeUnarmedDamageLevel), equipmentWeaponBonuses);
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
     progression.baseAttackBonus,
     combat.abilityModifiers.strength,
     combat.abilityModifiers.dexterity,
-    selectedFeatBonuses.weaponBonuses,
+    equipmentWeaponBonuses,
     intrinsicWeaponEnhancements,
     ancestry.size,
     nonproficientWeaponIds,
@@ -5017,7 +5025,7 @@ export default function Home() {
                 size={ancestry.size}
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
                 equipmentAttackPenalty={equipmentAttackPenalty}
-                weaponBonuses={selectedFeatBonuses.weaponBonuses}
+                weaponBonuses={equipmentWeaponBonuses}
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
                 nonproficientWeaponIds={nonproficientWeaponIds}
