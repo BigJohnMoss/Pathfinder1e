@@ -33,51 +33,10 @@
         },
         {
           "id": "monk-tetori-bonus-feat-1",
-          "name": "Improved Grapple",
+          "name": "Bonus Feat",
           "level": 1,
-          "type": "bonus-feat",
-          "summary": "Gain Improved Grapple as a Tetori bonus feat.",
-          "grantedFeatId": "improved-grapple"
-        },
-        {
-          "id": "monk-tetori-bonus-feat-2",
-          "name": "Stunning Pin",
-          "level": 2,
-          "type": "bonus-feat",
-          "summary": "Gain Stunning Pin as a Tetori bonus feat.",
-          "grantedFeatId": "stunning-pin"
-        },
-        {
-          "id": "monk-tetori-bonus-feat-6",
-          "name": "Greater Grapple",
-          "level": 6,
-          "type": "bonus-feat",
-          "summary": "Gain Greater Grapple as a Tetori bonus feat.",
-          "grantedFeatId": "greater-grapple"
-        },
-        {
-          "id": "monk-tetori-bonus-feat-10",
-          "name": "Pinning Knockout",
-          "level": 10,
-          "type": "bonus-feat",
-          "summary": "Gain Pinning Knockout as a Tetori bonus feat.",
-          "grantedFeatId": "pinning-knockout"
-        },
-        {
-          "id": "monk-tetori-bonus-feat-14",
-          "name": "Choke Hold",
-          "level": 14,
-          "type": "bonus-feat",
-          "summary": "Gain Choke Hold as a Tetori bonus feat.",
-          "grantedFeatId": "chokehold"
-        },
-        {
-          "id": "monk-tetori-bonus-feat-18",
-          "name": "Neckbreaker",
-          "level": 18,
-          "type": "bonus-feat",
-          "summary": "Gain Neckbreaker as a Tetori bonus feat.",
-          "grantedFeatId": "neckbreaker"
+          "type": "archetype",
+          "summary": "A tetori gains the following bonus feats: 1st level—Improved Grapple, 2nd level—Stunning Pin, 6th Level—Greater Grapple, 10th level—Pinning Knockout, 14th level—Choke Hold, 18th level—Neckbreaker. These feats replace a monk’s normal bonus feats."
         },
         {
           "id": "monk-tetori-graceful-grappler-ex-1",
