@@ -1,8 +1,56 @@
+import { useState } from "react";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import { creatureSizes, type CreatureSize } from "../../../packages/engine/src/index.js";
+import type { EquipmentAttack } from "./equipment-panel";
 
 export const reliableManeuverId = "maneuver-master-reliable";
 export const meditativeManeuverId = "maneuver-master-meditative";
+
+export type IncomingManeuver = { id: string; name: string; modifier: number; defense: number };
+
+export function ManeuverDefenseControls({ maneuver, defense, attacks, opportunities, canReact, pending, onIncoming }: {
+  maneuver: Pick<IncomingManeuver, "id" | "name">;
+  defense: number;
+  attacks: EquipmentAttack[];
+  opportunities: number;
+  canReact: boolean;
+  pending: boolean;
+  onIncoming: (input: IncomingManeuver, attack?: EquipmentAttack) => void;
+}) {
+  const [modifier, setModifier] = useState(0);
+  const [weaponId, setWeaponId] = useState("unarmed-strike");
+  const [withinReach, setWithinReach] = useState(false);
+  const attack = attacks.find(({ id }) => id === weaponId) ?? attacks[0];
+  const input = { ...maneuver, modifier, defense };
+  return <fieldset className="precision-damage-controls">
+    <legend>Maneuver Defense</legend>
+    <p>{opportunities} opportunity {opportunities === 1 ? "attack" : "attacks"} remaining this round.</p>
+    <label>Incoming maneuver CMB<input type="number" min="-99" max="99" value={modifier}
+      onChange={(event) => setModifier(Math.max(-99, Math.min(99, Math.trunc(Number(event.target.value)) || 0)))} /></label>
+    {attack && <label>Maneuver Defense weapon<select value={attack.id} onChange={(event) => setWeaponId(event.target.value)}>
+      {attacks.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+    </select></label>}
+    <label className="attack-damage-toggle"><input type="checkbox" checked={withinReach}
+      onChange={(event) => setWithinReach(event.target.checked)} /> You threaten the provoking opponent</label>
+    <button type="button" disabled={pending || !canReact || opportunities < 1 || !withinReach || !attack}
+      onClick={() => onIncoming(input, attack)}>Roll Maneuver Defense opportunity attack</button>
+    <button type="button" disabled={pending} className="secondary-button"
+      onClick={() => onIncoming(input)}>Roll incoming maneuver without reacting</button>
+  </fieldset>;
+}
+
+export function IncomingManeuverDamage({ maneuver, onResolve }: {
+  maneuver: IncomingManeuver;
+  onResolve: (maneuver: IncomingManeuver, damage: number) => void;
+}) {
+  const [damage, setDamage] = useState(0);
+  return <fieldset className="precision-damage-controls">
+    <legend>Resolve incoming {maneuver.name.toLowerCase()}</legend>
+    <label>Damage dealt by the opportunity attack<input type="number" min="0" max="9999" value={damage}
+      onChange={(event) => setDamage(Math.max(0, Math.min(9999, Math.trunc(Number(event.target.value)) || 0)))} /></label>
+    <button type="button" onClick={() => onResolve(maneuver, damage)}>Resolve incoming maneuver</button>
+  </fieldset>;
+}
 
 export type WhirlwindTarget = { name: string; cmd: number; immune: boolean; size: CreatureSize; legs: number; hardness: number };
 export const newWhirlwindTarget = (): WhirlwindTarget => ({ name: "", cmd: 10, immune: false, size: "medium", legs: 2, hardness: 0 });
