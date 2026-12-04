@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+export const tenetOfLifeEffectId = "softstrike-tenet-of-life-shaken";
+
 export type LifeGivingTarget = { name: string; kind: "other" | "undead" | "construct" };
 
 export function lifeGivingBlowsEffectId(target: LifeGivingTarget) {

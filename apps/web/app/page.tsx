@@ -49,6 +49,7 @@ import {
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
 import { ActivePlayPanel, savageLeapFlatFootedId } from "./active-play-panel";
+import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
@@ -1346,6 +1347,7 @@ export default function Home() {
   const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
   const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
+  const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
@@ -1373,7 +1375,7 @@ export default function Home() {
         selectedArchetypeInitiativeBonus +
         (iaijutsu ? kensaiIntelligenceBonus : 0) +
         oracleCurse.initiative +
-        activeBonus("initiative"),
+        activeBonus("initiative") + tenetPenalty,
       saves: {
         fortitude:
           baseCombat.saves.fortitude +
@@ -1381,21 +1383,21 @@ export default function Home() {
           selectedFeatBonuses.saves.fortitude +
           selectedArchetypeSavingThrowBonuses.fortitude +
           equipmentBonuses.saves.fortitude +
-          activeBonus("fortitude"),
+          activeBonus("fortitude") + tenetPenalty,
         reflex:
           baseCombat.saves.reflex +
           selectedTraitBonuses.saves.reflex +
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
           equipmentBonuses.saves.reflex +
-          activeBonus("reflex"),
+          activeBonus("reflex") + tenetPenalty,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           equipmentBonuses.saves.will +
-          activeBonus("will"),
+          activeBonus("will") + tenetPenalty,
       },
       armorClass: {
         normal:
@@ -1428,7 +1430,7 @@ export default function Home() {
         favoredClassHitPoints,
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
-        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty,
+        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
         - (penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
@@ -1437,6 +1439,7 @@ export default function Home() {
     };
   }, [
     activeEffects,
+    tenetPenalty,
     armorLimits.maximumDexterityBonus,
     ancestry.size,
     shieldArmorClass,
@@ -1883,7 +1886,7 @@ export default function Home() {
       ranks,
       ...result,
       total:
-        result.total +
+        result.total + tenetPenalty +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
@@ -3883,7 +3886,7 @@ export default function Home() {
     const modifiedAttack = {
       ...attack,
       proficientOnlyWithBludgeoning: bludgeoningOnlyWeaponIds.has(attack.id),
-      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
+      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
       maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
       damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
       criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
@@ -3893,7 +3896,7 @@ export default function Home() {
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
     ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
-    attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty,
+    attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
   }];
@@ -5225,6 +5228,10 @@ export default function Home() {
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                 } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
+                tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
+                  kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,
+                  abilityModifiers: combat.abilityModifiers, penalty: tenetPenalty,
+                } : undefined}
                 monkFlurry={hasMonkFlurry ? {
                   monkLevel: monkClassLevel,
                   baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,
@@ -5379,7 +5386,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 size={ancestry.size}
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
-                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty}
+                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty}
                 grappled={grappled}
                 weaponBonuses={equipmentWeaponBonuses}
                 finesse={finesse}

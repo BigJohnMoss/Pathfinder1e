@@ -94,7 +94,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Softstrike%20Monk"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
     "Feather Touch allows nonlethal melee weapon attacks without a penalty and permits Stunning Fist on those attacks.",
     "Nonlethal Strikes adjusts the unarmed damage dice based on the damage mode chosen before the attack.",
@@ -103,6 +103,6 @@
     "Wholeness of Body and Spirit heals nonlethal damage and can spend additional ki to resolve and track a named foe's pact of life.",
     "Resilient Body converts incoming precision damage to nonlethal damage after damage reduction and temporary HP.",
     "Incapacitating Palm tracks a marked target and applies timed unconsciousness on a failed Fortitude save.",
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Reporting a Tenet of Life breach spends the ki lost and tracks the shaken condition and its check penalties for an hour."
   ]
 }
