@@ -10,7 +10,7 @@ import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-c
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
-import { ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId } from "./maneuver-master-controls";
+import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -43,7 +43,7 @@ type StunningFistAttempt = {
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
-type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike };
+type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean };
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
@@ -299,6 +299,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [grabReady, setGrabReady] = useState(false);
   const [grappleStartedThisRound, setGrappleStartedThisRound] = useState(false);
   const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
+  const [incomingManeuver, setIncomingManeuver] = useState<IncomingManeuver>();
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
   const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
@@ -902,7 +903,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }
     }
   };
-  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike }: AttackOptions = {}) => {
+  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction }: AttackOptions = {}) => {
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
@@ -926,10 +927,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       label: flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
         : palmAttempt ? `${palmAttempt.name} attack`
         : stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack`
-          : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
+          : defenseReaction ? "Maneuver Defense opportunity attack"
+            : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
       formula: [
         `1d20 ${attackModifier >= 0 ? "+" : "−"} ${Math.abs(attackModifier)}`,
         counterMissChance === undefined ? undefined : attack.name,
+        defenseReaction ? attack.name : undefined,
         verdict,
         flurryStrike && stunningAttempt ? stunningAttemptName(stunningAttempt) : undefined,
         flurryStrike ? palmAttempt?.name : undefined,
@@ -986,6 +989,33 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict: `${saved ? "Success" : "Failure"} against DC ${ghostTouchGrappleDc}${saved ? "" : " · The incorporeal opponent becomes grappled."}`,
       });
     }
+    return hit;
+  };
+  const resolveIncomingManeuver = ({ id, name, modifier, defense }: IncomingManeuver, damage: number) => {
+    const adjusted = modifier - damage;
+    const result = rollD20Check(adjusted);
+    const { success, consequence } = resolveCombatManeuver(result, defense, id);
+    if (success && id === "grapple") onGrappleConditionChange?.("grappled");
+    const outcome = id === "trip" && consequence
+      ? success ? "You are knocked prone." : "The opponent falls prone."
+      : consequence;
+    recordRoll({ label: `Incoming ${name.toLowerCase()} maneuver`,
+      formula: `1d20 ${adjusted < 0 ? "−" : "+"} ${Math.abs(adjusted)}${damage ? ` · ${damage} damage penalty` : ""}`,
+      rolls: result.rolls, total: result.total, outcome: result.outcome,
+      verdict: `${success ? "Success" : "Failure"} against your CMD ${defense}.${outcome ? " " + outcome : ""}`,
+    });
+    setIncomingManeuver(undefined);
+  };
+  const runManeuverDefense = (input: IncomingManeuver, attack?: EquipmentAttack) => {
+    if (!maneuvers?.maneuverDefense || incomingManeuver) return;
+    if (!attack) {
+      resolveIncomingManeuver(input, 0);
+      return;
+    }
+    if (opportunityAttacksSpent >= maneuvers.maneuverDefense.attacksPerRound || inGrapple || grappleCondition === "pinned") return;
+    setOpportunityAttacksSpent((spent) => spent + 1);
+    if (rollAttack(attack, { defenseReaction: true })) setIncomingManeuver(input);
+    else resolveIncomingManeuver(input, 0);
   };
   const rollDamage = (attack: EquipmentAttack) => {
     const pending = pendingDamage[attack.id] ?? [];
@@ -1512,8 +1542,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {masterFocus && <ManeuverMasterFocusControls reliableAvailable={Boolean(masterFocus.ki?.remaining)}
       wisdomModifier={masterFocus.wisdomModifier} swiftUsed={swiftMaintenanceSpent}
       pending={activeManeuverFocus} onPrepare={prepareManeuverFocus} />}
+    {incomingManeuver && <IncomingManeuverDamage maneuver={incomingManeuver} onResolve={resolveIncomingManeuver} />}
     {maneuvers && <CombatManeuverControls
       masterFlurry={masterFlurry} turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)}
+      defenseReaction={maneuvers.maneuverDefense ? {
+        remaining: Math.max(0, maneuvers.maneuverDefense.attacksPerRound - opportunityAttacksSpent),
+        pending: Boolean(incomingManeuver), onIncoming: runManeuverDefense,
+      } : undefined}
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
       grabReady={grabReady}

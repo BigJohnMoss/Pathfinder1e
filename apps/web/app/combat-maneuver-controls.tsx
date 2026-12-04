@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
 import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
 import { TripTargetControls, useTripTarget, type TripSize } from "./trip-target-controls";
-import { newWhirlwindTarget, WhirlwindTargets, type WhirlwindTarget } from "./maneuver-master-controls";
+import { ManeuverDefenseControls, newWhirlwindTarget, WhirlwindTargets, type IncomingManeuver, type WhirlwindTarget } from "./maneuver-master-controls";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
@@ -96,7 +96,7 @@ export type ManeuverStats = {
   selfFlatFooted?: boolean;
   whirlingHoldRounds?: number;
   trip?: TripSize;
-  maneuverDefense?: boolean;
+  maneuverDefense?: { attacksPerRound: number };
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -116,7 +116,7 @@ export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: stri
 export const maneuverUnarmedDisarmPenalty = (maneuverId: string, weapon?: EquipmentAttack) =>
   maneuverId === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, turn = 0, hasteAttack = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, turn = 0, hasteAttack = false, defenseReaction, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
@@ -130,6 +130,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   masterFlurry?: ManeuverMasterFlurry;
   turn?: number;
   hasteAttack?: boolean;
+  defenseReaction?: { remaining: number; pending: boolean; onIncoming: (input: IncomingManeuver, attack?: EquipmentAttack) => void };
   counterThrow?: {
     status: "available" | "readied" | "follow-up" | "spent";
     swiftActionSpent: boolean;
@@ -606,6 +607,11 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {grabMaintenance && ` Grab adds +4 CMB to maintain this hold${grabMaintenance === "one-limb" ? " with the −20 one-limb penalty" : ""}.`}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
       </p>
+      {stats.maneuverDefense && defenseReaction && improvedBonus > 0 && !pinned && action === "single" &&
+        <ManeuverDefenseControls maneuver={maneuver} defense={maneuverDefense} attacks={meleeWeapons}
+          opportunities={defenseReaction.remaining} pending={defenseReaction.pending}
+          canReact={!inGrapple && (!(flatFooted || stats.deniesDodge) || stats.featIds.has("combat-reflexes"))}
+          onIncoming={defenseReaction.onIncoming} />}
       {canRollOpponentEscape && <fieldset className="precision-damage-controls">
         <legend>Opponent escapes your hold</legend>
         <div className="custom-roll maneuver-fields">

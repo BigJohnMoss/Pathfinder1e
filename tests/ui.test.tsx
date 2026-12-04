@@ -2861,6 +2861,43 @@ test("Whirlwind Maneuver resolves multiple opponents from one check and saves th
   assert.equal(draft.classResourceUsesByClass.monk.whirlwindManeuver, 1);
 });
 
+test("Maneuver Defense spends an opportunity attack and deducts its damage from the incoming CMB", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-maneuver-master");
+  edit("Level", "3");
+  await tab("Features");
+  await user.selectOptions(screen.getByLabelText("Bonus Feat level 1"), "improved-trip");
+  await tab("Actions");
+  edit("Target Armor Class", "1");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  edit("Incoming maneuver CMB", "10");
+  const reaction = () => button("Roll Maneuver Defense opportunity attack");
+  assert.equal(reaction().disabled, true);
+  await user.click(screen.getByLabelText("You threaten the provoking opponent"));
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(reaction());
+    assert.ok(screen.getByText("0 opportunity attacks remaining this round."));
+    assert.match(screen.getByLabelText("Maneuver Defense opportunity attack total").closest("li")?.textContent ?? "", /Hit against AC 1/);
+    await user.click(button("Roll Unarmed strike damage"));
+    edit("Damage dealt by the opportunity attack", "10");
+    const incoming = () => screen.getAllByLabelText("Incoming trip maneuver total")[0].closest("li")?.textContent ?? "";
+    await user.click(button("Resolve incoming maneuver"));
+    assert.match(incoming(), /10 damage penalty.*Failure against your CMD/);
+    assert.equal(reaction().disabled, true);
+    await user.click(button("Roll incoming maneuver without reacting"));
+    assert.match(incoming(), /Success against your CMD.*You are knocked prone/);
+    await user.click(button("Next round"));
+    assert.equal(reaction().disabled, false);
+  } finally { Math.random = originalRandom; }
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
