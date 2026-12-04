@@ -5189,6 +5189,7 @@ export default function Home() {
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   sleeperHold,
                   tetoriGrab,
+                  savageTossLevel: progression.features.some(({ id }) => id === "monk-lifting-hand-savage-toss-ex-4") ? monkClassLevel : 0,
                   inescapableGrasp,
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,

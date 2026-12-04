@@ -201,6 +201,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
   const [grabReady, setGrabReady] = useState(false);
+  const [grappleStartedThisRound, setGrappleStartedThisRound] = useState(false);
   const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftMaintenanceSpent, setSwiftMaintenanceSpent] = useState(false);
@@ -296,6 +297,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
   const resetRoundActions = () => {
     setOpportunityAttacksSpent(0);
+    setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
     setSwiftMaintenanceSpent(false);
     setHazardEscapePending(false);
@@ -383,7 +385,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
   };
-  const releaseChokehold = () => {
+  const releaseGrapple = () => {
+    setGrabReady(false);
+    setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
     setHazardEscapePending(false);
     setStunningPinReady(false);
@@ -391,7 +395,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -404,7 +408,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     const usingGrab = grappleAction === "grab";
     const usingChokehold = grappleAction === "chokehold";
-    const maintainingChokehold = Boolean(chokehold && grappleAction && !["start", "grab", "escape"].includes(grappleAction));
+    const usingSavageSlam = grappleAction === "savage-slam";
+    const maintainingChokehold = Boolean(chokehold && grappleAction && !["start", "grab", "escape", "savage-slam"].includes(grappleAction));
     if (usingGrab) {
       if (!grabReady || !grabKiCost || !maneuvers?.tetoriGrab || maneuvers.tetoriGrab.remaining < grabKiCost) return;
       maneuvers.tetoriGrab.spend(grabKiCost);
@@ -414,26 +419,32 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setHazardEscapePending(false);
     sleeperHold?.spend();
     if (grappleBlockedByFreedom) {
-      if (maintainingChokehold) releaseChokehold();
+      if (maintainingChokehold) releaseGrapple();
       recordRoll({ label: `${name} maneuver`, formula: "Automatic failure", rolls: [], total: 0,
         verdict: "The opponent’s Freedom of Movement prevents this grapple." });
       return;
     }
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
-      grappleAction: usesFinisher ? "maintain" : usingGrab ? "start" : usingChokehold ? "pin" : grappleAction,
+      grappleAction: usesFinisher || usingSavageSlam ? "maintain" : usingGrab ? "start" : usingChokehold ? "pin" : grappleAction,
       escapeArtist,
       takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
       greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
     });
-    const grappleResult = success && usingChokehold
-      ? chokeholdConstitution === undefined ? "The target is pinned and immune to chokehold effects."
-        : "The target is pinned in a chokehold and cannot breathe or speak."
-      : success && usingGrab && grabWithOneLimb ? "The target is grappled. You hold it with one limb."
-      : success && grappleAction === "move" && maneuvers
-        ? `The hold continues. Move up to ${Math.floor(maneuvers.landSpeed / 2)} ft. and place the opponent adjacent to you.${hazardousLanding ? " The opponent gets a free escape attempt with a +4 bonus." : ""}`
-        : consequence;
+    let grappleResult = consequence;
+    if (success && usingSavageSlam) {
+      const margin = result.total - targetDefense;
+      const range = (maneuvers?.savageTossLevel ?? 0) >= 4 && margin >= 5 ? 5 + 5 * Math.floor(margin / 5) : 5;
+      grappleResult = `You release the grapple. The target falls prone in an open square ${range === 5 ? "adjacent to you" : `up to ${range} ft. away`}.`;
+    } else if (success && usingChokehold) {
+      grappleResult = chokeholdConstitution === undefined ? "The target is pinned and immune to chokehold effects."
+        : "The target is pinned in a chokehold and cannot breathe or speak.";
+    } else if (success && usingGrab && grabWithOneLimb) {
+      grappleResult = "The target is grappled. You hold it with one limb.";
+    } else if (success && grappleAction === "move" && maneuvers) {
+      grappleResult = `The hold continues. Move up to ${Math.floor(maneuvers.landSpeed / 2)} ft. and place the opponent adjacent to you.${hazardousLanding ? " The opponent gets a free escape attempt with a +4 bonus." : ""}`;
+    }
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
       formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}`,
@@ -442,9 +453,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${grappleResult ? " · " + grappleResult : ""}`,
     });
-    if (!success && maintainingChokehold) releaseChokehold();
+    if (!success && maintainingChokehold) releaseGrapple();
     if (success && grappleAction) {
+      if (usingSavageSlam) {
+        const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
+        if (savageSlamSolidLanding && unarmedStrike) recordGrappleDamage(unarmedStrike, "Savage Slam damage");
+        releaseGrapple();
+        return;
+      }
       if (grappleAction !== "escape" && !finisher) setNeckbreakerReady(true);
+      if (usingGrab || grappleAction === "start" || takeControl) setGrappleStartedThisRound(true);
       if (grappleAction === "move" && hazardousLanding) setHazardEscapePending(true);
       if (maintenanceTiming === "move" && maneuvers?.featIds.has("rapid-grappler") && !swiftMaintenanceSpent) setRapidGrapplerReady(true);
       if (finisher && targetFortitude !== undefined) {
@@ -723,6 +741,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <legend>Grapple condition</legend>
       <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
         setGrabReady(false);
+        setGrappleStartedThisRound(false);
         setRapidGrapplerReady(false);
         setHazardEscapePending(false);
         setStunningPinReady(false);
@@ -751,7 +770,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       {grappleCondition === "pinned" && <p className="hint">Escape the pin under Combat maneuvers. The pin restricts movement and prevents weapon attacks.</p>}
     </fieldset>}
     {chokehold && onChokeholdChange && <ChokeholdControls
-      hold={chokehold} onChange={onChokeholdChange} onRoll={recordRoll} onRelease={releaseChokehold}
+      hold={chokehold} onChange={onChokeholdChange} onRoll={recordRoll} onRelease={releaseGrapple}
     />}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
@@ -871,6 +890,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
       grabReady={grabReady}
+      grappleStartedThisRound={grappleStartedThisRound}
       rapidGrapplerReady={rapidGrapplerReady && !swiftMaintenanceSpent}
       hazardEscapePending={hazardEscapePending}
       chokeholdActive={Boolean(chokehold)}
