@@ -1467,6 +1467,9 @@ export default function Home() {
     selectedFeatBonuses,
     selectedTraitBonuses,
   ]);
+  const monkFastMovement = !flurryEquipmentRestriction && armorCategory === "none"
+    && progression.features.some(({ id }) => id === "monk-fast-movement-3")
+    ? 10 * Math.floor(monkClassLevel / 3) : 0;
   const landSpeed = useMemo(() => {
     const adjusted = characterLandSpeed(
       ancestry.speed,
@@ -1479,6 +1482,7 @@ export default function Home() {
         ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
         ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
           || (armorCategory === "heavy" && armorTraining >= 2),
+        enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
       },
     );
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
@@ -1489,7 +1493,7 @@ export default function Home() {
     const halvedSpeed = Math.floor(speed / 2);
     adjustments.push({ label: "Half land speed", bonus: halvedSpeed - speed, source: "Iron Body" });
     return { ...adjusted, speed: halvedSpeed, adjustments };
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, ironBodyActive, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, ironBodyActive, monkFastMovement, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],

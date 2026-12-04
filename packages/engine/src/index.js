@@ -631,7 +631,9 @@ const armorOrLoadReducesSpeed = (armorCategory, load) =>
 
 const reducedLandSpeed = (speed) => Math.ceil((speed * 2) / 3 / 5) * 5;
 
-export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, { ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false } = {}) {
+export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, {
+  ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false, enhancement,
+} = {}) {
   if (!Number.isInteger(baseSpeed) || baseSpeed < 0)
     throw new RangeError("Base land speed must be a non-negative integer.");
   const adjustments = (archetypes ?? []).flatMap((archetype) => {
@@ -644,6 +646,10 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
       .map((adjustment) => ({ ...adjustment, bonus: adjustment.bonusByLevel?.filter((step) => step.level <= level).sort((left, right) => left.level - right.level).at(-1)?.bonus ?? adjustment.bonus, source: archetype.name }));
   });
   if (load === "overloaded") return { speed: 0, baseSpeed, armorCategory, load, adjustments: [], slowedByEquipment: true };
+  if (enhancement && enhancement.bonus > 0) adjustments.push({
+    timing: "beforeReduction", bonusType: "enhancement", bonus: enhancement.bonus,
+    label: `+${enhancement.bonus} ft.`, source: enhancement.source,
+  });
   if (lameCurseLevel > 0) {
     const penalty = Math.min(baseSpeed, baseSpeed >= 30 ? 10 : 5);
     adjustments.push({ timing: "beforeReduction", bonus: -penalty, label: `−${penalty} ft.`, source: "Lame" });
