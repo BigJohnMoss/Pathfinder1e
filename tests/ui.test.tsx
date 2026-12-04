@@ -2596,6 +2596,46 @@ test("Softstrike Monk declares nonlethal weapon attacks and retains each hit's u
   assert.match(button("Roll Unarmed strike attack").closest("article")?.textContent ?? "", /4d8/);
 });
 
+test("Softstrike weapon proficiency follows the selected physical damage type", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const attack = (name: string) => screen.getByRole("button", { name: `Roll ${name} attack` });
+  const card = (name: string) => attack(name).closest("article")?.textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+  await tab("Storage");
+  for (const [id, name] of [["monks-spade", "Monk's spade"], ["sai", "Sai"], ["kama", "Kama"], ["sap", "Sap"], ["bolas", "Bolas"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(within(screen.getByLabelText(`${name} quantity`).closest("article")!).getByLabelText("Equipped"));
+  }
+  await tab("Actions");
+  for (const name of ["Monk's spade", "Sai", "Sap", "Bolas"]) assert.doesNotMatch(card(name), /nonproficiency/);
+  assert.match(card("Kama"), /Weapon nonproficiency -4/);
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "1" } });
+    await user.click(attack("Monk's spade"));
+    const attackTotal = () => Number(screen.getAllByLabelText("Monk's spade attack total")[0].textContent);
+    const bludgeoning = attackTotal();
+    await user.selectOptions(screen.getByLabelText("Monk's spade damage type"), "slashing");
+    assert.match(card("Monk's spade"), /Weapon nonproficiency -4/);
+    await user.click(attack("Monk's spade"));
+    assert.equal(attackTotal(), bludgeoning - 4);
+    const damage = () => user.click(screen.getByRole("button", { name: "Roll Monk's spade damage" }));
+    const damageLog = () => screen.getAllByLabelText("Monk's spade damage total")[0].closest("li")?.textContent ?? "";
+    await damage();
+    assert.match(damageLog(), /bludgeoning damage/);
+    await damage();
+    assert.match(damageLog(), /slashing damage/);
+    await user.click(attack("Bolas"));
+    assert.match(screen.getByLabelText("Bolas attack total").closest("li")?.textContent ?? "", /Nonlethal attack/);
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
 test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
   const user = userEvent.setup();
   render(<Home />);
