@@ -10,6 +10,7 @@ import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-c
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
+import { ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId } from "./maneuver-master-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -129,7 +130,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -167,6 +168,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   monkFlurry?: MonkFlurry;
   masterFlurry?: ManeuverMasterFlurry;
+  masterFocus?: { ki?: MonkFlurry["ki"]; wisdomModifier?: number };
   hurricanePunch?: { largestTarget: CreatureSize; extraDistance: number; avoidsOpportunityAttack: boolean };
   windStep?: { distance: number; ki?: MonkFlurry["ki"]; movementBlocked: boolean };
   monkKiActions?: { ki: NonNullable<MonkFlurry["ki"]>; canIncreaseSpeed: boolean };
@@ -298,7 +300,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [grappleStartedThisRound, setGrappleStartedThisRound] = useState(false);
   const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
-  const [swiftMaintenanceSpent, setSwiftMaintenanceSpent] = useState(false);
+  const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
+  const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
+  const swiftMaintenanceSpent = swiftActionUsed || Boolean(activeManeuverFocus);
   const [swiftReservedForNextRound, setSwiftReservedForNextRound] = useState(false);
   const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
   const [dramaticSlamReady, setDramaticSlamReady] = useState(false);
@@ -513,6 +517,34 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       description: dodge ? "+4 dodge bonus to AC and CMD." : "+20 ft. land speed before armor and load adjustments.",
     }]);
   };
+  const prepareManeuverFocus = (id: typeof reliableManeuverId | typeof meditativeManeuverId) => {
+    if (!masterFocus || swiftMaintenanceSpent) return;
+    const reliable = id === reliableManeuverId;
+    if (reliable && !masterFocus.ki?.remaining) return;
+    if (!reliable && masterFocus.wisdomModifier === undefined) return;
+    if (reliable) masterFocus.ki?.spend(1);
+    setSwiftMaintenanceSpent(true);
+    const bonus = reliable ? 0 : masterFocus.wisdomModifier ?? 0;
+    onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), {
+      id, name: reliable ? "Reliable Maneuver" : "Meditative Maneuver", target: "self", bonus, roundsRemaining: 1,
+      description: reliable ? "Roll twice for your next combat maneuver and keep the higher die."
+        : `Add your Wisdom modifier (${bonus >= 0 ? "+" : "−"}${Math.abs(bonus)}) to your next combat maneuver.`,
+    }]);
+  };
+  const rollManeuverCheck = (modifier: number, useFocus = true) => {
+    const focus = useFocus ? activeManeuverFocus : undefined;
+    const adjusted = modifier + (focus?.bonus ?? 0);
+    const first = rollD20Check(adjusted);
+    const second = focus?.id === reliableManeuverId ? rollD20Check(adjusted) : undefined;
+    const result = second && second.natural > first.natural ? second : first;
+    const rolls = second ? [first.natural, second.natural] : first.rolls;
+    const formula = `${second ? "Best of 2d20" : "1d20"} ${adjusted < 0 ? "−" : "+"} ${Math.abs(adjusted)}${focus ? ` · ${focus.name}` : ""}`;
+    if (focus) {
+      setSwiftMaintenanceSpent(true);
+      onEffectsChange((current) => current.filter(({ id }) => id !== focus.id));
+    }
+    return { result, rolls, formula };
+  };
   const takeDamage = () => {
     const energyDamage = ironBodyActive && ironBodyDamageType !== "physical";
     const damage = ironBodyActive && ironBodyDamageType === "electricity" ? 0
@@ -686,7 +718,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict: `The opponent’s Freedom of Movement prevents this grapple.${usingCounterThrow ? " The triggering attack proceeds." : ""}` });
       return;
     }
-    const result = rollD20Check(modifier);
+    const { result, rolls, formula } = rollManeuverCheck(modifier, !escapeArtist);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction: usesFinisher || usingSavageSlam || usingJointLock || usingWhirlingHold ? "maintain" : usingGrab || usingCounterThrow ? "start" : usingChokehold ? "pin" : grappleAction,
       escapeArtist,
@@ -725,8 +757,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
-      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : hurricaneManeuver ? " · swift action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}${flurryManeuver ? ` · Flurry strike ${flurryManeuver.strike}` : ""}${masterAction ? ` · ${masterAction.label}` : ""}`,
-      rolls: result.rolls,
+      formula: `${formula}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : hurricaneManeuver ? " · swift action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}${flurryManeuver ? ` · Flurry strike ${flurryManeuver.strike}` : ""}${masterAction ? ` · ${masterAction.label}` : ""}`,
+      rolls,
       total: result.total,
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${grappleResult ? " · " + grappleResult : ""}`,
@@ -1453,6 +1485,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         rollAttack(attack, { counterMissChance: missChance });
       }}
     />}
+    {masterFocus && <ManeuverMasterFocusControls reliableAvailable={Boolean(masterFocus.ki?.remaining)}
+      wisdomModifier={masterFocus.wisdomModifier} swiftUsed={swiftMaintenanceSpent}
+      pending={activeManeuverFocus} onPrepare={prepareManeuverFocus} />}
     {maneuvers && <CombatManeuverControls
       masterFlurry={masterFlurry} turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)}
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}

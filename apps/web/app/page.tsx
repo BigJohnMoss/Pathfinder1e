@@ -5259,6 +5259,10 @@ export default function Home() {
                   level: monkClassLevel, babAdjustment: monkBabAdjustment - monkManeuverTraining,
                   restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,
                 } : undefined}
+                masterFocus={progression.features.some(({ id }) => id === "monk-maneuver-master-reliable-maneuver-ex-4") ? {
+                  ki: monkKi,
+                  wisdomModifier: progression.features.some(({ id }) => id === "monk-maneuver-master-meditative-maneuver-ex-5") ? combat.abilityModifiers.wisdom : undefined,
+                } : undefined}
                 hurricanePunch={maneuverFeatIds.has("hurricane-punch") ? {
                   largestTarget: combatManeuverSize(ancestry.size, 0,
                     windstepPunchLevel >= 20 ? 8 : windstepPunchLevel >= 12 ? 3 : windstepPunchLevel >= 4 ? 2 : 1).largestTarget,
