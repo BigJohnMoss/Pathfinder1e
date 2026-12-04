@@ -14,6 +14,9 @@
     }
   },
   "options": [
+    { "id": "spire-defender-kama", "name": "Kama", "proficiencyWeaponId": "kama", "benefit": "Gain proficiency with the kama." },
+    { "id": "spire-defender-nunchaku", "name": "Nunchaku", "proficiencyWeaponId": "nunchaku", "benefit": "Gain proficiency with the nunchaku." },
+    { "id": "spire-defender-sai", "name": "Sai", "proficiencyWeaponId": "sai", "benefit": "Gain proficiency with the sai." },
     {
       "id": "spire-defender-qualifying-exotic-weapon",
       "name": "Qualifying exotic weapon",

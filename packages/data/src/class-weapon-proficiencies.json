@@ -24,7 +24,7 @@
   "magus": ["simple", "martial"],
   "medium": ["simple"],
   "mesmerist": ["simple"],
-  "monk": ["club", "dagger", "handaxe", "heavy-crossbow", "javelin", "light-crossbow", "quarterstaff", "shortspear", "shortsword", "sling", "spear"],
+  "monk": ["club", "dagger", "handaxe", "heavy-crossbow", "javelin", "kama", "light-crossbow", "nunchaku", "quarterstaff", "sai", "shortspear", "shortsword", "shuriken", "siangham", "sling", "spear"],
   "mystic-theurge": [],
   "occultist": ["simple", "martial"],
   "oracle": ["simple"],

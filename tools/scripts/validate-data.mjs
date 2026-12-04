@@ -759,13 +759,15 @@ for (const url of await jsonFiles("equipment/")) {
       weaponIds.add(item.id);
       if (!weaponProficiencyTypes.has(item.weaponProficiency)) errors.push(`${file}:${item.id} has invalid weapon proficiency category`);
       if (!weaponHandlingTypes.has(item.weaponHandling)) errors.push(`${file}:${item.id} has invalid weapon handling`);
-      if (typeof item.smallDamage !== "string" || !/^\d+d\d+$/.test(item.smallDamage))
-        errors.push(`${file}:${item.id} is missing Small weapon damage dice`);
+      if (typeof item.smallDamage !== "string" || !/^(?:\d+d\d+|[1-9]\d*)$/.test(item.smallDamage))
+        errors.push(`${file}:${item.id} is missing valid Small weapon damage`);
+      if (item.monkWeapon !== undefined && typeof item.monkWeapon !== "boolean")
+        errors.push(`${file}:${item.id} has invalid monk weapon metadata`);
       if (item.rangedStrengthDamage !== undefined && (!item.ranged || !["full", "penalty-only"].includes(item.rangedStrengthDamage)))
         errors.push(`${file}:${item.id} has invalid ranged Strength damage`);
       if (item.weaponThrown !== undefined && (typeof item.weaponThrown !== "boolean" || (item.weaponThrown && !item.range)))
         errors.push(`${file}:${item.id} has invalid thrown weapon metadata`);
-    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage].some(value => value !== undefined)) {
+    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage, item.monkWeapon].some(value => value !== undefined)) {
       errors.push(`${file}:${item.id} lists weapon details on a non-weapon`);
     }
   }
