@@ -3322,6 +3322,7 @@ export default function Home() {
     spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
   } : undefined;
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
+  const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
   const maximumMonkKi = monkKiPool?.maximum;
   const monkKi = monkKiPool && maximumMonkKi != null ? {
     remaining: Math.max(0, maximumMonkKi - monkKiPool.used),
@@ -5258,6 +5259,8 @@ export default function Home() {
                 masterFlurry={progression.features.some(({ id }) => id === "monk-maneuver-master-flurry-of-maneuvers-ex-1") ? {
                   level: monkClassLevel, babAdjustment: monkBabAdjustment - monkManeuverTraining,
                   sweeping: progression.features.some(({ id }) => id === "monk-maneuver-master-sweeping-maneuver-ex-11"),
+                  whirlwind: whirlwindResource ? { remaining: Math.max(0, 1 - whirlwindResource.used),
+                    spend: () => whirlwindResource.onUsedChange(1) } : undefined,
                   restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,
                 } : undefined}
                 masterFocus={progression.features.some(({ id }) => id === "monk-maneuver-master-reliable-maneuver-ex-4") ? {

@@ -72,6 +72,10 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Maneuver%20Master"
   },
+  "resourceAdjustments": [
+    { "sourceFeatureId": "monk-maneuver-master-whirlwind-maneuver-ex-15", "resourceId": "whirlwindManeuver", "label": "Whirlwind Maneuver",
+      "unit": "use", "operation": "replace", "minimumLevel": 15, "base": 1, "minimum": 1, "maximum": 1 }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Existing monk feat slots keep their normal choices and add Improved maneuver feats from 1st, Greater feats from 6th, and maneuver Strike feats from 10th.",
@@ -79,6 +83,7 @@
     "Flurry of Maneuvers resolves bonus checks and melee-attack substitutions with their own penalties and per-turn counts, including item hardness for sunder.",
     "Reliable Maneuver and Meditative Maneuver use the shared swift action and affect the next combat maneuver roll before the start of the next turn.",
     "Sweeping Maneuver tracks two stationary checks in one standard action and validates the target and maneuver pairing.",
+    "Whirlwind Maneuver spends its saved daily use, rolls one check, and resolves each named opponent independently against its CMD and eligibility.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }
