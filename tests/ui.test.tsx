@@ -2184,6 +2184,60 @@ test("tracks Lifting Hand Joint Lock through maintenance, escape, and fatigue", 
   }
 });
 
+test("resolves a readied Counter-Throw and its optional immediate Savage Slam", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-lifting-hand");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "11" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  assert.equal(within(action).queryByRole("option", { name: "Counter-Throw" }), null);
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "12" } });
+  const regular = Number(screen.getByRole("button", { name: /^Roll grapple \(/ }).textContent?.match(/\(([+−]\d+)\)/)?.[1]?.replace("−", "-"));
+  const condition = screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
+  const ready = () => screen.getByRole("button", { name: "Ready Counter-Throw" });
+  const resolve = () => screen.getByRole("button", { name: /^Roll Counter-Throw/ }) as HTMLButtonElement;
+  const slam = () => screen.getByRole("button", { name: /^Roll immediate Savage Slam/ }) as HTMLButtonElement;
+  await user.selectOptions(action, "counter-throw");
+  assert.equal(screen.queryByRole("button", { name: /^Roll Counter-Throw/ }), null);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(ready());
+    assert.match(resolve().textContent ?? "", new RegExp(`\\(\\+${regular + 2}\\)`));
+    fireEvent.change(screen.getByLabelText("Opponent CMD"), { target: { value: "999" } });
+    await user.click(resolve());
+    assert.match(screen.getByLabelText("Counter-Throw maneuver total").closest("li")?.textContent ?? "", /triggering attack proceeds/);
+    assert.equal(condition.value, "none");
+    assert.equal(resolve().disabled, true);
+
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    fireEvent.change(screen.getByLabelText("Opponent CMD"), { target: { value: "10" } });
+    await user.click(ready());
+    await user.click(resolve());
+    assert.match(screen.getAllByLabelText("Counter-Throw maneuver total")[0].closest("li")?.textContent ?? "", /negate the triggering attack/);
+    assert.equal(condition.value, "grappled");
+    await user.click(screen.getByLabelText("You are flat-footed"));
+    assert.equal(slam().disabled, true);
+    await user.click(screen.getByLabelText("You are flat-footed"));
+    await user.click(slam());
+    assert.equal(condition.value, "none");
+    assert.match(screen.getByLabelText("Savage Slam maneuver total").closest("li")?.textContent ?? "", /immediate action.*falls prone/);
+    assert.ok(screen.getByLabelText("Savage Slam damage total"));
+    assert.ok(screen.getByText("Your next turn’s swift action is spent on the immediate Savage Slam."));
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.ok(screen.getByText("Swift action used this turn."));
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.equal(screen.queryByText("Swift action used this turn."), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
