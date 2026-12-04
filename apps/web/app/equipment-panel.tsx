@@ -23,6 +23,7 @@ export type EquipmentItem = {
   oneHandedFiringPenalty?: number;
   weaponThrown?: boolean;
   monkWeapon?: boolean;
+  weaponDamageTypes?: ("bludgeoning" | "piercing" | "slashing")[];
   nonlethal?: boolean;
   damage?: string;
   smallDamage?: string;
@@ -49,6 +50,9 @@ export type EquipmentAttack = {
   maneuverModifier?: number;
   cannotBeDisarmed?: boolean;
   nonlethal?: boolean;
+  selectableDamageTypes?: EquipmentItem["weaponDamageTypes"];
+  physicalDamageType?: string;
+  proficientOnlyWithBludgeoning?: boolean;
 };
 
 export type FinesseModifiers = { attack: number; maneuver: number };
@@ -227,6 +231,7 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     range: item.ranged ? item.range : undefined,
     enhancementBonus: enhancement,
     ...(item.nonlethal ? { nonlethal: true } : {}),
+    ...(item.weaponDamageTypes && item.weaponDamageTypes.length > 1 ? { selectableDamageTypes: item.weaponDamageTypes } : {}),
     ...(item.requiresTwoHands || item.weaponHandling === "two-handed" ? { requiresTwoHands: true } : {}),
     ...(item.oneHandedFiringPenalty !== undefined ? { oneHandedFiringPenalty: item.oneHandedFiringPenalty } : {}),
     ...(nonproficiencyPenalty !== 0 ? { nonproficiencyPenalty } : {}),

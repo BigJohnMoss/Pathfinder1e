@@ -109,7 +109,7 @@ export function selectedWeaponProficiencies(
   return values;
 }
 
-export function nonproficientWeapons({
+export function weaponProficiencyStatus({
   classes, archetypes, classLevels, optionIds, racialTraitIds, racialWeaponIds, featGroups, favoredWeapons, bondedWeapon, weaponChoices,
 }: {
   classes: CharacterClass[];
@@ -124,6 +124,7 @@ export function nonproficientWeapons({
   weaponChoices?: Readonly<Record<string, string>>;
 }) {
   const proficient = new Set(racialWeaponIds);
+  const bludgeoningOnly = new Set<string>();
   let complete = true;
 
   for (const { id: classId } of classes) {
@@ -151,6 +152,15 @@ export function nonproficientWeapons({
         if (operation === "replace") {
           classWeapons.clear();
           grantsFavoredWeapon = false;
+        }
+        if (archetype.id === "monk-softstrike-monk" && operation === "add" &&
+          condition === "for a multiple-damage-type monk weapon, only when dealing bludgeoning damage") {
+          for (const item of weaponItems) {
+            if (!item.monkWeapon || !item.weaponDamageTypes?.includes("bludgeoning")) continue;
+            if (item.weaponDamageTypes.length === 1) classWeapons.add(item.id);
+            else bludgeoningOnly.add(item.id);
+          }
+          continue;
         }
         if (condition) {
           classComplete = false;
@@ -225,5 +235,8 @@ export function nonproficientWeapons({
     }
   }
 
-  return new Set(complete ? weaponItems.filter(({ id }) => !proficient.has(id)).map(({ id }) => id) : []);
+  return {
+    nonproficientWeaponIds: new Set(complete ? weaponItems.filter(({ id }) => !proficient.has(id) && !bludgeoningOnly.has(id)).map(({ id }) => id) : []),
+    bludgeoningOnlyWeaponIds: new Set(complete ? [...bludgeoningOnly].filter((id) => !proficient.has(id)) : []),
+  };
 }

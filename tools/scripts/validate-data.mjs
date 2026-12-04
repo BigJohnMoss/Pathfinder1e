@@ -763,11 +763,17 @@ for (const url of await jsonFiles("equipment/")) {
         errors.push(`${file}:${item.id} is missing valid Small weapon damage`);
       if (item.monkWeapon !== undefined && typeof item.monkWeapon !== "boolean")
         errors.push(`${file}:${item.id} has invalid monk weapon metadata`);
+      if (item.nonlethal !== undefined && typeof item.nonlethal !== "boolean")
+        errors.push(`${file}:${item.id} has invalid nonlethal weapon metadata`);
+      if (item.weaponDamageTypes !== undefined && (!Array.isArray(item.weaponDamageTypes) || !item.weaponDamageTypes.length ||
+        item.weaponDamageTypes.some(type => !["bludgeoning", "piercing", "slashing"].includes(type)) ||
+        new Set(item.weaponDamageTypes).size !== item.weaponDamageTypes.length))
+        errors.push(`${file}:${item.id} has invalid physical damage types`);
       if (item.rangedStrengthDamage !== undefined && (!item.ranged || !["full", "penalty-only"].includes(item.rangedStrengthDamage)))
         errors.push(`${file}:${item.id} has invalid ranged Strength damage`);
       if (item.weaponThrown !== undefined && (typeof item.weaponThrown !== "boolean" || (item.weaponThrown && !item.range)))
         errors.push(`${file}:${item.id} has invalid thrown weapon metadata`);
-    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage, item.monkWeapon].some(value => value !== undefined)) {
+    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage, item.monkWeapon, item.nonlethal, item.weaponDamageTypes].some(value => value !== undefined)) {
       errors.push(`${file}:${item.id} lists weapon details on a non-weapon`);
     }
   }

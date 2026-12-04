@@ -40,7 +40,7 @@ type StunningFistAttempt = {
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike };
-type PendingDamage = Omit<AttackOptions, "counterMissChance"> & { multiplier: number; strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal"> };
+type PendingDamage = Omit<AttackOptions, "counterMissChance"> & { multiplier: number; strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType"> };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 export const savageLeapFlatFootedId = "savage-leap-flat-footed";
 
@@ -167,6 +167,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
+  const [weaponDamageTypes, setWeaponDamageTypes] = useState<Record<string, string>>({});
   const appliesToAttack = (effect: ActiveEffect, attack: EquipmentAttack) => !effect.weaponIds?.length || effect.weaponIds.includes(attack.id);
   const attackEffectBonus = (effect: ActiveEffect, attack: EquipmentAttack) => effect.weaponEnhancementBonus ? Math.max(0, effect.bonus - (attack.enhancementBonus ?? 0)) : effect.bonus;
   const attackRollEffects = effects.filter((effect) => !effect.consumeOnUse
@@ -182,13 +183,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const softstrike = softstrikeDamage && (attack.id === "unarmed-strike" || !attack.range || attack.nonlethal);
     const nonlethal = softstrike ? softstrikeNonlethal : attack.nonlethal;
     const convertsToLethal = softstrike && !nonlethal && attack.nonlethal;
+    const physicalDamageType = weaponDamageTypes[attack.id] ?? attack.selectableDamageTypes?.[0];
+    const nonproficiencyPenalty = attack.proficientOnlyWithBludgeoning && physicalDamageType !== "bludgeoning"
+      ? -4 : attack.nonproficiencyPenalty ?? 0;
+    const proficiencyAdjustment = nonproficiencyPenalty - (attack.nonproficiencyPenalty ?? 0);
     return {
       ...attack,
       nonlethal,
+      physicalDamageType,
+      nonproficiencyPenalty,
       damage: softstrikeDamage && attack.id === "unarmed-strike" && !ironBodyActive
         ? softstrikeDamage[nonlethal ? "nonlethal" : "lethal"] : attack.damage,
-      attack: attack.attack + attackRollBonus - (convertsToLethal ? 4 : 0),
-      maneuverModifier: (attack.maneuverModifier ?? 0) + attackRollBonus,
+      attack: attack.attack + attackRollBonus + proficiencyAdjustment - (convertsToLethal ? 4 : 0),
+      maneuverModifier: (attack.maneuverModifier ?? 0) + attackRollBonus + proficiencyAdjustment,
       damageBonus: attack.damageBonus + damageRollBonus,
       damageType: damageEffects.findLast((effect) => effect.damageType)?.damageType,
     };
@@ -759,7 +766,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     if (hit) {
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
-      const strikeDamage = softstrikeDamage ? { damage: attack.damage, nonlethal: attack.nonlethal } : undefined;
+      const strikeDamage = softstrikeDamage || attack.physicalDamageType
+        ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
       setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage }] }));
     }
     if (incorporealHit && ghostTouchGrappleDc !== undefined) {
@@ -777,7 +785,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const rollDamage = (attack: EquipmentAttack) => {
     const pending = pendingDamage[attack.id] ?? [];
-    const { damage, nonlethal } = pending[0]?.strikeDamage ?? attack;
+    const { damage, nonlethal, physicalDamageType } = pending[0]?.strikeDamage ?? attack;
     const match = damage.match(/^(\d+)d(\d+)$/i);
     const fixedDamage = /^\d+$/.test(damage) ? Number(damage) : undefined;
     if (!match && fixedDamage === undefined) return;
@@ -803,6 +811,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
       precision.map((rule) => rule.label).join(" + "),
+      physicalDamageType ? `${physicalDamageType} damage` : "",
       total < 1 ? "1 nonlethal damage" : nonlethal ? "Nonlethal damage" : "",
     ].filter(Boolean).join(" · ");
     const damageFormula = `${damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`;
@@ -1149,6 +1158,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         return <article key={attack.id}>
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
+            {attack.selectableDamageTypes && <label>{attack.name} damage type<select value={attack.physicalDamageType}
+              onChange={(event) => {
+                const damageType = event.target.value;
+                setWeaponDamageTypes((current) => ({ ...current, [attack.id]: damageType }));
+              }}>
+              {attack.selectableDamageTypes.map((damageType) => <option key={damageType} value={damageType}>{damageType}</option>)}
+            </select></label>}
             {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
             {grabReady && attack.id === "unarmed-strike" && <small>Grab available under Combat maneuvers.</small>}
             {ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike" && <small>Ghost touch</small>}

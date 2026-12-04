@@ -31,7 +31,7 @@ import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
 import { fighterWeaponTraining, withFighterWeaponTraining } from "./fighter-weapon-training";
-import { catalogueWeaponId, nonproficientWeapons, racialWeaponGrant, selectedWeaponProficiencies } from "./weapon-proficiencies";
+import { catalogueWeaponId, racialWeaponGrant, selectedWeaponProficiencies, weaponProficiencyStatus } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
   equipmentCombatBonuses,
@@ -3819,8 +3819,8 @@ export default function Home() {
   );
   const brawlerUnarmedDamageLevel = progression.features.some(({ id }) => id === "brawler-unarmed-strike-1") ? classLevelMap.brawler ?? 0 : 0;
   const strangleDice = [1, 2, 8, 15].filter((milestone) => stranglerLevel >= milestone).length;
-  const nonproficientWeaponIds = useMemo(() => hasSelectedArchetype && !archetypeCatalogueLoaded
-    ? new Set<string>() : nonproficientWeapons({
+  const { nonproficientWeaponIds, bludgeoningOnlyWeaponIds } = useMemo(() => hasSelectedArchetype && !archetypeCatalogueLoaded
+    ? { nonproficientWeaponIds: new Set<string>(), bludgeoningOnlyWeaponIds: new Set<string>() } : weaponProficiencyStatus({
     classes: progressionClasses,
     archetypes: allSelectedArchetypes,
     classLevels: classLevelMap,
@@ -3880,6 +3880,7 @@ export default function Home() {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
       ...attack,
+      proficientOnlyWithBludgeoning: bludgeoningOnlyWeaponIds.has(attack.id),
       attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
       maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
       damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,

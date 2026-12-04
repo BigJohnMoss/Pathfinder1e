@@ -14,6 +14,7 @@
     }
   },
   "options": [
+    { "id": "spire-defender-aklys", "name": "Aklys", "proficiencyWeaponId": "aklys", "benefit": "Gain proficiency with the aklys." },
     { "id": "spire-defender-kama", "name": "Kama", "proficiencyWeaponId": "kama", "benefit": "Gain proficiency with the kama." },
     { "id": "spire-defender-nunchaku", "name": "Nunchaku", "proficiencyWeaponId": "nunchaku", "benefit": "Gain proficiency with the nunchaku." },
     { "id": "spire-defender-sai", "name": "Sai", "proficiencyWeaponId": "sai", "benefit": "Gain proficiency with the sai." },
