@@ -67,6 +67,7 @@ export type ManeuverRollInput = {
   whirlingHoldImmune?: boolean;
   flurryManeuver?: { strike: number; hardness: number };
   hurricanePunch?: { extraDistance: number; followLimit: number };
+  masterAction?: { label: string; hardness?: number };
 };
 
 export type ManeuverStats = {
@@ -101,13 +102,15 @@ export type ManeuverStats = {
 const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
+type ManeuverAction = "single" | "flurry-bonus" | "flurry-replacement";
+export type ManeuverMasterFlurry = { level: number; babAdjustment: number; restriction?: string };
 
 export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: string, rank: "improved" | "greater") =>
   featIds.has(`${rank}-${maneuverId}`) ? 2 : 0;
 export const maneuverUnarmedDisarmPenalty = (maneuverId: string, weapon?: EquipmentAttack) =>
   maneuverId === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, turn = 0, hasteAttack = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
@@ -118,6 +121,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   chokeholdActive?: boolean;
   jointLockActive?: boolean;
   whirlingHoldActive?: boolean;
+  masterFlurry?: ManeuverMasterFlurry;
+  turn?: number;
+  hasteAttack?: boolean;
   counterThrow?: {
     status: "available" | "readied" | "follow-up" | "spent";
     swiftActionSpent: boolean;
@@ -130,6 +136,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   onDeclineHazardEscape: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [action, setAction] = useState<ManeuverAction>("single");
+  const [flurrySequence, setFlurrySequence] = useState({ turn, bonus: 0, replacement: 0 });
+  const [itemHardness, setItemHardness] = useState(0);
   const [maneuverId, setManeuverId] = useState("trip");
   const [weaponId, setWeaponId] = useState("unarmed-strike");
   const [selectedGrappleAction, setGrappleAction] = useState<GrappleAction>("start");
@@ -260,11 +269,26 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const maneuverDefense = defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0);
   const opponentEscapesAutomatically = opponentFreedomOfMovement && !stats.inescapableGrasp;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
+  const flurryActive = Boolean(masterFlurry && action !== "single");
+  const flurryBonus = flurryActive && action === "flurry-bonus";
+  const flurryReplacement = flurryActive && action === "flurry-replacement";
+  const flurry = flurrySequence.turn === turn ? flurrySequence : { turn, bonus: 0, replacement: 0 };
+  const bonusSlots = (masterFlurry?.level ?? 0) >= 15 ? 3 : (masterFlurry?.level ?? 0) >= 8 ? 2 : 1;
+  const replacementSlots = Math.max(1, Math.ceil((stats.baseAttackBonus ?? 0) / 5)) + (hasteAttack ? 1 : 0);
+  const canReplaceStrike = maneuver.usesWeapon || stats.featIds.has(`quick-${maneuver.id}`);
+  const flurryRestriction = !flurryActive ? undefined
+    : masterFlurry?.restriction ?? (pinned ? "A pinned character cannot take a full-attack action."
+      : usingCounterThrow || usingGrab || swiftMaintenance || escapeArtist ? "This action uses a different trigger or timing."
+        : flurryBonus && flurry.bonus >= bonusSlots ? "All bonus maneuvers have been used this round."
+          : flurryReplacement && !canReplaceStrike ? "Choose a maneuver that can replace a melee attack."
+            : flurryReplacement && flurry.replacement >= replacementSlots ? "All replacement attacks have been used this round." : undefined);
+  const flurryAdjustment = flurryBonus ? (masterFlurry?.babAdjustment ?? 0) + ([-2, -5, -9][flurry.bonus] ?? 0)
+    : flurryReplacement ? -2 - 5 * Math.max(0, flurry.replacement - (hasteAttack ? 1 : 0)) : 0;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
       + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
-      + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0);
+      + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0) + flurryAdjustment;
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker"
     : usingChokehold ? "Chokehold" : usingSavageSlam ? "Savage Slam" : usingJointLock ? "Joint Lock"
       : usingCounterThrow ? "Counter-Throw" : usingWhirlingHold ? "Whirling Hold" : undefined;
@@ -288,6 +312,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     <summary>Combat maneuvers</summary>
     {expanded && <>
       <div className="custom-roll maneuver-fields">
+        {masterFlurry && <label>Maneuver action<select value={action} onChange={(event) => setAction(event.target.value as ManeuverAction)}>
+          <option value="single">Single maneuver</option>
+          <option value="flurry-bonus">Flurry of Maneuvers (bonus)</option>
+          <option value="flurry-replacement">Flurry of Maneuvers (replace an attack)</option>
+        </select></label>}
+        {flurryActive && <p>{flurryRestriction ?? (flurryBonus ? `Bonus maneuver ${flurry.bonus + 1} of ${bonusSlots} within a full attack.`
+          : `Replacement attack ${flurry.replacement + 1} of ${replacementSlots} within a full attack.`)}</p>}
         <label>Maneuver<select disabled={pinned} value={maneuver.id} onChange={(event) => setManeuverId(event.target.value)}>
           {maneuvers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
@@ -311,6 +342,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
         {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
+        {flurryActive && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
+          onChange={(event) => setItemHardness(boundedInteger(event.target.value, 0, 999))} /></label>}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
         {finisher && <label>Opponent Fortitude bonus<input type="number" step="1" min="-99" max="99"
@@ -319,13 +352,16 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="standard">Standard</option><option value="move">Move</option>
           {hasRapidGrappler && <option value="swift" disabled={!rapidGrapplerReady && !swiftMaintenance}>Swift (Rapid Grappler)</option>}
         </select></label>}
-        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold} onClick={counterThrow.ready}>Ready Counter-Throw</button>
+        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold || Boolean(flurryRestriction)} onClick={counterThrow.ready}>Ready Counter-Throw</button>
           : <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
           || (usingChokehold && !canChokehold) || (usingSavageSlam && !canSlam) || (usingJointLock && !canJointLock)
           || (usingWhirlingHold && !controlsHold)
           || Boolean(trip && !tripTarget.legal)
           || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
-          || (swiftMaintenance && !rapidGrapplerReady)} onClick={() => onRoll({
+          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(flurryRestriction)} onClick={() => {
+          if (flurryBonus) setFlurrySequence({ ...flurry, bonus: flurry.bonus + 1 });
+          if (flurryReplacement) setFlurrySequence({ ...flurry, replacement: flurry.replacement + 1 });
+          onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense: targetDefense + slamHazardDefense + (trip ? tripTarget.legAdjustment : 0), weapon,
           grappleAction: immediateSlam ? "savage-slam" : grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
@@ -348,7 +384,11 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           savageLeapFearImmune: hasSavageLeap && leapFearImmune,
           slamDamageReduction: hasSavageLeap ? slamDamageReduction : undefined,
           whirlingHoldImmune: usingWhirlingHold ? whirlingHoldImmune : undefined,
-        })}>{buttonName} ({signed(modifier)})</button>}
+          masterAction: flurryActive ? {
+            label: flurryBonus ? `Flurry bonus maneuver ${flurry.bonus + 1}` : `Flurry replacement attack ${flurry.replacement + 1}`,
+            ...(maneuver.id === "sunder" ? { hardness: itemHardness } : {}),
+          } : undefined,
+        }); }}>{buttonName} ({signed(modifier)})</button>}
       </div>
       {startingGrapple && <label className="attack-damage-toggle">
         <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />

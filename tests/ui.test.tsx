@@ -2678,6 +2678,54 @@ test("Maneuver Master adds level-gated feat choices and identifies incoming oppo
   assert.equal(screen.queryByText(/An opponent attempting overrun against you provokes/), null);
 });
 
+test("Flurry of Maneuvers rolls the three bonus penalties and separate replacement attacks", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  const option = (name: string, value: string) => user.selectOptions(screen.getByLabelText(name), value);
+  const mod = (roll: HTMLButtonElement) => Number(roll.textContent?.match(/\(([+−]\d+)\)/)?.[1]?.replace("−", "-"));
+  await option("Class", "monk");
+  await option("Archetype", "monk-maneuver-master");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+  await tab("Actions");
+  assert.equal(screen.queryByText("Flurry of Blows", { selector: "summary" }), null);
+  const open = () => user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await open();
+  await option("Maneuver", "dirty-trick");
+  const dirtyTrick = () => button(/^Roll dirty trick/);
+  const ordinary = mod(dirtyTrick());
+  await option("Maneuver action", "flurry-replacement");
+  assert.equal(dirtyTrick().disabled, true);
+  await option("Maneuver action", "flurry-bonus");
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    for (const [index, penalty] of [2, 5, 9].entries()) {
+      assert.equal(mod(dirtyTrick()), ordinary - penalty);
+      await user.click(dirtyTrick());
+      assert.match(screen.getAllByLabelText("Dirty trick maneuver total")[0].closest("li")?.textContent ?? "",
+        new RegExp(`Flurry bonus maneuver ${index + 1}`));
+    }
+    assert.equal(dirtyTrick().disabled, true);
+    await option("Maneuver", "sunder");
+    await option("Maneuver action", "flurry-replacement");
+    fireEvent.change(screen.getByLabelText("Maneuver target item hardness"), { target: { value: "99" } });
+    await user.click(button(/^Roll sunder/));
+    assert.equal(screen.getByLabelText("Maneuver Master sunder damage total").textContent, "0");
+    await user.click(button(/^Next round$/));
+    await option("Maneuver action", "flurry-bonus");
+    assert.equal(button(/^Roll sunder/).disabled, false);
+  } finally { Math.random = originalRandom; }
+  await tab("Storage");
+  await option("Equipment catalogue", "chainmail");
+  await user.click(within(screen.getByLabelText("Chainmail quantity").closest("article")!).getByLabelText("Equipped"));
+  await tab("Actions");
+  await open();
+  await option("Maneuver action", "flurry-bonus");
+  assert.equal(button(/^Roll trip/).disabled, true);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
