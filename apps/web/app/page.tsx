@@ -5257,6 +5257,7 @@ export default function Home() {
                 } : undefined}
                 masterFlurry={progression.features.some(({ id }) => id === "monk-maneuver-master-flurry-of-maneuvers-ex-1") ? {
                   level: monkClassLevel, babAdjustment: monkBabAdjustment - monkManeuverTraining,
+                  sweeping: progression.features.some(({ id }) => id === "monk-maneuver-master-sweeping-maneuver-ex-11"),
                   restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,
                 } : undefined}
                 masterFocus={progression.features.some(({ id }) => id === "monk-maneuver-master-reliable-maneuver-ex-4") ? {

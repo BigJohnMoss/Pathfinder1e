@@ -102,8 +102,9 @@ export type ManeuverStats = {
 const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
-type ManeuverAction = "single" | "flurry-bonus" | "flurry-replacement";
-export type ManeuverMasterFlurry = { level: number; babAdjustment: number; restriction?: string };
+type ManeuverAction = "single" | "flurry-bonus" | "flurry-replacement" | "sweeping";
+export type ManeuverMasterFlurry = { level: number; babAdjustment: number; sweeping?: boolean; restriction?: string };
+const requiresMovement = (id: string) => id === "drag" || id === "overrun";
 
 export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: string, rank: "improved" | "greater") =>
   featIds.has(`${rank}-${maneuverId}`) ? 2 : 0;
@@ -138,6 +139,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [expanded, setExpanded] = useState(false);
   const [action, setAction] = useState<ManeuverAction>("single");
   const [flurrySequence, setFlurrySequence] = useState({ turn, bonus: 0, replacement: 0 });
+  const [sweepSequence, setSweepSequence] = useState({ turn, checks: 0, firstManeuver: "" });
+  const [sweepTwoTargets, setSweepTwoTargets] = useState(false);
+  const [sweepTargets, setSweepTargets] = useState(["", ""]);
+  const [sweepAdjacent, setSweepAdjacent] = useState(false);
   const [itemHardness, setItemHardness] = useState(0);
   const [maneuverId, setManeuverId] = useState("trip");
   const [weaponId, setWeaponId] = useState("unarmed-strike");
@@ -269,21 +274,37 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const maneuverDefense = defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0);
   const opponentEscapesAutomatically = opponentFreedomOfMovement && !stats.inescapableGrasp;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
-  const flurryActive = Boolean(masterFlurry && action !== "single");
-  const flurryBonus = flurryActive && action === "flurry-bonus";
-  const flurryReplacement = flurryActive && action === "flurry-replacement";
+  const flurryBonus = Boolean(masterFlurry && action === "flurry-bonus");
+  const flurryReplacement = Boolean(masterFlurry && action === "flurry-replacement");
+  const flurryActive = flurryBonus || flurryReplacement;
+  const sweeping = Boolean(masterFlurry?.sweeping && action === "sweeping");
   const flurry = flurrySequence.turn === turn ? flurrySequence : { turn, bonus: 0, replacement: 0 };
+  const sweep = sweepSequence.turn === turn ? sweepSequence : { turn, checks: 0, firstManeuver: "" };
   const bonusSlots = (masterFlurry?.level ?? 0) >= 15 ? 3 : (masterFlurry?.level ?? 0) >= 8 ? 2 : 1;
   const replacementSlots = Math.max(1, Math.ceil((stats.baseAttackBonus ?? 0) / 5)) + (hasteAttack ? 1 : 0);
   const canReplaceStrike = maneuver.usesWeapon || stats.featIds.has(`quick-${maneuver.id}`);
   const flurryRestriction = !flurryActive ? undefined
     : masterFlurry?.restriction ?? (pinned ? "A pinned character cannot take a full-attack action."
-      : usingCounterThrow || usingGrab || swiftMaintenance || escapeArtist ? "This action uses a different trigger or timing."
+      : sweep.checks > 0 ? "You started Sweeping Maneuver this turn."
+        : usingCounterThrow || usingGrab || swiftMaintenance || escapeArtist ? "This action uses a different trigger or timing."
         : flurryBonus && flurry.bonus >= bonusSlots ? "All bonus maneuvers have been used this round."
           : flurryReplacement && !canReplaceStrike ? "Choose a maneuver that can replace a melee attack."
             : flurryReplacement && flurry.replacement >= replacementSlots ? "All replacement attacks have been used this round." : undefined);
   const flurryAdjustment = flurryBonus ? (masterFlurry?.babAdjustment ?? 0) + ([-2, -5, -9][flurry.bonus] ?? 0)
     : flurryReplacement ? -2 - 5 * Math.max(0, flurry.replacement - (hasteAttack ? 1 : 0)) : 0;
+  const sweepingTarget = sweepTargets[sweepTwoTargets && sweep.checks === 1 ? 1 : 0].trim();
+  const sweepingRestriction = sweeping ? [
+    pinned && "A pinned character cannot use Sweeping Maneuver.",
+    (flurry.bonus > 0 || flurry.replacement > 0) && "You started a full attack this turn.",
+    sweep.checks >= 2 && "Both Sweeping Maneuver checks have been used this turn.",
+    (requiresMovement(maneuver.id) || movingGrapple) && "Choose a maneuver that keeps you in your square.",
+    (usingCounterThrow || usingGrab || escaping || (canChooseMaintenanceTiming && maintenanceTiming !== "standard")) && "This action uses a different trigger or timing.",
+    (!sweepTargets[0].trim() || (sweepTwoTargets && (!sweepTargets[1].trim() || sweepTargets[0].trim().toLowerCase() === sweepTargets[1].trim().toLowerCase()))) &&
+      "Name each target before rolling.",
+    sweepTwoTargets && !sweepAdjacent && "Confirm both targets are adjacent.",
+    sweep.checks === 1 && (sweepTwoTargets ? maneuver.id !== sweep.firstManeuver : maneuver.id === sweep.firstManeuver) &&
+      (sweepTwoTargets ? "Use the same maneuver against the second target." : "Choose a different maneuver against this target."),
+  ].find((message): message is string => typeof message === "string") : undefined;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
@@ -316,9 +337,28 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="single">Single maneuver</option>
           <option value="flurry-bonus">Flurry of Maneuvers (bonus)</option>
           <option value="flurry-replacement">Flurry of Maneuvers (replace an attack)</option>
+          {masterFlurry.sweeping && <option value="sweeping">Sweeping Maneuver (standard)</option>}
         </select></label>}
         {flurryActive && <p>{flurryRestriction ?? (flurryBonus ? `Bonus maneuver ${flurry.bonus + 1} of ${bonusSlots} within a full attack.`
           : `Replacement attack ${flurry.replacement + 1} of ${replacementSlots} within a full attack.`)}</p>}
+        {sweeping && <>
+          <label>Sweeping Maneuver targets<select value={sweepTwoTargets ? "two" : "one"} disabled={sweep.checks > 0}
+            onChange={(event) => setSweepTwoTargets(event.target.value === "two")}>
+            <option value="one">Two different maneuvers against one target</option>
+            <option value="two">One maneuver against two adjacent targets</option>
+          </select></label>
+          {sweepTargets.slice(0, sweepTwoTargets ? 2 : 1).map((name, index) =>
+            <label key={index}>Sweeping target {index + 1} name<input maxLength={60} value={name} disabled={sweep.checks > 0}
+              onChange={(event) => {
+                const nextName = event.target.value;
+                setSweepTargets((current) => current.map((value, row) => row === index ? nextName : value));
+              }} /></label>)}
+          {sweepTwoTargets && <label className="attack-damage-toggle">
+            <input type="checkbox" checked={sweepAdjacent} disabled={sweep.checks > 0}
+              onChange={(event) => setSweepAdjacent(event.target.checked)} /> Both targets are adjacent to you
+          </label>}
+          <p>{sweepingRestriction ?? `Sweeping Maneuver check ${sweep.checks + 1} of 2 against ${sweepingTarget}.`}</p>
+        </>}
         <label>Maneuver<select disabled={pinned} value={maneuver.id} onChange={(event) => setManeuverId(event.target.value)}>
           {maneuvers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
@@ -342,7 +382,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
         {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
-        {flurryActive && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
+        {(flurryActive || sweeping) && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
           onChange={(event) => setItemHardness(boundedInteger(event.target.value, 0, 999))} /></label>}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
@@ -352,15 +392,16 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="standard">Standard</option><option value="move">Move</option>
           {hasRapidGrappler && <option value="swift" disabled={!rapidGrapplerReady && !swiftMaintenance}>Swift (Rapid Grappler)</option>}
         </select></label>}
-        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold || Boolean(flurryRestriction)} onClick={counterThrow.ready}>Ready Counter-Throw</button>
+        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold || Boolean(flurryRestriction || sweepingRestriction)} onClick={counterThrow.ready}>Ready Counter-Throw</button>
           : <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
           || (usingChokehold && !canChokehold) || (usingSavageSlam && !canSlam) || (usingJointLock && !canJointLock)
           || (usingWhirlingHold && !controlsHold)
           || Boolean(trip && !tripTarget.legal)
           || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
-          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(flurryRestriction)} onClick={() => {
+          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(flurryRestriction || sweepingRestriction)} onClick={() => {
           if (flurryBonus) setFlurrySequence({ ...flurry, bonus: flurry.bonus + 1 });
           if (flurryReplacement) setFlurrySequence({ ...flurry, replacement: flurry.replacement + 1 });
+          if (sweeping) setSweepSequence({ turn, checks: sweep.checks + 1, firstManeuver: sweep.firstManeuver || maneuver.id });
           onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense: targetDefense + slamHazardDefense + (trip ? tripTarget.legAdjustment : 0), weapon,
           grappleAction: immediateSlam ? "savage-slam" : grappling ? grappleAction : undefined, escapeArtist,
@@ -384,8 +425,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           savageLeapFearImmune: hasSavageLeap && leapFearImmune,
           slamDamageReduction: hasSavageLeap ? slamDamageReduction : undefined,
           whirlingHoldImmune: usingWhirlingHold ? whirlingHoldImmune : undefined,
-          masterAction: flurryActive ? {
-            label: flurryBonus ? `Flurry bonus maneuver ${flurry.bonus + 1}` : `Flurry replacement attack ${flurry.replacement + 1}`,
+          masterAction: flurryActive || sweeping ? {
+            label: sweeping ? `Sweeping Maneuver ${sweep.checks + 1} · ${sweepingTarget} · standard action`
+              : flurryBonus ? `Flurry bonus maneuver ${flurry.bonus + 1}` : `Flurry replacement attack ${flurry.replacement + 1}`,
             ...(maneuver.id === "sunder" ? { hardness: itemHardness } : {}),
           } : undefined,
         }); }}>{buttonName} ({signed(modifier)})</button>}
