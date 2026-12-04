@@ -2970,6 +2970,47 @@ test("Hone Body checks hit points and ability score damage for its passive immun
   assert.ok(poison());
 });
 
+test("Hone Body grants one-day wards to unafflicted touched creatures", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const wardText = (name: string) => screen.queryByText(name, { exact: true })?.closest("li")?.textContent ?? "";
+  const diseaseButton = "Grant disease immunity for 1 day (1 ki, swift)";
+  const poisonButton = "Grant poison immunity for 1 day (1 ki, swift)";
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-disciple-of-wholeness");
+  edit("Level", "11");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  edit("Current HP", "1");
+  const afflicted = screen.getByRole("checkbox", { name: "Recipient already has a disease" });
+  await user.click(afflicted);
+  assert.equal(button(diseaseButton).disabled, true);
+  await user.click(afflicted);
+  await user.click(button(diseaseButton));
+  assert.ok(screen.getByText("Immune to all diseases", { exact: true }));
+  assert.equal(button(poisonButton).disabled, true);
+  assert.equal(button("Heal 1d4 + 5 HP (1 ki, swift)").disabled, true);
+  await user.click(button("Next round"));
+  assert.ok(screen.getByText("Immune to all diseases", { exact: true }));
+  await user.selectOptions(screen.getByLabelText("Hone Body recipient"), "other");
+  assert.equal(button(poisonButton).disabled, true);
+  edit("Hone Body recipient name", "Iria");
+  await user.click(button(poisonButton));
+  assert.match(wardText("Greater Hone Body poison immunity"), /Iria gains immunity to poison\. · 1 day/);
+  assert.equal(screen.queryByText("Immune to poison", { exact: true }), null);
+  await user.click(button("Save"));
+  const saved = JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}");
+  assert.equal(saved.activeEffects.filter(({ daysRemaining }: { daysRemaining?: number }) => daysRemaining === 1).length, 2);
+  await user.click(button("Advance day for active effects"));
+  assert.equal(screen.queryByText("Immune to all diseases", { exact: true }), null);
+  assert.equal(wardText("Greater Hone Body poison immunity"), "");
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^5\/7/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
