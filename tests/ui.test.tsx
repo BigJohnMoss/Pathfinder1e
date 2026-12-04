@@ -2771,6 +2771,52 @@ test("Reliable and Meditative Maneuver affect one check with the shared swift ac
   assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^4\/5/);
 });
 
+test("Sweeping Maneuver enforces stationary maneuvers and both legal pairings", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  const option = (name: string, value: string) => user.selectOptions(screen.getByLabelText(name), value);
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const result = (name: string) => screen.getAllByLabelText(`${name} maneuver total`)[0].closest("li")?.textContent ?? "";
+  await option("Class", "monk");
+  await option("Archetype", "monk-maneuver-master");
+  edit("Level", "11");
+  await tab("Actions");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await option("Maneuver action", "sweeping");
+  edit("Sweeping target 1 name", "Guard");
+  await option("Maneuver", "drag");
+  assert.equal(button(/^Roll drag/).disabled, true);
+  await option("Maneuver", "trip");
+  const originalRandom = Math.random;
+  Math.random = () => 0.6;
+  try {
+    await user.click(button(/^Roll trip/));
+    assert.match(result("Trip"), /Sweeping Maneuver 1.*Guard.*standard action/);
+    assert.equal(button(/^Roll trip/).disabled, true);
+    await option("Maneuver", "disarm");
+    await user.click(button(/^Roll disarm/));
+    assert.match(result("Disarm"), /Sweeping Maneuver 2.*Guard.*standard action/);
+    assert.equal(button(/^Roll disarm/).disabled, true);
+    await option("Maneuver action", "flurry-bonus");
+    assert.equal(button(/^Roll disarm/).disabled, true);
+    await user.click(button(/^Next round$/));
+    await option("Maneuver action", "sweeping");
+    await option("Sweeping Maneuver targets", "two");
+    edit("Sweeping target 2 name", "Scout");
+    await option("Maneuver", "trip");
+    assert.equal(button(/^Roll trip/).disabled, true);
+    await user.click(screen.getByLabelText("Both targets are adjacent to you"));
+    await user.click(button(/^Roll trip/));
+    await option("Maneuver", "disarm");
+    assert.equal(button(/^Roll disarm/).disabled, true);
+    await option("Maneuver", "trip");
+    await user.click(button(/^Roll trip/));
+    assert.match(result("Trip"), /Sweeping Maneuver 2.*Scout.*standard action/);
+  } finally { Math.random = originalRandom; }
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
