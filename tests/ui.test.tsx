@@ -2602,6 +2602,46 @@ test("Wind Step tracks support, wind drift, swift ki boosts and shared flurry ki
   assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^2\/4/);
 });
 
+test("Core Monk ki speed and dodge spend the shared swift action and expire after one round", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const stat = (name: string) => screen.getByText(name).nextElementSibling?.textContent ?? "";
+  const ac = () => stat("AC / touch / flat-footed").split(" / ").map(Number);
+  const cmd = () => Number(screen.getByText(/Your CMD against trip is/).textContent?.match(/trip is (\d+)/)?.[1]);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "14" } });
+  await tab("Actions");
+  const speed = "Spend 1 ki for +20 ft. land speed (swift)";
+  const dodge = "Spend 1 ki for +4 dodge AC (swift)";
+  assert.equal(stat("Land speed"), "40 ft.");
+  await user.click(button(speed));
+  assert.equal(stat("Land speed"), "60 ft.");
+  assert.equal(button(dodge).disabled, true);
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  assert.equal((screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack") as HTMLInputElement).disabled, true);
+  await user.click(button("Next round"));
+  assert.equal(stat("Land speed"), "40 ft.");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const originalDefense = cmd(), originalAc = ac();
+  await user.click(button(dodge));
+  assert.deepEqual(ac(), [originalAc[0] + 4, originalAc[1] + 4, originalAc[2]]);
+  assert.equal(cmd(), originalDefense + 4);
+  await user.click(button("Next round"));
+  assert.deepEqual(ac(), originalAc);
+  assert.equal(cmd(), originalDefense);
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^2\/4/);
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-windstep-master");
+  await tab("Actions");
+  assert.equal(screen.queryByRole("button", { name: speed }), null);
+  assert.equal(button(dodge).disabled, false);
+  assert.equal(button("Spend 1 ki for 20 ft. more Wind Step (swift)").disabled, false);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
