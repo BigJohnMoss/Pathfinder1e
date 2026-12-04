@@ -986,18 +986,25 @@ export default function Home() {
     [classLevelMap, selectedArchetypes],
   );
   const archetypeFeatAlternatives = useMemo(
-    () => selectedArchetypes.flatMap((archetype) => inferArchetypeFeatAlternatives(archetype, feats)),
-    [selectedArchetypes],
+    () => allSelectedArchetypes.flatMap((archetype) => inferArchetypeFeatAlternatives(archetype, feats)
+      .map((alternative) => ({ ...alternative, classId: archetype.classId }))),
+    [allSelectedArchetypes],
   );
   const retainedArchetypeFeatSlots = useMemo(() => {
-    const groups = new Set(archetypeFeatAlternatives.map((alternative) => alternative.optionGroupId));
+    const alternatives = archetypeFeatAlternatives.filter((alternative) => alternative.classId === characterClass.id);
+    const groups = new Set(alternatives.map((alternative) => alternative.optionGroupId));
+    const sources = new Set(alternatives.map((alternative) => alternative.sourceFeatureId));
+    const separatelyReplaced = new Set(selectedArchetypes.flatMap((archetype) => archetype.replacements
+      .filter((replacement) => !replacement.features.some(({ id }) => sources.has(id)))
+      .flatMap((replacement) => replacement.featureIds)));
     return baseCharacterClass.features.filter((feature) =>
       feature.choiceRequired &&
       groups.has(feature.optionGroupId ?? "") &&
+      !separatelyReplaced.has(feature.id) &&
       feature.level <= primaryClassLevel &&
       !characterClass.features.some((candidate) => candidate.id === feature.id),
     );
-  }, [archetypeFeatAlternatives, baseCharacterClass.features, characterClass.features, primaryClassLevel]);
+  }, [archetypeFeatAlternatives, baseCharacterClass.features, characterClass.features, primaryClassLevel, selectedArchetypes]);
   const selectableProgressionFeatures = useMemo(
     () => [...progression.features, ...inferredArchetypeFeatChoices, ...retainedArchetypeFeatSlots]
       .filter((feature) => !feature.minimumEffectiveLevel || (feature.effectiveLevelClassIds ?? []).reduce((total, classId) => total + (classLevelMap[classId] ?? 0), 0) >= feature.minimumEffectiveLevel)
@@ -1019,12 +1026,15 @@ export default function Home() {
     }),
     [abilities, classLevelMap, inferredArchetypeFeatChoices, progression.features, retainedArchetypeFeatSlots],
   );
-  const alternativeAllowsFeat = (feature: (typeof progression.features)[number], feat: (typeof feats)[number]) =>
-    archetypeFeatAlternatives.some((alternative) =>
+  const alternativeAllowsFeat = (feature: (typeof progression.features)[number], feat: (typeof feats)[number]) => {
+    const featureClassId = "classId" in feature && typeof feature.classId === "string" ? feature.classId : characterClass.id;
+    return archetypeFeatAlternatives.some((alternative) =>
+      alternative.classId === featureClassId &&
       alternative.optionGroupId === feature.optionGroupId &&
       feature.level >= alternative.minimumLevel &&
       ((alternative.featChoiceIds ?? []).includes(feat.id) || (alternative.featChoiceTypes ?? []).includes(feat.type)),
     );
+  };
   const unresolvedChoiceCount = selectableProgressionFeatures.filter(
     (feature) =>
       feature.level <= level &&
@@ -2026,7 +2036,7 @@ export default function Home() {
         }
       : rawBaseGroup;
     const matchingAlternatives = archetypeFeatAlternatives.filter((alternative) =>
-      alternative.optionGroupId === feature.optionGroupId && feature.level >= alternative.minimumLevel,
+      alternative.classId === featureClassId && alternative.optionGroupId === feature.optionGroupId && feature.level >= alternative.minimumLevel,
     );
     const alternativeOptions = feats.filter((feat) => matchingAlternatives.some((alternative) =>
       (alternative.featChoiceIds ?? []).includes(feat.id) || (alternative.featChoiceTypes ?? []).includes(feat.type),

@@ -2238,6 +2238,38 @@ test("resolves a readied Counter-Throw and its optional immediate Savage Slam", 
   }
 });
 
+test("keeps Lifting Hand's earned Monk feat slots and removes the slot replaced by Joint Lock", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const choices = (level: number) => within(screen.getByLabelText(`Bonus Feat level ${level}`));
+  const assertLiftingHandList = () => {
+    assert.ok(choices(1).getByRole("option", { name: "Whirling Hold" }));
+    assert.ok(choices(1).getByRole("option", { name: "Improved Grapple" }));
+    assert.ok(choices(2).getByRole("option", { name: "Whirling Hold" }));
+    assert.equal(choices(2).queryByRole("option", { name: "Dramatic Slam" }), null);
+    assert.ok(choices(6).getByRole("option", { name: "Dramatic Slam" }));
+    assert.ok(choices(6).getByRole("option", { name: "Overhead Flip" }));
+    assert.equal(choices(6).queryByRole("option", { name: "Savage Leap" }), null);
+    assert.equal(screen.queryByLabelText("Bonus Feat level 10"), null);
+    assert.ok(choices(14).getByRole("option", { name: "Savage Leap" }));
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-lifting-hand");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "14" } });
+  await tab("Features");
+  assertLiftingHandList();
+
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Class"), "rogue");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+  await user.selectOptions(screen.getByLabelText("Additional class"), "monk");
+  fireEvent.change(screen.getByLabelText("Additional class levels"), { target: { value: "14" } });
+  await user.selectOptions(screen.getByLabelText("Monk archetype"), "monk-lifting-hand");
+  await tab("Features");
+  assertLiftingHandList();
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

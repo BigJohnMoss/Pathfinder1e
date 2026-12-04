@@ -3,17 +3,11 @@
   "name": "Lifting Hand",
   "classId": "monk",
   "summary": "When facing a master of the lifting hand, an enemy is likely to find itself sailing through the air or locked in a tortuous compliance hold.",
-  "replacesText": "Stunning Fist; Bonus Feats; Abundant Step",
+  "replacesText": "Stunning Fist; 10th-level Bonus Feat; Abundant Step",
   "replacements": [
     {
       "featureIds": [
         "monk-stunning-fist-1",
-        "monk-monk-bonus-feat-1",
-        "monk-monk-bonus-feat-2",
-        "monk-monk-bonus-feat-6",
-        "monk-monk-bonus-feat-10",
-        "monk-monk-bonus-feat-14",
-        "monk-monk-bonus-feat-18",
         "monk-abundant-step-12"
       ],
       "features": [
@@ -40,18 +34,23 @@
           "summary": "A lifting hand adds Whirling Hold to her list of bonus feats at 1st level. At 6th level, she adds Dramatic Slam and Overhead Flip . At 10th level, she adds Savage Leap . This alters the monk’s bonus feats."
         },
         {
-          "id": "monk-lifting-hand-joint-lock-ex-10",
-          "name": "Joint Lock (Ex)",
-          "level": 10,
-          "type": "archetype",
-          "summary": "At 10th level, when a lifting hand succeeds at a combat maneuver check to maintain a grapple, instead of choosing to damage, move, pin, or tie up the opponent, she can instead force one of the target’s limbs into an agonizing position. The target becomes sickened as long as the lifting hand maintains the grapple. When the grapple is released or broken, the target is fatigued for a number of rounds equal to the lifting hand’s level. This is a pain effect. This replaces the bonus feat gained at 10th level."
-        },
-        {
           "id": "monk-lifting-hand-counter-throw-sp-12",
           "name": "Counter-Throw (Sp)",
           "level": 12,
           "type": "archetype",
           "summary": "At 12th level, a lifting hand can ready an action to trigger if a creature tries to attack her. When the readied action triggers, the lifting hand can attempt a grapple combat maneuver check with a +2 bonus. If she succeeds, she grapples the creature and negates the triggering attack, and she can spend an immediate action to use the Savage Slam feat. This replaces abundant step."
+        }
+      ]
+    },
+    {
+      "featureIds": ["monk-monk-bonus-feat-10"],
+      "features": [
+        {
+          "id": "monk-lifting-hand-joint-lock-ex-10",
+          "name": "Joint Lock (Ex)",
+          "level": 10,
+          "type": "archetype",
+          "summary": "At 10th level, when a lifting hand succeeds at a combat maneuver check to maintain a grapple, instead of choosing to damage, move, pin, or tie up the opponent, she can instead force one of the target’s limbs into an agonizing position. The target becomes sickened as long as the lifting hand maintains the grapple. When the grapple is released or broken, the target is fatigued for a number of rounds equal to the lifting hand’s level. This is a pain effect. This replaces the bonus feat gained at 10th level."
         }
       ]
     }
@@ -63,6 +62,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Lifting Hand retains its Monk bonus feat choices except at level 10, and the added feats enter its lists at levels 1, 6, and 10.",
+    "Savage Toss, Joint Lock, and Counter-Throw resolve in Actions. Opponent conditions and the negated attack are reported for the table."
   ]
 }
