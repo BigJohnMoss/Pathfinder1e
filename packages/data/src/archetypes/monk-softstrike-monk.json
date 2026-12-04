@@ -96,6 +96,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
+    "Incapacitating Palm tracks a marked target and applies timed unconsciousness on a failed Fortitude save.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }

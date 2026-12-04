@@ -37,7 +37,7 @@ type StunningFistAttempt = {
   fortitude: number;
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
-type PalmAttempt = { mark: QuiveringPalmMark; immune: boolean; sequence: number };
+type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt };
 type PendingDamage = Pick<AttackOptions, "stunningAttempt" | "palmAttempt"> & { multiplier: number };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
@@ -143,7 +143,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     spend: () => void; refresh: () => void;
   };
   quiveringPalm?: {
-    days: number; dc: number; used: boolean; mark?: QuiveringPalmMark;
+    name: string; outcome: "choice" | "unconscious" | "lethal";
+    monkLevel: number; dc: number; used: boolean; mark?: QuiveringPalmMark;
     declare: () => void; setMark: (mark: QuiveringPalmMark | undefined) => void; advanceDay: () => void;
   };
   onRoundReset?: () => void;
@@ -197,6 +198,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [palmTarget, setPalmTarget] = useState("");
   const [palmImmune, setPalmImmune] = useState(false);
   const [palmFortitude, setPalmFortitude] = useState(0);
+  const [lethalPalm, setLethalPalm] = useState(false);
   const palmSequence = useRef(0);
   const [stunningCondition, setStunningCondition] = useState<string>("Stunned");
   const [stunningFortitude, setStunningFortitude] = useState(0);
@@ -682,7 +684,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         ? `Critical threat against AC ${targetArmorClass}`
         : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     recordRoll({
-      label: palmAttempt ? "Quivering Palm attack"
+      label: palmAttempt ? `${palmAttempt.name} attack`
         : stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack`
           : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
       formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${counterMissChance === undefined ? "" : attack.name + " · "}${verdict}`,
@@ -762,8 +764,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const palmAttempt = pending[0]?.palmAttempt;
     if (palmAttempt?.sequence === palmSequence.current) {
       if (palmAttempt.immune) {
-        recordRoll({ label: "Quivering Palm mark", formula: "Target immunity", rolls: [], total: 0,
-          verdict: `${palmAttempt.mark.targetName} is immune to Quivering Palm.` });
+        recordRoll({ label: `${palmAttempt.name} mark`, formula: "Target immunity", rolls: [], total: 0,
+          verdict: `${palmAttempt.mark.targetName} is immune to ${palmAttempt.name}.` });
       } else setPendingPalmMark(palmAttempt.mark);
     }
     if (pending.length) setPendingDamage((current) => {
@@ -784,20 +786,23 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     quiveringPalm.declare();
     setPendingPalmMark(undefined);
     rollAttack(attack, { palmAttempt: {
-      mark: { targetName, daysRemaining: quiveringPalm.days }, immune: palmImmune, sequence: ++palmSequence.current,
+      name: quiveringPalm.name, mark: { targetName, daysRemaining: quiveringPalm.monkLevel }, immune: palmImmune, sequence: ++palmSequence.current,
     } });
   };
   const resolvePalm = () => {
     if (!quiveringPalm?.mark) return;
-    const { mark, dc } = quiveringPalm;
+    const { mark, dc, name, outcome, monkLevel } = quiveringPalm;
     const save = rollD20Check(palmFortitude);
     const saved = save.natural === 20 || (save.natural !== 1 && save.total >= dc);
-    recordRoll({ label: "Quivering Palm Fortitude save",
+    const unconscious = outcome === "unconscious" || (outcome === "choice" && !lethalPalm);
+    const consequence = unconscious ? `${mark.targetName} is unconscious for ${monkLevel} minutes.` : `${mark.targetName} dies.`;
+    recordRoll({ label: `${name} Fortitude save`,
       formula: `1d20 ${palmFortitude < 0 ? "−" : "+"} ${Math.abs(palmFortitude)} · free action`,
       rolls: save.rolls, total: save.total, outcome: save.outcome,
       verdict: saved ? `Success against DC ${dc} · ${mark.targetName} resists the vibrations.`
-        : `Failure against DC ${dc} · ${mark.targetName} dies.`,
+        : `Failure against DC ${dc} · ${consequence}`,
     });
+    if (!saved && unconscious) addTrackedCondition(`${name} unconscious`, `${mark.targetName} is unconscious.`, monkLevel * 10);
     quiveringPalm.setMark(undefined);
   };
   const escapeArtist = skills.find(({ id }) => id === "Escape Artist");
@@ -960,33 +965,39 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
       {quiveringPalm && <fieldset className="precision-damage-controls">
-        <legend>Quivering Palm</legend>
+        <legend>{quiveringPalm.name}</legend>
         <p>Daily uses {quiveringPalm.used ? 0 : 1} / 1 · Fortitude DC {quiveringPalm.dc}</p>
         {!quiveringPalm.used && <>
-          <label>Quivering Palm target name<input maxLength={60} value={palmTarget} onChange={(event) => setPalmTarget(event.target.value)} /></label>
+          <label>{quiveringPalm.name} target name<input maxLength={60} value={palmTarget} onChange={(event) => setPalmTarget(event.target.value)} /></label>
           <label className="attack-damage-toggle"><input type="checkbox" checked={palmImmune} onChange={(event) => setPalmImmune(event.target.checked)} />
-            Quivering Palm target is immune to critical hits</label>
+            {quiveringPalm.name} target is immune to critical hits</label>
         </>}
         {pendingPalmMark && <>
           <p>Confirm the mark if the blow dealt damage to {pendingPalmMark.targetName}.</p>
           <button type="button" onClick={() => {
             quiveringPalm.setMark(pendingPalmMark);
             setPendingPalmMark(undefined);
-          }}>Confirm Quivering Palm mark</button>
-          <button type="button" className="secondary-button" onClick={() => setPendingPalmMark(undefined)}>Skip Quivering Palm mark if no damage</button>
+          }}>Confirm {quiveringPalm.name} mark</button>
+          <button type="button" className="secondary-button" onClick={() => setPendingPalmMark(undefined)}>Skip {quiveringPalm.name} mark if no damage</button>
         </>}
         {quiveringPalm.mark && <>
           <p>Marked target {quiveringPalm.mark.targetName} · {quiveringPalm.mark.daysRemaining} day{quiveringPalm.mark.daysRemaining === 1 ? "" : "s"} remaining</p>
           <label>Marked target Fortitude bonus<input type="number" min="-99" max="99" step="1" value={palmFortitude}
             onChange={(event) => setPalmFortitude(Math.max(-99, Math.min(99, Math.trunc(Number(event.target.value)) || 0)))} /></label>
-          <button type="button" onClick={resolvePalm}>Trigger Quivering Palm (free)</button>
-          <button type="button" className="secondary-button" onClick={() => quiveringPalm.setMark(undefined)}>Remove Quivering Palm mark</button>
+          {quiveringPalm.outcome === "choice" && <label>Disabling Palm outcome<select value={lethalPalm ? "lethal" : "unconscious"}
+            onChange={(event) => setLethalPalm(event.target.value === "lethal")}>
+            <option value="unconscious">Knock unconscious</option><option value="lethal">Kill on a failed save</option>
+          </select></label>}
+          <button type="button" onClick={resolvePalm}>Trigger {quiveringPalm.name} (free)</button>
+          <button type="button" className="secondary-button" onClick={() => quiveringPalm.setMark(undefined)}>Remove {quiveringPalm.name} mark</button>
         </>}
         <button type="button" className="secondary-button" disabled={!quiveringPalm.used && !quiveringPalm.mark} onClick={() => {
           palmSequence.current += 1;
           setPendingPalmMark(undefined);
+          onEffectsChange((current) => current.filter(({ id }) =>
+            !id.startsWith("disabling-palm-unconscious-") && !id.startsWith("incapacitating-palm-unconscious-")));
           quiveringPalm.advanceDay();
-        }}>Advance Quivering Palm day</button>
+        }}>Advance {quiveringPalm.name} day</button>
       </fieldset>}
       {(stunningFist || pendingStunningSaves.length > 0) && <fieldset className="precision-damage-controls">
         <legend>Stunning Fist</legend>
@@ -1077,7 +1088,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         const blocked = grappleCondition === "pinned" || requiresTwoHands;
         const nextDamage = pendingDamage[attack.id]?.[0];
         return <article key={attack.id}>
-          <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && " · Quivering Palm hit"}</small>
+          <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
             {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
             {grabReady && attack.id === "unarmed-strike" && <small>Grab available under Combat maneuvers.</small>}
@@ -1087,7 +1098,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             <button type="button" onClick={() => rollAttack(attack)} disabled={blocked}>Roll {attack.name} attack</button>
             <button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button>
             {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || quiveringPalm.used || !palmTarget.trim()}
-              onClick={() => rollPalmAttack(attack)}>Roll Quivering Palm attack</button>}
+              onClick={() => rollPalmAttack(attack)}>Roll {quiveringPalm.name} attack</button>}
             {stunningFist && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canUseStunningFist}
               onClick={() => {
                 const attempt = startStunningFist();

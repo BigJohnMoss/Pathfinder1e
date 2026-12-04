@@ -2491,6 +2491,51 @@ test("tracks Quivering Palm from the declared strike through the delayed Fortitu
   }
 });
 
+test("resolves Disabling Palm and Incapacitating Palm as timed unconsciousness", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const effect = (name: string) => screen.queryByText(name, { exact: true })?.closest("li")?.textContent ?? "";
+  const mark = async (ability: string) => {
+    fireEvent.change(screen.getByLabelText(`${ability} target name`), { target: { value: "Guard" } });
+    await user.click(button(`Roll ${ability} attack`));
+    await user.click(button("Roll Unarmed strike damage"));
+    await user.click(button(`Confirm ${ability} mark`));
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-monk-of-the-mantis");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+  await tab("Actions");
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await mark("Disabling Palm");
+    const outcome = screen.getByLabelText("Disabling Palm outcome");
+    assert.equal((outcome as HTMLSelectElement).value, "unconscious");
+    await user.click(button("Trigger Disabling Palm (free)"));
+    assert.match(effect("Disabling Palm unconscious"), /Guard is unconscious.*150 rounds/);
+    await user.click(button("Advance Disabling Palm day"));
+    assert.equal(effect("Disabling Palm unconscious"), "");
+    await mark("Disabling Palm");
+    await user.selectOptions(screen.getByLabelText("Disabling Palm outcome"), "lethal");
+    await user.click(button("Trigger Disabling Palm (free)"));
+    assert.match(screen.getAllByLabelText("Disabling Palm Fortitude save total")[0].closest("li")?.textContent ?? "", /Guard dies/);
+
+    await tab("Basic info");
+    await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+    await tab("Actions");
+    await user.click(button("Advance Incapacitating Palm day"));
+    await mark("Incapacitating Palm");
+    assert.equal(screen.queryByLabelText("Disabling Palm outcome"), null);
+    await user.click(button("Trigger Incapacitating Palm (free)"));
+    assert.match(effect("Incapacitating Palm unconscious"), /Guard is unconscious.*150 rounds/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

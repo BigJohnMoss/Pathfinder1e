@@ -50,6 +50,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Debilitating Blows queues entangled and exhausted after a successful Stunning Fist stun, with the optional ki extension from level 13.",
-    "Pressuring Strikes and Disabling Palm remain rules references."
+    "Disabling Palm can render a marked target unconscious or kill it after a failed Fortitude save.",
+    "Pressuring Strikes remains a rules reference."
   ]
 }
