@@ -159,6 +159,7 @@ import type {
   ActiveEffect,
   GrappleCondition,
   GrabHold,
+  QuiveringPalmMark,
   Chokehold,
   AbilityName,
   Alignment,
@@ -555,6 +556,8 @@ export default function Home() {
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [stunningFistUsed, setStunningFistUsed] = useState(0);
+  const [quiveringPalmUsed, setQuiveringPalmUsed] = useState(false);
+  const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
   const [stunningFistSpentThisRound, setStunningFistSpentThisRound] = useState(false);
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [grabHold, setGrabHold] = useState<GrabHold>();
@@ -1313,6 +1316,7 @@ export default function Home() {
   const monkClassLevel = classLevelMap.monk ?? 0;
   const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
   const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
+  const hasQuiveringPalm = progression.features.some(({ id }) => id === "monk-quivering-palm-15");
   const debilitatingBlowsLevel = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-debilitating-blows-ex-7") ? monkClassLevel : 0;
   const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
@@ -3768,6 +3772,8 @@ export default function Home() {
     temporaryHitPoints,
     nonlethalDamage,
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
+    ...(quiveringPalmUsed ? { quiveringPalmUsed } : {}),
+    ...(quiveringPalmMark ? { quiveringPalmMark } : {}),
     ...(chokehold && grappleCondition === "pinning" ? { chokehold } : {}),
     ...(jointLockFatigueRounds ? { jointLockFatigueRounds } : {}),
     ...(grappleCondition !== "none" ? { grappleCondition } : {}),
@@ -4559,6 +4565,8 @@ export default function Home() {
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
     setStunningFistUsed(draft.stunningFistUsed ?? 0);
+    setQuiveringPalmUsed(draft.quiveringPalmUsed ?? false);
+    setQuiveringPalmMark(draft.quiveringPalmMark);
     setStunningFistSpentThisRound(false);
     setGrappleCondition(draft.grappleCondition ?? "none");
     setGrabHold(draft.grabHold);
@@ -4711,6 +4719,8 @@ export default function Home() {
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
     setStunningFistUsed(0);
+    setQuiveringPalmUsed(false);
+    setQuiveringPalmMark(undefined);
     setStunningFistSpentThisRound(false);
     setGrappleCondition("none");
     setGrabHold(undefined);
@@ -5179,6 +5189,22 @@ export default function Home() {
                 passiveDamageReduction={armorMasteryDefense?.value}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
+                quiveringPalm={hasQuiveringPalm ? {
+                  days: monkClassLevel,
+                  dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
+                  used: quiveringPalmUsed,
+                  mark: quiveringPalmMark,
+                  declare: () => {
+                    setQuiveringPalmUsed(true);
+                    setQuiveringPalmMark(undefined);
+                  },
+                  setMark: setQuiveringPalmMark,
+                  advanceDay: () => {
+                    setQuiveringPalmUsed(false);
+                    setQuiveringPalmMark((mark) => mark && mark.daysRemaining > 1
+                      ? { ...mark, daysRemaining: mark.daysRemaining - 1 } : undefined);
+                  },
+                } : undefined}
                 stunningFist={maneuverFeatIds.has("stunning-fist") ? {
                   dc: 10 + Math.floor(level / 2) + combat.abilityModifiers.wisdom,
                   monkLevel: stunningFistMonkLevel,
