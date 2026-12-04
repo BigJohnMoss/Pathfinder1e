@@ -8,9 +8,6 @@
     {
       "featureIds": [
         "monk-ki-pool-4",
-        "monk-ki-pool-7",
-        "monk-ki-pool-10",
-        "monk-ki-pool-16",
         "monk-purity-of-body-5",
         "monk-diamond-body-11",
         "monk-diamond-soul-13"
@@ -54,6 +51,8 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
+    "Healing Ki rolls the touched creature's healing, applies self healing to the character, and spends the shared swift action and ki.",
+    "Retains the ki speed and dodge options and later ki strike milestones. Healing Ki replaces the extra ki flurry attack.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }
