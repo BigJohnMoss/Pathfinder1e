@@ -49,6 +49,7 @@ import {
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
 import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId } from "./active-play-panel";
+import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
@@ -1347,6 +1348,9 @@ export default function Home() {
   const hasHealingKi = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-healing-ki-su-4");
   const hasHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-hone-body-su-5");
   const hasGreaterHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-greater-hone-body-su-11");
+  const honeBodyPassive = !hasAbilityDamage && (currentHitPoints ?? baseCombat.averageHitPoints) >= baseCombat.averageHitPoints;
+  const honeBodyDiseaseWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.disease && target === "self");
+  const honeBodyPoisonWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.poison && target === "self");
   const hasFlurryKi = hasCoreMonkKi || hasWindStepKi ||
     progression.features.some(({ id }) => id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
@@ -5200,10 +5204,13 @@ export default function Home() {
                 senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
                 defenses={[
                   ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
-                  ...(!hasAbilityDamage && (currentHitPoints ?? combat.averageHitPoints) >= combat.averageHitPoints ? [
-                    ...(hasHoneBody ? [{ kind: "immunity" as const, value: 0, qualifier: "supernatural and magical diseases", source: "Hone Body" }] : []),
-                    ...(hasGreaterHoneBody ? [{ kind: "immunity" as const, value: 0, qualifier: "poison", source: "Greater Hone Body" }] : []),
-                  ] : []),
+                  ...(hasHoneBody && (honeBodyDiseaseWard || honeBodyPassive) ? [{
+                    kind: "immunity" as const, value: 0,
+                    qualifier: honeBodyDiseaseWard ? "all diseases" : "supernatural and magical diseases", source: "Hone Body",
+                  }] : []),
+                  ...(hasGreaterHoneBody && (honeBodyPoisonWard || honeBodyPassive) ? [{
+                    kind: "immunity" as const, value: 0, qualifier: "poison", source: "Greater Hone Body",
+                  }] : []),
                   ...(armorMasteryDefense ? [armorMasteryDefense] : []),
                   ...(ironBodyActive ? [
                     { kind: "damageReduction" as const, value: 15, qualifier: "adamantine", source: "Iron Body" },
@@ -5258,7 +5265,9 @@ export default function Home() {
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                 } : undefined}
                 healingKi={hasHealingKi && monkKi ? { monkLevel: monkClassLevel, enhanced: wholenessOfBody, ki: monkKi } : undefined}
-                honeBody={hasHoneBody ? { hasAbilityDamage, onAbilityDamageChange: setHasAbilityDamage } : undefined}
+                honeBody={hasHoneBody && monkKi ? {
+                  greater: hasGreaterHoneBody, ki: monkKi, hasAbilityDamage, onAbilityDamageChange: setHasAbilityDamage,
+                } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,

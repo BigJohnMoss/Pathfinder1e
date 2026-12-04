@@ -11,7 +11,7 @@ import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-con
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
-import { HealingKiControls } from "./disciple-wholeness-controls";
+import { HealingKiControls, HoneBodyControls, honeBodyWardIds, type HoneBodyWard } from "./disciple-wholeness-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -153,7 +153,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   lifeGivingBlows?: { constructs: boolean; rounds: number; ki?: MonkFlurry["ki"] };
   wholenessOfBody?: { monkLevel: number; spirit: boolean; dc: number; ki: NonNullable<MonkFlurry["ki"]> };
   healingKi?: { monkLevel: number; enhanced: boolean; ki: NonNullable<MonkFlurry["ki"]> };
-  honeBody?: { hasAbilityDamage: boolean; onAbilityDamageChange: (value: boolean) => void };
+  honeBody?: { greater: boolean; ki: NonNullable<MonkFlurry["ki"]>; hasAbilityDamage: boolean; onAbilityDamageChange: (value: boolean) => void };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -601,6 +601,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict: applied ? `You recover ${applied.hitPoints} HP and remove ${applied.nonlethal} nonlethal damage.`
         : `${recipient} can recover up to ${healing.total} HP and remove the same amount of nonlethal damage.`,
     });
+  };
+  const grantHoneBodyWard = (kind: HoneBodyWard, recipient?: string) => {
+    if (!honeBody || honeBody.ki.remaining < 1 || swiftMaintenanceSpent || (kind === "poison" && !honeBody.greater)) return;
+    honeBody.ki.spend(1);
+    setSwiftMaintenanceSpent(true);
+    const wardId = honeBodyWardIds[kind];
+    const id = recipient ? `${wardId}-${recipient.toLowerCase()}`.slice(0, 80) : wardId;
+    const immunity = kind === "disease" ? "all diseases" : "poison";
+    const effect: ActiveEffect = {
+      id, name: kind === "disease" ? "Hone Body disease immunity" : "Greater Hone Body poison immunity",
+      target: recipient ? "allies" : "self", bonus: 0, roundsRemaining: 1, daysRemaining: 1,
+      description: recipient ? `${recipient} gains immunity to ${immunity}.` : `You gain immunity to ${immunity}.`,
+    };
+    onEffectsChange((current) => [...current.filter((existing) => existing.id !== id), effect]);
   };
   const applyWholenessOfBody = (recipient?: WholenessRecipient) => {
     if (!wholenessOfBody) return;
@@ -1273,12 +1287,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       onHeal={applyWholenessOfBody} />}
     {healingKi && <HealingKiControls monkLevel={healingKi.monkLevel} enhanced={healingKi.enhanced}
       remaining={healingKi.ki.remaining} swiftUsed={swiftMaintenanceSpent} onHeal={useHealingKi} />}
-    {honeBody && <fieldset className="precision-damage-controls">
-      <legend>Hone Body</legend>
-      <label className="attack-damage-toggle"><input type="checkbox" checked={honeBody.hasAbilityDamage}
-        onChange={(event) => honeBody.onAbilityDamageChange(event.target.checked)} /> You have ability score damage</label>
-      {(honeBody.hasAbilityDamage || currentHitPoints < maximumHitPoints) && <p>Damage suspends your passive Hone Body immunities.</p>}
-    </fieldset>}
+    {honeBody && <HoneBodyControls greater={honeBody.greater} remaining={honeBody.ki.remaining}
+      hasAbilityDamage={honeBody.hasAbilityDamage} wounded={currentHitPoints < maximumHitPoints}
+      swiftUsed={swiftMaintenanceSpent} onAbilityDamageChange={honeBody.onAbilityDamageChange} onWard={grantHoneBodyWard} />}
     {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (!effect.daysRemaining) return [effect];
