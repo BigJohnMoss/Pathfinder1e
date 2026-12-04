@@ -1135,6 +1135,14 @@ export function normalizeCharacterDraft(
     ...(Number.isInteger(draft.stunningFistUsed) && draft.stunningFistUsed > 0
       ? { stunningFistUsed: Math.min(20, draft.stunningFistUsed) }
       : {}),
+    ...(draft.quiveringPalmUsed === true ? { quiveringPalmUsed: true } : {}),
+    ...(typeof draft.quiveringPalmMark?.targetName === "string" && draft.quiveringPalmMark.targetName.trim()
+      && Number.isInteger(draft.quiveringPalmMark.daysRemaining) && draft.quiveringPalmMark.daysRemaining > 0
+      ? { quiveringPalmMark: {
+        targetName: draft.quiveringPalmMark.targetName.trim().slice(0, 60),
+        daysRemaining: Math.min(20, draft.quiveringPalmMark.daysRemaining),
+      } }
+      : {}),
     currentHitPoints:
       Number.isInteger(draft.currentHitPoints) && draft.currentHitPoints >= 0
         ? Math.min(9999, draft.currentHitPoints)

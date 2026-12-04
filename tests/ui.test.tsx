@@ -2437,6 +2437,60 @@ test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun"
   }
 });
 
+test("tracks Quivering Palm from the declared strike through the delayed Fortitude save", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "14" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  assert.equal(screen.queryByRole("group", { name: "Quivering Palm" }), null);
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+  const attack = () => button("Roll Quivering Palm attack") as HTMLButtonElement;
+  const confirm = "Confirm Quivering Palm mark";
+  const nameTarget = (name: string) => fireEvent.change(screen.getByLabelText("Quivering Palm target name"), { target: { value: name } });
+
+  const oldRandom = Math.random;
+  try {
+    nameTarget("Guard");
+    Math.random = () => 0.5;
+    await user.click(attack());
+    assert.equal(attack().disabled, true);
+    assert.equal(screen.queryByRole("button", { name: confirm }), null);
+    await user.click(button("Roll Unarmed strike damage"));
+    await user.click(button(confirm));
+    assert.ok(screen.getByText("Marked target Guard · 15 days remaining"));
+    await user.click(button("Advance Quivering Palm day"));
+    assert.ok(screen.getByText("Marked target Guard · 14 days remaining"));
+    assert.equal(attack().disabled, false);
+
+    nameTarget("Scout");
+    Math.random = () => 0;
+    await user.click(attack());
+    assert.equal(screen.queryByText(/Marked target Guard/), null);
+    assert.equal(screen.queryByRole("button", { name: confirm }), null);
+    await user.click(button("Advance Quivering Palm day"));
+
+    Math.random = () => 0.5;
+    await user.click(screen.getByLabelText("Quivering Palm target is immune to critical hits"));
+    await user.click(attack());
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.equal(screen.queryByRole("button", { name: confirm }), null);
+    assert.match(screen.getByLabelText("Quivering Palm mark total").closest("li")?.textContent ?? "", /Scout is immune/);
+    await user.click(button("Advance Quivering Palm day"));
+    await user.click(screen.getByLabelText("Quivering Palm target is immune to critical hits"));
+    await user.click(attack());
+    await user.click(button("Roll Unarmed strike damage"));
+    await user.click(button(confirm));
+    Math.random = () => 0;
+    await user.click(button("Trigger Quivering Palm (free)"));
+    assert.match(screen.getByLabelText("Quivering Palm Fortitude save total").closest("li")?.textContent ?? "", /Scout dies/);
+    assert.equal(screen.queryByRole("button", { name: "Trigger Quivering Palm (free)" }), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

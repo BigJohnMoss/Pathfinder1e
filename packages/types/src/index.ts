@@ -102,6 +102,8 @@ export interface CharacterDraftV1 {
   bardicPerformanceUsed: number;
   wildShapeUsed: number;
   stunningFistUsed?: number;
+  quiveringPalmUsed?: boolean;
+  quiveringPalmMark?: QuiveringPalmMark;
   currentHitPoints: number | null;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
@@ -122,6 +124,7 @@ export interface CharacterDraftV1 {
 export type CharacterDraft = CharacterDraftV1;
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
 export type GrabHold = "normal" | "one-limb";
+export type QuiveringPalmMark = { targetName: string; daysRemaining: number };
 export type Chokehold = {
   constitution: number;
   breathRemaining: number;
