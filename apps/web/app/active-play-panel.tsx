@@ -753,11 +753,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       (rule.attackMode === "any" || (rule.attackMode === "ranged") === (attack.range !== undefined)) &&
       (!rule.maximumRange || targetDistance <= rule.maximumRange),
     );
-    const precisionDice = precision.reduce((total, rule) => total + rule.dice, 0);
+    const pressuringDice = flurryStrike?.pressuringStrikesDice ?? 0;
+    const precisionDice = precision.reduce((total, rule) => total + rule.dice, pressuringDice);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
     const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionResult.total);
     const damageNotes = [
       flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
+      pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
       precision.map((rule) => rule.label).join(" + "),
       total < 1 ? "1 nonlethal damage" : "",

@@ -2592,6 +2592,49 @@ test("rolls a Core Monk flurry with two-handed damage adjustment and the optiona
   }
 });
 
+test("adds Pressuring Strikes only to eligible flurry hits without multiplying the dice", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" });
+  const lastDamage = (name: string) => screen.getAllByLabelText(`${name} damage total`)[0].closest("li")?.textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-monk-of-the-mantis");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "6" } });
+  await tab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "shuriken");
+  await user.click(within(screen.getByLabelText("Shuriken quantity").closest("article")!).getByLabelText("Equipped"));
+  await tab("Actions");
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  const opening = screen.getByLabelText("Pressuring Strikes opening");
+  await user.selectOptions(opening, "flanked");
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.99;
+    await user.click(button("Roll Unarmed strike attack"));
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.doesNotMatch(lastDamage("Unarmed strike"), /Pressuring Strikes/);
+    await user.click(button(/^Roll flurry attack 1 of 3/));
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.match(lastDamage("Unarmed strike"), /×2 \+ 2d6 precision.*Pressuring Strikes \+2d6/);
+
+    await user.selectOptions(screen.getByLabelText("Flurry weapon"), "shuriken");
+    await user.selectOptions(opening, "denied-dexterity");
+    const distance = screen.getByLabelText("Pressuring Strikes target distance");
+    fireEvent.change(distance, { target: { value: "31" } });
+    await user.click(button(/^Roll flurry attack 2 of 3/));
+    await user.click(button("Roll Shuriken damage"));
+    assert.doesNotMatch(lastDamage("Shuriken"), /Pressuring Strikes/);
+    fireEvent.change(distance, { target: { value: "30" } });
+    await user.click(button(/^Roll flurry attack 3 of 3/));
+    await user.click(button("Roll Shuriken damage"));
+    assert.match(lastDamage("Shuriken"), /Pressuring Strikes \+2d6/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
