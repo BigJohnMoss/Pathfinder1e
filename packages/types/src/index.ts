@@ -146,6 +146,7 @@ export interface ActiveEffect {
   target: ActiveEffectTarget;
   bonus: number;
   roundsRemaining: number;
+  daysRemaining?: number;
   startsAfterRounds?: number;
   description?: string;
   fastHealing?: number;

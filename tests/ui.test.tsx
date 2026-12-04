@@ -2691,6 +2691,45 @@ test("Softstrike Life-Giving Blows removes nonlethal immunity only after a quali
   }
 });
 
+test("Softstrike Wholeness heals only nonlethal damage and tracks a failed pact save in days", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+  edit("Level", "7");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  edit("Current HP", "12");
+  edit("Nonlethal damage", "10");
+  await user.click(button("Use Wholeness of Body and Spirit (2 ki)"));
+  assert.equal((screen.getByLabelText("Current HP") as HTMLInputElement).value, "12");
+  assert.equal((screen.getByLabelText("Nonlethal damage") as HTMLInputElement).value, "3");
+  await user.selectOptions(screen.getByLabelText("Wholeness recipient"), "foe");
+  edit("Wholeness recipient name", "Guard");
+  edit("Wholeness recipient nonlethal damage", "9");
+  await user.click(screen.getByLabelText("Spend 1 additional ki to attempt a pact of life"));
+  assert.ok(screen.getByLabelText("Pact of life Will bonus (DC 15)"));
+  const originalRandom = Math.random;
+  Math.random = () => 0.1;
+  try {
+    await user.click(button("Use Wholeness of Body and Spirit (3 ki)"));
+  } finally {
+    Math.random = originalRandom;
+  }
+  const pact = () => screen.getByText("Pact of life · Guard", { selector: "strong" }).closest("li")?.textContent ?? "";
+  assert.match(pact(), /cannot directly attack.*60 feet.*7 days/);
+  assert.match(screen.getAllByLabelText("Wholeness of Body and Spirit total")[0].closest("li")?.textContent ?? "", /Guard healed 7 nonlethal damage/);
+  await user.click(button("Next round"));
+  assert.match(pact(), /7 days/);
+  await user.click(button("Advance day for active effects"));
+  assert.match(pact(), /6 days/);
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^0\/5/);
+});
+
 test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
   const user = userEvent.setup();
   render(<Home />);

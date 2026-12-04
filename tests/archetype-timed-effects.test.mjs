@@ -96,9 +96,11 @@ test("skill, damage-reduction, and weapon-enhancement effects survive bounded no
       { id: "augmentation", name: "Arcane Augmentation", target: "skillChecks", bonus: 5, roundsRemaining: 10, skillIds: ["Stealth", "<invalid>"] },
       { id: "spurn-harm-dr", name: "Spurn Harm damage reduction", target: "damageReduction", bonus: 10, roundsRemaining: 1, description: "DR 10/—." },
       { id: "ki-weapon", name: "Ki Weapon", target: "attackRolls", bonus: 5, roundsRemaining: 1, weaponIds: ["longbow"], weaponEnhancementBonus: true },
+      { id: "pact-of-life-guard", name: "Pact of life · Guard", target: "enemy", bonus: 0, roundsRemaining: 1, daysRemaining: 20, description: "The guard cannot directly attack protected creatures." },
     ],
   }, { classIds: ["magus"] });
   assert.deepEqual(normalized.activeEffects[0].skillIds, ["Stealth"]);
   assert.deepEqual(normalized.activeEffects[1], { id: "spurn-harm-dr", name: "Spurn Harm damage reduction", target: "damageReduction", bonus: 10, roundsRemaining: 1, description: "DR 10/—." });
   assert.deepEqual(normalized.activeEffects[2], { id: "ki-weapon", name: "Ki Weapon", target: "attackRolls", bonus: 5, roundsRemaining: 1, weaponIds: ["longbow"], weaponEnhancementBonus: true });
+  assert.equal(normalized.activeEffects[3].daysRemaining, 20);
 });

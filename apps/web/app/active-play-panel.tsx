@@ -8,7 +8,7 @@ import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
-import { lifeGivingBlowsEffectId, LifeGivingBlowsDamage, type LifeGivingTarget } from "./softstrike-controls";
+import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -124,7 +124,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -144,6 +144,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   attacks: EquipmentAttack[];
   softstrikeDamage?: { lethal: string; nonlethal: string };
   lifeGivingBlows?: { constructs: boolean; rounds: number; ki?: MonkFlurry["ki"] };
+  wholenessOfBody?: { monkLevel: number; spirit: boolean; dc: number; ki: NonNullable<MonkFlurry["ki"]> };
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
@@ -178,7 +179,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [lifeGivingHit, setLifeGivingHit] = useState<LifeGivingTarget>();
   const selectedLifeGivingTarget = lifeGivingBlows && lifeGivingTarget.kind !== "other" && lifeGivingTarget.name.trim()
     ? { ...lifeGivingTarget, name: lifeGivingTarget.name.trim() } : undefined;
-  const lifeGivingEffect = (target: LifeGivingTarget) => effects.find(({ id }) => id === lifeGivingBlowsEffectId(target));
+  const lifeGivingEffect = (target: LifeGivingTarget) => {
+    const targetId = lifeGivingBlowsEffectId(target);
+    const legacyId = legacyLifeGivingBlowsEffectId(target);
+    return effects.find(({ id, name }) => id === targetId ||
+      ((id === legacyId || id === legacyId.slice(0, 80)) && name.toLowerCase() === `life-giving blows · ${target.name.toLowerCase()}`));
+  };
   const currentLifeGivingEffect = selectedLifeGivingTarget ? lifeGivingEffect(selectedLifeGivingTarget) : undefined;
   const appliesToAttack = (effect: ActiveEffect, attack: EquipmentAttack) => !effect.weaponIds?.length || effect.weaponIds.includes(attack.id);
   const attackEffectBonus = (effect: ActiveEffect, attack: EquipmentAttack) => effect.weaponEnhancementBonus ? Math.max(0, effect.bonus - (attack.enhancementBonus ?? 0)) : effect.bonus;
@@ -417,6 +423,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
     onEffectsChange(effects.flatMap((effect) => {
+      if (effect.daysRemaining) return [effect];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
     }));
@@ -472,6 +479,38 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + amount));
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
+  };
+  const applyWholenessOfBody = (recipient?: WholenessRecipient) => {
+    if (!wholenessOfBody) return;
+    const { monkLevel, spirit, dc, ki } = wholenessOfBody;
+    const willBonus = recipient?.willBonus;
+    const cost = willBonus === undefined ? 2 : 3;
+    if (ki.remaining < cost) return;
+    ki.spend(cost);
+    const title = spirit ? "Wholeness of Body and Spirit" : "Wholeness of Body";
+    const removesNonlethal = Math.min(monkLevel, recipient?.nonlethalDamage ?? nonlethalDamage);
+    const restoresHp = spirit ? 0 : Math.min(monkLevel, Math.max(0, maximumHitPoints - currentHitPoints));
+    if (!recipient) {
+      if (restoresHp) onCurrentHitPointsChange(currentHitPoints + restoresHp);
+      if (removesNonlethal) onNonlethalDamageChange(nonlethalDamage - removesNonlethal);
+    }
+    recordRoll({ label: title, formula: `${cost} ki · standard action`, rolls: [], total: spirit ? removesNonlethal : restoresHp,
+      verdict: spirit ? `${recipient?.name ?? "You"} healed ${removesNonlethal} nonlethal damage.`
+        : `Healed ${restoresHp} HP and ${removesNonlethal} nonlethal damage.` });
+    if (!recipient || willBonus === undefined) return;
+    const result = rollD20Check(willBonus);
+    const saved = result.natural === 20 || (result.natural !== 1 && result.total >= dc);
+    recordRoll({ label: "Pact of life Will save", formula: `1d20 ${willBonus < 0 ? "−" : "+"} ${Math.abs(willBonus)} · DC ${dc}`,
+      rolls: result.rolls, total: result.total, outcome: result.outcome,
+      verdict: saved ? `${recipient.name} succeeds and resists the pact.`
+        : `${recipient.name} cannot directly attack you or your allies within 60 feet for ${monkLevel} days.` });
+    if (!saved) {
+      const id = `pact-of-life-${recipient.name.toLowerCase().slice(0, 60)}`;
+      onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), {
+        id, name: `Pact of life · ${recipient.name}`, target: "enemy", bonus: 0, roundsRemaining: 1, daysRemaining: monkLevel,
+        description: `${recipient.name} cannot directly attack you or your allies within 60 feet.`,
+      }]);
+    }
   };
   const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
@@ -1004,6 +1043,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       {currentRegeneration > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses regeneration" type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />Damage bypasses regeneration</label>}
     </div>
     {roundHealingResult && <p role="status">{roundHealingResult}</p>}
+    {wholenessOfBody && <WholenessOfBodyControls
+      spirit={wholenessOfBody.spirit} kiRemaining={wholenessOfBody.ki.remaining}
+      monkLevel={wholenessOfBody.monkLevel} dc={wholenessOfBody.dc}
+      selfCanHeal={nonlethalDamage > 0 || (!wholenessOfBody.spirit && currentHitPoints < maximumHitPoints)}
+      onHeal={applyWholenessOfBody} />}
+    {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
+      onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
+        if (!effect.daysRemaining) return [effect];
+        return effect.daysRemaining > 1 ? [{ ...effect, daysRemaining: effect.daysRemaining - 1 }] : [];
+      }))}>Advance day for active effects</button>}
     {recurringHealing.length > 0 && <section className="recurring-healing" aria-labelledby="recurring-healing-heading">
       <div><h4 id="recurring-healing-heading">Recurring healing</h4><p>Activate conditional abilities when their requirement is currently true. Fast healing restores HP; regeneration removes converted nonlethal damage when you advance the round.</p></div>
       <ul>{recurringHealing.map((rule) => {
@@ -1067,7 +1116,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           if (!lifeGivingBlows.ki?.remaining || lifeGivingBlows.rounds < 1) return;
           lifeGivingBlows.ki.spend(1);
           const id = lifeGivingBlowsEffectId(lifeGivingHit);
-          onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), {
+          const previous = lifeGivingEffect(lifeGivingHit);
+          onEffectsChange((current) => [...current.filter((effect) => effect.id !== id && effect.id !== previous?.id), {
             id, name: `Life-Giving Blows · ${lifeGivingHit.name}`, target: "enemy", bonus: 0,
             roundsRemaining: lifeGivingBlows.rounds, description: `${lifeGivingHit.name} loses immunity to nonlethal damage.`,
           }]);
@@ -1383,7 +1433,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" onClick={addEffect} disabled={!name.trim()}>Add effect</button>
     </div>
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.roundsRemaining} round{effect.roundsRemaining === 1 ? "" : "s"}
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.daysRemaining
+        ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
+        : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>
       {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       <button type="button" aria-label={`Remove ${effect.name}`} onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>Remove</button>

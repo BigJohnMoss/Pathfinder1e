@@ -3314,6 +3314,8 @@ export default function Home() {
       monk: { ...current.monk, kiPool: Math.min(maximumMonkKi, (current.monk?.kiPool ?? 0) + points) },
     })),
   } : undefined;
+  const wholenessOfBodyAndSpirit = progression.features.some(({ id }) => id === "monk-softstrike-monk-wholeness-of-body-and-spirit-su-7");
+  const wholenessOfBody = wholenessOfBodyAndSpirit || progression.features.some(({ id }) => id === "monk-wholeness-of-body-7");
   const tetoriGrab = gracefulGrapplerImprovement && monkClassLevel >= 8 ? monkKi : undefined;
   const inescapableGrasp = progression.features.some(({ id }) => id === "monk-tetori-inescapable-grasp-su-9")
     && activeEffects.some(({ name }) => name === "Inescapable Grasp");
@@ -5217,6 +5219,10 @@ export default function Home() {
                   constructs: monkClassLevel >= 10,
                   rounds: Math.max(0, combat.abilityModifiers.wisdom) * 10,
                   ki: monkKi,
+                } : undefined}
+                wholenessOfBody={wholenessOfBody && monkKi ? {
+                  monkLevel: monkClassLevel, spirit: wholenessOfBodyAndSpirit, ki: monkKi,
+                  dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                 } : undefined}
                 monkFlurry={hasMonkFlurry ? {
                   monkLevel: monkClassLevel,
