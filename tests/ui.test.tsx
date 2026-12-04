@@ -2636,6 +2636,61 @@ test("Softstrike weapon proficiency follows the selected physical damage type", 
   }
 });
 
+test("Softstrike Life-Giving Blows removes nonlethal immunity only after a qualifying hit and spends ki", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+  const remaining = () => Number(screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/)?.[0]);
+  const targetName = (value: string) => fireEvent.change(screen.getByLabelText("Life-Giving Blows target name"), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "6" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "14" } });
+  await tab("Features");
+  const ki = remaining();
+  await tab("Actions");
+  await user.selectOptions(screen.getByLabelText("Life-Giving Blows target type"), "construct");
+  targetName("Sentinel");
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "1" } });
+    await user.click(button("Roll Unarmed strike attack"));
+    assert.equal(screen.queryByRole("button", { name: /Spend 1 ki on Life-Giving Blows/ }), null);
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.equal(screen.getByLabelText("Unarmed strike damage total").textContent, "0");
+    await user.selectOptions(screen.getByLabelText("Life-Giving Blows target type"), "undead");
+    targetName("Wight");
+    await user.click(button("Roll Unarmed strike attack"));
+    await user.click(button("Spend 1 ki on Life-Giving Blows against Wight (free)"));
+    assert.ok(screen.getByText("Wight can take nonlethal damage for 20 more rounds."));
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.ok(Number(screen.getAllByLabelText("Unarmed strike damage total")[0].textContent) > 0);
+    await user.click(button("Next round"));
+    assert.ok(screen.getByText("Wight can take nonlethal damage for 19 more rounds."));
+    fireEvent.change(screen.getByLabelText("Target current hit points"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Target accumulated nonlethal damage"), { target: { value: "10" } });
+    const destroy = button("Record Wight destroyed by Life-Giving Blows") as HTMLButtonElement;
+    assert.equal(destroy.disabled, true);
+    fireEvent.change(screen.getByLabelText("Target accumulated nonlethal damage"), { target: { value: "11" } });
+    await user.click(destroy);
+    assert.match(screen.getByLabelText("Life-Giving Blows destruction total").closest("li")?.textContent ?? "", /Wight is destroyed/);
+    await tab("Features");
+    assert.equal(remaining(), ki - 1);
+    await tab("Basic info");
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
+    await tab("Actions");
+    await user.selectOptions(screen.getByLabelText("Life-Giving Blows target type"), "construct");
+    targetName("Sentinel");
+    await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+    await user.click(button(/^Roll flurry attack 1 of 4/));
+    assert.ok(button("Spend 1 ki on Life-Giving Blows against Sentinel (free)"));
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
 test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
   const user = userEvent.setup();
   render(<Home />);

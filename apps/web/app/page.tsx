@@ -5213,6 +5213,11 @@ export default function Home() {
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
                 softstrikeDamage={softstrikeDamage}
+                lifeGivingBlows={progression.features.some(({ id }) => id === "monk-softstrike-monk-life-giving-blows-su-6") ? {
+                  constructs: monkClassLevel >= 10,
+                  rounds: Math.max(0, combat.abilityModifiers.wisdom) * 10,
+                  ki: monkKi,
+                } : undefined}
                 monkFlurry={hasMonkFlurry ? {
                   monkLevel: monkClassLevel,
                   baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,
