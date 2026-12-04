@@ -5313,6 +5313,7 @@ export default function Home() {
                 } : undefined}
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
+                  maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3"),
                   trip: combatManeuverSize(ancestry.size, progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-trip-ex-1")
                     ? Math.floor(monkClassLevel / 4) : 0),
                   baseAttackBonus: combat.baseAttackBonus,

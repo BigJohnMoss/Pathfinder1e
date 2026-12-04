@@ -16,11 +16,11 @@
       ],
       "features": [
         {
-          "id": "monk-maneuver-master-bonus-feat-6",
+          "id": "monk-maneuver-master-bonus-feat-1",
           "name": "Bonus Feat",
-          "level": 6,
+          "level": 1,
           "type": "archetype",
-          "summary": "In addition to normal monk bonus feats, a maneuver master may select any Improved combat maneuver feat (such as Improved Overrun) as a bonus feat. At 6th level and above, he may select any Greater combat maneuver feat (such as Greater Grapple) as a bonus feat. At 10th level and above, he may select any maneuver Strike feat (such as Tripping Strike) as a bonus feat."
+          "summary": "The maneuver master keeps the usual monk bonus feats. At 1st level, he adds the following feats: Improved Bull Rush, Improved Dirty Trick, Improved Disarm, Improved Drag, Improved Grapple, Improved Overrun, Improved Reposition, Improved Steal, Improved Sunder, and Improved Trip. At 6th level, he adds the following feats: Greater Bull Rush, Greater Dirty Trick, Greater Disarm, Greater Drag, Greater Grapple, Greater Overrun, Greater Reposition, Greater Steal, Greater Sunder, and Greater Trip. At 10th level, he adds the following feats: Bull Rush Strike, Disarming Strike, Repositioning Strike, Sundering Strike, and Tripping Strike."
         },
         {
           "id": "monk-maneuver-master-flurry-of-maneuvers-ex-1",
@@ -74,6 +74,8 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
+    "Existing monk feat slots keep their normal choices and add Improved maneuver feats from 1st, Greater feats from 6th, and maneuver Strike feats from 10th.",
+    "Maneuver Defense shows which incoming maneuvers provoke based on the Improved feats the monk knows.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }

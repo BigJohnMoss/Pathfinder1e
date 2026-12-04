@@ -2650,6 +2650,34 @@ test("Core Monk ki speed and dodge spend the shared swift action and expire afte
   assert.ok(screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack"));
 });
 
+test("Maneuver Master adds level-gated feat choices and identifies incoming opportunities", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const choice = (level: number) => screen.getByLabelText(`Bonus Feat level ${level}`);
+  const option = (level: number, name: string) => within(choice(level)).queryByRole("option", { name });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-maneuver-master");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
+  await tab("Features");
+  assert.ok(option(1, "Dodge"));
+  assert.ok(option(1, "Improved Overrun"));
+  assert.equal(option(1, "Greater Grapple"), null);
+  assert.ok(option(6, "Greater Grapple"));
+  assert.equal(option(6, "Tripping Strike"), null);
+  assert.ok(option(10, "Tripping Strike"));
+  await user.selectOptions(choice(1), "improved-trip");
+  await user.selectOptions(choice(6), "greater-grapple");
+  await user.selectOptions(choice(10), "tripping-strike");
+  await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+  assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").selectedOptions["monk-monk-bonus-feat-10"], "tripping-strike");
+  await tab("Actions");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  assert.ok(screen.getByText(/An opponent attempting trip against you provokes/));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "overrun");
+  assert.equal(screen.queryByText(/An opponent attempting overrun against you provokes/), null);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
