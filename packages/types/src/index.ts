@@ -157,6 +157,7 @@ export interface ActiveEffect {
   retaliationDamage?: number;
   retaliationDamageType?: string;
   deathRelease?: boolean;
+  heldOpponent?: boolean;
   d20Check?: { label: string; modifier: number; targetDc: number; maximumSpellLevel?: number };
 }
 

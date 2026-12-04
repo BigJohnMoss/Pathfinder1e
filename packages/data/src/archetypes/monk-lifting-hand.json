@@ -60,9 +60,9 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Lifting%20Hand"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
     "Lifting Hand retains its Monk bonus feat choices except at level 10, and the added feats enter its lists at levels 1, 6, and 10.",
-    "Savage Toss, Joint Lock, and Counter-Throw resolve in Actions. Opponent conditions and the negated attack are reported for the table."
+    "Savage Toss, Joint Lock, and Counter-Throw resolve in Actions. Whirling Hold, Dramatic Slam, Overhead Flip, and Savage Leap use the same grapple and condition trackers."
   ]
 }

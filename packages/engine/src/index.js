@@ -1261,6 +1261,10 @@ export function normalizeCharacterDraft(
               ? { grantedFeatIds: [...new Set(effect.grantedFeatIds.filter((id) => typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)))].slice(0, 20) }
               : {}),
             ...(effect.weaponEnhancementBonus === true ? { weaponEnhancementBonus: true } : {}),
+            ...(effect.heldOpponent === true && effect.target === "enemy" && effect.id.startsWith("whirling-hold-sickened-")
+              && (draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning"
+                || (draft.grabHold === "one-limb" && (!draft.grappleCondition || draft.grappleCondition === "none")))
+              ? { heldOpponent: true } : {}),
             ...(Array.isArray(effect.skillIds)
               ? { skillIds: [...new Set(effect.skillIds.filter((id) => typeof id === "string" && /^[A-Za-z][A-Za-z ()]+$/.test(id)))].slice(0, 10) }
               : {}),

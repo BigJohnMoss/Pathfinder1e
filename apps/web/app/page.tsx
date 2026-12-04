@@ -5201,6 +5201,7 @@ export default function Home() {
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
                   baseAttackBonus: combat.baseAttackBonus,
+                  whirlingHoldRounds: Math.max(0, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity),
                   defense: combat.combatManeuverDefense,
                   grappleCondition,
                   landSpeed: landSpeed.speed,

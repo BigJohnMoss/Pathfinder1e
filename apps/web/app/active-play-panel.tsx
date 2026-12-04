@@ -6,6 +6,7 @@ import type { EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
+import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -211,6 +212,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [swiftMaintenanceSpent, setSwiftMaintenanceSpent] = useState(false);
   const [swiftReservedForNextRound, setSwiftReservedForNextRound] = useState(false);
   const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
+  const [dramaticSlamReady, setDramaticSlamReady] = useState(false);
   const [hazardEscapePending, setHazardEscapePending] = useState(false);
   const [roundHealingResult, setRoundHealingResult] = useState("");
   const availableStunningConditions = stunningFistConditions.filter(({ level }) => level <= (stunningFist?.monkLevel ?? 0));
@@ -219,6 +221,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const canTryNeckbreaker = canUseStunningFist && neckbreakerReady && !neckbreakerLarger && grappleCondition !== "pinned"
     && (grappleCondition === "pinning" || (neckbreakerHelpless && (grappleCondition === "grappled" || Boolean(grabHold))));
   const deathReleaseActive = effects.some((effect) => effect.deathRelease);
+  const whirlingHoldActive = effects.some((effect) => effect.heldOpponent);
   useEffect(() => {
     const available = new Set(precisionDamageRules.map((rule) => rule.id));
     setEnabledPrecisionDamageIds((current) => current.filter((id) => available.has(id)));
@@ -243,8 +246,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const oneShotEffects = (effectTarget: ActiveEffectTarget) => effects.filter((effect) => effect.consumeOnUse && effect.target === effectTarget);
   const consumeOneShotEffects = (effectTarget: ActiveEffectTarget) => {
     const consumedIds = new Set(oneShotEffects(effectTarget).map((effect) => effect.id));
-    if (consumedIds.size) onEffectsChange(effects.filter((effect) => !consumedIds.has(effect.id)));
+    if (consumedIds.size) onEffectsChange((current) => current.filter((effect) => !consumedIds.has(effect.id)));
   };
+  const timedSkillBonus = (skillId: string) => effects.filter((effect) => effect.target === "skillChecks" && !effect.consumeOnUse
+    && (!effect.skillIds?.length || effect.skillIds.includes(skillId))).reduce((total, effect) => total + effect.bonus, 0);
   const rollSequence = useRef(0);
   const recordRoll = (roll: Omit<RollHistory, "id">) => {
     const id = `roll-${++rollSequence.current}`;
@@ -308,6 +313,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setSwiftMaintenanceSpent(reserveSwift);
     setSwiftReservedForNextRound(false);
     setCounterThrowStatus("available");
+    setDramaticSlamReady(false);
     setHazardEscapePending(false);
     setGrabReady(false);
     setStunningPinReady(false);
@@ -395,9 +401,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     });
     return damage;
   };
-  const addTrackedCondition = (name: string, description: string, roundsRemaining: number, target: "enemy" | "self" = "enemy",
-    id = `${name.toLowerCase().replaceAll(" ", "-")}-${Date.now()}-${rollSequence.current}`) => {
-    onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), { id, name, target, bonus: 0, roundsRemaining, description }]);
+  const addTrackedCondition = (name: string, description: string, rounds: number, {
+    target = "enemy", id = `${name.toLowerCase().replaceAll(" ", "-")}-${Date.now()}-${rollSequence.current}`, heldOpponent,
+  }: { target?: "enemy" | "self"; id?: string; heldOpponent?: boolean } = {}) => {
+    onEffectsChange((current) => {
+      const previous = current.find((effect) => heldOpponent ? effect.heldOpponent : effect.id === id);
+      return [...current.filter((effect) => effect !== previous), {
+        id: previous?.id ?? id, name, target, bonus: 0, description, heldOpponent,
+        roundsRemaining: Math.max(rounds, previous?.roundsRemaining ?? 0),
+      }];
+    });
+  };
+  const unlinkWhirlingHold = (targetDead = false) => {
+    if (whirlingHoldActive) onEffectsChange((current) => current.flatMap((effect) =>
+      effect.heldOpponent ? targetDead ? [] : [{ ...effect, heldOpponent: undefined }] : [effect]));
   };
   const endJointLock = (targetDead = false) => {
     if (!jointLockFatigueRounds) return;
@@ -409,6 +426,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const releaseGrapple = (targetDead = false) => {
     endJointLock(targetDead);
+    unlinkWhirlingHold(targetDead);
     setCounterThrowStatus((current) => current === "follow-up" ? "spent" : current);
     setGrabReady(false);
     setGrappleStartedThisRound(false);
@@ -419,7 +437,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -442,13 +460,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const usingChokehold = grappleAction === "chokehold";
     const usingSavageSlam = grappleAction === "savage-slam";
     const usingJointLock = grappleAction === "joint-lock";
+    const usingWhirlingHold = grappleAction === "whirling-hold";
+    const whirlingRounds = usingWhirlingHold && !whirlingHoldImmune ? maneuvers?.whirlingHoldRounds ?? 0 : 0;
     const maintaining = grappleAction && !["start", "grab", "escape", "savage-slam", "counter-throw"].includes(grappleAction);
-    const endsHoldOnFailure = maintaining && (chokehold || jointLockFatigueRounds);
+    const endsHoldOnFailure = maintaining && (chokehold || jointLockFatigueRounds || whirlingHoldActive);
     if (usingGrab) {
       if (!grabReady || !grabKiCost || !maneuvers?.tetoriGrab || maneuvers.tetoriGrab.remaining < grabKiCost) return;
       maneuvers.tetoriGrab.spend(grabKiCost);
     }
     setGrabReady(false);
+    setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
     setHazardEscapePending(false);
@@ -461,7 +482,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
-      grappleAction: usesFinisher || usingSavageSlam || usingJointLock ? "maintain" : usingGrab || usingCounterThrow ? "start" : usingChokehold ? "pin" : grappleAction,
+      grappleAction: usesFinisher || usingSavageSlam || usingJointLock || usingWhirlingHold ? "maintain" : usingGrab || usingCounterThrow ? "start" : usingChokehold ? "pin" : grappleAction,
       escapeArtist,
       takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
@@ -483,6 +504,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     } else if (success && usingJointLock) {
       grappleResult = jointLockPainImmune ? "The hold continues. The target is immune to Joint Lock’s pain effect."
         : "The target is sickened while you maintain the grapple.";
+    } else if (success && usingWhirlingHold) {
+      grappleResult = `The hold continues. Place the target in an adjacent square.${whirlingRounds > 0
+        ? ` The target is sickened for ${whirlingRounds} round${whirlingRounds === 1 ? "" : "s"}.` : ""}`;
     } else if (success && usingGrab && grabWithOneLimb) {
       grappleResult = "The target is grappled. You hold it with one limb.";
     } else if (success && grappleAction === "move" && maneuvers) {
@@ -505,7 +529,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           addTrackedCondition("Savage Leap shaken", "The target is shaken.", 1);
         }
         if (savageLeapMove && !ignoresFlatFooted) {
-          addTrackedCondition("Savage Leap flat-footed", "You are flat-footed until your next turn.", 1, "self", savageLeapFlatFootedId);
+          addTrackedCondition("Savage Leap flat-footed", "You are flat-footed until your next turn.", 1, { target: "self", id: savageLeapFlatFootedId });
         }
         if (overheadFlipFortitude !== undefined && maneuvers) {
           const dc = 10 + (maneuvers.baseAttackBonus ?? 0);
@@ -520,11 +544,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           if (!saved) addTrackedCondition("Overhead Flip staggered", "The target is staggered.", 1);
         }
         releaseGrapple();
+        if (maneuvers?.featIds.has("dramatic-slam") && !counterThrowSlam && !swiftMaintenanceSpent) setDramaticSlamReady(true);
         return;
       }
       if (grappleAction !== "escape" && !finisher) setNeckbreakerReady(true);
       if (usingGrab || usingCounterThrow || grappleAction === "start" || takeControl) setGrappleStartedThisRound(true);
       if (usingJointLock && !jointLockPainImmune && maneuvers?.jointLockLevel) onJointLockChange?.(maneuvers.jointLockLevel);
+      if (whirlingRounds > 0) addTrackedCondition("Whirling Hold sickened", "The target is sickened.", whirlingRounds, { heldOpponent: true });
       if (grappleAction === "move" && hazardousLanding) setHazardEscapePending(true);
       if (maintenanceTiming === "move" && maneuvers?.featIds.has("rapid-grappler") && !swiftMaintenanceSpent) setRapidGrapplerReady(true);
       if (finisher && targetFortitude !== undefined) {
@@ -548,18 +574,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }
       if (usingGrab) {
         endJointLock();
+        unlinkWhirlingHold();
         setStunningPinReady(false);
         setRapidGrapplerReady(false);
         onGrabHoldChange?.(grabWithOneLimb ? "one-limb" : "normal");
         onGrappleConditionChange?.(grabWithOneLimb ? "none" : "grappled");
       } else if (grappleAction === "escape") {
         endJointLock();
+        unlinkWhirlingHold();
         setStunningPinReady(false);
         setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange?.(takeControl ? "grappled" : "none");
       } else if (grappleAction === "start" || usingCounterThrow) {
         endJointLock();
+        unlinkWhirlingHold();
         setStunningPinReady(false);
         setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
@@ -596,6 +625,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
   };
   const rollAttack = (attack: EquipmentAttack, counterMissChance?: number, stunningAttempt?: StunningFistAttempt) => {
+    setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
     const result = rollD20Check(attack.attack);
@@ -702,13 +732,31 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
   };
   const escapeArtist = skills.find(({ id }) => id === "Escape Artist");
+  const intimidate = skills.find(({ id }) => id === "Intimidate");
+  const dramaticSlamModifier = intimidate ? intimidate.modifier + timedSkillBonus(intimidate.id)
+    + oneShotEffects("skillChecks").reduce((total, effect) => total + effect.bonus, 0) : undefined;
+  const rollDramaticSlam = (targets: DramaticSlamTarget[]) => {
+    if (!dramaticSlamReady || swiftMaintenanceSpent || dramaticSlamModifier === undefined) return;
+    setDramaticSlamReady(false);
+    setSwiftMaintenanceSpent(true);
+    const result = rollD20Check(dramaticSlamModifier);
+    const outcomes = targets.map(({ id, name, dc, immune }) => {
+      if (immune) return `${name} is immune.`;
+      if (result.total < dc) return `${name} resists against DC ${dc}.`;
+      const rounds = 1 + Math.floor((result.total - dc) / 5);
+      addTrackedCondition(`Dramatic Slam · ${name}`, "The foe is shaken.", rounds, { id: `dramatic-slam-${id}-${name.toLowerCase()}` });
+      return `${name} is shaken for ${rounds} round${rounds === 1 ? "" : "s"} against DC ${dc}.`;
+    });
+    recordRoll({ label: "Dramatic Slam Intimidate", formula: `1d20 ${dramaticSlamModifier < 0 ? "−" : "+"} ${Math.abs(dramaticSlamModifier)} · swift action`,
+      rolls: result.rolls, total: result.total, verdict: outcomes.join(" ") });
+    consumeOneShotEffects("skillChecks");
+  };
   const escapeArtistEffects = effects.filter((effect) => effect.target === "skillChecks"
     && (!effect.skillIds?.length || effect.skillIds.includes("Escape Artist")));
   const escapeArtistBonus = escapeArtistEffects.reduce((total, effect) => total + effect.bonus, 0);
   const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard") => {
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
-    const timedSkillEffects = kind === "skill" ? effects.filter((effect) => effect.target === "skillChecks" && !effect.consumeOnUse && (!effect.skillIds?.length || effect.skillIds.includes(check.id))) : [];
-    const modifier = check.modifier + timedSkillEffects.reduce((total, effect) => total + effect.bonus, 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
+    const modifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
     const result = rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined);
     const die = check.automaticNatural20 ? "Natural 20" : "1d20";
     recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: check.description });
@@ -808,6 +856,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <legend>Grapple condition</legend>
       <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
         endJointLock();
+        unlinkWhirlingHold();
+        setDramaticSlamReady(false);
         setCounterThrowStatus((current) => current === "available" ? current : "spent");
         setGrabReady(false);
         setGrappleStartedThisRound(false);
@@ -962,6 +1012,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       hazardEscapePending={hazardEscapePending}
       chokeholdActive={Boolean(chokehold)}
       jointLockActive={Boolean(jointLockFatigueRounds)}
+      whirlingHoldActive={whirlingHoldActive}
       counterThrow={maneuvers.counterThrow ? {
         status: counterThrowStatus,
         swiftActionSpent: swiftMaintenanceSpent,
@@ -990,9 +1041,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         rollManeuver(input);
         if (input.escapeArtist) {
           const used = new Set(escapeArtistEffects.filter((effect) => effect.consumeOnUse).map(({ id }) => id));
-          if (used.size) onEffectsChange(effects.filter(({ id }) => !used.has(id)));
+          if (used.size) onEffectsChange((current) => current.filter(({ id }) => !used.has(id)));
         }
       }}
+    />}
+    {dramaticSlamReady && !swiftMaintenanceSpent && dramaticSlamModifier !== undefined && <DramaticSlamControls
+      modifier={dramaticSlamModifier} onRoll={rollDramaticSlam}
     />}
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
