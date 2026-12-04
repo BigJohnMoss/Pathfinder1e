@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import React from "react";
 import { JSDOM } from "jsdom";
+import coreEquipment from "../packages/data/src/equipment/core-equipment.json";
 
 let render: typeof import("@testing-library/react").render;
 let screen: typeof import("@testing-library/react").screen;
@@ -896,7 +897,7 @@ test("applies weapon groups and specific additions or removals for archetype att
     await user.click(screen.getByRole("tab", { name: "Storage" }));
   };
   await configure("bard", "bard-arrowsong-minstrel");
-  for (const id of ["longbow", "longsword", "greatsword", "dagger", "quarterstaff"]) {
+  for (const id of ["longbow", "longsword", "greatsword", "dagger", "quarterstaff", "kama", "siangham"]) {
     await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
   }
   const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
@@ -914,6 +915,15 @@ test("applies weapon groups and specific additions or removals for archetype att
   assert.match(gear("Longsword"), /Attack \+0/);
   assert.match(gear("Quarterstaff"), /Attack -4/);
   assert.match(gear("Longbow"), /Attack -4/);
+  assert.match(gear("Kama"), /Attack -4/);
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  const exotic = screen.getByLabelText("Weapon Proficiency level 1");
+  assert.equal(within(exotic).queryByRole("option", { name: "Siangham" }), null);
+  await user.selectOptions(exotic, "spire-defender-kama");
+  await user.click(screen.getByRole("tab", { name: "Storage" }));
+  assert.match(gear("Kama"), /Attack \+0/);
+  assert.match(gear("Siangham"), /Attack -4/);
+  assert.match(gear("Quarterstaff"), /Attack -4/);
 });
 
 test("applies the selected archetype weapon proficiency after switching and loading choices", async () => {
@@ -3766,7 +3776,7 @@ test("tracks persistent equipment, encumbrance, currency, and equipped armor", a
   render(<Home />);
   await user.click(screen.getByRole("tab", { name: "Storage" }));
   const catalogue = screen.getByLabelText("Equipment catalogue");
-  assert.equal((catalogue as HTMLSelectElement).options.length, 81);
+  assert.equal((catalogue as HTMLSelectElement).options.length, coreEquipment.items.length + 1);
   await user.type(screen.getByLabelText("Find equipment"), "spyglass");
   assert.equal((catalogue as HTMLSelectElement).options.length, 2);
   assert.equal((catalogue as HTMLSelectElement).options[1].value, "spyglass");

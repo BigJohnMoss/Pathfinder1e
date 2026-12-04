@@ -23,6 +23,7 @@
       "operation": "add",
       "featureId": "magus-spire-defender-weapon-proficiency-1",
       "choiceKey": "weapon",
+      "weaponOptionGroupId": "spire-defender-exotic-weapon",
       "condition": "must be an exotic light or one-handed melee weapon with the disarm or trip special feature"
     }
   ],
