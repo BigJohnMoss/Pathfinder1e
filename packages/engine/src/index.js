@@ -629,7 +629,7 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
       .filter((adjustment) => !adjustment.prohibitedLoads?.includes(load))
       .map((adjustment) => ({ ...adjustment, bonus: adjustment.bonusByLevel?.filter((step) => step.level <= level).sort((left, right) => left.level - right.level).at(-1)?.bonus ?? adjustment.bonus, source: archetype.name }));
   });
-  if (load === "overloaded") return { speed: 0, baseSpeed, armorCategory, load, adjustments: [] };
+  if (load === "overloaded") return { speed: 0, baseSpeed, armorCategory, load, adjustments: [], slowedByEquipment: true };
   if (lameCurseLevel > 0) {
     const penalty = Math.min(baseSpeed, baseSpeed >= 30 ? 10 : 5);
     adjustments.push({ timing: "beforeReduction", bonus: -penalty, label: `−${penalty} ft.`, source: "Lame" });
@@ -641,14 +641,14 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
   const beforeReduction = baseSpeed + beforeUntyped + [...beforeTyped.values()].reduce((total, bonus) => total + bonus, 0);
   const armorForReduction = ignoreArmorReduction || lameCurseLevel >= 10 ? "none" : armorCategory;
   const loadForReduction = lameCurseLevel > 0 ? "light" : load;
-  let speed = !ignoreArmorAndLoadReduction && armorOrLoadReducesSpeed(armorForReduction, loadForReduction)
-    ? reducedLandSpeed(beforeReduction)
-    : beforeReduction;
+  const afterEquipment = !ignoreArmorAndLoadReduction && armorOrLoadReducesSpeed(armorForReduction, loadForReduction)
+    ? reducedLandSpeed(beforeReduction) : beforeReduction;
+  let speed = afterEquipment;
   for (const adjustment of adjustments.filter((item) => item.timing === "afterReduction")) {
     speed += adjustment.bonus;
     if (adjustment.capAtBaseSpeed) speed = Math.min(speed, baseSpeed);
   }
-  return { speed, baseSpeed, armorCategory, load, adjustments };
+  return { speed, baseSpeed, armorCategory, load, adjustments, slowedByEquipment: afterEquipment < beforeReduction };
 }
 
 export function spellIsAvailableToAncestry(spell, ancestry) {

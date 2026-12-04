@@ -43,6 +43,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
+    "Underfoot Grace and Improved Underfoot Grace apply to full-speed Acrobatics movement both through threatened areas and through enemy spaces.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ],
   "requirements": [

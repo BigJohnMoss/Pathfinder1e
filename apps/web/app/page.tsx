@@ -5335,6 +5335,11 @@ export default function Home() {
                   ...selectedWildEmpathyChecks,
                 ]}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.ranks }))}
+                movementAcrobatics={{
+                  fullSpeedPenalty: progression.features.some(({ id }) => id === "monk-underfoot-adept-improved-underfoot-grace-ex-5") ? 0
+                    : progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-grace-ex-1") ? 5 : 10,
+                  speedRestricted: landSpeed.slowedByEquipment || landSpeed.speed <= 0,
+                }}
                 effects={activeEffects}
                 conditionalSkillModifiers={[...ancestryConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
                 recurringHealing={selectedArchetypeDefenses.filter((defense) => defense.kind === "fastHealing" || defense.kind === "regeneration").map((defense, index) => ({
