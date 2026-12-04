@@ -5224,6 +5224,7 @@ export default function Home() {
                   monkLevel: monkClassLevel, spirit: wholenessOfBodyAndSpirit, ki: monkKi,
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                 } : undefined}
+                resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 monkFlurry={hasMonkFlurry ? {
                   monkLevel: monkClassLevel,
                   baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,

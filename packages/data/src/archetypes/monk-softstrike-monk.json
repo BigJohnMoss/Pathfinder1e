@@ -101,6 +101,7 @@
     "Weapon proficiency includes the listed weapons and catalogued bludgeoning monk weapons. With a mixed-damage monk weapon, the physical damage type controls the proficiency penalty.",
     "Life-Giving Blows follows a successful unarmed attack, spends ki to suppress the named foe's immunity, and checks for destruction from the foe's current HP and confirmed nonlethal damage.",
     "Wholeness of Body and Spirit heals nonlethal damage and can spend additional ki to resolve and track a named foe's pact of life.",
+    "Resilient Body converts incoming precision damage to nonlethal damage after damage reduction and temporary HP.",
     "Incapacitating Palm tracks a marked target and applies timed unconsciousness on a failed Fortitude save.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
