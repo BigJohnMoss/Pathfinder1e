@@ -32,7 +32,7 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, ha
   turn: number;
   swiftUsed: boolean;
   hasted: boolean;
-  stunningFist?: { available: boolean; usesKi: boolean };
+  stunningFist?: { available: boolean; usesKi: boolean; withNonlethalWeapon: boolean };
   palm?: { name: string; available: boolean };
   onUseKi: () => void;
   onStrike: (attack: EquipmentAttack, strike: FlurryStrike, declarations: StrikeDeclarations) => void;
@@ -59,7 +59,8 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, ha
   const canSubstitute = Boolean(maneuvers && weapon?.attack.id === "unarmed-strike");
   const substitution = canSubstitute ? substitutions.find(({ id }) => id === substitutionId) : undefined;
   const unarmedStrike = !substitution && weapon?.attack.id === "unarmed-strike";
-  const useStunningFist = Boolean(unarmedStrike && declareStunningFist && stunningFist?.available);
+  const canDeclareStunningFist = unarmedStrike || (!substitution && stunningFist?.withNonlethalWeapon && weapon?.attack.nonlethal);
+  const useStunningFist = Boolean(canDeclareStunningFist && declareStunningFist && stunningFist?.available);
   const usePalm = Boolean(unarmedStrike && declarePalm && palm?.available);
   const canApplyPressure = !precisionBlocked && (opening === "denied-dexterity" || (opening === "flanked" && !ranged))
     && (!ranged || distance <= 30);
@@ -108,7 +109,7 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, ha
           <label className="attack-damage-toggle"><input type="checkbox" checked={precisionBlocked} onChange={(event) => setPrecisionBlocked(event.target.checked)} />
             Target has concealment or blocks Pressuring Strikes</label>
         </>}
-        {unarmedStrike && stunningFist && <label className="attack-damage-toggle">
+        {canDeclareStunningFist && stunningFist && <label className="attack-damage-toggle">
           <input type="checkbox" checked={useStunningFist} disabled={!stunningFist.available} onChange={(event) => setDeclareStunningFist(event.target.checked)} />
           Declare Stunning Fist on this strike
         </label>}

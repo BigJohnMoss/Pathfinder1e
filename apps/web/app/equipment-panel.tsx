@@ -23,6 +23,7 @@ export type EquipmentItem = {
   oneHandedFiringPenalty?: number;
   weaponThrown?: boolean;
   monkWeapon?: boolean;
+  nonlethal?: boolean;
   damage?: string;
   smallDamage?: string;
   rangedStrengthDamage?: "full" | "penalty-only";
@@ -47,6 +48,7 @@ export type EquipmentAttack = {
   automaticallyConfirmsCriticals?: boolean;
   maneuverModifier?: number;
   cannotBeDisarmed?: boolean;
+  nonlethal?: boolean;
 };
 
 export type FinesseModifiers = { attack: number; maneuver: number };
@@ -224,6 +226,7 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     critical: item.critical ?? "×2",
     range: item.ranged ? item.range : undefined,
     enhancementBonus: enhancement,
+    ...(item.nonlethal ? { nonlethal: true } : {}),
     ...(item.requiresTwoHands || item.weaponHandling === "two-handed" ? { requiresTwoHands: true } : {}),
     ...(item.oneHandedFiringPenalty !== undefined ? { oneHandedFiringPenalty: item.oneHandedFiringPenalty } : {}),
     ...(nonproficiencyPenalty !== 0 ? { nonproficiencyPenalty } : {}),
@@ -237,21 +240,33 @@ export const equippedWeaponAttacks = (inventory: InventoryEntry[], baseAttackBon
   return attack ? [attack] : [];
 });
 
+function monkUnarmedDamage(size: string, level: number) {
+  const small = String(size).toLowerCase() === "small";
+  return level >= 24 ? (small ? "3d8" : "4d8")
+    : level >= 20 ? (small ? "2d8" : "2d10")
+      : level >= 16 ? (small ? "2d6" : "2d8")
+        : level >= 12 ? (small ? "1d10" : "2d6")
+          : level >= 8 ? (small ? "1d8" : "1d10")
+            : level >= 4 ? (small ? "1d6" : "1d8")
+              : (small ? "1d4" : "1d6");
+}
+
+export function softstrikeUnarmedDamage(size: string, monkLevel: number, otherUnarmedLevel: number) {
+  return {
+    lethal: monkUnarmedDamage(size, Math.max(1, monkLevel - 4, otherUnarmedLevel)),
+    nonlethal: monkUnarmedDamage(size, Math.max(Math.min(24, monkLevel + 4), otherUnarmedLevel)),
+  };
+}
+
 export const unarmedStrikeAttack = (baseAttackBonus: number, strengthModifier: number, size: string, monkLevel = 0, weaponBonuses: Record<string, { attack: number; damage: number }> = {}, finesse?: FinesseModifiers): EquipmentAttack => {
   const small = String(size).toLowerCase() === "small";
-  const monkDamage = monkLevel >= 20 ? (small ? "2d8" : "2d10")
-    : monkLevel >= 16 ? (small ? "2d6" : "2d8")
-      : monkLevel >= 12 ? (small ? "1d10" : "2d6")
-        : monkLevel >= 8 ? (small ? "1d8" : "1d10")
-          : monkLevel >= 4 ? (small ? "1d6" : "1d8")
-            : (small ? "1d4" : "1d6");
   const bonus = weaponBonuses["unarmed-strike"] ?? weaponBonuses["unarmed strike"] ?? { attack: 0, damage: 0 };
   return {
     id: "unarmed-strike",
     name: "Unarmed strike",
     attack: baseAttackBonus + strengthModifier + bonus.attack + (finesse?.attack ?? 0) + combatSizeModifier(size),
     maneuverModifier: bonus.attack + (finesse?.maneuver ?? 0),
-    damage: monkLevel > 0 ? monkDamage : small ? "1d2" : "1d3",
+    damage: monkLevel > 0 ? monkUnarmedDamage(size, Math.min(20, monkLevel)) : small ? "1d2" : "1d3",
     damageBonus: strengthModifier + bonus.damage,
     critical: "×2",
     enhancementBonus: 0,
