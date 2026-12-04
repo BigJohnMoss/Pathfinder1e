@@ -8,7 +8,7 @@ export function ChokeholdControls({ hold, onChange, onRoll, onRelease }: {
   hold: Chokehold;
   onChange: (hold: Chokehold) => void;
   onRoll: (roll: ChokeholdRoll) => void;
-  onRelease: () => void;
+  onRelease: (targetDead?: boolean) => void;
 }) {
   const [usedAction, setUsedAction] = useState(false);
   const resolveTurn = () => {
@@ -18,7 +18,7 @@ export function ChokeholdControls({ hold, onChange, onRoll, onRelease }: {
       if (dying) onChange({ ...hold, suffocation: "dying" });
       onRoll({ label: "Chokehold suffocation", formula: "Opponent turn", rolls: [], total: dying ? -1 : 0,
         verdict: dying ? "The opponent drops to −1 hit points and is dying." : "The opponent suffocates." });
-      if (!dying) onRelease();
+      if (!dying) onRelease(true);
       return;
     }
     if (hold.breathRemaining > 0) {
@@ -50,6 +50,6 @@ export function ChokeholdControls({ hold, onChange, onRoll, onRelease }: {
           Opponent took a standard or full-round action this turn</label>
       </> : <p>Opponent Constitution check DC {hold.checkDc}.</p>}
     <button type="button" onClick={resolveTurn}>Resolve opponent’s turn</button>
-    <button type="button" className="secondary-button" onClick={onRelease}>Release grapple</button>
+    <button type="button" className="secondary-button" onClick={() => onRelease()}>Release grapple</button>
   </fieldset>;
 }
