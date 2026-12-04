@@ -4,6 +4,7 @@ import { flurryWeaponDamageAdjustment, type EquipmentAttack } from "./equipment-
 import { maneuverFeatBonus, maneuverUnarmedDisarmPenalty, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 
 export type FlurryStrike = { number: number; attackAdjustment: number; damageAdjustment: number; pressuringStrikesDice?: number };
+type StrikeDeclarations = { stunningFist: boolean; palm: boolean };
 export type MonkFlurry = {
   monkLevel: number;
   baseAttackBonus: number;
@@ -24,14 +25,16 @@ const substitutions = [
 ] as const;
 const integer = (raw: string, min: number, max: number) => Math.max(min, Math.min(max, Math.trunc(Number(raw)) || 0));
 
-export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, onUseKi, onStrike, onManeuver }: {
+export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, stunningFist, palm, onUseKi, onStrike, onManeuver }: {
   flurry: MonkFlurry;
   attacks: EquipmentAttack[];
   maneuvers?: Pick<ManeuverStats, "bonus" | "attackModifier" | "maneuverTraining" | "featIds">;
   turn: number;
   swiftUsed: boolean;
+  stunningFist?: { available: boolean; usesKi: boolean };
+  palm?: { name: string; available: boolean };
   onUseKi: () => void;
-  onStrike: (attack: EquipmentAttack, strike: FlurryStrike) => void;
+  onStrike: (attack: EquipmentAttack, strike: FlurryStrike, declarations: StrikeDeclarations) => void;
   onManeuver: (input: ManeuverRollInput) => void;
 }) {
   const [weaponId, setWeaponId] = useState("unarmed-strike");
@@ -43,6 +46,8 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, on
   const [opponentCmd, setOpponentCmd] = useState(10);
   const [situational, setSituational] = useState(0);
   const [hardness, setHardness] = useState(0);
+  const [declareStunningFist, setDeclareStunningFist] = useState(false);
+  const [declarePalm, setDeclarePalm] = useState(false);
   const { rolled, useKi } = sequence.turn === turn ? sequence : { rolled: 0, useKi: false };
   const eligible = attacks.flatMap((attack) => {
     const damageAdjustment = flurryWeaponDamageAdjustment(attack.id, flurry.strengthModifier);
@@ -52,10 +57,15 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, on
   const ranged = weapon?.attack.range !== undefined;
   const canSubstitute = Boolean(maneuvers && weapon?.attack.id === "unarmed-strike");
   const substitution = canSubstitute ? substitutions.find(({ id }) => id === substitutionId) : undefined;
+  const unarmedStrike = !substitution && weapon?.attack.id === "unarmed-strike";
+  const useStunningFist = Boolean(unarmedStrike && declareStunningFist && stunningFist?.available);
+  const usePalm = Boolean(unarmedStrike && declarePalm && palm?.available);
   const canApplyPressure = !precisionBlocked && (opening === "denied-dexterity" || (opening === "flanked" && !ranged))
     && (!ranged || distance <= 30);
   const kiAvailable = Boolean(flurry.ki?.remaining && !swiftUsed);
   const includeKi = useKi && (rolled > 0 || kiAvailable);
+  const spendsKiNow = rolled === 0 && includeKi;
+  const enoughKi = !(spendsKiNow && useStunningFist && stunningFist?.usesKi && (flurry.ki?.remaining ?? 0) < 2);
   const offsets = monkFlurryAttackOffsets(flurry.monkLevel, flurry.baseAttackBonus, includeKi);
   const offset = offsets[rolled];
   const attackAdjustment = flurry.babAdjustment + (offset ?? 0);
@@ -96,16 +106,27 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, on
           <label className="attack-damage-toggle"><input type="checkbox" checked={precisionBlocked} onChange={(event) => setPrecisionBlocked(event.target.checked)} />
             Target has concealment or blocks Pressuring Strikes</label>
         </>}
-        <button type="button" disabled={!weapon} onClick={() => {
-          if (!weapon) return;
-          if (rolled === 0 && includeKi) onUseKi();
+        {unarmedStrike && stunningFist && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={useStunningFist} disabled={!stunningFist.available} onChange={(event) => setDeclareStunningFist(event.target.checked)} />
+          Declare Stunning Fist on this strike
+        </label>}
+        {unarmedStrike && palm && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={usePalm} disabled={!palm.available} onChange={(event) => setDeclarePalm(event.target.checked)} />
+          Declare {palm.name} on this strike
+        </label>}
+        {!enoughKi && <p className="hint">The extra flurry attack and extended Debilitating Blows require 2 ki together.</p>}
+        <button type="button" disabled={!weapon || !enoughKi} onClick={() => {
+          if (!weapon || !enoughKi) return;
+          if (spendsKiNow) onUseKi();
           if (substitution && maneuverModifier !== undefined) {
             onManeuver({ id: substitution.id, name: `Flurry ${substitution.name.toLowerCase()}`, modifier: maneuverModifier,
               targetDefense: opponentCmd, weapon: weapon.attack, flurryManeuver: { strike: rolled + 1, hardness } });
           } else onStrike(weapon.attack, {
               number: rolled + 1, attackAdjustment, damageAdjustment: weapon.damageAdjustment,
               pressuringStrikesDice: canApplyPressure ? flurry.pressuringStrikesDice : undefined,
-            });
+            }, { stunningFist: useStunningFist, palm: usePalm });
+          setDeclareStunningFist(false);
+          setDeclarePalm(false);
           setSequence({ turn, rolled: rolled + 1, useKi: includeKi });
         }}>Roll flurry {substitution?.name.toLowerCase() ?? "attack"} {rolled + 1} of {offsets.length} ({signed(maneuverModifier ?? ((weapon?.attack.attack ?? 0) + attackAdjustment))})</button>
       </div>}
