@@ -2322,6 +2322,59 @@ test("resolves Overhead Flip and Savage Leap from successful slams", async () =>
   }
 });
 
+test("tracks Whirling Hold sickness and rolls Dramatic Slam once against multiple foes", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-lifting-hand");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "14" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Bonus Feat level 1"), "whirling-hold");
+  await user.selectOptions(screen.getByLabelText("Bonus Feat level 6"), "dramatic-slam");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  const condition = screen.getByLabelText("Current grapple condition");
+  await user.selectOptions(action, "whirling-hold");
+  const whirl = () => screen.getByRole("button", { name: /^Roll Whirling Hold/ }) as HTMLButtonElement;
+  assert.equal(whirl().disabled, true);
+  assert.equal(screen.queryByText("Dramatic Slam", { selector: "legend" }), null);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.75;
+    await user.selectOptions(condition, "grappled");
+    await user.click(whirl());
+    assert.match(screen.getByLabelText("Whirling Hold maneuver total").closest("li")?.textContent ?? "", /adjacent square.*sickened for \d+ rounds/);
+    await user.click(screen.getByRole("button", { name: "Roll opponent escape" }));
+    assert.equal(screen.getByLabelText("Opponent grapple escape total").textContent, "14");
+
+    await user.selectOptions(action, "savage-slam");
+    await user.click(screen.getByRole("button", { name: /^Roll Savage Slam/ }));
+    assert.ok(screen.getByText("Whirling Hold sickened"));
+    fireEvent.change(screen.getByLabelText("Foe 1 name"), { target: { value: "Guard" } });
+    await user.click(screen.getByRole("button", { name: "Add foe" }));
+    fireEvent.change(screen.getByLabelText("Foe 2 name"), { target: { value: "Captain" } });
+    fireEvent.change(screen.getByLabelText("Foe 2 Hit Dice"), { target: { value: "30" } });
+    await user.click(screen.getByRole("button", { name: "Add foe" }));
+    await user.click(screen.getByLabelText("Foe 3 is immune to demoralize"));
+    await user.click(screen.getByRole("button", { name: /^Roll Dramatic Slam Intimidate/ }));
+    assert.match(screen.getByLabelText("Dramatic Slam Intimidate total").closest("li")?.textContent ?? "", /Guard is shaken.*Captain resists against DC 40.*Foe 3 is immune/);
+    assert.ok(screen.getByText("Dramatic Slam · Guard"));
+    assert.equal(screen.queryByText("Dramatic Slam · Captain"), null);
+    assert.equal(screen.queryByRole("button", { name: /^Roll Dramatic Slam Intimidate/ }), null);
+    assert.ok(screen.getByText("Swift action used this turn."));
+
+    await user.selectOptions(condition, "grappled");
+    await user.click(screen.getByRole("button", { name: "Roll opponent escape" }));
+    assert.equal(screen.getAllByLabelText("Opponent grapple escape total")[0].textContent, "16");
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
