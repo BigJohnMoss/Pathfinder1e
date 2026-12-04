@@ -1337,8 +1337,9 @@ export default function Home() {
   const soheiLightArmorFlurry = progression.features.some(({ id }) => id === "monk-sohei-weapon-and-armor-proficiency-1");
   const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
     || shieldEquipped || equipmentLoad !== "light";
-  const hasFlurryKi = hasWindStepKi || progression.features.some(({ id }) =>
-    id === "monk-ki-pool-4" || id === "monk-hamatulatsu-master-ki-pool-su-1");
+  const hasCoreMonkKi = progression.features.some(({ id }) => id === "monk-ki-pool-4");
+  const hasFlurryKi = hasCoreMonkKi || hasWindStepKi ||
+    progression.features.some(({ id }) => id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
   const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
   const breakFree = progression.features.some(({ id }) => id === "monk-tetori-break-free-ex-5") ? monkClassLevel : 0;
@@ -5264,7 +5265,7 @@ export default function Home() {
                   distance: monkFastMovement, ki: hasWindStepKi ? monkKi : undefined,
                   movementBlocked: landSpeed.speed <= 0,
                 } : undefined}
-                monkKiActions={hasFlurryKi && monkKi ? { ki: monkKi, canIncreaseSpeed: !hasWindStepKi } : undefined}
+                monkKiActions={(hasCoreMonkKi || hasWindStepKi) && monkKi ? { ki: monkKi, canIncreaseSpeed: !hasWindStepKi } : undefined}
                 quiveringPalm={palmAbility ? {
                   ...palmAbility,
                   monkLevel: monkClassLevel,

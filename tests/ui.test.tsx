@@ -2640,6 +2640,14 @@ test("Core Monk ki speed and dodge spend the shared swift action and expire afte
   assert.equal(screen.queryByRole("button", { name: speed }), null);
   assert.equal(button(dodge).disabled, false);
   assert.equal(button("Spend 1 ki for 20 ft. more Wind Step (swift)").disabled, false);
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Alignment"), "lawful-neutral");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-hamatulatsu-master");
+  await tab("Actions");
+  assert.equal(screen.queryByRole("button", { name: speed }), null);
+  assert.equal(screen.queryByRole("button", { name: dodge }), null);
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  assert.ok(screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack"));
 });
 
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
