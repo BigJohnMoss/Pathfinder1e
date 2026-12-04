@@ -3,7 +3,7 @@ import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold
 import { abilityNames, confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
-import { CombatManeuverControls, maneuverFeatBonus, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
+import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
@@ -129,7 +129,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -166,6 +166,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     declare: () => void; setMark: (mark: QuiveringPalmMark | undefined) => void; advanceDay: () => void;
   };
   monkFlurry?: MonkFlurry;
+  masterFlurry?: ManeuverMasterFlurry;
   hurricanePunch?: { largestTarget: CreatureSize; extraDistance: number; avoidsOpportunityAttack: boolean };
   windStep?: { distance: number; ki?: MonkFlurry["ki"]; movementBlocked: boolean };
   monkKiActions?: { ki: NonNullable<MonkFlurry["ki"]>; canIncreaseSpeed: boolean };
@@ -642,7 +643,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -724,19 +725,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
-      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : hurricaneManeuver ? " · swift action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}${flurryManeuver ? ` · Flurry strike ${flurryManeuver.strike}` : ""}`,
+      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : hurricaneManeuver ? " · swift action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}${flurryManeuver ? ` · Flurry strike ${flurryManeuver.strike}` : ""}${masterAction ? ` · ${masterAction.label}` : ""}`,
       rolls: result.rolls,
       total: result.total,
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${grappleResult ? " · " + grappleResult : ""}`,
     });
-    if (success && id === "sunder" && flurryManeuver && weapon) {
+    const itemHardness = flurryManeuver?.hardness ?? masterAction?.hardness;
+    if (success && id === "sunder" && itemHardness !== undefined && weapon) {
       const damage = rollDiceExpression(weapon.damage, weapon.damageBonus);
       recordRoll({
-        label: "Flurry sunder damage",
-        formula: `${weapon.damage} · ${weapon.name} · hardness ${flurryManeuver.hardness}`,
+        label: flurryManeuver ? "Flurry sunder damage" : "Maneuver Master sunder damage",
+        formula: `${weapon.damage} · ${weapon.name} · hardness ${itemHardness}`,
         rolls: damage.rolls,
-        total: Math.max(0, Math.max(1, damage.total) - flurryManeuver.hardness),
+        total: Math.max(0, Math.max(1, damage.total) - itemHardness),
         verdict: "Damage to the targeted item.",
       });
     }
@@ -1452,6 +1454,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }}
     />}
     {maneuvers && <CombatManeuverControls
+      masterFlurry={masterFlurry} turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)}
       stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
       attacks={activeAttacks}
       grabReady={grabReady}
