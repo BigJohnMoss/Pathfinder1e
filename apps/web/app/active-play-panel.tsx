@@ -481,7 +481,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -558,12 +558,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
-      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}`,
+      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}${flurryManeuver ? ` · Flurry strike ${flurryManeuver.strike}` : ""}`,
       rolls: result.rolls,
       total: result.total,
       outcome: escapeArtist ? undefined : result.outcome,
       verdict: `${success ? "Success" : "Failure"} against CMD ${targetDefense}${grappleResult ? " · " + grappleResult : ""}`,
     });
+    if (success && id === "sunder" && flurryManeuver && weapon) {
+      const damage = rollDiceExpression(weapon.damage, weapon.damageBonus);
+      recordRoll({
+        label: "Flurry sunder damage",
+        formula: `${weapon.damage} · ${weapon.name} · hardness ${flurryManeuver.hardness}`,
+        rolls: damage.rolls,
+        total: Math.max(0, Math.max(1, damage.total) - flurryManeuver.hardness),
+        verdict: "Damage to the targeted item.",
+      });
+    }
     if (!success && endsHoldOnFailure) releaseGrapple();
     if (success && grappleAction) {
       if (usingSavageSlam) {
@@ -1130,12 +1140,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {monkFlurry && <FlurryControls turn={flurryTurn}
       flurry={grappleCondition === "pinned" ? { ...monkFlurry, restriction: "Pinned creatures cannot flurry." } : monkFlurry}
       attacks={inGrapple ? activeAttacks.filter(({ requiresTwoHands }) => !requiresTwoHands) : activeAttacks}
+      maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
       onUseKi={() => {
         monkFlurry.ki?.spend(1);
         setSwiftMaintenanceSpent(true);
       }}
       onStrike={(attack, flurryStrike) => rollAttack(attack, { flurryStrike })}
+      onManeuver={rollManeuver}
     />}
     {counterGrapple && <CounterGrappleControls
       level={counterGrapple.level}

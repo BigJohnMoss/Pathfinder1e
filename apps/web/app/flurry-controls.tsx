@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { monkFlurryAttackOffsets } from "../../../packages/engine/src/index.js";
 import { flurryWeaponDamageAdjustment, type EquipmentAttack } from "./equipment-panel";
+import { maneuverFeatBonus, maneuverUnarmedDisarmPenalty, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 
 export type FlurryStrike = { number: number; attackAdjustment: number; damageAdjustment: number; pressuringStrikesDice?: number };
 export type MonkFlurry = {
   monkLevel: number;
   baseAttackBonus: number;
   babAdjustment: number;
+  maneuverBabAdjustment: number;
   strengthModifier: number;
   restriction?: string;
   pressuringStrikesDice?: number;
@@ -15,19 +17,32 @@ export type MonkFlurry = {
 
 const signed = (modifier: number) => modifier < 0 ? `−${Math.abs(modifier)}` : `+${modifier}`;
 
-export function FlurryControls({ flurry, attacks, turn, swiftUsed, onUseKi, onStrike }: {
+const substitutions = [
+  { id: "disarm", name: "Disarm" },
+  { id: "sunder", name: "Sunder" },
+  { id: "trip", name: "Trip" },
+] as const;
+const integer = (raw: string, min: number, max: number) => Math.max(min, Math.min(max, Math.trunc(Number(raw)) || 0));
+
+export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, onUseKi, onStrike, onManeuver }: {
   flurry: MonkFlurry;
   attacks: EquipmentAttack[];
+  maneuvers?: Pick<ManeuverStats, "bonus" | "attackModifier" | "maneuverTraining" | "featIds">;
   turn: number;
   swiftUsed: boolean;
   onUseKi: () => void;
   onStrike: (attack: EquipmentAttack, strike: FlurryStrike) => void;
+  onManeuver: (input: ManeuverRollInput) => void;
 }) {
   const [weaponId, setWeaponId] = useState("unarmed-strike");
   const [sequence, setSequence] = useState({ turn, rolled: 0, useKi: false });
   const [opening, setOpening] = useState<"none" | "flanked" | "denied-dexterity">("none");
   const [precisionBlocked, setPrecisionBlocked] = useState(false);
   const [distance, setDistance] = useState(5);
+  const [substitutionId, setSubstitutionId] = useState("");
+  const [opponentCmd, setOpponentCmd] = useState(10);
+  const [situational, setSituational] = useState(0);
+  const [hardness, setHardness] = useState(0);
   const { rolled, useKi } = sequence.turn === turn ? sequence : { rolled: 0, useKi: false };
   const eligible = attacks.flatMap((attack) => {
     const damageAdjustment = flurryWeaponDamageAdjustment(attack.id, flurry.strengthModifier);
@@ -35,6 +50,8 @@ export function FlurryControls({ flurry, attacks, turn, swiftUsed, onUseKi, onSt
   });
   const weapon = eligible.find(({ attack }) => attack.id === weaponId) ?? eligible[0];
   const ranged = weapon?.attack.range !== undefined;
+  const canSubstitute = Boolean(maneuvers && weapon?.attack.id === "unarmed-strike");
+  const substitution = canSubstitute ? substitutions.find(({ id }) => id === substitutionId) : undefined;
   const canApplyPressure = !precisionBlocked && (opening === "denied-dexterity" || (opening === "flanked" && !ranged))
     && (!ranged || distance <= 30);
   const kiAvailable = Boolean(flurry.ki?.remaining && !swiftUsed);
@@ -42,6 +59,11 @@ export function FlurryControls({ flurry, attacks, turn, swiftUsed, onUseKi, onSt
   const offsets = monkFlurryAttackOffsets(flurry.monkLevel, flurry.baseAttackBonus, includeKi);
   const offset = offsets[rolled];
   const attackAdjustment = flurry.babAdjustment + (offset ?? 0);
+  const maneuverModifier = maneuvers && substitution ? maneuvers.bonus + (weapon?.attack.maneuverModifier ?? maneuvers.attackModifier)
+    + flurry.maneuverBabAdjustment + (offset ?? 0) + situational
+    + maneuverFeatBonus(maneuvers.featIds, substitution.id, "improved") + maneuverFeatBonus(maneuvers.featIds, substitution.id, "greater")
+    + (maneuvers.maneuverTraining.get(substitution.id) ?? 0) - maneuverUnarmedDisarmPenalty(substitution.id)
+    : undefined;
   return <details className="maneuver-controls">
     <summary>Flurry of Blows</summary>
     <p className="hint">Full-attack action. Choose a weapon for each strike.</p>
@@ -55,7 +77,15 @@ export function FlurryControls({ flurry, attacks, turn, swiftUsed, onUseKi, onSt
         <label>Flurry weapon<select value={weapon?.attack.id ?? ""} onChange={(event) => setWeaponId(event.target.value)}>
           {eligible.map(({ attack }) => <option key={attack.id} value={attack.id}>{attack.name}</option>)}
         </select></label>
-        {Boolean(flurry.pressuringStrikesDice) && <>
+        {canSubstitute && <label>Flurry unarmed substitution<select value={substitutionId} onChange={(event) => setSubstitutionId(event.target.value)}>
+          <option value="">Unarmed strike</option>{substitutions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>}
+        {substitution && <>
+          <label>Flurry opponent CMD<input type="number" min="1" max="999" value={opponentCmd} onChange={(event) => setOpponentCmd(integer(event.target.value, 1, 999))} /></label>
+          <label>Flurry situational CMB modifier<input type="number" min="-99" max="99" value={situational} onChange={(event) => setSituational(integer(event.target.value, -99, 99))} /></label>
+          {substitution.id === "sunder" && <label>Flurry target item hardness<input type="number" min="0" max="999" value={hardness} onChange={(event) => setHardness(integer(event.target.value, 0, 999))} /></label>}
+        </>}
+        {Boolean(flurry.pressuringStrikesDice) && !substitution && <>
           <label>Pressuring Strikes +{flurry.pressuringStrikesDice}d6<select aria-label="Pressuring Strikes opening" value={opening}
             onChange={(event) => setOpening(event.target.value as typeof opening)}>
             <option value="none">No opening</option><option value="denied-dexterity">Target is denied Dexterity to AC</option>
@@ -69,12 +99,15 @@ export function FlurryControls({ flurry, attacks, turn, swiftUsed, onUseKi, onSt
         <button type="button" disabled={!weapon} onClick={() => {
           if (!weapon) return;
           if (rolled === 0 && includeKi) onUseKi();
-          onStrike(weapon.attack, {
-            number: rolled + 1, attackAdjustment, damageAdjustment: weapon.damageAdjustment,
-            pressuringStrikesDice: canApplyPressure ? flurry.pressuringStrikesDice : undefined,
-          });
+          if (substitution && maneuverModifier !== undefined) {
+            onManeuver({ id: substitution.id, name: `Flurry ${substitution.name.toLowerCase()}`, modifier: maneuverModifier,
+              targetDefense: opponentCmd, weapon: weapon.attack, flurryManeuver: { strike: rolled + 1, hardness } });
+          } else onStrike(weapon.attack, {
+              number: rolled + 1, attackAdjustment, damageAdjustment: weapon.damageAdjustment,
+              pressuringStrikesDice: canApplyPressure ? flurry.pressuringStrikesDice : undefined,
+            });
           setSequence({ turn, rolled: rolled + 1, useKi: includeKi });
-        }}>Roll flurry attack {rolled + 1} of {offsets.length} ({signed((weapon?.attack.attack ?? 0) + attackAdjustment)})</button>
+        }}>Roll flurry {substitution?.name.toLowerCase() ?? "attack"} {rolled + 1} of {offsets.length} ({signed(maneuverModifier ?? ((weapon?.attack.attack ?? 0) + attackAdjustment))})</button>
       </div>}
     </>}
   </details>;

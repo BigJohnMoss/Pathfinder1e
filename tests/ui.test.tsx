@@ -2635,6 +2635,40 @@ test("adds Pressuring Strikes only to eligible flurry hits without multiplying t
   }
 });
 
+test("replaces unarmed flurry strikes with maneuvers and applies sunder hardness", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  const substitution = screen.getByLabelText("Flurry unarmed substitution");
+  const cmb = Number(screen.getByText("CMB / CMD").nextElementSibling?.textContent?.split(" / ")[0]);
+  const signed = (modifier: number) => modifier < 0 ? `−${Math.abs(modifier)}` : `+${modifier}`;
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.selectOptions(substitution, "disarm");
+    const disarm = button(`Roll flurry disarm 1 of 2 (${signed(cmb + 1 - 2 - 4)})`);
+    fireEvent.change(screen.getByLabelText("Flurry opponent CMD"), { target: { value: "1" } });
+    await user.click(disarm);
+    assert.match(screen.getByLabelText("Flurry disarm maneuver total").closest("li")?.textContent ?? "", /Flurry strike 1.*drops/);
+    await user.selectOptions(substitution, "sunder");
+    fireEvent.change(screen.getByLabelText("Flurry target item hardness"), { target: { value: "99" } });
+    await user.click(button(`Roll flurry sunder 2 of 2 (${signed(cmb + 1 - 2)})`));
+    assert.equal(screen.getByLabelText("Flurry sunder damage total").textContent, "0");
+    assert.ok(screen.getByText("Flurry complete for this round."));
+    await user.click(button("Next round"));
+    await user.selectOptions(screen.getByLabelText("Flurry unarmed substitution"), "trip");
+    await user.click(button(`Roll flurry trip 1 of 2 (${signed(cmb + 1 - 2)})`));
+    assert.match(screen.getByLabelText("Flurry trip maneuver total").closest("li")?.textContent ?? "", /falls prone/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
