@@ -1348,6 +1348,7 @@ export default function Home() {
   const hasHealingKi = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-healing-ki-su-4");
   const hasHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-hone-body-su-5");
   const hasGreaterHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-greater-hone-body-su-11");
+  const hasHoneSoul = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-hone-soul-su-13");
   const honeBodyPassive = !hasAbilityDamage && (currentHitPoints ?? baseCombat.averageHitPoints) >= baseCombat.averageHitPoints;
   const honeBodyDiseaseWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.disease && target === "self");
   const honeBodyPoisonWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.poison && target === "self");
@@ -5268,6 +5269,7 @@ export default function Home() {
                 honeBody={hasHoneBody && monkKi ? {
                   greater: hasGreaterHoneBody, ki: monkKi, hasAbilityDamage, onAbilityDamageChange: setHasAbilityDamage,
                 } : undefined}
+                honeSoul={hasHoneSoul && monkKi ? { monkLevel: monkClassLevel, ki: monkKi } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,

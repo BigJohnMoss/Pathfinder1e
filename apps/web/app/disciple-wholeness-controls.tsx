@@ -3,6 +3,15 @@ import { useState } from "react";
 export const honeBodyWardIds = { disease: "hone-body-disease", poison: "hone-body-poison" } as const;
 export type HoneBodyWard = keyof typeof honeBodyWardIds;
 
+export type HoneSoulEffect = {
+  id: number;
+  name: string;
+  spellLevel: number;
+  casterLevel: number;
+  curseDc?: number;
+  automatic: boolean;
+};
+
 export function HealingKiControls({ monkLevel, enhanced, remaining, swiftUsed, onHeal }: {
   monkLevel: number;
   enhanced: boolean;
@@ -72,5 +81,71 @@ export function HoneBodyControls({ hasAbilityDamage, wounded, greater, remaining
         Grant poison immunity for 1 day (1 ki, swift)
       </button>
     </>}
+  </fieldset>;
+}
+
+export function HoneSoulControls({ monkLevel, remaining, used, onDispel }: {
+  monkLevel: number;
+  remaining: number;
+  used: boolean;
+  onDispel: (recipient: string, effects: HoneSoulEffect[], limit: number) => number[];
+}) {
+  const [recipient, setRecipient] = useState("");
+  const [effects, setEffects] = useState<HoneSoulEffect[]>([]);
+  const [nextId, setNextId] = useState(1);
+  const [name, setName] = useState("");
+  const [spellLevel, setSpellLevel] = useState(1);
+  const [casterLevel, setCasterLevel] = useState(1);
+  const [curseDc, setCurseDc] = useState<number>();
+  const [automatic, setAutomatic] = useState(false);
+  const [specificId, setSpecificId] = useState<number>();
+  const maximum = Math.floor(monkLevel / 4);
+  const validEffect = name.trim() && Number.isInteger(spellLevel) && spellLevel >= 0 && spellLevel <= 9
+    && Number.isInteger(casterLevel) && casterLevel >= 1 && casterLevel <= 999;
+  const validCurseDc = curseDc === undefined || (Number.isInteger(curseDc) && curseDc >= 1 && curseDc <= 999);
+  const selectedEffects = specificId === undefined ? effects : effects.filter(({ id }) => id === specificId);
+  const addEffect = () => {
+    if (!validEffect || !validCurseDc) return;
+    setEffects((current) => [...current, { id: nextId, name: name.trim(), spellLevel, casterLevel, curseDc, automatic }]);
+    setNextId(nextId + 1);
+    setName("");
+    setCurseDc(undefined);
+    setAutomatic(false);
+  };
+  const removeEffects = (ids: number[]) => {
+    setEffects((current) => current.filter(({ id }) => !ids.includes(id)));
+    if (specificId !== undefined && ids.includes(specificId)) setSpecificId(undefined);
+  };
+  return <fieldset className="precision-damage-controls">
+    <legend>Hone Soul</legend>
+    <label>Touched living creature<input maxLength={60} value={recipient} onChange={(event) => {
+      setRecipient(event.target.value);
+      setEffects([]);
+      setSpecificId(undefined);
+    }} /></label>
+    <p>Enter the ongoing spells, spell-like effects, or removable curses on the creature. One caster-level check can dispel up to {maximum} effects.</p>
+    <label>Dispel effect name<input maxLength={60} value={name} onChange={(event) => setName(event.target.value)} /></label>
+    <label>Dispel effect spell level<input type="number" min={0} max={9} value={Number.isNaN(spellLevel) ? "" : spellLevel}
+      onChange={(event) => setSpellLevel(event.target.valueAsNumber)} /></label>
+    <label>Dispel effect caster level<input type="number" min={1} max={999} value={Number.isNaN(casterLevel) ? "" : casterLevel}
+      onChange={(event) => setCasterLevel(event.target.valueAsNumber)} /></label>
+    <label>Removable curse DC (optional)<input type="number" min={1} max={999} value={curseDc ?? ""}
+      onChange={(event) => setCurseDc(event.target.value === "" ? undefined : event.target.valueAsNumber)} /></label>
+    <label className="attack-damage-toggle"><input type="checkbox" checked={automatic}
+      onChange={(event) => setAutomatic(event.target.checked)} /> You cast this effect and choose automatic success</label>
+    <button type="button" className="secondary-button" disabled={!validEffect || !validCurseDc} onClick={addEffect}>Add dispel effect</button>
+    {effects.length > 0 && <ul aria-label="Hone Soul effects">{effects.map((effect) => <li key={effect.id}>
+      {effect.name} · DC {effect.curseDc ?? 11 + effect.casterLevel} {effect.automatic ? "· automatic success" : ""}
+      <button type="button" className="secondary-button" onClick={() => removeEffects([effect.id])}>Remove {effect.name}</button>
+    </li>)}</ul>}
+    <label>Hone Soul target effect<select value={specificId ?? ""} onChange={(event) =>
+      setSpecificId(event.target.value ? Number(event.target.value) : undefined)}>
+      <option value="">All listed effects</option>
+      {effects.map((effect) => <option key={effect.id} value={effect.id}>{effect.name} · level {effect.spellLevel} · caster level {effect.casterLevel}</option>)}
+    </select></label>
+    <button type="button" disabled={used || remaining < 1 || !recipient.trim() || !selectedEffects.length}
+      onClick={() => removeEffects(onDispel(recipient.trim(), selectedEffects, specificId === undefined ? maximum : 1))}>
+      Roll Hone Soul dispel (1 ki, standard)
+    </button>
   </fieldset>;
 }
