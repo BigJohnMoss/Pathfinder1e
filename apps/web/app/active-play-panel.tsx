@@ -40,7 +40,7 @@ type StunningFistAttempt = {
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike };
-type PendingDamage = Omit<AttackOptions, "counterMissChance"> & { multiplier: number };
+type PendingDamage = Omit<AttackOptions, "counterMissChance"> & { multiplier: number; strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal"> };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 export const savageLeapFlatFootedId = "savage-leap-flat-footed";
 
@@ -119,7 +119,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -137,6 +137,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   ironBodyActive?: boolean;
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
+  softstrikeDamage?: { lethal: string; nonlethal: string };
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
@@ -165,6 +166,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   onNonlethalDamageChange?: (value: number) => void;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
+  const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
   const appliesToAttack = (effect: ActiveEffect, attack: EquipmentAttack) => !effect.weaponIds?.length || effect.weaponIds.includes(attack.id);
   const attackEffectBonus = (effect: ActiveEffect, attack: EquipmentAttack) => effect.weaponEnhancementBonus ? Math.max(0, effect.bonus - (attack.enhancementBonus ?? 0)) : effect.bonus;
   const attackRollEffects = effects.filter((effect) => !effect.consumeOnUse
@@ -177,9 +179,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       .reduce((total, effect) => total + attackEffectBonus(effect, attack), 0);
     const damageEffects = effects.filter((effect) => !effect.consumeOnUse && (effect.target === "damageRolls" || effect.target === "weaponDamageRolls" || (effect.target === "meleeDamageRolls" && !attack.range)) && appliesToAttack(effect, attack));
     const damageRollBonus = damageEffects.reduce((total, effect) => total + attackEffectBonus(effect, attack), 0);
+    const softstrike = softstrikeDamage && (attack.id === "unarmed-strike" || !attack.range || attack.nonlethal);
+    const nonlethal = softstrike ? softstrikeNonlethal : attack.nonlethal;
+    const convertsToLethal = softstrike && !nonlethal && attack.nonlethal;
     return {
       ...attack,
-      attack: attack.attack + attackRollBonus,
+      nonlethal,
+      damage: softstrikeDamage && attack.id === "unarmed-strike" && !ironBodyActive
+        ? softstrikeDamage[nonlethal ? "nonlethal" : "lethal"] : attack.damage,
+      attack: attack.attack + attackRollBonus - (convertsToLethal ? 4 : 0),
       maneuverModifier: (attack.maneuverModifier ?? 0) + attackRollBonus,
       damageBonus: attack.damageBonus + damageRollBonus,
       damageType: damageEffects.findLast((effect) => effect.damageType)?.damageType,
@@ -455,7 +463,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}${doubleDamage ? " · Pinning Knockout ×2" : ""}${damageReduction ? ` · DR ${damageReduction}` : ""}`,
       rolls: result.rolls,
       total: damage,
-      verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
+      verdict: nonlethal || attack.nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
     return damage;
   };
@@ -723,6 +731,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict,
         flurryStrike && stunningAttempt ? stunningAttemptName(stunningAttempt) : undefined,
         flurryStrike ? palmAttempt?.name : undefined,
+        attack.nonlethal ? "Nonlethal attack" : undefined,
       ].filter(Boolean).join(" · "),
       rolls: result.rolls,
       total: result.total,
@@ -750,7 +759,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     if (hit) {
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
-      setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), { multiplier, stunningAttempt, palmAttempt, flurryStrike }] }));
+      const strikeDamage = softstrikeDamage ? { damage: attack.damage, nonlethal: attack.nonlethal } : undefined;
+      setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage }] }));
     }
     if (incorporealHit && ghostTouchGrappleDc !== undefined) {
       const save = rollD20Check(opponentReflex);
@@ -766,11 +776,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
   };
   const rollDamage = (attack: EquipmentAttack) => {
-    const match = attack.damage.match(/^(\d+)d(\d+)$/i);
-    const fixedDamage = /^\d+$/.test(attack.damage) ? Number(attack.damage) : undefined;
+    const pending = pendingDamage[attack.id] ?? [];
+    const { damage, nonlethal } = pending[0]?.strikeDamage ?? attack;
+    const match = damage.match(/^(\d+)d(\d+)$/i);
+    const fixedDamage = /^\d+$/.test(damage) ? Number(damage) : undefined;
     if (!match && fixedDamage === undefined) return;
     const appliesTrumpCard = attack.range === undefined && successfulMeleeAttackIds.includes(attack.id);
-    const pending = pendingDamage[attack.id] ?? [];
     const flurryStrike = pending[0]?.flurryStrike;
     const modifier = attack.damageBonus + (flurryStrike?.damageAdjustment ?? 0)
       + (appliesTrumpCard ? oneShotEffects("meleeDamageRolls").reduce((total, effect) => total + effect.bonus, 0) : 0);
@@ -792,9 +803,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
       precision.map((rule) => rule.label).join(" + "),
-      total < 1 ? "1 nonlethal damage" : "",
+      total < 1 ? "1 nonlethal damage" : nonlethal ? "Nonlethal damage" : "",
     ].filter(Boolean).join(" · ");
-    const damageFormula = `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`;
+    const damageFormula = `${damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`;
     const baseFormula = multiplier > 1 ? `(${damageFormula}) ×${multiplier}` : damageFormula;
     recordRoll({
       label: `${attack.name} damage`,
@@ -1008,6 +1019,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
+      {softstrikeDamage && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={softstrikeNonlethal} onChange={(event) => setSoftstrikeNonlethal(event.target.checked)} />
+        Use Feather Touch for nonlethal attacks
+      </label>}
       {quiveringPalm && <fieldset className="precision-damage-controls">
         <legend>{quiveringPalm.name}</legend>
         <p>Daily uses {quiveringPalm.used ? 0 : 1} / 1 · Fortitude DC {quiveringPalm.dc}</p>
@@ -1146,11 +1161,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
                 const palmAttempt = declarePalm();
                 if (palmAttempt) rollAttack(attack, { palmAttempt });
               }}>Roll {quiveringPalm.name} attack</button>}
-            {stunningFist && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canUseStunningFist}
+            {stunningFist && (attack.id === "unarmed-strike" || (softstrikeDamage && attack.nonlethal)) && <button type="button" disabled={blocked || !canUseStunningFist}
               onClick={() => {
                 const attempt = startStunningFist();
                 if (attempt) rollAttack(attack, { stunningAttempt: attempt });
-              }}>Roll Stunning Fist attack</button>}
+              }}>{attack.id === "unarmed-strike" ? "Roll Stunning Fist attack" : `Roll Stunning Fist with ${attack.name}`}</button>}
             {stunningFist?.canNeckbreaker && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canTryNeckbreaker}
               onClick={() => {
                 const attempt = startStunningFist({ neckbreaker: neckbreakerTarget });
@@ -1166,7 +1181,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
       hasted={Boolean(hasteAttackEffect)}
-      stunningFist={stunningFist ? { available: canUseStunningFist, usesKi: useDebilitatingKi } : undefined}
+      stunningFist={stunningFist ? { available: canUseStunningFist, usesKi: useDebilitatingKi, withNonlethalWeapon: Boolean(softstrikeDamage) } : undefined}
       palm={quiveringPalm ? { name: quiveringPalm.name, available: canDeclarePalm } : undefined}
       onUseKi={() => {
         monkFlurry.ki?.spend(1);

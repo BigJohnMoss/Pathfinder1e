@@ -42,6 +42,7 @@ import {
   equippedArcaneSpellFailureChance,
   equippedWeaponAttacks,
   masteredWeaponAttack,
+  softstrikeUnarmedDamage,
   unarmedStrikeAttack,
   type CoinPurse,
   type InventoryEntry,
@@ -3862,6 +3863,9 @@ export default function Home() {
       - combatManeuverAbilityModifier(combat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
+  const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
+    ? softstrikeUnarmedDamage(ancestry.size, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
+    : undefined;
   const combatAttacks = [...equippedWeaponAttacks(
     inventory,
     progression.baseAttackBonus,
@@ -5207,6 +5211,7 @@ export default function Home() {
                 passiveDamageReduction={armorMasteryDefense?.value}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
+                softstrikeDamage={softstrikeDamage}
                 monkFlurry={hasMonkFlurry ? {
                   monkLevel: monkClassLevel,
                   baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,

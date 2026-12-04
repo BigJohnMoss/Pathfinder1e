@@ -2546,6 +2546,56 @@ test("resolves Disabling Palm and Incapacitating Palm as timed unconsciousness",
   }
 });
 
+test("Softstrike Monk declares nonlethal weapon attacks and retains each hit's unarmed damage mode", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" });
+  const result = (name: string) => screen.getAllByLabelText(`${name} total`)[0].closest("li")?.textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+  await tab("Storage");
+  for (const [id, name] of [["nunchaku", "Nunchaku"], ["sling", "Sling"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(within(screen.getByLabelText(`${name} quantity`).closest("article")!).getByLabelText("Equipped"));
+  }
+  await tab("Actions");
+  fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "1" } });
+  const nonlethal = screen.getByLabelText("Use Feather Touch for nonlethal attacks");
+  const weapon = button("Roll Nunchaku attack").closest("article")!;
+  const attackLine = () => within(weapon).getByText(/^Attack /).textContent;
+  const nonlethalAttackLine = attackLine();
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(button("Roll Unarmed strike attack"));
+    await user.click(nonlethal);
+    assert.equal(attackLine(), nonlethalAttackLine);
+    assert.equal(screen.queryByRole("button", { name: "Roll Stunning Fist with Nunchaku" }), null);
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.match(result("Unarmed strike damage"), /1d8.*Nonlethal damage/);
+    await user.click(button("Roll Unarmed strike attack"));
+    await user.click(nonlethal);
+    await user.click(button("Roll Unarmed strike damage"));
+    assert.match(result("Unarmed strike damage"), /1d6/);
+    assert.doesNotMatch(result("Unarmed strike damage"), /Nonlethal damage/);
+    assert.equal(screen.queryByRole("button", { name: "Roll Stunning Fist with Sling" }), null);
+    await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+    await user.selectOptions(screen.getByLabelText("Flurry weapon"), "nunchaku");
+    await user.click(screen.getByLabelText("Declare Stunning Fist on this strike"));
+    await user.click(button(/^Roll flurry attack 1 of 2/));
+    await user.click(button("Roll Nunchaku damage"));
+    assert.match(result("Nunchaku damage"), /Flurry strike 1.*Nonlethal damage/);
+    assert.ok(button("Roll Stunning Fist Fortitude save"));
+  } finally {
+    Math.random = originalRandom;
+  }
+  await tab("Basic info");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "20" } });
+  await tab("Actions");
+  assert.match(button("Roll Unarmed strike attack").closest("article")?.textContent ?? "", /4d8/);
+});
+
 test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
   const user = userEvent.setup();
   render(<Home />);
