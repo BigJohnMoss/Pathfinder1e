@@ -2484,6 +2484,35 @@ test("Underfoot Trip grants Improved Trip and scales standard and flurry trip ma
   assert.ok(screen.getByText(/Count as colossal for trip. Largest trippable size is colossal/));
 });
 
+test("Core Monk Fast Movement applies by monk level while unarmored and unencumbered", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const setLevel = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  const speed = () => screen.getByText("Land speed").parentElement?.textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  setLevel("2");
+  await tab("Actions");
+  assert.match(speed(), /30 ft\./);
+  await tab("Basic info");
+  setLevel("6");
+  await tab("Actions");
+  assert.match(speed(), /50 ft\./);
+  assert.match(screen.getByLabelText("Land speed calculation").textContent ?? "", /Monk Fast Movement: \+20 ft/);
+  await tab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "heavy-wooden-shield");
+  const shield = () => within(screen.getByLabelText("Heavy wooden shield quantity").closest("article")!).getByLabelText("Equipped");
+  await user.click(shield());
+  await tab("Actions");
+  assert.match(speed(), /30 ft\./);
+  await tab("Storage");
+  await user.click(shield());
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-sohei");
+  await tab("Actions");
+  assert.doesNotMatch(screen.getByLabelText("Land speed calculation").textContent ?? "", /Monk Fast Movement/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

@@ -121,7 +121,11 @@ export function archetypeSkillAbilityOverrides(archetype: CharacterArchetype): N
 export function effectiveArchetypeSkillAbility(archetypes: CharacterArchetype[], classLevels: Record<string, number>, skill: string, defaultAbility: AbilityName): AbilityName;
 export function inferArchetypeSkillBonusAdjustments(archetype: CharacterArchetype): NonNullable<CharacterArchetype["skillBonusAdjustments"]>;
 export function archetypeSkillBonusAdjustments(archetype: CharacterArchetype): NonNullable<CharacterArchetype["skillBonusAdjustments"]>;
-export function characterLandSpeed(baseSpeed: number, armorCategory: "none" | "light" | "medium" | "heavy", load: "light" | "medium" | "heavy" | "overloaded", archetypes: CharacterArchetype[], classLevels: Record<string, number>, lameCurseLevel?: number, options?: { ignoreArmorAndLoadReduction?: boolean; ignoreArmorReduction?: boolean }): { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }>; slowedByEquipment: boolean };
+export function characterLandSpeed(
+  baseSpeed: number, armorCategory: "none" | "light" | "medium" | "heavy", load: "light" | "medium" | "heavy" | "overloaded",
+  archetypes: CharacterArchetype[], classLevels: Record<string, number>, lameCurseLevel?: number,
+  options?: { ignoreArmorAndLoadReduction?: boolean; ignoreArmorReduction?: boolean; enhancement?: { bonus: number; source: string } },
+): { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }>; slowedByEquipment: boolean };
 export function spellIsAvailableToAncestry(spell: { requiredAncestryIds?: string[] }, ancestry: { id: string; subtypes: string[] }): boolean;
 export function spellsAvailableToClass<T extends { id: string; name: string; levelByClass: Record<string, number> }>(spells: T[], classId: string, maximumSpellLevel: number, spellListAdditions?: Record<string, number>, spellListExclusions?: string[]): T[];
 export function normalizePreparedSpells<T extends { id: string; levelByClass: Record<string, number> }>(preparedSpellIds: string[], spells: T[], classId: string, preparedLimits: Array<{ level: number; count: number }>): string[];
