@@ -8,6 +8,7 @@ import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
+import { lifeGivingBlowsEffectId, LifeGivingBlowsDamage, type LifeGivingTarget } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -40,7 +41,11 @@ type StunningFistAttempt = {
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike };
-type PendingDamage = Omit<AttackOptions, "counterMissChance"> & { multiplier: number; strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType"> };
+type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
+  multiplier: number;
+  strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
+  lifeGivingTarget?: LifeGivingTarget;
+};
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 export const savageLeapFlatFootedId = "savage-leap-flat-footed";
 
@@ -119,7 +124,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -138,6 +143,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
   softstrikeDamage?: { lethal: string; nonlethal: string };
+  lifeGivingBlows?: { constructs: boolean; rounds: number; ki?: MonkFlurry["ki"] };
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
@@ -168,6 +174,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
 }) {
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
   const [weaponDamageTypes, setWeaponDamageTypes] = useState<Record<string, string>>({});
+  const [lifeGivingTarget, setLifeGivingTarget] = useState<LifeGivingTarget>({ name: "", kind: "other" });
+  const [lifeGivingHit, setLifeGivingHit] = useState<LifeGivingTarget>();
+  const selectedLifeGivingTarget = lifeGivingBlows && lifeGivingTarget.kind !== "other" && lifeGivingTarget.name.trim()
+    ? { ...lifeGivingTarget, name: lifeGivingTarget.name.trim() } : undefined;
+  const lifeGivingEffect = (target: LifeGivingTarget) => effects.find(({ id }) => id === lifeGivingBlowsEffectId(target));
+  const currentLifeGivingEffect = selectedLifeGivingTarget ? lifeGivingEffect(selectedLifeGivingTarget) : undefined;
   const appliesToAttack = (effect: ActiveEffect, attack: EquipmentAttack) => !effect.weaponIds?.length || effect.weaponIds.includes(attack.id);
   const attackEffectBonus = (effect: ActiveEffect, attack: EquipmentAttack) => effect.weaponEnhancementBonus ? Math.max(0, effect.bonus - (attack.enhancementBonus ?? 0)) : effect.bonus;
   const attackRollEffects = effects.filter((effect) => !effect.consumeOnUse
@@ -377,6 +389,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
     setFlurryTurn((current) => current + 1);
+    setLifeGivingHit(undefined);
     setOpportunityAttacksSpent(0);
     setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
@@ -768,7 +781,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       const strikeDamage = softstrikeDamage || attack.physicalDamageType
         ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
-      setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage }] }));
+      setPendingDamage((current) => ({ ...current, [attack.id]: [
+        ...(current[attack.id] ?? []),
+        { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget },
+      ] }));
+      if (attack.id === "unarmed-strike" && selectedLifeGivingTarget &&
+        (selectedLifeGivingTarget.kind === "undead" || lifeGivingBlows?.constructs)) setLifeGivingHit(selectedLifeGivingTarget);
     }
     if (incorporealHit && ghostTouchGrappleDc !== undefined) {
       const save = rollD20Check(opponentReflex);
@@ -786,6 +804,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const rollDamage = (attack: EquipmentAttack) => {
     const pending = pendingDamage[attack.id] ?? [];
     const { damage, nonlethal, physicalDamageType } = pending[0]?.strikeDamage ?? attack;
+    const lifeGivingTarget = pending.length ? pending[0].lifeGivingTarget : selectedLifeGivingTarget;
     const match = damage.match(/^(\d+)d(\d+)$/i);
     const fixedDamage = /^\d+$/.test(damage) ? Number(damage) : undefined;
     if (!match && fixedDamage === undefined) return;
@@ -806,6 +825,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const precisionDice = precision.reduce((total, rule) => total + rule.dice, pressuringDice);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
     const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionResult.total);
+    const immuneToNonlethal = (nonlethal || total < 1) && lifeGivingTarget && !lifeGivingEffect(lifeGivingTarget);
     const damageNotes = [
       flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
@@ -813,6 +833,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       precision.map((rule) => rule.label).join(" + "),
       physicalDamageType ? `${physicalDamageType} damage` : "",
       total < 1 ? "1 nonlethal damage" : nonlethal ? "Nonlethal damage" : "",
+      immuneToNonlethal ? `${lifeGivingTarget.name} is immune to nonlethal damage` : "",
     ].filter(Boolean).join(" · ");
     const damageFormula = `${damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`;
     const baseFormula = multiplier > 1 ? `(${damageFormula}) ×${multiplier}` : damageFormula;
@@ -820,12 +841,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       label: `${attack.name} damage`,
       formula: `${baseFormula}${precisionDice ? ` + ${precisionDice}d6 precision` : ""}`,
       rolls: [...baseDamageRolls.flatMap(({ rolls }) => rolls), ...precisionResult.rolls],
-      total: Math.max(1, total),
+      total: immuneToNonlethal ? 0 : Math.max(1, total),
       verdict: damageNotes || undefined,
     });
-    const stunningAttempt = pending[0]?.stunningAttempt;
+    const stunningAttempt = immuneToNonlethal ? undefined : pending[0]?.stunningAttempt;
     if (stunningAttempt) setPendingStunningSaves((current) => [...current, stunningAttempt]);
-    const palmAttempt = pending[0]?.palmAttempt;
+    const palmAttempt = immuneToNonlethal ? undefined : pending[0]?.palmAttempt;
     if (palmAttempt?.sequence === palmSequence.current) {
       if (palmAttempt.immune) {
         recordRoll({ label: `${palmAttempt.name} mark`, formula: "Target immunity", rolls: [], total: 0,
@@ -1032,6 +1053,34 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <input type="checkbox" checked={softstrikeNonlethal} onChange={(event) => setSoftstrikeNonlethal(event.target.checked)} />
         Use Feather Touch for nonlethal attacks
       </label>}
+      {lifeGivingBlows && <fieldset className="precision-damage-controls">
+        <legend>Life-Giving Blows</legend>
+        <label>Life-Giving Blows target type<select value={lifeGivingTarget.kind} onChange={(event) => {
+          setLifeGivingTarget({ ...lifeGivingTarget, kind: event.target.value as LifeGivingTarget["kind"] });
+        }}>
+          <option value="other">Other or already vulnerable</option><option value="undead">Undead</option><option value="construct">Construct</option>
+        </select></label>
+        {lifeGivingTarget.kind !== "other" && <label>Life-Giving Blows target name<input maxLength={60}
+          value={lifeGivingTarget.name} onChange={(event) => setLifeGivingTarget({ ...lifeGivingTarget, name: event.target.value })} /></label>}
+        {lifeGivingTarget.kind === "construct" && !lifeGivingBlows.constructs && <p>Life-Giving Blows affects constructs from monk level 10.</p>}
+        {lifeGivingHit && <button type="button" disabled={!lifeGivingBlows.ki?.remaining || lifeGivingBlows.rounds < 1} onClick={() => {
+          if (!lifeGivingBlows.ki?.remaining || lifeGivingBlows.rounds < 1) return;
+          lifeGivingBlows.ki.spend(1);
+          const id = lifeGivingBlowsEffectId(lifeGivingHit);
+          onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), {
+            id, name: `Life-Giving Blows · ${lifeGivingHit.name}`, target: "enemy", bonus: 0,
+            roundsRemaining: lifeGivingBlows.rounds, description: `${lifeGivingHit.name} loses immunity to nonlethal damage.`,
+          }]);
+          setLifeGivingHit(undefined);
+        }}>Spend 1 ki on Life-Giving Blows against {lifeGivingHit.name} (free)</button>}
+        {selectedLifeGivingTarget && currentLifeGivingEffect && <LifeGivingBlowsDamage key={currentLifeGivingEffect.id}
+          target={selectedLifeGivingTarget.name} rounds={currentLifeGivingEffect.roundsRemaining} onDestroy={(nonlethal) => {
+            recordRoll({ label: "Life-Giving Blows destruction", formula: "Nonlethal damage exceeds current hit points",
+              rolls: [], total: nonlethal, verdict: `${selectedLifeGivingTarget.name} is destroyed.` });
+            onEffectsChange((current) => current.filter(({ id }) => id !== currentLifeGivingEffect.id));
+            setLifeGivingHit(undefined);
+          }} />}
+      </fieldset>}
       {quiveringPalm && <fieldset className="precision-damage-controls">
         <legend>{quiveringPalm.name}</legend>
         <p>Daily uses {quiveringPalm.used ? 0 : 1} / 1 · Fortitude DC {quiveringPalm.dc}</p>
