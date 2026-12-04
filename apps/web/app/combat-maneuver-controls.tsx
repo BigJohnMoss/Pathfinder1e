@@ -93,6 +93,7 @@ export type ManeuverStats = {
   selfFlatFooted?: boolean;
   whirlingHoldRounds?: number;
   trip?: TripSize;
+  maneuverDefense?: boolean;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -489,6 +490,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}
         {escaping && " Escaping a grapple does not provoke an attack of opportunity."}
         {!escaping && !maintaining && !usingGrab && improvedBonus > 0 && " Your Improved feat prevents the usual attack of opportunity."}
+        {stats.maneuverDefense && improvedBonus > 0 && ` An opponent attempting ${maneuver.name.toLowerCase()} against you provokes an attack of opportunity, even with its own Improved feat.`}
         {maintaining && !finisher && (greaterBonus ? " Greater Grapple lets you maintain as a move action." : " Maintaining normally takes a standard action.")}
         {canChooseMaintenanceTiming && hasRapidGrappler && (rapidGrapplerReady
           ? " Rapid Grappler’s swift check is available at −5 CMB."
