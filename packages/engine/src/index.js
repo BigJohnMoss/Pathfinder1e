@@ -1250,6 +1250,8 @@ export function normalizeCharacterDraft(
             target: effect.target,
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
+            ...(Number.isInteger(effect.daysRemaining) && effect.daysRemaining > 0
+              ? { daysRemaining: Math.min(9999, effect.daysRemaining) } : {}),
             ...(effect.target === "enemy" && Number.isInteger(effect.startsAfterRounds) && effect.startsAfterRounds > 0
               ? { startsAfterRounds: Math.min(99999, effect.startsAfterRounds) }
               : {}),
