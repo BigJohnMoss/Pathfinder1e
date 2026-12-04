@@ -1155,6 +1155,11 @@ export function normalizeCharacterDraft(
       || (draft.grabHold === "one-limb" && (draft.grappleCondition === undefined || draft.grappleCondition === "none" || draft.grappleCondition === "pinning"))
       ? { grabHold: draft.grabHold }
       : {}),
+    ...(Number.isInteger(draft.jointLockFatigueRounds) && draft.jointLockFatigueRounds >= 10 && draft.jointLockFatigueRounds <= 20
+      && (draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning"
+        || (draft.grabHold === "one-limb" && (!draft.grappleCondition || draft.grappleCondition === "none")))
+      ? { jointLockFatigueRounds: draft.jointLockFatigueRounds }
+      : {}),
     ...(draft.grappleCondition === "pinning" && Number.isInteger(draft.chokehold?.constitution)
       && draft.chokehold.constitution >= 1 && draft.chokehold.constitution <= 99
       && Number.isInteger(draft.chokehold.breathRemaining) && draft.chokehold.breathRemaining >= 0

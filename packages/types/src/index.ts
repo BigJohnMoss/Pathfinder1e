@@ -108,6 +108,7 @@ export interface CharacterDraftV1 {
   grappleCondition?: Exclude<GrappleCondition, "none">;
   grabHold?: GrabHold;
   chokehold?: Chokehold;
+  jointLockFatigueRounds?: number;
   activeEffects: ActiveEffect[];
   inventory: Array<{
     itemId: string;

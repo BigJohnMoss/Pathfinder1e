@@ -559,6 +559,7 @@ export default function Home() {
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [grabHold, setGrabHold] = useState<GrabHold>();
   const [chokehold, setChokehold] = useState<Chokehold>();
+  const [jointLockFatigueRounds, setJointLockFatigueRounds] = useState<number>();
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
@@ -3754,6 +3755,7 @@ export default function Home() {
     nonlethalDamage,
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(chokehold && grappleCondition === "pinning" ? { chokehold } : {}),
+    ...(jointLockFatigueRounds ? { jointLockFatigueRounds } : {}),
     ...(grappleCondition !== "none" ? { grappleCondition } : {}),
     ...(grabHold ? { grabHold } : {}),
     activeEffects,
@@ -4547,6 +4549,7 @@ export default function Home() {
     setGrappleCondition(draft.grappleCondition ?? "none");
     setGrabHold(draft.grabHold);
     setChokehold(draft.chokehold);
+    setJointLockFatigueRounds(draft.jointLockFatigueRounds);
     setImmobilizedOrHelpless(false);
     setActiveEffects(draft.activeEffects);
     setInventory(draft.inventory);
@@ -4698,6 +4701,7 @@ export default function Home() {
     setGrappleCondition("none");
     setGrabHold(undefined);
     setChokehold(undefined);
+    setJointLockFatigueRounds(undefined);
     setImmobilizedOrHelpless(false);
     setActiveEffects([]);
     setInventory([]);
@@ -5155,6 +5159,8 @@ export default function Home() {
                 }}
                 chokehold={grappleCondition === "pinning" ? chokehold : undefined}
                 onChokeholdChange={setChokehold}
+                jointLockFatigueRounds={jointLockFatigueRounds}
+                onJointLockChange={setJointLockFatigueRounds}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
@@ -5190,6 +5196,7 @@ export default function Home() {
                   sleeperHold,
                   tetoriGrab,
                   savageTossLevel: progression.features.some(({ id }) => id === "monk-lifting-hand-savage-toss-ex-4") ? monkClassLevel : 0,
+                  jointLockLevel: progression.features.some(({ id }) => id === "monk-lifting-hand-joint-lock-ex-10") ? monkClassLevel : 0,
                   inescapableGrasp,
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,

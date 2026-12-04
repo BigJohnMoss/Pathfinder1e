@@ -2131,6 +2131,59 @@ test("resolves Savage Slam and Lifting Hand's increased throw range", async () =
   }
 });
 
+test("tracks Lifting Hand Joint Lock through maintenance, escape, and fatigue", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-lifting-hand");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "9" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  assert.equal(within(action).queryByRole("option", { name: "Joint Lock" }), null);
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "10" } });
+  await user.selectOptions(action, "joint-lock");
+  const lock = () => screen.getByRole("button", { name: /^Roll Joint Lock/ }) as HTMLButtonElement;
+  assert.equal(lock().disabled, true);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.selectOptions(action, "start");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple \(/ }));
+    await user.selectOptions(action, "joint-lock");
+    await user.click(screen.getByLabelText("Target lacks a limb you can lock"));
+    assert.equal(lock().disabled, true);
+    await user.click(screen.getByLabelText("Target lacks a limb you can lock"));
+    await user.click(screen.getByLabelText("Target is immune to pain effects"));
+    await user.click(lock());
+    assert.equal(screen.queryByText("Active Joint Lock"), null);
+    await user.click(screen.getByLabelText("Target is immune to pain effects"));
+    await user.click(lock());
+    assert.ok(screen.getByText("Active Joint Lock"));
+    assert.equal(lock().disabled, true);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    await user.selectOptions(action, "maintain");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.ok(screen.getByText("Active Joint Lock"));
+
+    await user.click(screen.getByRole("button", { name: /^Roll opponent escape/ }));
+    assert.equal(screen.getByLabelText("Opponent grapple escape total").textContent, "9");
+    assert.ok(screen.getByText("Active Joint Lock"));
+    Math.random = () => 0.95;
+    await user.click(screen.getByRole("button", { name: /^Roll opponent escape/ }));
+    assert.equal(screen.queryByText("Active Joint Lock"), null);
+    assert.match(screen.getByLabelText("Joint Lock ended total").closest("li")?.textContent ?? "", /fatigued for 10 rounds/);
+    const fatigue = () => screen.queryByText("Joint Lock fatigue")?.closest("li")?.textContent ?? "";
+    assert.match(fatigue(), /10 rounds/);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.match(fatigue(), /· 9 rounds/);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
