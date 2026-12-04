@@ -58,6 +58,10 @@ export type ManeuverRollInput = {
   savageSlamSolidLanding?: boolean;
   jointLockPainImmune?: boolean;
   counterThrowSlam?: "own-turn" | "outside-turn";
+  overheadFlipFortitude?: number;
+  savageLeapMove?: boolean;
+  savageLeapFearImmune?: boolean;
+  slamDamageReduction?: number;
 };
 
 export type ManeuverStats = {
@@ -80,6 +84,8 @@ export type ManeuverStats = {
   savageTossLevel?: number;
   jointLockLevel?: number;
   counterThrow?: boolean;
+  baseAttackBonus?: number;
+  selfFlatFooted?: boolean;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -145,6 +151,11 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [jointLockPainImmune, setJointLockPainImmune] = useState(false);
   const [counterThrowOwnTurn, setCounterThrowOwnTurn] = useState(false);
   const [counterThrowFlatFooted, setCounterThrowFlatFooted] = useState(false);
+  const [overheadFlipImmune, setOverheadFlipImmune] = useState(false);
+  const [overheadFlipFortitude, setOverheadFlipFortitude] = useState(0);
+  const [leapMove, setLeapMove] = useState(false);
+  const [leapFearImmune, setLeapFearImmune] = useState(false);
+  const [slamDamageReduction, setSlamDamageReduction] = useState(0);
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
@@ -165,8 +176,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const usingJointLock = grappling && grappleAction === "joint-lock";
   const canJointLock = (inGrapple || Boolean(stats.grabHold)) && !targetLacksLimb && !jointLockActive;
   const controlsHold = inGrapple || Boolean(stats.grabHold);
-  const canSlam = controlsHold && (immediateSlam ? !(counterThrowOwnTurn ? counterThrow.swiftActionSpent : counterThrow.nextSwiftReserved) && !counterThrowFlatFooted
+  const canSlam = controlsHold && (immediateSlam ? !(counterThrowOwnTurn ? counterThrow.swiftActionSpent : counterThrow.nextSwiftReserved) && !counterThrowFlatFooted && !stats.selfFlatFooted
     : subsequentRound && !grappleStartedThisRound);
+  const hasOverheadFlip = usingSavageSlam && stats.featIds.has("overhead-flip");
+  const hasSavageLeap = usingSavageSlam && stats.featIds.has("savage-leap");
   const slamHazardDefense = usingSavageSlam && slamIntoHazard && (stats.savageTossLevel ?? 0) < 8 ? 4 : 0;
   const canChokehold = (inGrapple || Boolean(stats.grabHold)) && !chokeholdOversized && !chokeholdActive;
   const movingGrapple = grappling && grappleAction === "move";
@@ -307,6 +320,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           savageSlamSolidLanding: usingSavageSlam ? slamSolidLanding : undefined,
           jointLockPainImmune: usingJointLock ? jointLockPainImmune : undefined,
           counterThrowSlam: immediateSlam ? counterThrowOwnTurn ? "own-turn" : "outside-turn" : undefined,
+          overheadFlipFortitude: hasOverheadFlip && !overheadFlipImmune ? overheadFlipFortitude : undefined,
+          savageLeapMove: hasSavageLeap && leapMove && grappleMoveDistance > 0,
+          savageLeapFearImmune: hasSavageLeap && leapFearImmune,
+          slamDamageReduction: hasSavageLeap ? slamDamageReduction : undefined,
         })}>{buttonName} ({signed(modifier)})</button>}
       </div>
       {startingGrapple && <label className="attack-damage-toggle">
@@ -344,7 +361,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {immediateSlam && <>
           <label className="attack-damage-toggle"><input type="checkbox" checked={counterThrowOwnTurn} onChange={(event) => setCounterThrowOwnTurn(event.target.checked)} />
             Still your turn</label>
-          <label className="attack-damage-toggle"><input type="checkbox" checked={counterThrowFlatFooted} onChange={(event) => setCounterThrowFlatFooted(event.target.checked)} />
+          <label className="attack-damage-toggle"><input type="checkbox" checked={counterThrowFlatFooted || Boolean(stats.selfFlatFooted)} disabled={stats.selfFlatFooted} onChange={(event) => setCounterThrowFlatFooted(event.target.checked)} />
             You are flat-footed</label>
           <button type="button" className="secondary-button" onClick={counterThrow.cancel}>Keep grapple without slamming</button>
         </>}
@@ -353,6 +370,20 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {slamIntoHazard && <p className="hint">{slamHazardDefense ? `Hazardous landing increases the opponent’s CMD to ${targetDefense + slamHazardDefense}.` : "Savage Toss removes the hazard bonus to CMD."}</p>}
         <label className="attack-damage-toggle"><input type="checkbox" checked={slamSolidLanding} onChange={(event) => setSlamSolidLanding(event.target.checked)} />
           Opponent lands on a solid surface</label>
+        {hasSavageLeap && <>
+          <label className="attack-damage-toggle"><input type="checkbox" checked={leapMove && grappleMoveDistance > 0} disabled={grappleMoveDistance === 0} onChange={(event) => setLeapMove(event.target.checked)} />
+            Move up to {grappleMoveDistance} ft. with Savage Leap before releasing</label>
+          {slamSolidLanding && <label>Savage Slam target damage reduction<input type="number" min="0" max="999" step="1" value={slamDamageReduction}
+            onChange={(event) => setSlamDamageReduction(boundedInteger(event.target.value, 0, 999))} /></label>}
+          {slamSolidLanding && <label className="attack-damage-toggle"><input type="checkbox" checked={leapFearImmune} onChange={(event) => setLeapFearImmune(event.target.checked)} />
+            Savage Leap target is immune to fear</label>}
+        </>}
+        {hasOverheadFlip && <>
+          <label className="attack-damage-toggle"><input type="checkbox" checked={overheadFlipImmune} onChange={(event) => setOverheadFlipImmune(event.target.checked)} />
+            Overhead Flip target is an ooze, incorporeal, or immune to critical hits</label>
+          {!overheadFlipImmune && <label>Overhead Flip target Fortitude bonus<input type="number" min="-99" max="99" step="1" value={overheadFlipFortitude}
+            onChange={(event) => setOverheadFlipFortitude(boundedInteger(event.target.value, -99, 99))} /></label>}
+        </>}
       </>}
       {usingCounterThrow && !immediateSlam && counterThrow && <p className="hint">
         {counterThrow.status === "readied" ? "When an opponent tries to attack you, roll against its CMD. A successful counter negates that attack." : counterThrow.status === "spent"

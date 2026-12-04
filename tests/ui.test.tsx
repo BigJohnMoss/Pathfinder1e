@@ -2270,6 +2270,58 @@ test("keeps Lifting Hand's earned Monk feat slots and removes the slot replaced 
   assertLiftingHandList();
 });
 
+test("resolves Overhead Flip and Savage Leap from successful slams", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-lifting-hand");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "14" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "18" } });
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.selectOptions(screen.getByLabelText("Bonus Feat level 6"), "overhead-flip");
+  await user.selectOptions(screen.getByLabelText("Bonus Feat level 14"), "savage-leap");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const defenses = () => (screen.getByText("AC / touch / flat-footed").nextElementSibling?.textContent ?? "").split(" / ").map(Number);
+  const originalAc = defenses()[0];
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  await user.selectOptions(screen.getByLabelText("Grapple action"), "savage-slam");
+  const condition = screen.getByLabelText("Current grapple condition");
+  await user.selectOptions(condition, "grappled");
+  const leap = screen.getByLabelText(/Move up to \d+ ft. with Savage Leap/);
+  await user.click(leap);
+  fireEvent.change(screen.getByLabelText("Overhead Flip target Fortitude bonus"), { target: { value: "5" } });
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(screen.getByRole("button", { name: /^Roll Savage Slam/ }));
+    assert.match(screen.getByLabelText("Savage Slam maneuver total").closest("li")?.textContent ?? "", /before releasing.*provoke attacks of opportunity/);
+    assert.match(screen.getByLabelText("Overhead Flip Fortitude save total").closest("li")?.textContent ?? "", /Failure against DC 20.*staggered/);
+    assert.ok(screen.getByText("Overhead Flip staggered"));
+    assert.ok(screen.getByText("Savage Leap shaken"));
+    assert.ok(screen.getByText("Savage Leap flat-footed"));
+    assert.equal(defenses()[0], defenses()[2]);
+    assert.ok(defenses()[0] < originalAc);
+    await user.click(screen.getByRole("button", { name: "Next round" }));
+    assert.equal(screen.queryByText("Savage Leap flat-footed"), null);
+    assert.equal(screen.queryByText("Savage Leap shaken"), null);
+    assert.equal(screen.queryByText("Overhead Flip staggered"), null);
+    assert.equal(defenses()[0], originalAc);
+
+    await user.selectOptions(condition, "grappled");
+    await user.click(leap);
+    await user.click(screen.getByLabelText(/Overhead Flip target is an ooze/));
+    fireEvent.change(screen.getByLabelText("Savage Slam target damage reduction"), { target: { value: "99" } });
+    await user.click(screen.getByRole("button", { name: /^Roll Savage Slam/ }));
+    assert.equal(screen.getAllByLabelText("Savage Slam damage total")[0].textContent, "0");
+    assert.equal(screen.getAllByLabelText("Overhead Flip Fortitude save total").length, 1);
+    assert.equal(screen.queryByText("Savage Leap shaken"), null);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
