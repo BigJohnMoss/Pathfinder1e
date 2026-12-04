@@ -2385,6 +2385,56 @@ test("tracks Whirling Hold sickness and rolls Dramatic Slam once against multipl
   }
 });
 
+test("Underfoot Grace applies its full-speed adjustment to movement Acrobatics checks", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const move = () => user.click(screen.getByText("Move past enemies (Acrobatics)", { selector: "summary" }));
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const button = () => screen.getByRole("button", { name: /Roll movement Acrobatics/ }) as HTMLButtonElement;
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "halfling");
+  await tab("Actions");
+  await move();
+  await user.selectOptions(screen.getByLabelText("Acrobatics movement pace"), "full");
+  assert.match(button().textContent ?? "", /DC 20/);
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-underfoot-adept");
+  await tab("Actions");
+  await move();
+  await user.selectOptions(screen.getByLabelText("Acrobatics movement pace"), "full");
+  assert.match(button().textContent ?? "", /DC 15/);
+  await user.selectOptions(screen.getByLabelText("Acrobatics route"), "space");
+  assert.equal(button().disabled, true);
+  await tab("Skills");
+  edit("Acrobatics ranks", "1");
+  await tab("Basic info");
+  edit("Level", "5");
+  await tab("Actions");
+  await move();
+  await user.selectOptions(screen.getByLabelText("Acrobatics route"), "space");
+  await user.selectOptions(screen.getByLabelText("Acrobatics movement pace"), "full");
+  edit("Previous opponents this round", "1");
+  assert.match(button().textContent ?? "", /DC 17/);
+  const originalRandom = Math.random;
+  Math.random = () => 0;
+  try {
+    await user.click(button());
+    assert.match(screen.getByLabelText("Movement Acrobatics total").closest("li")?.textContent ?? "", /action is spent/);
+    await user.selectOptions(screen.getByLabelText("Acrobatics movement pace"), "prone");
+    assert.match(button().textContent ?? "", /DC 22/);
+  } finally {
+    Math.random = originalRandom;
+  }
+  await tab("Storage");
+  await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "chainmail");
+  await user.click(within(screen.getByLabelText("Chainmail quantity").closest("article")!).getByLabelText("Equipped"));
+  await tab("Actions");
+  await move();
+  assert.equal(button().disabled, true);
+  assert.ok(screen.getByText(/Armor or encumbrance prevents Acrobatics movement/));
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

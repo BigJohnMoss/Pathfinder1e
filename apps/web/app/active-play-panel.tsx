@@ -8,6 +8,7 @@ import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
+import { AcrobaticsMovement } from "./acrobatics-movement";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -125,7 +126,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -165,6 +166,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   onRoundReset?: () => void;
   checks: CheckRoll[];
   skills: CheckRoll[];
+  movementAcrobatics?: { fullSpeedPenalty: number; speedRestricted: boolean };
   effects: ActiveEffect[];
   recurringHealing?: RecurringHealingRule[];
   skillCheckRules?: SkillCheckRule[];
@@ -949,6 +951,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     quiveringPalm.setMark(undefined);
   };
   const escapeArtist = skills.find(({ id }) => id === "Escape Artist");
+  const acrobatics = skills.find(({ id }) => id === "Acrobatics");
+  const acrobaticsMovementModifier = (acrobatics?.modifier ?? 0) + timedSkillBonus("Acrobatics")
+    + oneShotEffects("skillChecks").reduce((total, effect) => total + effect.bonus, 0);
   const intimidate = skills.find(({ id }) => id === "Intimidate");
   const dramaticSlamModifier = intimidate ? intimidate.modifier + timedSkillBonus(intimidate.id)
     + oneShotEffects("skillChecks").reduce((total, effect) => total + effect.bonus, 0) : undefined;
@@ -1413,6 +1418,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <label>Skill<select aria-label="Skill to roll" value={selectedSkill} onChange={event => setSelectedSkill(event.target.value)}>{skills.map(skill => <option key={skill.id} value={skill.id}>{skill.name} ({skill.modifier >= 0 ? "+" : ""}{skill.modifier})</option>)}</select></label>
         <button type="button" disabled={!selectedSkill} onClick={() => { const skill = skills.find(item => item.id === selectedSkill); if (skill) rollCheck(skill, "skill"); }}>Roll selected skill</button>
       </div>
+      {movementAcrobatics && acrobatics && <AcrobaticsMovement {...movementAcrobatics} ranks={acrobatics.ranks ?? 0}
+        modifier={acrobaticsMovementModifier} onRoll={({ dc, throughSpace, action }) => {
+          const result = rollD20Check(acrobaticsMovementModifier);
+          const succeeded = result.total >= dc;
+          recordRoll({ label: "Movement Acrobatics",
+            formula: `1d20 ${acrobaticsMovementModifier < 0 ? "−" : "+"} ${Math.abs(acrobaticsMovementModifier)} · DC ${dc} · ${action} action`,
+            rolls: result.rolls, total: result.total,
+            verdict: succeeded ? "Pass without provoking an attack of opportunity."
+              : throughSpace ? "Movement through the enemy’s space fails and provokes an attack of opportunity. The action is spent."
+                : "Movement provokes an attack of opportunity.",
+          });
+          consumeOneShotEffects("skillChecks");
+        }} />}
       {conditionalSkillModifiers.map(({ sharedCheck, bonus, condition }) => {
         if (!sharedCheck) return null;
         const skill = skills.find((check) => check.id === sharedCheck.skill);
