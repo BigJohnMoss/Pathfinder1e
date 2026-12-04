@@ -100,6 +100,7 @@ import {
   bardicPerformanceRounds,
   characterCombatStats,
   combatSizeModifier,
+  combatManeuverSize,
   combatManeuverAbilityModifier,
   channelEnergyPolarityOptionIdsForAlignment,
   characterLandSpeed,
@@ -5289,6 +5290,8 @@ export default function Home() {
                 } : undefined}
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
+                  trip: combatManeuverSize(ancestry.size, progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-trip-ex-1")
+                    ? Math.floor(monkClassLevel / 4) : 0),
                   baseAttackBonus: combat.baseAttackBonus,
                   whirlingHoldRounds: Math.max(0, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity),
                   defense: combat.combatManeuverDefense,

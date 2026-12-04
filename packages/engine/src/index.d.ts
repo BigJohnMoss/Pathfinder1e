@@ -66,6 +66,13 @@ export function abilityBoostCount(level: number): number;
 export function normalizeAbilityBoosts(boosts: unknown, level: number): AbilityName[];
 export function abilityModifiers(abilities: AbilityScores): AbilityScores;
 export function combatSizeModifier(size: string): number;
+export const creatureSizes: readonly ["fine", "diminutive", "tiny", "small", "medium", "large", "huge", "gargantuan", "colossal"];
+export type CreatureSize = typeof creatureSizes[number];
+export function combatManeuverSize(size: string, extraCategories?: number, targetCategories?: number): {
+  effectiveSize: CreatureSize;
+  largestTarget: CreatureSize;
+  sizeBonus: number;
+};
 export function combatManeuverAbilityModifier(modifiers: Pick<AbilityScores, "strength" | "dexterity">, size: string, agile?: boolean): number;
 export function characterCombatStats(characterClass: CharacterClass, level: number, abilities: AbilityScores, size?: string): CharacterCombatStats;
 export function averageHitPoints(hitDie: number, level: number, constitutionModifier?: number): number;

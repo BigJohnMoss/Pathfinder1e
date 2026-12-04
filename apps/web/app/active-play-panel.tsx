@@ -634,7 +634,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
       greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
     });
-    let grappleResult = consequence;
+    let grappleResult = success && id === "trip" && maneuvers?.featIds.has("greater-trip")
+      ? `${consequence} The target provokes attacks of opportunity.` : consequence;
     if (usingCounterThrow) {
       grappleResult = success ? "You grapple the attacker and negate the triggering attack." : "The triggering attack proceeds.";
     } else if (success && usingSavageSlam) {

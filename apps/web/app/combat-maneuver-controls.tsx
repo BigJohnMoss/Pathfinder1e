@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
 import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
+import { TripTargetControls, useTripTarget, type TripSize } from "./trip-target-controls";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
@@ -90,6 +91,7 @@ export type ManeuverStats = {
   baseAttackBonus?: number;
   selfFlatFooted?: boolean;
   whirlingHoldRounds?: number;
+  trip?: TripSize;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -170,6 +172,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
+  const trip = maneuver.id === "trip" ? stats.trip : undefined;
+  const tripTarget = useTripTarget(trip?.largestTarget);
   const availableGrappleActions = grappleActions.filter(({ id }) =>
     (id !== "sleeper-hold" || stats.sleeperHold) && (id !== "neckbreaker" || stats.neckbreaker) && (id !== "grab" || stats.tetoriGrab)
     && (id !== "chokehold" || stats.featIds.has("chokehold")) && (id !== "savage-slam" || stats.featIds.has("savage-slam"))
@@ -251,12 +255,12 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const defense = flatFootedDefense ?? stats.defense + (stats.deniesDodge ? 0 : opponentDodgeBonus);
   const grappleCheckBonus = grappling ? (stats.grappleAdjustments?.check ?? 0) + stats.grappleCheckPenaltyExemption : 0;
   const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
-  const maneuverDefense = defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus;
+  const maneuverDefense = defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0);
   const opponentEscapesAutomatically = opponentFreedomOfMovement && !stats.inescapableGrasp;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
+      + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
       + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
       + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0);
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker"
@@ -304,6 +308,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         </select></label>}
         <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
           onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
+        {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
         {finisher && <label>Opponent Fortitude bonus<input type="number" step="1" min="-99" max="99"
@@ -316,9 +321,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           : <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
           || (usingChokehold && !canChokehold) || (usingSavageSlam && !canSlam) || (usingJointLock && !canJointLock)
           || (usingWhirlingHold && !controlsHold)
+          || Boolean(trip && !tripTarget.legal)
           || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
           || (swiftMaintenance && !rapidGrapplerReady)} onClick={() => onRoll({
-          id: maneuver.id, name: rollName, modifier, targetDefense: targetDefense + slamHazardDefense, weapon,
+          id: maneuver.id, name: rollName, modifier, targetDefense: targetDefense + slamHazardDefense + (trip ? tripTarget.legAdjustment : 0), weapon,
           grappleAction: immediateSlam ? "savage-slam" : grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
           damageWeapon, nonlethalGrappleDamage: Boolean(damageWeapon && nonlethalGrappleDamage),
