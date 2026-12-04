@@ -107,6 +107,7 @@ export interface CharacterDraftV1 {
   currentHitPoints: number | null;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
+  hasAbilityDamage?: boolean;
   grappleCondition?: Exclude<GrappleCondition, "none">;
   grabHold?: GrabHold;
   chokehold?: Chokehold;

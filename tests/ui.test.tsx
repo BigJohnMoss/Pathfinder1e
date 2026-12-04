@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { JSDOM } from "jsdom";
@@ -2933,6 +2933,41 @@ test("Disciple Healing Ki heals self or a touched creature with the correct ki o
   } finally { Math.random = originalRandom; }
   await tab("Features");
   assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^2\/5/);
+});
+
+test("Hone Body checks hit points and ability score damage for its passive immunities", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const disease = () => screen.queryByText("Immune to supernatural and magical diseases", { exact: true });
+  const poison = () => screen.queryByText("Immune to poison", { exact: true });
+  const damage = () => screen.getByRole("checkbox", { name: "You have ability score damage" }) as HTMLInputElement;
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-disciple-of-wholeness");
+  edit("Level", "5");
+  await tab("Actions");
+  assert.ok(disease());
+  assert.equal(poison(), null);
+  edit("Current HP", "1");
+  assert.equal(disease(), null);
+  await user.click(button("Heal to full"));
+  assert.ok(disease());
+  await user.click(damage());
+  await user.click(button("Save"));
+  assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").hasAbilityDamage, true);
+  await user.click(damage());
+  await user.click(button("Load"));
+  assert.equal(damage().checked, true);
+  assert.equal(disease(), null);
+  await tab("Basic info");
+  edit("Level", "11");
+  await tab("Actions");
+  await user.click(button("Heal to full"));
+  await user.click(damage());
+  assert.ok(disease());
+  assert.ok(poison());
 });
 
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {

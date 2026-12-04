@@ -53,6 +53,7 @@
   "mechanicalNotes": [
     "Healing Ki rolls the touched creature's healing, applies self healing to the character, and spends the shared swift action and ki.",
     "Retains the ki speed and dodge options and later ki strike milestones. Healing Ki replaces the extra ki flurry attack.",
+    "Hone Body and Greater Hone Body show passive immunities while HP are full and the character has no ability score damage.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }
