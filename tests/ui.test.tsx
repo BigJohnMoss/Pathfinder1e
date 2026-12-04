@@ -2659,6 +2659,44 @@ test("replaces unarmed flurry strikes with maneuvers and applies sunder hardness
   }
 });
 
+test("declares Stunning Fist and Disabling Palm on one flurry strike and spends both ki costs", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" });
+  const kiRemaining = () => Number(screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/)?.[0]);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-monk-of-the-mantis");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "14" } });
+  await tab("Features");
+  const priorKi = kiRemaining();
+  await tab("Actions");
+  fireEvent.change(screen.getByLabelText("Disabling Palm target name"), { target: { value: "Guard" } });
+  await user.click(screen.getByLabelText("Spend 1 ki on the unarmed attack for 2 rounds of Debilitating Blows"));
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  await user.click(screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack"));
+  await user.click(screen.getByLabelText("Declare Stunning Fist on this strike"));
+  await user.click(screen.getByLabelText("Declare Disabling Palm on this strike"));
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(button(/^Roll flurry attack 1 of 7/));
+    assert.match(screen.getByLabelText("Flurry attack 1 · Unarmed strike total").closest("li")?.textContent ?? "", /Stunning Fist · Disabling Palm/);
+    await user.click(button("Roll Unarmed strike damage"));
+    await user.click(button("Confirm Disabling Palm mark"));
+    await user.click(button("Roll Stunning Fist Fortitude save"));
+    assert.ok(screen.getByText("Marked target Guard · 15 days remaining"));
+    assert.match(screen.getByText("Debilitating Blows exhausted", { exact: true }).closest("li")?.textContent ?? "", /2 rounds · Starts in 1 round/);
+    assert.equal((screen.getByLabelText("Declare Stunning Fist on this strike") as HTMLInputElement).disabled, true);
+    await tab("Features");
+    assert.equal(kiRemaining(), priorKi - 2);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

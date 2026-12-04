@@ -242,6 +242,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const availableStunningConditions = stunningFistConditions.filter(({ level }) => level <= (stunningFist?.monkLevel ?? 0));
   const stunningEffect = availableStunningConditions.find(({ condition }) => condition === stunningCondition) ?? stunningFistConditions[0];
   const canUseStunningFist = Boolean(stunningFist && stunningFist.remaining > 0 && !stunningFist.spentThisRound);
+  const debilitatingExtension = stunningEffect.condition === "Stunned" ? stunningFist?.debilitatingBlows?.extension : undefined;
+  const useDebilitatingKi = Boolean(extendDebilitatingBlows && debilitatingExtension?.available);
+  const canDeclarePalm = Boolean(quiveringPalm && !quiveringPalm.used && palmTarget.trim());
   const canTryNeckbreaker = canUseStunningFist && neckbreakerReady && !neckbreakerLarger && grappleCondition !== "pinned"
     && (grappleCondition === "pinning" || (neckbreakerHelpless && (grappleCondition === "grappled" || Boolean(grabHold))));
   const deathReleaseActive = effects.some((effect) => effect.deathRelease);
@@ -286,7 +289,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (neckbreaker) return { ...save, neckbreaker, immune: neckbreaker.immune };
     const debilitatingBlows = stunningEffect.condition === "Stunned" ? stunningFist.debilitatingBlows : undefined;
     const extension = debilitatingBlows?.extension;
-    const boost = !viaPin && extendDebilitatingBlows && extension?.available ? extension : undefined;
+    const boost = !viaPin && useDebilitatingKi ? extension : undefined;
     boost?.spend();
     return {
       ...save, effect: stunningEffect, immune: stunningImmune || (incorporealOpponent && stunningEffect.condition === "Stunned"),
@@ -699,11 +702,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         ? `Critical threat against AC ${targetArmorClass}`
         : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     recordRoll({
-      label: palmAttempt ? `${palmAttempt.name} attack`
+      label: flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
+        : palmAttempt ? `${palmAttempt.name} attack`
         : stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack`
-          : flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
           : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
-      formula: `1d20 ${attackModifier >= 0 ? "+" : "−"} ${Math.abs(attackModifier)} · ${counterMissChance === undefined ? "" : attack.name + " · "}${verdict}`,
+      formula: [
+        `1d20 ${attackModifier >= 0 ? "+" : "−"} ${Math.abs(attackModifier)}`,
+        counterMissChance === undefined ? undefined : attack.name,
+        verdict,
+        flurryStrike && stunningAttempt ? stunningAttemptName(stunningAttempt) : undefined,
+        flurryStrike ? palmAttempt?.name : undefined,
+      ].filter(Boolean).join(" · "),
       rolls: result.rolls,
       total: result.total,
       outcome: result.outcome,
@@ -804,14 +813,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       consumeOneShotEffects("meleeDamageRolls");
     }
   };
-  const rollPalmAttack = (attack: EquipmentAttack) => {
-    const targetName = palmTarget.trim();
-    if (!quiveringPalm || quiveringPalm.used || !targetName) return;
+  const declarePalm = (): PalmAttempt | undefined => {
+    if (!quiveringPalm || !canDeclarePalm) return;
     quiveringPalm.declare();
     setPendingPalmMark(undefined);
-    rollAttack(attack, { palmAttempt: {
-      name: quiveringPalm.name, mark: { targetName, daysRemaining: quiveringPalm.monkLevel }, immune: palmImmune, sequence: ++palmSequence.current,
-    } });
+    return {
+      name: quiveringPalm.name, mark: { targetName: palmTarget.trim(), daysRemaining: quiveringPalm.monkLevel },
+      immune: palmImmune, sequence: ++palmSequence.current,
+    };
   };
   const resolvePalm = () => {
     if (!quiveringPalm?.mark) return;
@@ -1122,7 +1131,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             <button type="button" onClick={() => rollAttack(attack)} disabled={blocked}>Roll {attack.name} attack</button>
             <button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button>
             {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || quiveringPalm.used || !palmTarget.trim()}
-              onClick={() => rollPalmAttack(attack)}>Roll {quiveringPalm.name} attack</button>}
+              onClick={() => {
+                const palmAttempt = declarePalm();
+                if (palmAttempt) rollAttack(attack, { palmAttempt });
+              }}>Roll {quiveringPalm.name} attack</button>}
             {stunningFist && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canUseStunningFist}
               onClick={() => {
                 const attempt = startStunningFist();
@@ -1142,11 +1154,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       attacks={inGrapple ? activeAttacks.filter(({ requiresTwoHands }) => !requiresTwoHands) : activeAttacks}
       maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
+      stunningFist={stunningFist ? { available: canUseStunningFist, usesKi: useDebilitatingKi } : undefined}
+      palm={quiveringPalm ? { name: quiveringPalm.name, available: canDeclarePalm } : undefined}
       onUseKi={() => {
         monkFlurry.ki?.spend(1);
         setSwiftMaintenanceSpent(true);
       }}
-      onStrike={(attack, flurryStrike) => rollAttack(attack, { flurryStrike })}
+      onStrike={(attack, flurryStrike, declarations) => rollAttack(attack, {
+        flurryStrike,
+        stunningAttempt: declarations.stunningFist ? startStunningFist() : undefined,
+        palmAttempt: declarations.palm ? declarePalm() : undefined,
+      })}
       onManeuver={rollManeuver}
     />}
     {counterGrapple && <CounterGrappleControls

@@ -3305,9 +3305,13 @@ export default function Home() {
     spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
   } : undefined;
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
-  const monkKi = monkKiPool && monkKiPool.maximum !== null ? {
-    remaining: Math.max(0, monkKiPool.maximum - monkKiPool.used),
-    spend: (points: number) => monkKiPool.onUsedChange(monkKiPool.used + points),
+  const maximumMonkKi = monkKiPool?.maximum;
+  const monkKi = monkKiPool && maximumMonkKi != null ? {
+    remaining: Math.max(0, maximumMonkKi - monkKiPool.used),
+    spend: (points: number) => setClassResourceUsesByClass((current) => ({
+      ...current,
+      monk: { ...current.monk, kiPool: Math.min(maximumMonkKi, (current.monk?.kiPool ?? 0) + points) },
+    })),
   } : undefined;
   const tetoriGrab = gracefulGrapplerImprovement && monkClassLevel >= 8 ? monkKi : undefined;
   const inescapableGrasp = progression.features.some(({ id }) => id === "monk-tetori-inescapable-grasp-su-9")
