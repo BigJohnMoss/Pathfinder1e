@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
 import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
@@ -37,6 +37,7 @@ type StunningFistAttempt = {
 } & ({ effect: typeof stunningFistConditions[number] } | { neckbreaker: NeckbreakerTarget });
 type PendingDamage = { multiplier: number; stunningFist?: StunningFistAttempt };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
+export const savageLeapFlatFootedId = "savage-leap-flat-footed";
 
 const magicSchools = [
   { id: "abjuration", name: "Abjuration" },
@@ -111,7 +112,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -127,6 +128,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
   ironBodyActive?: boolean;
+  ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
@@ -144,7 +146,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   onCurrentHitPointsChange: (value: number) => void;
   onTemporaryHitPointsChange: (value: number) => void;
   onNonlethalDamageChange?: (value: number) => void;
-  onEffectsChange: (effects: ActiveEffect[]) => void;
+  onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const appliesToAttack = (effect: ActiveEffect, attack: EquipmentAttack) => !effect.weaponIds?.length || effect.weaponIds.includes(attack.id);
   const attackEffectBonus = (effect: ActiveEffect, attack: EquipmentAttack) => effect.weaponEnhancementBonus ? Math.max(0, effect.bonus - (attack.enhancementBonus ?? 0)) : effect.bonus;
@@ -380,27 +382,29 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     consumeOneShotEffects("healingReceived");
   };
   const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
-  const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false) => {
+  const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
     const result = rollDiceExpression(attack.damage, attack.damageBonus);
     const modifier = result.modifier;
+    const damage = Math.max(0, Math.max(1, result.total) * (doubleDamage ? 2 : 1) - damageReduction);
     recordRoll({
       label,
-      formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}${doubleDamage ? " · Pinning Knockout ×2" : ""}`,
+      formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}${doubleDamage ? " · Pinning Knockout ×2" : ""}${damageReduction ? ` · DR ${damageReduction}` : ""}`,
       rolls: result.rolls,
-      total: Math.max(1, result.total) * (doubleDamage ? 2 : 1),
+      total: damage,
       verdict: nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
     });
+    return damage;
+  };
+  const addTrackedCondition = (name: string, description: string, roundsRemaining: number, target: "enemy" | "self" = "enemy",
+    id = `${name.toLowerCase().replaceAll(" ", "-")}-${Date.now()}-${rollSequence.current}`) => {
+    onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), { id, name, target, bonus: 0, roundsRemaining, description }]);
   };
   const endJointLock = (targetDead = false) => {
     if (!jointLockFatigueRounds) return;
     onJointLockChange?.(undefined);
     if (targetDead) return;
     const description = `The target is fatigued for ${jointLockFatigueRounds} rounds.`;
-    onEffectsChange([...effects, {
-      id: `joint-lock-fatigue-${Date.now()}-${rollSequence.current}`,
-      name: "Joint Lock fatigue", target: "enemy", bonus: 0,
-      roundsRemaining: jointLockFatigueRounds, description: "The target is fatigued.",
-    }]);
+    addTrackedCondition("Joint Lock fatigue", "The target is fatigued.", jointLockFatigueRounds);
     recordRoll({ label: "Joint Lock ended", formula: "Grapple ended", rolls: [], total: jointLockFatigueRounds, verdict: description });
   };
   const releaseGrapple = (targetDead = false) => {
@@ -415,7 +419,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -470,6 +474,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       const margin = result.total - targetDefense;
       const range = (maneuvers?.savageTossLevel ?? 0) >= 4 && margin >= 5 ? 5 + 5 * Math.floor(margin / 5) : 5;
       grappleResult = `You release the grapple. The target falls prone in an open square ${range === 5 ? "adjacent to you" : `up to ${range} ft. away`}.`;
+      if (savageLeapMove && maneuvers) {
+        grappleResult = `Move up to ${Math.floor(maneuvers.landSpeed / 2)} ft. with the target before releasing. You provoke attacks of opportunity from this movement. ${grappleResult}`;
+      }
     } else if (success && usingChokehold) {
       grappleResult = chokeholdConstitution === undefined ? "The target is pinned and immune to chokehold effects."
         : "The target is pinned in a chokehold and cannot breathe or speak.";
@@ -493,7 +500,25 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (success && grappleAction) {
       if (usingSavageSlam) {
         const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
-        if (savageSlamSolidLanding && unarmedStrike) recordGrappleDamage(unarmedStrike, "Savage Slam damage");
+        const damage = savageSlamSolidLanding && unarmedStrike ? recordGrappleDamage(unarmedStrike, "Savage Slam damage", false, false, slamDamageReduction) : 0;
+        if (maneuvers?.featIds.has("savage-leap") && damage > 0 && !savageLeapFearImmune) {
+          addTrackedCondition("Savage Leap shaken", "The target is shaken.", 1);
+        }
+        if (savageLeapMove && !ignoresFlatFooted) {
+          addTrackedCondition("Savage Leap flat-footed", "You are flat-footed until your next turn.", 1, "self", savageLeapFlatFootedId);
+        }
+        if (overheadFlipFortitude !== undefined && maneuvers) {
+          const dc = 10 + (maneuvers.baseAttackBonus ?? 0);
+          const save = rollD20Check(overheadFlipFortitude);
+          const saved = save.natural === 20 || (save.natural !== 1 && save.total >= dc);
+          recordRoll({
+            label: "Overhead Flip Fortitude save",
+            formula: `1d20 ${overheadFlipFortitude < 0 ? "−" : "+"} ${Math.abs(overheadFlipFortitude)}`,
+            rolls: save.rolls, total: save.total, outcome: save.outcome,
+            verdict: saved ? `Success against DC ${dc}` : `Failure against DC ${dc} · The target is staggered for 1 round.`,
+          });
+          if (!saved) addTrackedCondition("Overhead Flip staggered", "The target is staggered.", 1);
+        }
         releaseGrapple();
         return;
       }
@@ -921,6 +946,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       combatReflexes={counterGrapple.combatReflexes}
       attacks={activeAttacks.filter(({ range, requiresTwoHands }) => range === undefined && (!inGrapple || !requiresTwoHands))}
       pinned={grappleCondition === "pinned"}
+      selfFlatFooted={Boolean(maneuvers?.selfFlatFooted)}
       targetArmorClass={targetArmorClass}
       onAttack={(attack, missChance) => {
         setOpportunityAttacksSpent((spent) => spent + 1);

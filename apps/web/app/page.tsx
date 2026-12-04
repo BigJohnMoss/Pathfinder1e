@@ -47,7 +47,7 @@ import {
   type InventoryEntry,
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
-import { ActivePlayPanel } from "./active-play-panel";
+import { ActivePlayPanel, savageLeapFlatFootedId } from "./active-play-panel";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
@@ -1303,7 +1303,8 @@ export default function Home() {
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
   const penalizedWhilePinned = pinned && stranglerLevel < 9;
-  const deniedDexterityToAc = penalizedWhilePinned || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
+  const savageLeapFlatFooted = !uncannyDodge && activeEffects.some(({ id }) => id === savageLeapFlatFootedId);
+  const deniedDexterityToAc = penalizedWhilePinned || savageLeapFlatFooted || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
   const kensaiCannyDefense = !deniedDexterityToAc && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
     ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
@@ -1410,7 +1411,7 @@ export default function Home() {
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
-        - (penalizedWhilePinned ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
+        - (penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
@@ -1426,6 +1427,7 @@ export default function Home() {
     grappleAttackPenalty,
     deniedDexterityToAc,
     penalizedWhilePinned,
+    savageLeapFlatFooted,
     iaijutsu,
     inventory,
     kensaiCannyDefense,
@@ -5171,6 +5173,7 @@ export default function Home() {
                 onChokeholdChange={setChokehold}
                 jointLockFatigueRounds={jointLockFatigueRounds}
                 onJointLockChange={setJointLockFatigueRounds}
+                ignoresFlatFooted={uncannyDodge}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
@@ -5197,10 +5200,12 @@ export default function Home() {
                 } : undefined}
                 maneuvers={{
                   bonus: combat.combatManeuverBonus,
+                  baseAttackBonus: combat.baseAttackBonus,
                   defense: combat.combatManeuverDefense,
                   grappleCondition,
                   landSpeed: landSpeed.speed,
                   grabHold,
+                  selfFlatFooted: savageLeapFlatFooted,
                   deniesDodge: deniedDexterityToAc,
                   grappleCheckPenaltyExemption: -grappleAttackPenalty,
                   sleeperHold,
@@ -5210,7 +5215,7 @@ export default function Home() {
                   counterThrow: progression.features.some(({ id }) => id === "monk-lifting-hand-counter-throw-sp-12"),
                   inescapableGrasp,
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
-                  flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,
+                  flatFootedDefense: uncannyDodge || penalizedWhilePinned || savageLeapFlatFooted ? undefined : combat.flatFootedManeuverDefense,
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   maneuverTraining,

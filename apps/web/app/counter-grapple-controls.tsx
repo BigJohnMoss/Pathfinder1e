@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
 
-export function CounterGrappleControls({ level, remaining, combatReflexes, attacks, pinned, targetArmorClass, onAttack }: {
+export function CounterGrappleControls({ level, remaining, combatReflexes, attacks, pinned, selfFlatFooted = false, targetArmorClass, onAttack }: {
   level: number;
   remaining: number;
   combatReflexes: boolean;
   attacks: EquipmentAttack[];
   pinned: boolean;
+  selfFlatFooted?: boolean;
   targetArmorClass: number;
   onAttack: (attack: EquipmentAttack, missChance: number) => void;
 }) {
@@ -20,7 +21,7 @@ export function CounterGrappleControls({ level, remaining, combatReflexes, attac
   const blocker = pinned ? "Pinned creatures cannot attack."
     : greaterGrapple ? "An attacker with Greater Grapple prevents Counter-Grapple."
     : missChance > 0 && level < 6 ? "Counter-Grapple works against concealed attackers starting at Monk level 6."
-    : flatFooted && level < 8 && !combatReflexes ? "Counter-Grapple works while flat-footed starting at Monk level 8."
+    : (flatFooted || selfFlatFooted) && level < 8 && !combatReflexes ? "Counter-Grapple works while flat-footed starting at Monk level 8."
     : beyondReach && level < 10 ? "Counter-Grapple works against exceptional reach starting at Monk level 10."
     : remaining <= 0 ? "You have spent your attacks of opportunity for this round." : "";
   return <details className="maneuver-controls">
@@ -36,7 +37,7 @@ export function CounterGrappleControls({ level, remaining, combatReflexes, attac
       <button type="button" disabled={!attack || Boolean(blocker)} onClick={() => attack && onAttack(attack, missChance)}>Roll Counter-Grapple</button>
     </div>
     <label className="attack-damage-toggle"><input type="checkbox" checked={greaterGrapple} onChange={(event) => setGreaterGrapple(event.target.checked)} />Attacker has Greater Grapple</label>
-    <label className="attack-damage-toggle"><input type="checkbox" checked={flatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />You are flat-footed</label>
+    <label className="attack-damage-toggle"><input type="checkbox" checked={flatFooted || selfFlatFooted} disabled={selfFlatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />You are flat-footed</label>
     <label className="attack-damage-toggle"><input type="checkbox" checked={beyondReach} onChange={(event) => setBeyondReach(event.target.checked)} />Attacker is beyond your reach</label>
     <p className="hint" role="status">{remaining} {remaining === 1 ? "attack" : "attacks"} of opportunity remaining · Target AC {targetArmorClass}. {blocker}</p>
   </details>;
