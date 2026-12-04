@@ -632,7 +632,7 @@ const armorOrLoadReducesSpeed = (armorCategory, load) =>
 const reducedLandSpeed = (speed) => Math.ceil((speed * 2) / 3 / 5) * 5;
 
 export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, {
-  ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false, enhancement,
+  ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false, enhancement, beforeReductionBonus,
 } = {}) {
   if (!Number.isInteger(baseSpeed) || baseSpeed < 0)
     throw new RangeError("Base land speed must be a non-negative integer.");
@@ -649,6 +649,10 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
   if (enhancement && enhancement.bonus > 0) adjustments.push({
     timing: "beforeReduction", bonusType: "enhancement", bonus: enhancement.bonus,
     label: `+${enhancement.bonus} ft.`, source: enhancement.source,
+  });
+  if (beforeReductionBonus && beforeReductionBonus.bonus > 0) adjustments.push({
+    timing: "beforeReduction", bonus: beforeReductionBonus.bonus,
+    label: `+${beforeReductionBonus.bonus} ft.`, source: beforeReductionBonus.source,
   });
   if (lameCurseLevel > 0) {
     const penalty = Math.min(baseSpeed, baseSpeed >= 30 ? 10 : 5);

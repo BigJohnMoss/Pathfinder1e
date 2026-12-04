@@ -124,7 +124,10 @@ export function archetypeSkillBonusAdjustments(archetype: CharacterArchetype): N
 export function characterLandSpeed(
   baseSpeed: number, armorCategory: "none" | "light" | "medium" | "heavy", load: "light" | "medium" | "heavy" | "overloaded",
   archetypes: CharacterArchetype[], classLevels: Record<string, number>, lameCurseLevel?: number,
-  options?: { ignoreArmorAndLoadReduction?: boolean; ignoreArmorReduction?: boolean; enhancement?: { bonus: number; source: string } },
+  options?: {
+    ignoreArmorAndLoadReduction?: boolean; ignoreArmorReduction?: boolean;
+    enhancement?: { bonus: number; source: string }; beforeReductionBonus?: { bonus: number; source: string };
+  },
 ): { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }>; slowedByEquipment: boolean };
 export function spellIsAvailableToAncestry(spell: { requiredAncestryIds?: string[] }, ancestry: { id: string; subtypes: string[] }): boolean;
 export function spellsAvailableToClass<T extends { id: string; name: string; levelByClass: Record<string, number> }>(spells: T[], classId: string, maximumSpellLevel: number, spellListAdditions?: Record<string, number>, spellListExclusions?: string[]): T[];

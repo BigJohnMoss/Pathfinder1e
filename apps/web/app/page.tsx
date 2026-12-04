@@ -48,7 +48,7 @@ import {
   type InventoryEntry,
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
-import { ActivePlayPanel, savageLeapFlatFootedId } from "./active-play-panel";
+import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId } from "./active-play-panel";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
@@ -1337,8 +1337,9 @@ export default function Home() {
   const soheiLightArmorFlurry = progression.features.some(({ id }) => id === "monk-sohei-weapon-and-armor-proficiency-1");
   const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
     || shieldEquipped || equipmentLoad !== "light";
-  const hasFlurryKi = hasWindStepKi || progression.features.some(({ id }) =>
-    id === "monk-ki-pool-4" || id === "monk-hamatulatsu-master-ki-pool-su-1");
+  const hasCoreMonkKi = progression.features.some(({ id }) => id === "monk-ki-pool-4");
+  const hasFlurryKi = hasCoreMonkKi || hasWindStepKi ||
+    progression.features.some(({ id }) => id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
   const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
   const breakFree = progression.features.some(({ id }) => id === "monk-tetori-break-free-ex-5") ? monkClassLevel : 0;
@@ -1349,6 +1350,8 @@ export default function Home() {
     && progression.features.some(({ id }) => id === "brawler-ac-bonus-4"))
     ? [4, 9, 13, 18].filter((milestone) => (classLevelMap.brawler ?? 0) >= milestone).length : 0;
   const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
+  const kiDodgeBonus = !deniedDexterityToAc && !immobilizedOrHelpless && activeEffects.some(({ id }) => id === monkKiDodgeId) ? 4 : 0;
+  const kiSpeedBonus = activeEffects.some(({ id }) => id === monkKiSpeedId) ? 20 : 0;
   const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
@@ -1410,7 +1413,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
-          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus +
+          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         touch:
           baseCombat.armorClass.touch +
@@ -1418,7 +1421,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
-          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus +
+          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
           baseCombat.armorClass.flatFooted +
@@ -1435,7 +1438,7 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty,
-      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus
+      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
         - (penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
@@ -1451,6 +1454,7 @@ export default function Home() {
     favoredClassHitPoints,
     brawlerArmorBonus,
     monkArmorBonus,
+    kiDodgeBonus,
     grappleAttackPenalty,
     deniedDexterityToAc,
     penalizedWhilePinned,
@@ -1486,6 +1490,7 @@ export default function Home() {
         ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
           || (armorCategory === "heavy" && armorTraining >= 2),
         enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
+        beforeReductionBonus: kiSpeedBonus ? { bonus: kiSpeedBonus, source: "Ki speed" } : undefined,
       },
     );
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
@@ -1496,7 +1501,7 @@ export default function Home() {
     const halvedSpeed = Math.floor(speed / 2);
     adjustments.push({ label: "Half land speed", bonus: halvedSpeed - speed, source: "Iron Body" });
     return { ...adjusted, speed: halvedSpeed, adjustments };
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, ironBodyActive, monkFastMovement, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -5260,6 +5265,7 @@ export default function Home() {
                   distance: monkFastMovement, ki: hasWindStepKi ? monkKi : undefined,
                   movementBlocked: landSpeed.speed <= 0,
                 } : undefined}
+                monkKiActions={(hasCoreMonkKi || hasWindStepKi) && monkKi ? { ki: monkKi, canIncreaseSpeed: !hasWindStepKi } : undefined}
                 quiveringPalm={palmAbility ? {
                   ...palmAbility,
                   monkLevel: monkClassLevel,
