@@ -1326,6 +1326,8 @@ export default function Home() {
   const debilitatingBlowsLevel = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-debilitating-blows-ex-7") ? monkClassLevel : 0;
   const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
   const hasMonkFlurry = progression.features.some(({ id }) => id === "monk-flurry-of-blows-1");
+  const pressuringStrikesDice = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-pressuring-strikes-ex-2")
+    ? 1 + Math.floor((monkClassLevel - 2) / 4) : undefined;
   const soheiLightArmorFlurry = progression.features.some(({ id }) => id === "monk-sohei-weapon-and-armor-proficiency-1");
   const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
     || shieldEquipped || equipmentLoad !== "light";
@@ -5206,6 +5208,7 @@ export default function Home() {
                   baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,
                   babAdjustment: monkBabAdjustment,
                   strengthModifier: combat.abilityModifiers.strength,
+                  pressuringStrikesDice,
                   restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,
                   ki: hasFlurryKi ? monkKi : undefined,
                 } : undefined}

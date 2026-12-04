@@ -47,10 +47,10 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Monk%20of%20the%20Mantis"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
     "Debilitating Blows queues entangled and exhausted after a successful Stunning Fist stun, with the optional ki extension from level 13.",
     "Disabling Palm can render a marked target unconscious or kill it after a failed Fortitude save.",
-    "Pressuring Strikes remains a rules reference."
+    "Pressuring Strikes adds sneak attack dice to eligible flurry hits."
   ]
 }
