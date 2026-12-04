@@ -2513,6 +2513,48 @@ test("Core Monk Fast Movement applies by monk level while unarmored and unencumb
   assert.doesNotMatch(screen.getByLabelText("Land speed calculation").textContent ?? "", /Monk Fast Movement/);
 });
 
+test("Windstep Hurricane Punch requires two unarmed hits on the same target and a free swift action", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" });
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const punch = () => button("Roll Hurricane Punch (swift)") as HTMLButtonElement;
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-windstep-master");
+  edit("Level", "8");
+  edit("Strength base score", "10");
+  await tab("Actions");
+  edit("Target Armor Class", "1");
+  edit("Hurricane Punch target name", "Guard");
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(button("Roll Unarmed strike attack"));
+    edit("Hurricane Punch target name", "Scout");
+    await user.click(button("Roll Unarmed strike attack"));
+    assert.equal(punch().disabled, true);
+    edit("Hurricane Punch target name", "Guard");
+    await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+    await user.click(button(/^Roll flurry attack 1 of 4/));
+    assert.equal(punch().disabled, false);
+    await user.selectOptions(screen.getByLabelText("Hurricane Punch target size"), "gargantuan");
+    assert.equal(punch().disabled, true);
+    await user.selectOptions(screen.getByLabelText("Hurricane Punch target size"), "huge");
+    assert.equal(punch().disabled, false);
+    assert.ok(screen.getByText(/You avoid the usual attack of opportunity from the bull rush/));
+    edit("Hurricane Punch target CMD", "1");
+    Math.random = () => 0.95;
+    await user.click(punch());
+    assert.match(screen.getByLabelText("Hurricane Punch against Guard maneuver total").closest("li")?.textContent ?? "",
+      /swift action.*Push the target up to 35 ft.*follow up to 25 ft/);
+    assert.equal(punch().disabled, true);
+    await user.click(button("Next round"));
+    assert.equal(punch().disabled, true);
+    assert.ok(screen.getByText("0 / 2 unarmed hits on this target this round"));
+  } finally { Math.random = originalRandom; }
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

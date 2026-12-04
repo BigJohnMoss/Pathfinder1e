@@ -1331,6 +1331,7 @@ export default function Home() {
   const hasMonkFlurry = progression.features.some(({ id }) => id === "monk-flurry-of-blows-1");
   const pressuringStrikesDice = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-pressuring-strikes-ex-2")
     ? 1 + Math.floor((monkClassLevel - 2) / 4) : undefined;
+  const windstepPunchLevel = progression.features.some(({ id }) => id === "monk-windstep-master-hurricane-punch-ex-1") ? monkClassLevel : 0;
   const soheiLightArmorFlurry = progression.features.some(({ id }) => id === "monk-sohei-weapon-and-armor-proficiency-1");
   const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
     || shieldEquipped || equipmentLoad !== "light";
@@ -5246,6 +5247,12 @@ export default function Home() {
                   pressuringStrikesDice,
                   restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,
                   ki: hasFlurryKi ? monkKi : undefined,
+                } : undefined}
+                hurricanePunch={maneuverFeatIds.has("hurricane-punch") ? {
+                  largestTarget: combatManeuverSize(ancestry.size, 0,
+                    windstepPunchLevel >= 20 ? 8 : windstepPunchLevel >= 12 ? 3 : windstepPunchLevel >= 4 ? 2 : 1).largestTarget,
+                  extraDistance: windstepPunchLevel >= 16 ? 10 : windstepPunchLevel >= 8 ? 5 : 0,
+                  avoidsOpportunityAttack: windstepPunchLevel > 0 || maneuverFeatIds.has("improved-bull-rush"),
                 } : undefined}
                 quiveringPalm={palmAbility ? {
                   ...palmAbility,
