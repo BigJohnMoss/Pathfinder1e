@@ -1313,6 +1313,7 @@ export default function Home() {
   const monkClassLevel = classLevelMap.monk ?? 0;
   const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
   const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
+  const debilitatingBlowsLevel = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-debilitating-blows-ex-7") ? monkClassLevel : 0;
   const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
   const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
@@ -3285,11 +3286,12 @@ export default function Home() {
     remaining: Math.max(0, sleeperHoldResource.maximum - sleeperHoldResource.used),
     spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
   } : undefined;
-  const tetoriKi = gracefulGrapplerImprovement && monkClassLevel >= 8 ? apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool") : undefined;
-  const tetoriGrab = tetoriKi && tetoriKi.maximum !== null ? {
-    remaining: Math.max(0, tetoriKi.maximum - tetoriKi.used),
-    spend: (points: number) => tetoriKi.onUsedChange(tetoriKi.used + points),
+  const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
+  const monkKi = monkKiPool && monkKiPool.maximum !== null ? {
+    remaining: Math.max(0, monkKiPool.maximum - monkKiPool.used),
+    spend: (points: number) => monkKiPool.onUsedChange(monkKiPool.used + points),
   } : undefined;
+  const tetoriGrab = gracefulGrapplerImprovement && monkClassLevel >= 8 ? monkKi : undefined;
   const inescapableGrasp = progression.features.some(({ id }) => id === "monk-tetori-inescapable-grasp-su-9")
     && activeEffects.some(({ name }) => name === "Inescapable Grasp");
   const updateSpellSlotUses = (uses: Record<number, number>) =>
@@ -5185,6 +5187,13 @@ export default function Home() {
                   spentThisRound: stunningFistSpentThisRound,
                   canPin: maneuverFeatIds.has("stunning-pin"),
                   canNeckbreaker: maneuverFeatIds.has("neckbreaker"),
+                  debilitatingBlows: debilitatingBlowsLevel > 0 ? {
+                    exhausts: debilitatingBlowsLevel >= 11,
+                    extension: debilitatingBlowsLevel >= 13 && monkKi ? {
+                      rounds: Math.max(2, combat.abilityModifiers.wisdom), available: monkKi.remaining > 0,
+                      spend: () => monkKi.spend(1),
+                    } : undefined,
+                  } : undefined,
                   spend: () => {
                     setStunningFistUsed((used) => Math.min(stunningFistMaximum, used + 1));
                     setStunningFistSpentThisRound(true);
