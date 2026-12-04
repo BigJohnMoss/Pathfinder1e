@@ -1338,6 +1338,7 @@ export default function Home() {
   const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
     || shieldEquipped || equipmentLoad !== "light";
   const hasCoreMonkKi = progression.features.some(({ id }) => id === "monk-ki-pool-4");
+  const hasHealingKi = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-healing-ki-su-4");
   const hasFlurryKi = hasCoreMonkKi || hasWindStepKi ||
     progression.features.some(({ id }) => id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
@@ -5241,6 +5242,7 @@ export default function Home() {
                   monkLevel: monkClassLevel, spirit: wholenessOfBodyAndSpirit, ki: monkKi,
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                 } : undefined}
+                healingKi={hasHealingKi && monkKi ? { monkLevel: monkClassLevel, enhanced: wholenessOfBody, ki: monkKi } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,
@@ -5277,7 +5279,7 @@ export default function Home() {
                   distance: monkFastMovement, ki: hasWindStepKi ? monkKi : undefined,
                   movementBlocked: landSpeed.speed <= 0,
                 } : undefined}
-                monkKiActions={(hasCoreMonkKi || hasWindStepKi) && monkKi ? { ki: monkKi, canIncreaseSpeed: !hasWindStepKi } : undefined}
+                monkKiActions={(hasCoreMonkKi || hasWindStepKi || hasHealingKi) && monkKi ? { ki: monkKi, canIncreaseSpeed: !hasWindStepKi } : undefined}
                 quiveringPalm={palmAbility ? {
                   ...palmAbility,
                   monkLevel: monkClassLevel,

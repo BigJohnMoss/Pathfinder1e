@@ -2898,6 +2898,43 @@ test("Maneuver Defense spends an opportunity attack and deducts its damage from 
   } finally { Math.random = originalRandom; }
 });
 
+test("Disciple Healing Ki heals self or a touched creature with the correct ki options", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const btn = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-disciple-of-wholeness");
+  edit("Level", "4");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  edit("Current HP", "10");
+  edit("Nonlethal damage", "7");
+  assert.equal(screen.queryByRole("button", { name: /Heal 1d8/ }), null);
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(btn("Heal 1d4 + 2 HP (1 ki, swift)"));
+    assert.equal(input("Current HP").value, "15");
+    assert.equal(input("Nonlethal damage").value, "2");
+    assert.equal(btn("Spend 1 ki for +4 dodge AC (swift)").disabled, true);
+    await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+    assert.equal(screen.queryByLabelText(/swift action for an extra flurry attack/), null);
+    await tab("Basic info");
+    edit("Level", "7");
+    await tab("Actions");
+    await user.selectOptions(screen.getByLabelText("Healing Ki recipient"), "other");
+    edit("Healing Ki recipient name", "Iria");
+    await user.click(btn("Heal 1d8 + 7 HP (2 ki, swift)"));
+    assert.equal(input("Current HP").value, "15");
+    assert.match(screen.getAllByLabelText("Healing Ki total")[0].closest("li")?.textContent ?? "", /Iria can recover up to 12 HP/);
+  } finally { Math.random = originalRandom; }
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^2\/5/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

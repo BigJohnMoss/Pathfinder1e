@@ -11,6 +11,7 @@ import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-con
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
+import { HealingKiControls } from "./disciple-wholeness-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -130,7 +131,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -151,6 +152,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   softstrikeDamage?: { lethal: string; nonlethal: string };
   lifeGivingBlows?: { constructs: boolean; rounds: number; ki?: MonkFlurry["ki"] };
   wholenessOfBody?: { monkLevel: number; spirit: boolean; dc: number; ki: NonNullable<MonkFlurry["ki"]> };
+  healingKi?: { monkLevel: number; enhanced: boolean; ki: NonNullable<MonkFlurry["ki"]> };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -577,11 +579,27 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const heal = () => onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + adjustment));
   const magicalHealingBonus = oneShotEffects("healingReceived").reduce((total, effect) => total + effect.bonus, 0);
-  const receiveMagicalHealing = () => {
-    const amount = adjustment + magicalHealingBonus;
-    onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + amount));
+  const applyMagicalHealing = (baseAmount: number) => {
+    const amount = baseAmount + magicalHealingBonus;
+    const nextHitPoints = Math.min(maximumHitPoints, currentHitPoints + amount);
+    onCurrentHitPointsChange(nextHitPoints);
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
+    return { hitPoints: Math.max(0, nextHitPoints - currentHitPoints), nonlethal: Math.min(nonlethalDamage, amount) };
+  };
+  const useHealingKi = (cost: 1 | 2, recipient?: string) => {
+    if (!healingKi || healingKi.ki.remaining < cost || swiftMaintenanceSpent || (cost === 2 && !healingKi.enhanced)) return;
+    healingKi.ki.spend(cost);
+    setSwiftMaintenanceSpent(true);
+    const sides = cost === 2 ? 8 : 4;
+    const modifier = cost === 2 ? healingKi.monkLevel : Math.floor(healingKi.monkLevel / 2);
+    const healing = rollDice(1, sides, modifier);
+    const applied = recipient === undefined ? applyMagicalHealing(healing.total) : undefined;
+    recordRoll({ label: "Healing Ki", formula: `1d${sides} + ${modifier} · ${cost} ki · swift action`,
+      rolls: healing.rolls, total: healing.total,
+      verdict: applied ? `You recover ${applied.hitPoints} HP and remove ${applied.nonlethal} nonlethal damage.`
+        : `${recipient} can recover up to ${healing.total} HP and remove the same amount of nonlethal damage.`,
+    });
   };
   const applyWholenessOfBody = (recipient?: WholenessRecipient) => {
     if (!wholenessOfBody) return;
@@ -1215,7 +1233,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         }} /><small>Resilient Body converts the precision portion of the damage to nonlethal.</small></label>}
       <button type="button" className="damage-button" onClick={takeDamage}>Take {adjustment} damage</button>
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
-      <button type="button" onClick={receiveMagicalHealing}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
+      <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
       <small>Damage reduction applies first, then temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}/—.` : ""}</small>
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
       {ironBodyActive && <label>Incoming damage type
@@ -1252,6 +1270,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       monkLevel={wholenessOfBody.monkLevel} dc={wholenessOfBody.dc}
       selfCanHeal={nonlethalDamage > 0 || (!wholenessOfBody.spirit && currentHitPoints < maximumHitPoints)}
       onHeal={applyWholenessOfBody} />}
+    {healingKi && <HealingKiControls monkLevel={healingKi.monkLevel} enhanced={healingKi.enhanced}
+      remaining={healingKi.ki.remaining} swiftUsed={swiftMaintenanceSpent} onHeal={useHealingKi} />}
     {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (!effect.daysRemaining) return [effect];
