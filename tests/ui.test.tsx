@@ -2592,6 +2592,39 @@ test("rolls a Core Monk flurry with two-handed damage adjustment and the optiona
   }
 });
 
+test("active Haste adds one flurry attack, stacks with ki and expires with no ki cost", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  await tab("Features");
+  const kiRemaining = () => Number(screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/)?.[0]);
+  const priorKi = kiRemaining();
+  await tab("Actions");
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  const modifiers = () => (screen.getByLabelText("Flurry attack modifiers").textContent ?? "").split(" / ").map((label) => Number(label.replace("−", "-")));
+  const baseline = modifiers();
+  assert.equal(baseline.length, 4);
+
+  await user.click(button("Apply Haste (attacks)"));
+  assert.deepEqual(modifiers(), [baseline[0] + 1, ...baseline.map((bonus) => bonus + 1)]);
+  await user.click(button("Refresh Haste (attacks)"));
+  assert.equal(modifiers().length, 5);
+  const extraKi = screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack");
+  await user.click(extraKi);
+  assert.equal(modifiers().length, 6);
+  await user.click(extraKi);
+  await user.click(button(/^Roll flurry attack 1 of 5/));
+
+  await user.click(button("Next round"));
+  assert.deepEqual(modifiers(), baseline);
+  assert.ok(button("Apply Haste (attacks)"));
+  await tab("Features");
+  assert.equal(kiRemaining(), priorKi);
+});
+
 test("adds Pressuring Strikes only to eligible flurry hits without multiplying the dice", async () => {
   const user = userEvent.setup();
   render(<Home />);
