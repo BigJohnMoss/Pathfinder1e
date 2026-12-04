@@ -2536,6 +2536,52 @@ test("resolves Disabling Palm and Incapacitating Palm as timed unconsciousness",
   }
 });
 
+test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "8" } });
+  fireEvent.change(screen.getByLabelText("Strength base score"), { target: { value: "18" } });
+  await tab("Storage");
+  for (const [id, name] of [["quarterstaff", "Quarterstaff"], ["longsword", "Longsword"]]) {
+    await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
+    await user.click(within(screen.getByLabelText(`${name} quantity`).closest("article")!).getByLabelText("Equipped"));
+  }
+  await tab("Features");
+  const kiRemaining = () => Number(screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/)?.[0]);
+  const priorKi = kiRemaining();
+  await tab("Actions");
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  const weapon = screen.getByLabelText("Flurry weapon");
+  assert.equal(within(weapon).queryByRole("option", { name: "Longsword" }), null);
+  await user.selectOptions(weapon, "quarterstaff");
+  assert.match(screen.getByLabelText("Flurry attack modifiers").textContent ?? "", /^\+\d+ \/ \+\d+ \/ \+\d+ \/ \+\d+$/);
+  await user.click(screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack"));
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(button(/^Roll flurry attack 1 of 5/));
+    await user.click(button("Roll Quarterstaff damage"));
+    const flurry = screen.getByLabelText("Quarterstaff damage total").closest("li")?.textContent ?? "";
+    assert.match(flurry, /Flurry strike 1/);
+    await user.click(button("Roll Quarterstaff attack"));
+    await user.click(button("Roll Quarterstaff damage"));
+    const [regular, flurryDamage] = screen.getAllByLabelText("Quarterstaff damage total").map((output) => Number(output.textContent));
+    assert.ok(regular > flurryDamage);
+    await user.selectOptions(weapon, "unarmed-strike");
+    for (let strike = 2; strike <= 5; strike++) await user.click(button(new RegExp(`^Roll flurry attack ${strike} of 5`)));
+    assert.ok(screen.getByText("Flurry complete for this round."));
+    await user.click(button("Next round"));
+    assert.ok(button(/^Roll flurry attack 1 of 4/));
+    await tab("Features");
+    assert.equal(kiRemaining(), priorKi - 1);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

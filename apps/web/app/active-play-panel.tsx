@@ -7,6 +7,7 @@ import { CombatManeuverControls, type ManeuverRollInput, type ManeuverStats } fr
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
+import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -38,8 +39,8 @@ type StunningFistAttempt = {
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
-type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt };
-type PendingDamage = Pick<AttackOptions, "stunningAttempt" | "palmAttempt"> & { multiplier: number };
+type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike };
+type PendingDamage = Omit<AttackOptions, "counterMissChance"> & { multiplier: number };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 export const savageLeapFlatFootedId = "savage-leap-flat-footed";
 
@@ -116,7 +117,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -147,6 +148,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     monkLevel: number; dc: number; used: boolean; mark?: QuiveringPalmMark;
     declare: () => void; setMark: (mark: QuiveringPalmMark | undefined) => void; advanceDay: () => void;
   };
+  monkFlurry?: MonkFlurry;
   onRoundReset?: () => void;
   checks: CheckRoll[];
   skills: CheckRoll[];
@@ -191,6 +193,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
+  const [flurryTurn, setFlurryTurn] = useState(0);
   const [rollHistory, setRollHistory] = useState<RollHistory[]>([]);
   const [pendingDamage, setPendingDamage] = useState<Record<string, PendingDamage[]>>({});
   const [pendingStunningSaves, setPendingStunningSaves] = useState<StunningFistAttempt[]>([]);
@@ -344,6 +347,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   );
   const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
+    setFlurryTurn((current) => current + 1);
     setOpportunityAttacksSpent(0);
     setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
@@ -664,11 +668,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }
     }
   };
-  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt }: AttackOptions = {}) => {
+  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike }: AttackOptions = {}) => {
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const result = rollD20Check(attack.attack);
+    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0);
+    const result = rollD20Check(attackModifier);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
     const concealment = resolution.hit && counterMissChance ? rollDice(1, 100).total : undefined;
     const concealmentMiss = concealment !== undefined && concealment <= (counterMissChance ?? 0);
@@ -686,8 +691,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     recordRoll({
       label: palmAttempt ? `${palmAttempt.name} attack`
         : stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack`
+          : flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
           : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
-      formula: `1d20 ${attack.attack >= 0 ? "+" : "−"} ${Math.abs(attack.attack)} · ${counterMissChance === undefined ? "" : attack.name + " · "}${verdict}`,
+      formula: `1d20 ${attackModifier >= 0 ? "+" : "−"} ${Math.abs(attackModifier)} · ${counterMissChance === undefined ? "" : attack.name + " · "}${verdict}`,
       rolls: result.rolls,
       total: result.total,
       outcome: result.outcome,
@@ -697,7 +703,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
 
     let confirmed = Boolean(automatic);
     if (criticalThreat && !automatic) {
-      const confirmationModifier = attack.attack + (attack.criticalConfirmationBonus ?? 0);
+      const confirmationModifier = attackModifier + (attack.criticalConfirmationBonus ?? 0);
       const confirmationRoll = rollD20Check(confirmationModifier);
       confirmed = confirmCriticalThreat(resolution, confirmationRoll).confirmed;
       const confirmationVerdict = confirmed
@@ -714,7 +720,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     if (hit) {
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
-      setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), { multiplier, stunningAttempt, palmAttempt }] }));
+      setPendingDamage((current) => ({ ...current, [attack.id]: [...(current[attack.id] ?? []), { multiplier, stunningAttempt, palmAttempt, flurryStrike }] }));
     }
     if (incorporealHit && ghostTouchGrappleDc !== undefined) {
       const save = rollD20Check(opponentReflex);
@@ -731,12 +737,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const rollDamage = (attack: EquipmentAttack) => {
     const match = attack.damage.match(/^(\d+)d(\d+)$/i);
-    if (!match) return;
+    const fixedDamage = /^\d+$/.test(attack.damage) ? Number(attack.damage) : undefined;
+    if (!match && fixedDamage === undefined) return;
     const appliesTrumpCard = attack.range === undefined && successfulMeleeAttackIds.includes(attack.id);
-    const modifier = attack.damageBonus + (appliesTrumpCard ? oneShotEffects("meleeDamageRolls").reduce((total, effect) => total + effect.bonus, 0) : 0);
     const pending = pendingDamage[attack.id] ?? [];
+    const flurryStrike = pending[0]?.flurryStrike;
+    const modifier = attack.damageBonus + (flurryStrike?.damageAdjustment ?? 0)
+      + (appliesTrumpCard ? oneShotEffects("meleeDamageRolls").reduce((total, effect) => total + effect.bonus, 0) : 0);
     const multiplier = pending[0]?.multiplier ?? 1;
-    const baseDamageRolls = Array.from({ length: multiplier }, () => rollDice(Number(match[1]), Number(match[2]), modifier));
+    const baseDamageRolls = Array.from({ length: multiplier }, () => match
+      ? rollDice(Number(match[1]), Number(match[2]), modifier)
+      : { rolls: [], total: (fixedDamage ?? 0) + modifier });
     const precision = precisionDamageRules.filter((rule) =>
       enabledPrecisionDamageIds.includes(rule.id) &&
       (rule.attackMode === "any" || (rule.attackMode === "ranged") === (attack.range !== undefined)) &&
@@ -746,6 +757,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
     const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionResult.total);
     const damageNotes = [
+      flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
       precision.map((rule) => rule.label).join(" + "),
       total < 1 ? "1 nonlethal damage" : "",
@@ -1113,6 +1125,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         </article>;
       })}</div>}
     </section>
+    {monkFlurry && <FlurryControls turn={flurryTurn}
+      flurry={grappleCondition === "pinned" ? { ...monkFlurry, restriction: "Pinned creatures cannot flurry." } : monkFlurry}
+      attacks={inGrapple ? activeAttacks.filter(({ requiresTwoHands }) => !requiresTwoHands) : activeAttacks}
+      swiftUsed={swiftMaintenanceSpent}
+      onUseKi={() => {
+        monkFlurry.ki?.spend(1);
+        setSwiftMaintenanceSpent(true);
+      }}
+      onStrike={(attack, flurryStrike) => rollAttack(attack, { flurryStrike })}
+    />}
     {counterGrapple && <CounterGrappleControls
       level={counterGrapple.level}
       remaining={Math.max(0, counterGrapple.attacksPerRound - opportunityAttacksSpent)}

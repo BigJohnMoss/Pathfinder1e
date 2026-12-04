@@ -1325,6 +1325,12 @@ export default function Home() {
         : undefined;
   const debilitatingBlowsLevel = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-debilitating-blows-ex-7") ? monkClassLevel : 0;
   const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
+  const hasMonkFlurry = progression.features.some(({ id }) => id === "monk-flurry-of-blows-1");
+  const soheiLightArmorFlurry = progression.features.some(({ id }) => id === "monk-sohei-weapon-and-armor-proficiency-1");
+  const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
+    || shieldEquipped || equipmentLoad !== "light";
+  const hasFlurryKi = progression.features.some(({ id }) =>
+    id === "monk-ki-pool-4" || id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
   const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
   const breakFree = progression.features.some(({ id }) => id === "monk-tetori-break-free-ex-5") ? monkClassLevel : 0;
@@ -5195,6 +5201,14 @@ export default function Home() {
                 passiveDamageReduction={armorMasteryDefense?.value}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
+                monkFlurry={hasMonkFlurry ? {
+                  monkLevel: monkClassLevel,
+                  baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,
+                  babAdjustment: monkBabAdjustment,
+                  strengthModifier: combat.abilityModifiers.strength,
+                  restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,
+                  ki: hasFlurryKi ? monkKi : undefined,
+                } : undefined}
                 quiveringPalm={palmAbility ? {
                   ...palmAbility,
                   monkLevel: monkClassLevel,

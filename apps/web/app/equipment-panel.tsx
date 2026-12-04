@@ -22,6 +22,7 @@ export type EquipmentItem = {
   requiresTwoHands?: boolean;
   oneHandedFiringPenalty?: number;
   weaponThrown?: boolean;
+  monkWeapon?: boolean;
   damage?: string;
   smallDamage?: string;
   rangedStrengthDamage?: "full" | "penalty-only";
@@ -196,6 +197,11 @@ function strengthDamageBonus(item: EquipmentItem, modifier: number) {
     return item.rangedStrengthDamage === "penalty-only" ? Math.min(0, modifier) : 0;
   }
   return item.weaponHandling === "two-handed" && modifier > 0 ? Math.floor(modifier * 1.5) : modifier;
+}
+export function flurryWeaponDamageAdjustment(attackId: string, strengthModifier: number) {
+  if (attackId === "unarmed-strike") return 0;
+  const item = equipmentItems.find(({ id, monkWeapon }) => id === attackId && monkWeapon);
+  return item ? strengthModifier - strengthDamageBonus(item, strengthModifier) : undefined;
 }
 
 const emptyWeaponIds: ReadonlySet<string> = new Set();
