@@ -49,12 +49,12 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Disciple%20of%20Wholeness"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
     "Healing Ki rolls the touched creature's healing, applies self healing to the character, and spends the shared swift action and ki.",
     "Retains the ki speed and dodge options and later ki strike milestones. Healing Ki replaces the extra ki flurry attack.",
     "Hone Body and Greater Hone Body show passive immunities while HP are full and the character has no ability score damage.",
     "Hone Body spends 1 ki as a swift action to track one day of disease or poison immunity on an unafflicted touched creature.",
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Hone Soul spends 1 ki as a standard action and resolves a targeted greater dispel against the spell effects entered for a touched living creature."
   ]
 }

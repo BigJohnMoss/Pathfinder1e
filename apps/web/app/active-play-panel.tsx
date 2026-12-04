@@ -11,7 +11,7 @@ import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-con
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
-import { HealingKiControls, HoneBodyControls, honeBodyWardIds, type HoneBodyWard } from "./disciple-wholeness-controls";
+import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -131,7 +131,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -154,6 +154,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   wholenessOfBody?: { monkLevel: number; spirit: boolean; dc: number; ki: NonNullable<MonkFlurry["ki"]> };
   healingKi?: { monkLevel: number; enhanced: boolean; ki: NonNullable<MonkFlurry["ki"]> };
   honeBody?: { greater: boolean; ki: NonNullable<MonkFlurry["ki"]>; hasAbilityDamage: boolean; onAbilityDamageChange: (value: boolean) => void };
+  honeSoul?: { monkLevel: number; ki: NonNullable<MonkFlurry["ki"]> };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -305,6 +306,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [incomingManeuver, setIncomingManeuver] = useState<IncomingManeuver>();
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
+  const [honeSoulUsed, setHoneSoulUsed] = useState(false);
   const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
   const swiftMaintenanceSpent = swiftActionUsed || Boolean(activeManeuverFocus);
   const [swiftReservedForNextRound, setSwiftReservedForNextRound] = useState(false);
@@ -430,6 +432,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
     setSwiftMaintenanceSpent(reserveSwift);
+    setHoneSoulUsed(false);
     setSwiftReservedForNextRound(false);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
@@ -615,6 +618,29 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       description: recipient ? `${recipient} gains immunity to ${immunity}.` : `You gain immunity to ${immunity}.`,
     };
     onEffectsChange((current) => [...current.filter((existing) => existing.id !== id), effect]);
+  };
+  const useHoneSoul = (recipient: string, targetEffects: HoneSoulEffect[], limit: number) => {
+    if (!honeSoul || honeSoulUsed || honeSoul.ki.remaining < 1 || !targetEffects.length) return [];
+    honeSoul.ki.spend(1);
+    setHoneSoulUsed(true);
+    const result = targetEffects.every(({ automatic }) => automatic) ? undefined : rollDice(1, 20, honeSoul.monkLevel);
+    const ordered = [...targetEffects].sort((a, b) => b.spellLevel - a.spellLevel || b.casterLevel - a.casterLevel);
+    const dispelled: number[] = [];
+    const verdicts = ordered.map(({ id, name, casterLevel, curseDc, automatic }) => {
+      if (dispelled.length >= limit) return `${name} remains (dispel limit reached)`;
+      if (automatic) {
+        dispelled.push(id);
+        return `${name} dispelled (automatic success)`;
+      }
+      const dc = curseDc ?? 11 + casterLevel;
+      if ((result?.total ?? 0) < dc) return `${name} resists (DC ${dc})`;
+      dispelled.push(id);
+      return `${name} dispelled (DC ${dc})`;
+    });
+    recordRoll({ label: "Hone Soul", formula: result ? `1d20 + ${honeSoul.monkLevel} · 1 ki · standard action` : "Automatic success · 1 ki · standard action",
+      rolls: result?.rolls ?? [], total: result?.total ?? 0, verdict: `${recipient} — ${verdicts.join(" · ")}.`,
+    });
+    return dispelled;
   };
   const applyWholenessOfBody = (recipient?: WholenessRecipient) => {
     if (!wholenessOfBody) return;
@@ -1290,6 +1316,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {honeBody && <HoneBodyControls greater={honeBody.greater} remaining={honeBody.ki.remaining}
       hasAbilityDamage={honeBody.hasAbilityDamage} wounded={currentHitPoints < maximumHitPoints}
       swiftUsed={swiftMaintenanceSpent} onAbilityDamageChange={honeBody.onAbilityDamageChange} onWard={grantHoneBodyWard} />}
+    {honeSoul && <HoneSoulControls monkLevel={honeSoul.monkLevel} remaining={honeSoul.ki.remaining}
+      used={honeSoulUsed} onDispel={useHoneSoul} />}
     {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (!effect.daysRemaining) return [effect];

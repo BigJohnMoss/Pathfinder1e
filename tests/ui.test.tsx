@@ -3011,6 +3011,62 @@ test("Hone Body grants one-day wards to unafflicted touched creatures", async ()
   assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^5\/7/);
 });
 
+test("Hone Soul uses one Monk caster-level check, honors spell order, and can target a single effect", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const add = async (name: string, spellLevel: number, casterLevel: number, curseDc?: number) => {
+    edit("Dispel effect name", name);
+    edit("Dispel effect spell level", String(spellLevel));
+    edit("Dispel effect caster level", String(casterLevel));
+    if (curseDc !== undefined) edit("Removable curse DC (optional)", String(curseDc));
+    await user.click(button("Add dispel effect"));
+  };
+  const dispel = () => button("Roll Hone Soul dispel (1 ki, standard)");
+  const verdict = () => screen.getAllByLabelText("Hone Soul total")[0].closest("li")?.textContent ?? "";
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-disciple-of-wholeness");
+  edit("Level", "12");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  assert.equal(screen.queryByRole("button", { name: /Roll Hone Soul/ }), null);
+  await tab("Basic info");
+  edit("Level", "13");
+  await tab("Actions");
+  assert.equal(dispel().disabled, true);
+  edit("Touched living creature", "Iria");
+  await add("Shield", 1, 2);
+  await add("Haste", 3, 5);
+  await add("Bestow curse", 3, 7, 22);
+  await add("Fly", 3, 6);
+  await add("Stoneskin", 4, 20);
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    await user.click(dispel());
+    assert.equal(screen.getByLabelText("Hone Soul total").textContent, "24");
+    assert.match(verdict(), /Iria.*Stoneskin resists \(DC 31\).*Bestow curse dispelled \(DC 22\).*Fly dispelled \(DC 17\).*Haste dispelled \(DC 16\).*Shield remains \(dispel limit reached\)/);
+    assert.equal(dispel().disabled, true);
+    assert.equal(button("Heal 1d4 + 6 HP (1 ki, swift)").disabled, false);
+    await user.click(button("Next round"));
+    await user.selectOptions(screen.getByLabelText("Hone Soul target effect"), "5");
+    await user.click(dispel());
+    assert.match(verdict(), /Stoneskin resists \(DC 31\)/);
+    assert.doesNotMatch(verdict(), /Shield/);
+    assert.ok(button("Remove Shield"));
+    await user.click(button("Next round"));
+    await user.click(screen.getByRole("checkbox", { name: "You cast this effect and choose automatic success" }));
+    await add("Personal spell", 9, 40);
+    await user.selectOptions(screen.getByLabelText("Hone Soul target effect"), "6");
+    await user.click(dispel());
+    assert.match(verdict(), /Personal spell dispelled \(automatic success\)/);
+  } finally { Math.random = originalRandom; }
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^5\/8/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
