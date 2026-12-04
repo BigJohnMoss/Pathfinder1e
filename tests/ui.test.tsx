@@ -2730,6 +2730,42 @@ test("Softstrike Wholeness heals only nonlethal damage and tracks a failed pact 
   assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^0\/5/);
 });
 
+test("Softstrike Resilient Body converts only surviving precision damage from a mixed hit", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const input = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+  edit("Level", "18");
+  await tab("Actions");
+  assert.equal(screen.queryByLabelText("Incoming precision damage"), null);
+  await tab("Basic info");
+  edit("Level", "19");
+  await tab("Actions");
+  edit("Current HP", "20");
+  edit("Temporary HP", "2");
+  edit("Nonlethal damage", "1");
+  edit("Hit point adjustment", "10");
+  edit("Incoming precision damage", "4");
+  await user.click(button("Take 10 damage"));
+  assert.equal(input("Current HP").value, "16");
+  assert.equal(input("Temporary HP").value, "0");
+  assert.equal(input("Nonlethal damage").value, "5");
+  assert.equal(input("Incoming precision damage").value, "0");
+  edit("Temporary HP", "8");
+  edit("Incoming precision damage", "4");
+  await user.click(button("Take 10 damage"));
+  assert.equal(input("Current HP").value, "16");
+  assert.equal(input("Nonlethal damage").value, "7");
+  edit("Nonlethal damage", "16");
+  assert.match(screen.getByText(/Nonlethal damage equals current HP/).textContent ?? "", /staggered/);
+  edit("Nonlethal damage", "17");
+  assert.match(screen.getByText(/Nonlethal damage exceeds current HP/).textContent ?? "", /unconscious/);
+});
+
 test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
   const user = userEvent.setup();
   render(<Home />);

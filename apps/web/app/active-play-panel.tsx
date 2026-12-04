@@ -124,7 +124,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -145,6 +145,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   softstrikeDamage?: { lethal: string; nonlethal: string };
   lifeGivingBlows?: { constructs: boolean; rounds: number; ki?: MonkFlurry["ki"] };
   wholenessOfBody?: { monkLevel: number; spirit: boolean; dc: number; ki: NonNullable<MonkFlurry["ki"]> };
+  resilientBody?: boolean;
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
@@ -174,6 +175,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
+  const [incomingPrecision, setIncomingPrecision] = useState(0);
   const [weaponDamageTypes, setWeaponDamageTypes] = useState<Record<string, string>>({});
   const [lifeGivingTarget, setLifeGivingTarget] = useState<LifeGivingTarget>({ name: "", kind: "other" });
   const [lifeGivingHit, setLifeGivingHit] = useState<LifeGivingTarget>();
@@ -459,8 +461,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       : [];
     onTemporaryHitPointsChange(temporaryHitPoints - absorbed);
     const remainingDamage = reducedDamage - absorbed;
-    if (currentRegeneration > 0 && !damageBypassesRegeneration) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + remainingDamage));
-    else onCurrentHitPointsChange(Math.max(0, currentHitPoints - remainingDamage));
+    const convertedDamage = currentRegeneration > 0 && !damageBypassesRegeneration ? remainingDamage
+      : resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
+    if (convertedDamage) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + convertedDamage));
+    if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(0, currentHitPoints - remainingDamage + convertedDamage));
+    setIncomingPrecision(0);
     if (expiringEffects.length) {
       if (damageFromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
         label: `${effect.name} retaliation`,
@@ -1024,9 +1029,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
       <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
-    {nonlethalDamage >= currentHitPoints && nonlethalDamage > 0 && <p className="nonlethal-warning" role="alert">Nonlethal damage equals or exceeds current HP: unconscious.</p>}
+    {nonlethalDamage >= currentHitPoints && nonlethalDamage > 0 && <p className="nonlethal-warning" role="alert">
+      {nonlethalDamage > currentHitPoints ? "Nonlethal damage exceeds current HP: unconscious." : "Nonlethal damage equals current HP: staggered."}
+    </p>}
     <div className="quick-hp-controls">
       <label>Amount<input aria-label="Hit point adjustment" type="number" min="1" max="9999" value={adjustment} onChange={(event) => setAdjustment(Math.max(1, Math.min(9999, Number(event.target.value) || 1)))} /></label>
+      {resilientBody && <label>Incoming precision damage<input aria-label="Incoming precision damage" type="number" min="0" max={adjustment}
+        value={Math.min(adjustment, incomingPrecision)} onChange={(event) => {
+          setIncomingPrecision(Math.max(0, Math.min(adjustment, Math.trunc(Number(event.target.value)) || 0)));
+        }} /><small>Resilient Body converts the precision portion of the damage to nonlethal.</small></label>}
       <button type="button" className="damage-button" onClick={takeDamage}>Take {adjustment} damage</button>
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={receiveMagicalHealing}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
