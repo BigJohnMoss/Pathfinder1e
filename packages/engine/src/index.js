@@ -291,6 +291,20 @@ export function abilityModifiers(abilities) {
 }
 
 const combatSizeModifiers = { fine: 8, diminutive: 4, tiny: 2, small: 1, medium: 0, large: -1, huge: -2, gargantuan: -4, colossal: -8 };
+export const creatureSizes = Object.freeze(Object.keys(combatSizeModifiers));
+
+export function combatManeuverSize(size, extraCategories = 0, targetCategories = 1) {
+  const found = creatureSizes.indexOf(size.toLowerCase());
+  const current = found === -1 ? creatureSizes.indexOf("medium") : found;
+  const largest = creatureSizes.length - 1;
+  const effective = Math.min(largest, current + Math.max(0, Math.trunc(extraCategories)));
+  const effectiveSize = creatureSizes[effective];
+  return {
+    effectiveSize,
+    largestTarget: creatureSizes[Math.min(largest, effective + Math.max(0, Math.trunc(targetCategories)))],
+    sizeBonus: combatSizeModifiers[creatureSizes[current]] - combatSizeModifiers[effectiveSize],
+  };
+}
 
 export function combatSizeModifier(size) {
   const key = size.toLowerCase();

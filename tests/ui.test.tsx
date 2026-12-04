@@ -2435,6 +2435,55 @@ test("Underfoot Grace applies its full-speed adjustment to movement Acrobatics c
   assert.ok(screen.getByText(/Armor or encumbrance prevents Acrobatics movement/));
 });
 
+test("Underfoot Trip grants Improved Trip and scales standard and flurry trip maneuvers", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const open = (name: string) => user.click(screen.getByText(name, { selector: "summary" }));
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const rollTrip = () => screen.getByRole("button", { name: /^Roll trip \(/ }) as HTMLButtonElement;
+  const cmb = () => Number(rollTrip().textContent?.match(/\(([+−]\d+)\)/)?.[1]?.replace("−", "-"));
+  const cmd = () => Number(screen.getByText(/Your CMD against trip is/).textContent?.match(/trip is (\d+)/)?.[1]);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Ancestry"), "halfling");
+  edit("Level", "4");
+  await tab("Actions");
+  await open("Combat maneuvers");
+  const baseCmb = cmb(), baseCmd = cmd();
+  await user.selectOptions(screen.getByLabelText("Trip target size"), "large");
+  assert.equal(rollTrip().disabled, true);
+  await tab("Basic info");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-underfoot-adept");
+  await tab("Actions");
+  await open("Combat maneuvers");
+  assert.equal(cmb(), baseCmb + 3);
+  assert.equal(cmd(), baseCmd + 3);
+  assert.ok(screen.getByText(/Your Improved feat prevents the usual attack of opportunity/));
+  await user.selectOptions(screen.getByLabelText("Trip target size"), "large");
+  assert.equal(rollTrip().disabled, false);
+  await user.selectOptions(screen.getByLabelText("Trip target size"), "huge");
+  assert.equal(rollTrip().disabled, true);
+  await open("Flurry of Blows");
+  await user.selectOptions(screen.getByLabelText("Flurry unarmed substitution"), "trip");
+  await user.selectOptions(screen.getByLabelText("Flurry trip target size"), "huge");
+  const flurry = () => screen.getByRole("button", { name: /^Roll flurry trip 1 of 2/ }) as HTMLButtonElement;
+  assert.equal(flurry().disabled, true);
+  await user.selectOptions(screen.getByLabelText("Flurry trip target size"), "large");
+  edit("Flurry trip target legs", "4");
+  edit("Flurry opponent CMD", "5");
+  const originalRandom = Math.random;
+  Math.random = () => 0.6;
+  try {
+    await user.click(flurry());
+    assert.match(screen.getByLabelText("Flurry trip maneuver total").closest("li")?.textContent ?? "", /CMD 9.*falls prone/);
+  } finally { Math.random = originalRandom; }
+  await tab("Basic info");
+  edit("Level", "20");
+  await tab("Actions");
+  await open("Combat maneuvers");
+  assert.ok(screen.getByText(/Count as colossal for trip. Largest trippable size is colossal/));
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
