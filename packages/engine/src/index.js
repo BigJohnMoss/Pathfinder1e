@@ -1177,6 +1177,7 @@ export function normalizeCharacterDraft(
       draft.temporaryHitPoints >= 0
         ? Math.min(9999, draft.temporaryHitPoints)
         : 0,
+    ...(draft.hasAbilityDamage === true ? { hasAbilityDamage: true } : {}),
     nonlethalDamage:
       Number.isInteger(draft.nonlethalDamage) && draft.nonlethalDamage >= 0
         ? Math.min(9999, draft.nonlethalDamage)

@@ -558,6 +558,7 @@ export default function Home() {
   const [currentHitPoints, setCurrentHitPoints] = useState<number | null>(null);
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
+  const [hasAbilityDamage, setHasAbilityDamage] = useState(false);
   const [stunningFistUsed, setStunningFistUsed] = useState(0);
   const [quiveringPalmUsed, setQuiveringPalmUsed] = useState(false);
   const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
@@ -1260,7 +1261,12 @@ export default function Home() {
   const towerShieldAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
   const selectedArchetypeDefenses = useMemo(
     () => [
-      ...archetypeDefenses(allSelectedArchetypes, classLevelMap, Object.values(selectedOptions)).filter((defense) => !defense.sourceFeatureId || !selectedArchetypeArmorBenefits.handledFeatureIds.includes(defense.sourceFeatureId)),
+      ...archetypeDefenses(allSelectedArchetypes, classLevelMap, Object.values(selectedOptions)).filter(({ sourceFeatureId }) =>
+        !sourceFeatureId || (
+          sourceFeatureId !== "monk-disciple-of-wholeness-hone-body-su-5"
+          && sourceFeatureId !== "monk-disciple-of-wholeness-greater-hone-body-su-11"
+          && !selectedArchetypeArmorBenefits.handledFeatureIds.includes(sourceFeatureId)
+        )),
       ...selectedArchetypeArmorBenefits.defenses,
       ...activeEffects.filter((effect) => effect.target === "concealment").map(
         (effect): ReturnType<typeof archetypeDefenses>[number] => ({
@@ -1339,6 +1345,8 @@ export default function Home() {
     || shieldEquipped || equipmentLoad !== "light";
   const hasCoreMonkKi = progression.features.some(({ id }) => id === "monk-ki-pool-4");
   const hasHealingKi = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-healing-ki-su-4");
+  const hasHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-hone-body-su-5");
+  const hasGreaterHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-greater-hone-body-su-11");
   const hasFlurryKi = hasCoreMonkKi || hasWindStepKi ||
     progression.features.some(({ id }) => id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
@@ -3810,6 +3818,7 @@ export default function Home() {
     currentHitPoints,
     temporaryHitPoints,
     nonlethalDamage,
+    ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(quiveringPalmUsed ? { quiveringPalmUsed } : {}),
     ...(quiveringPalmMark ? { quiveringPalmMark } : {}),
@@ -4607,6 +4616,7 @@ export default function Home() {
     setCurrentHitPoints(draft.currentHitPoints);
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
+    setHasAbilityDamage(draft.hasAbilityDamage === true);
     setStunningFistUsed(draft.stunningFistUsed ?? 0);
     setQuiveringPalmUsed(draft.quiveringPalmUsed ?? false);
     setQuiveringPalmMark(draft.quiveringPalmMark);
@@ -4759,6 +4769,7 @@ export default function Home() {
     setEidolonSize("Medium");
     setEidolonEvolutionIds([]);
     setCurrentHitPoints(null);
+    setHasAbilityDamage(false);
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
     setStunningFistUsed(0);
@@ -5189,6 +5200,10 @@ export default function Home() {
                 senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
                 defenses={[
                   ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
+                  ...(!hasAbilityDamage && (currentHitPoints ?? combat.averageHitPoints) >= combat.averageHitPoints ? [
+                    ...(hasHoneBody ? [{ kind: "immunity" as const, value: 0, qualifier: "supernatural and magical diseases", source: "Hone Body" }] : []),
+                    ...(hasGreaterHoneBody ? [{ kind: "immunity" as const, value: 0, qualifier: "poison", source: "Greater Hone Body" }] : []),
+                  ] : []),
                   ...(armorMasteryDefense ? [armorMasteryDefense] : []),
                   ...(ironBodyActive ? [
                     { kind: "damageReduction" as const, value: 15, qualifier: "adamantine", source: "Iron Body" },
@@ -5243,6 +5258,7 @@ export default function Home() {
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                 } : undefined}
                 healingKi={hasHealingKi && monkKi ? { monkLevel: monkClassLevel, enhanced: wholenessOfBody, ki: monkKi } : undefined}
+                honeBody={hasHoneBody ? { hasAbilityDamage, onAbilityDamageChange: setHasAbilityDamage } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,
