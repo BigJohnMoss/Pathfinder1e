@@ -1332,10 +1332,12 @@ export default function Home() {
   const pressuringStrikesDice = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-pressuring-strikes-ex-2")
     ? 1 + Math.floor((monkClassLevel - 2) / 4) : undefined;
   const windstepPunchLevel = progression.features.some(({ id }) => id === "monk-windstep-master-hurricane-punch-ex-1") ? monkClassLevel : 0;
+  const hasWindStep = progression.features.some(({ id }) => id === "monk-windstep-master-wind-step-su-4");
+  const hasWindStepKi = progression.features.some(({ id }) => id === "monk-windstep-master-swift-ki-su-4");
   const soheiLightArmorFlurry = progression.features.some(({ id }) => id === "monk-sohei-weapon-and-armor-proficiency-1");
   const flurryEquipmentRestriction = (armorCategory !== "none" && !(armorCategory === "light" && soheiLightArmorFlurry))
     || shieldEquipped || equipmentLoad !== "light";
-  const hasFlurryKi = progression.features.some(({ id }) =>
+  const hasFlurryKi = hasWindStepKi || progression.features.some(({ id }) =>
     id === "monk-ki-pool-4" || id === "monk-hamatulatsu-master-ki-pool-su-1");
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
   const gracefulGrappler = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-1");
@@ -5253,6 +5255,10 @@ export default function Home() {
                     windstepPunchLevel >= 20 ? 8 : windstepPunchLevel >= 12 ? 3 : windstepPunchLevel >= 4 ? 2 : 1).largestTarget,
                   extraDistance: windstepPunchLevel >= 16 ? 10 : windstepPunchLevel >= 8 ? 5 : 0,
                   avoidsOpportunityAttack: windstepPunchLevel > 0 || maneuverFeatIds.has("improved-bull-rush"),
+                } : undefined}
+                windStep={hasWindStep ? {
+                  distance: monkFastMovement, ki: hasWindStepKi ? monkKi : undefined,
+                  movementBlocked: landSpeed.speed <= 0,
                 } : undefined}
                 quiveringPalm={palmAbility ? {
                   ...palmAbility,

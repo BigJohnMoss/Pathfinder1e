@@ -9,10 +9,7 @@
       "featureIds": [
         "monk-stunning-fist-1",
         "monk-slow-fall-4",
-        "monk-ki-pool-4",
-        "monk-ki-pool-7",
-        "monk-ki-pool-10",
-        "monk-ki-pool-16"
+        "monk-ki-pool-4"
       ],
       "features": [
         {
@@ -35,7 +32,7 @@
           "name": "Swift Ki (Su)",
           "level": 4,
           "type": "archetype",
-          "summary": "At 4th level, the windstep master can spend 1 point from his ki pool as a swift action to sustain his wind step for 1 minute. During this time, the windstep master can remain airborne even if he doesn’t reach a solid surface. He can also spend 1 point from his ki pool as a swift action to increase his wind step distance by 20 feet for 1 round. The windstep master does not gain the ability to spend ki to increase his base speed by 20 feet for 1 round. This ability alters ki pool."
+          "summary": "At 4th level, the windstep master gains the usual monk ki pool, including magical unarmed strikes while ki remains. Spend 1 ki as a swift action to stay airborne with Wind Step for 1 minute or extend Wind Step's distance by 20 feet for 1 round. The distance increase applies to Wind Step in place of the usual ki increase to land speed."
         }
       ]
     }
@@ -45,9 +42,10 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Windstep%20Master"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
     "Hurricane Punch tracks two unarmed hits on the same target, uses a swift action for the bull rush, and applies the Windstep Master size and distance improvements.",
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Wind Step uses the current monk speed bonus, covers air-walking slopes and wind, and records a fall when an unsupported monk loses the effect.",
+    "Swift Ki spends from the same pool as flurry, tracking a one-round distance boost or ten rounds of sustained support."
   ]
 }

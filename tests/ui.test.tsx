@@ -2555,6 +2555,53 @@ test("Windstep Hurricane Punch requires two unarmed hits on the same target and 
   } finally { Math.random = originalRandom; }
 });
 
+test("Wind Step tracks support, wind drift, swift ki boosts and shared flurry ki", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const move = () => user.click(button("Use Wind Step (move action)"));
+  const nextRound = () => user.click(button("Next round"));
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-windstep-master");
+  edit("Level", "3");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  assert.equal(screen.queryByRole("button", { name: "Use Wind Step (move action)" }), null);
+  await tab("Basic info");
+  edit("Level", "4");
+  await tab("Actions");
+  assert.ok(screen.getByText("10 ft. air movement per move action."));
+  await user.click(screen.getByText("Flurry of Blows", { selector: "summary" }));
+  assert.ok(screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack"));
+  edit("Wind speed (mph)", "22");
+  await move();
+  await nextRound();
+  assert.equal(screen.getByLabelText("Wind Step drift total").textContent, "20");
+  assert.match(screen.getByLabelText("Wind Step fall total").closest("li")?.textContent ?? "", /fall from your current elevation/);
+  await user.click(button("Spend 1 ki to sustain Wind Step (swift)"));
+  assert.equal(button("Spend 1 ki for 20 ft. more Wind Step (swift)").disabled, true);
+  assert.equal((screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack") as HTMLInputElement).disabled, true);
+  await move();
+  await nextRound();
+  assert.ok(screen.getByText(/Sustained for 9 more rounds/));
+  assert.equal(screen.getAllByLabelText("Wind Step fall total").length, 1);
+  await user.click(button("Spend 1 ki for 20 ft. more Wind Step (swift)"));
+  assert.match(screen.getByText("Land speed").parentElement?.textContent ?? "", /40 ft\./);
+  await user.click(screen.getByLabelText(/Ascend or descend/));
+  assert.equal((screen.getByLabelText("Wind Step movement distance") as HTMLInputElement).value, "15");
+  await move();
+  assert.equal(screen.getAllByLabelText("Wind Step movement total")[0].textContent, "15");
+  await nextRound();
+  assert.equal((screen.getByLabelText("Wind Step movement distance") as HTMLInputElement).value, "5");
+  await user.click(button("Record landing on a solid, level surface"));
+  await nextRound();
+  assert.equal(screen.getAllByLabelText("Wind Step fall total").length, 1);
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^2\/4/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
