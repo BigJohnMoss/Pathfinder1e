@@ -1155,6 +1155,21 @@ export function normalizeCharacterDraft(
       || (draft.grabHold === "one-limb" && (draft.grappleCondition === undefined || draft.grappleCondition === "none" || draft.grappleCondition === "pinning"))
       ? { grabHold: draft.grabHold }
       : {}),
+    ...(draft.grappleCondition === "pinning" && Number.isInteger(draft.chokehold?.constitution)
+      && draft.chokehold.constitution >= 1 && draft.chokehold.constitution <= 99
+      && Number.isInteger(draft.chokehold.breathRemaining) && draft.chokehold.breathRemaining >= 0
+      && draft.chokehold.breathRemaining <= 2 * draft.chokehold.constitution
+      && Number.isInteger(draft.chokehold.checkDc) && draft.chokehold.checkDc >= 10 && draft.chokehold.checkDc <= 99
+      ? {
+          chokehold: {
+            constitution: draft.chokehold.constitution,
+            breathRemaining: draft.chokehold.breathRemaining,
+            checkDc: draft.chokehold.checkDc,
+            ...(draft.chokehold.breathRemaining === 0 && ["unconscious", "dying"].includes(draft.chokehold.suffocation)
+              ? { suffocation: draft.chokehold.suffocation } : {}),
+          },
+        }
+      : {}),
     activeEffects: Array.isArray(draft.activeEffects)
       ? draft.activeEffects
           .filter(

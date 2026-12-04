@@ -159,6 +159,7 @@ import type {
   ActiveEffect,
   GrappleCondition,
   GrabHold,
+  Chokehold,
   AbilityName,
   Alignment,
   CharacterClass,
@@ -557,6 +558,7 @@ export default function Home() {
   const [stunningFistSpentThisRound, setStunningFistSpentThisRound] = useState(false);
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [grabHold, setGrabHold] = useState<GrabHold>();
+  const [chokehold, setChokehold] = useState<Chokehold>();
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
@@ -3735,6 +3737,7 @@ export default function Home() {
     temporaryHitPoints,
     nonlethalDamage,
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
+    ...(chokehold && grappleCondition === "pinning" ? { chokehold } : {}),
     ...(grappleCondition !== "none" ? { grappleCondition } : {}),
     ...(grabHold ? { grabHold } : {}),
     activeEffects,
@@ -4526,6 +4529,7 @@ export default function Home() {
     setStunningFistSpentThisRound(false);
     setGrappleCondition(draft.grappleCondition ?? "none");
     setGrabHold(draft.grabHold);
+    setChokehold(draft.chokehold);
     setImmobilizedOrHelpless(false);
     setActiveEffects(draft.activeEffects);
     setInventory(draft.inventory);
@@ -4676,6 +4680,7 @@ export default function Home() {
     setStunningFistSpentThisRound(false);
     setGrappleCondition("none");
     setGrabHold(undefined);
+    setChokehold(undefined);
     setImmobilizedOrHelpless(false);
     setActiveEffects([]);
     setInventory([]);
@@ -5123,7 +5128,12 @@ export default function Home() {
                 grabHold={grabHold}
                 onGrabHoldChange={setGrabHold}
                 grappleDexterityPenalty={grappleDexterityPenalty}
-                onGrappleConditionChange={setGrappleCondition}
+                onGrappleConditionChange={(condition) => {
+                  setGrappleCondition(condition);
+                  if (condition !== "pinning") setChokehold(undefined);
+                }}
+                chokehold={grappleCondition === "pinning" ? chokehold : undefined}
+                onChokeholdChange={setChokehold}
                 passiveDamageReduction={armorMasteryDefense?.value}
                 attacks={combatAttacks}
                 stunningFist={maneuverFeatIds.has("stunning-fist") ? {

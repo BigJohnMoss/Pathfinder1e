@@ -1943,6 +1943,62 @@ test("shares Stunning Fist attempts between unarmed attacks and Stunning Pin", a
   }
 });
 
+test("maintains Tetori Chokehold and resolves a suffocating opponent's turns", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "14" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await user.selectOptions(screen.getByLabelText("Maneuver"), "grapple");
+  const action = screen.getByLabelText("Grapple action");
+  await user.selectOptions(action, "chokehold");
+  const chokehold = () => screen.getByRole("button", { name: /^Roll Chokehold/ }) as HTMLButtonElement;
+  assert.equal(chokehold().disabled, true);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.selectOptions(action, "start");
+    const grapple = screen.getByRole("button", { name: /^Roll grapple \(/ });
+    await user.click(grapple);
+    await user.selectOptions(action, "chokehold");
+    await user.click(screen.getByLabelText("Target is more than one size category larger than you"));
+    assert.equal(chokehold().disabled, true);
+    await user.click(screen.getByLabelText("Target is more than one size category larger than you"));
+    await user.click(screen.getByLabelText(/Target does not breathe or is immune to bleed/));
+    await user.click(chokehold());
+    assert.match(screen.getByLabelText("Chokehold maneuver total").closest("li")?.textContent ?? "", /pinned and immune/);
+    assert.equal(screen.queryByText("Active chokehold"), null);
+
+    await user.click(screen.getByLabelText(/Target does not breathe or is immune to bleed/));
+    fireEvent.change(screen.getByLabelText("Chokehold target Constitution"), { target: { value: "1" } });
+    await user.click(chokehold());
+    assert.ok(screen.getByText("Breath remaining 2 rounds."));
+    await user.selectOptions(action, "damage");
+    await user.click(screen.getByRole("button", { name: /^Roll grapple maintenance/ }));
+    assert.equal((screen.getByLabelText("Current grapple condition") as HTMLSelectElement).value, "pinning");
+    await user.click(screen.getByLabelText("Opponent took a standard or full-round action this turn"));
+    const resolveTurn = screen.getByRole("button", { name: "Resolve opponent’s turn" });
+    await user.click(resolveTurn);
+    assert.ok(screen.getByText("Opponent Constitution check DC 10."));
+    Math.random = () => 0.7;
+    await user.click(resolveTurn);
+    assert.ok(screen.getByText("Opponent Constitution check DC 11."));
+    Math.random = () => 0;
+    await user.click(resolveTurn);
+    assert.ok(screen.getByText("Opponent is unconscious."));
+    await user.click(resolveTurn);
+    assert.ok(screen.getByText("Opponent is dying."));
+    await user.click(resolveTurn);
+    assert.equal(screen.queryByText("Active chokehold"), null);
+    assert.equal((screen.getByLabelText("Current grapple condition") as HTMLSelectElement).value, "none");
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
