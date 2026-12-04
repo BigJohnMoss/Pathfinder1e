@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
-import { confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression } from "../../../packages/engine/src/index.js";
+import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
+import { abilityNames, confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
@@ -8,7 +8,7 @@ import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
-import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
+import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
@@ -91,6 +91,7 @@ const targets: Array<{ id: ActiveEffectTarget; name: string }> = [
 ];
 
 const hasteAttackEffectId = "spell-haste-attacks";
+const abilityName = (id: AbilityName) => id[0].toUpperCase() + id.slice(1);
 
 const effectTargetName = (target: ActiveEffectTarget) =>
   target === "allies" ? "Allies"
@@ -124,7 +125,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, onRoundReset, checks, skills, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -146,6 +147,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   lifeGivingBlows?: { constructs: boolean; rounds: number; ki?: MonkFlurry["ki"] };
   wholenessOfBody?: { monkLevel: number; spirit: boolean; dc: number; ki: NonNullable<MonkFlurry["ki"]> };
   resilientBody?: boolean;
+  tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
@@ -176,6 +178,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
 }) {
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
   const [incomingPrecision, setIncomingPrecision] = useState(0);
+  const [selectedAbility, setSelectedAbility] = useState<AbilityName>("strength");
   const [weaponDamageTypes, setWeaponDamageTypes] = useState<Record<string, string>>({});
   const [lifeGivingTarget, setLifeGivingTarget] = useState<LifeGivingTarget>({ name: "", kind: "other" });
   const [lifeGivingHit, setLifeGivingHit] = useState<LifeGivingTarget>();
@@ -516,6 +519,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         description: `${recipient.name} cannot directly attack you or your allies within 60 feet.`,
       }]);
     }
+  };
+  const breachTenetOfLife = () => {
+    if (!tenetOfLife) return;
+    const lostKi = Math.min(tenetOfLife.kiLoss, tenetOfLife.ki?.remaining ?? 0);
+    if (lostKi) tenetOfLife.ki?.spend(lostKi);
+    onEffectsChange((current) => [...current.filter(({ id }) => id !== tenetOfLifeEffectId), {
+      id: tenetOfLifeEffectId, name: "Tenet of Life · Shaken", target: "self", bonus: -2, roundsRemaining: 600,
+      description: "−2 on attack rolls, saving throws, skill checks and ability checks for 1 hour.",
+    }]);
+    recordRoll({ label: "Tenet of Life breach", formula: "Half monk level in ki, up to points remaining", rolls: [], total: lostKi,
+      verdict: `Shaken for 1 hour. Lost ${lostKi} ki.` });
   };
   const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
@@ -1054,6 +1068,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       {currentRegeneration > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses regeneration" type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />Damage bypasses regeneration</label>}
     </div>
     {roundHealingResult && <p role="status">{roundHealingResult}</p>}
+    {tenetOfLife && <fieldset className="precision-damage-controls">
+      <legend>Tenet of Life</legend>
+      <p>Record a breach if you killed a helpless or unconscious living foe, or stood by while the killing occurred.</p>
+      <button type="button" onClick={breachTenetOfLife}>Record Tenet of Life breach</button>
+    </fieldset>}
     {wholenessOfBody && <WholenessOfBodyControls
       spirit={wholenessOfBody.spirit} kiRemaining={wholenessOfBody.ki.remaining}
       monkLevel={wholenessOfBody.monkLevel} dc={wholenessOfBody.dc}
@@ -1381,6 +1400,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
       <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
+      {tenetOfLife && <div className="skill-roll">
+        <label>Ability check<select value={selectedAbility} onChange={(event) => setSelectedAbility(event.target.value as AbilityName)}>
+          {abilityNames.map((id) => <option key={id} value={id}>{abilityName(id)}</option>)}
+        </select></label>
+        <button type="button" onClick={() => rollCheck({
+          id: selectedAbility, name: `${abilityName(selectedAbility)} ability check`,
+          modifier: tenetOfLife.abilityModifiers[selectedAbility] + tenetOfLife.penalty,
+        })}>Roll ability check</button>
+      </div>}
       <div className="skill-roll">
         <label>Skill<select aria-label="Skill to roll" value={selectedSkill} onChange={event => setSelectedSkill(event.target.value)}>{skills.map(skill => <option key={skill.id} value={skill.id}>{skill.name} ({skill.modifier >= 0 ? "+" : ""}{skill.modifier})</option>)}</select></label>
         <button type="button" disabled={!selectedSkill} onClick={() => { const skill = skills.find(item => item.id === selectedSkill); if (skill) rollCheck(skill, "skill"); }}>Roll selected skill</button>

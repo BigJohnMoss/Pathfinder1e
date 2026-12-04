@@ -2766,6 +2766,50 @@ test("Softstrike Resilient Body converts only surviving precision damage from a 
   assert.match(screen.getByText(/Nonlethal damage exceeds current HP/).textContent ?? "", /unconscious/);
 });
 
+test("Softstrike Tenet of Life spends bounded ki and applies the tracked shaken penalties", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+  const roll = async (control: string | RegExp, name: string) => {
+    await user.click(button(control));
+    return Number(screen.getAllByLabelText(`${name} total`)[0].textContent);
+  };
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-softstrike-monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "6" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "14" } });
+  await tab("Actions");
+  await user.selectOptions(screen.getByLabelText("Skill to roll"), "Perception");
+  const checks: [string | RegExp, string][] = [
+    ["Roll Unarmed strike attack", "Unarmed strike attack"],
+    [/^Fortitude roll, modifier/, "Fortitude save"],
+    ["Roll selected skill", "Perception"],
+    ["Roll ability check", "Strength ability check"],
+  ];
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    const regular = [];
+    for (const [control, name] of checks) regular.push(await roll(control, name));
+    await user.click(button("Record Tenet of Life breach"));
+    const effect = () => screen.getByText("Tenet of Life · Shaken", { selector: "strong" }).closest("li")?.textContent ?? "";
+    assert.match(effect(), /600 rounds/);
+    assert.match(screen.getByLabelText("Tenet of Life breach total").closest("li")?.textContent ?? "", /Lost 3 ki/);
+    for (const [index, [control, name]] of checks.entries()) assert.equal(await roll(control, name), regular[index] - 2);
+    await user.click(button("Next round"));
+    assert.match(effect(), /599 rounds/);
+    await user.click(button("Record Tenet of Life breach"));
+    assert.equal(screen.getAllByLabelText("Tenet of Life breach total")[0].textContent, "2");
+    await user.click(button("Remove Tenet of Life · Shaken"));
+    assert.equal(await roll(/^Fortitude roll, modifier/, "Fortitude save"), regular[1]);
+  } finally {
+    Math.random = originalRandom;
+  }
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^0\/5/);
+});
+
 test("rolls a Core Monk flurry with two-handed damage adjustment and the optional ki attack", async () => {
   const user = userEvent.setup();
   render(<Home />);
