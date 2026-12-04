@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
-import { abilityNames, confirmCriticalThreat, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
+import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
@@ -675,7 +675,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -718,7 +718,31 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict: `The opponent’s Freedom of Movement prevents this grapple.${usingCounterThrow ? " The triggering attack proceeds." : ""}` });
       return;
     }
+    if (whirlwindTargets?.length && !masterFlurry?.whirlwind?.remaining) return;
     const { result, rolls, formula } = rollManeuverCheck(modifier, !escapeArtist);
+    if (whirlwindTargets?.length) {
+      masterFlurry?.whirlwind?.spend();
+      const maximumTripSize = maneuvers?.trip?.largestTarget ?? "colossal";
+      const results = whirlwindTargets.map((target) => {
+        const targetName = target.name.trim();
+        const tooLarge = id === "trip" && creatureSizes.indexOf(target.size) > creatureSizes.indexOf(maximumTripSize);
+        if (target.immune || tooLarge) return { success: false, description: `${targetName} is ${tooLarge ? "too large to trip" : "immune"}.` };
+        const cmd = target.cmd + (id === "trip" ? 2 * Math.max(0, target.legs - 2) : 0);
+        const { success, consequence } = resolveCombatManeuver(result, cmd, id, {
+          armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
+          greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
+        });
+        const itemDamage = success && id === "sunder" && weapon
+          ? Math.max(0, Math.max(1, rollDiceExpression(weapon.damage, weapon.damageBonus).total) - target.hardness) : undefined;
+        const outcome = itemDamage !== undefined ? `${itemDamage} item damage after hardness.` : consequence;
+        const opportunities = success && id === "trip" && maneuvers?.featIds.has("greater-trip") ? " The target provokes attacks of opportunity." : "";
+        return { success, description: `${targetName} ${success ? "is affected" : "resists"} (CMD ${cmd}).${outcome ? " " + outcome : ""}${opportunities}` };
+      });
+      if (id === "grapple" && results.some(({ success }) => success)) onGrappleConditionChange?.("grappled");
+      recordRoll({ label: `Whirlwind ${name} maneuver`, formula: `${formula} · 1 check · full-round action`, rolls, total: result.total,
+        outcome: result.outcome, verdict: results.map(({ description }) => description).join(" ") });
+      return;
+    }
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction: usesFinisher || usingSavageSlam || usingJointLock || usingWhirlingHold ? "maintain" : usingGrab || usingCounterThrow ? "start" : usingChokehold ? "pin" : grappleAction,
       escapeArtist,

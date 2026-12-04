@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
 import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
 import { TripTargetControls, useTripTarget, type TripSize } from "./trip-target-controls";
+import { newWhirlwindTarget, WhirlwindTargets, type WhirlwindTarget } from "./maneuver-master-controls";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
@@ -68,6 +69,7 @@ export type ManeuverRollInput = {
   flurryManeuver?: { strike: number; hardness: number };
   hurricanePunch?: { extraDistance: number; followLimit: number };
   masterAction?: { label: string; hardness?: number };
+  whirlwindTargets?: WhirlwindTarget[];
 };
 
 export type ManeuverStats = {
@@ -102,8 +104,11 @@ export type ManeuverStats = {
 const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
-type ManeuverAction = "single" | "flurry-bonus" | "flurry-replacement" | "sweeping";
-export type ManeuverMasterFlurry = { level: number; babAdjustment: number; sweeping?: boolean; restriction?: string };
+type ManeuverAction = "single" | "flurry-bonus" | "flurry-replacement" | "sweeping" | "whirlwind";
+export type ManeuverMasterFlurry = {
+  level: number; babAdjustment: number; sweeping?: boolean; restriction?: string;
+  whirlwind?: { remaining: number; spend: () => void };
+};
 const requiresMovement = (id: string) => id === "drag" || id === "overrun";
 
 export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: string, rank: "improved" | "greater") =>
@@ -143,6 +148,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [sweepTwoTargets, setSweepTwoTargets] = useState(false);
   const [sweepTargets, setSweepTargets] = useState(["", ""]);
   const [sweepAdjacent, setSweepAdjacent] = useState(false);
+  const [whirlwindTurn, setWhirlwindTurn] = useState(-1);
+  const [whirlwindTargets, setWhirlwindTargets] = useState<WhirlwindTarget[]>(() => [newWhirlwindTarget()]);
   const [itemHardness, setItemHardness] = useState(0);
   const [maneuverId, setManeuverId] = useState("trip");
   const [weaponId, setWeaponId] = useState("unarmed-strike");
@@ -188,6 +195,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
+  const whirlwind = Boolean(masterFlurry?.whirlwind && action === "whirlwind");
   const trip = maneuver.id === "trip" ? stats.trip : undefined;
   const tripTarget = useTripTarget(trip?.largestTarget);
   const availableGrappleActions = grappleActions.filter(({ id }) =>
@@ -195,7 +203,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     && (id !== "chokehold" || stats.featIds.has("chokehold")) && (id !== "savage-slam" || stats.featIds.has("savage-slam"))
     && (id !== "joint-lock" || stats.jointLockLevel) && (id !== "counter-throw" || stats.counterThrow)
     && (id !== "whirling-hold" || stats.featIds.has("whirling-hold")));
-  const grappleAction = pinned ? "escape" : availableGrappleActions.some(({ id }) => id === selectedGrappleAction)
+  const grappleAction = pinned ? "escape" : whirlwind ? "start" : availableGrappleActions.some(({ id }) => id === selectedGrappleAction)
     ? selectedGrappleAction : "start";
   const grappling = maneuver.id === "grapple";
   const canRollOpponentEscape = grappling && !pinned && (inGrapple || Boolean(stats.grabHold));
@@ -285,7 +293,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const canReplaceStrike = maneuver.usesWeapon || stats.featIds.has(`quick-${maneuver.id}`);
   const flurryRestriction = !flurryActive ? undefined
     : masterFlurry?.restriction ?? (pinned ? "A pinned character cannot take a full-attack action."
-      : sweep.checks > 0 ? "You started Sweeping Maneuver this turn."
+      : sweep.checks > 0 || whirlwindTurn === turn ? "You already started another maneuver action this turn."
         : usingCounterThrow || usingGrab || swiftMaintenance || escapeArtist ? "This action uses a different trigger or timing."
         : flurryBonus && flurry.bonus >= bonusSlots ? "All bonus maneuvers have been used this round."
           : flurryReplacement && !canReplaceStrike ? "Choose a maneuver that can replace a melee attack."
@@ -296,6 +304,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const sweepingRestriction = sweeping ? [
     pinned && "A pinned character cannot use Sweeping Maneuver.",
     (flurry.bonus > 0 || flurry.replacement > 0) && "You started a full attack this turn.",
+    whirlwindTurn === turn && "You used Whirlwind Maneuver this turn.",
     sweep.checks >= 2 && "Both Sweeping Maneuver checks have been used this turn.",
     (requiresMovement(maneuver.id) || movingGrapple) && "Choose a maneuver that keeps you in your square.",
     (usingCounterThrow || usingGrab || escaping || (canChooseMaintenanceTiming && maintenanceTiming !== "standard")) && "This action uses a different trigger or timing.",
@@ -305,6 +314,15 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     sweep.checks === 1 && (sweepTwoTargets ? maneuver.id !== sweep.firstManeuver : maneuver.id === sweep.firstManeuver) &&
       (sweepTwoTargets ? "Use the same maneuver against the second target." : "Choose a different maneuver against this target."),
   ].find((message): message is string => typeof message === "string") : undefined;
+  const names = whirlwindTargets.map(({ name }) => name.trim().toLowerCase());
+  const whirlwindRestriction = whirlwind ? [
+    pinned && "A pinned character cannot use Whirlwind Maneuver.",
+    (whirlwindTurn === turn || flurry.bonus > 0 || flurry.replacement > 0 || sweep.checks > 0) && "You already started a maneuver action this turn.",
+    !masterFlurry?.whirlwind?.remaining && "The daily use of Whirlwind Maneuver is spent.",
+    requiresMovement(maneuver.id) && "Choose a maneuver that keeps you in your square.",
+    (names.some((name) => !name) || new Set(names).size !== names.length) && "Give every threatened opponent a distinct name.",
+  ].find((message): message is string => typeof message === "string") : undefined;
+  const actionRestriction = flurryRestriction || sweepingRestriction || whirlwindRestriction;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
@@ -338,6 +356,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="flurry-bonus">Flurry of Maneuvers (bonus)</option>
           <option value="flurry-replacement">Flurry of Maneuvers (replace an attack)</option>
           {masterFlurry.sweeping && <option value="sweeping">Sweeping Maneuver (standard)</option>}
+          {masterFlurry.whirlwind && <option value="whirlwind">Whirlwind Maneuver (full-round)</option>}
         </select></label>}
         {flurryActive && <p>{flurryRestriction ?? (flurryBonus ? `Bonus maneuver ${flurry.bonus + 1} of ${bonusSlots} within a full attack.`
           : `Replacement attack ${flurry.replacement + 1} of ${replacementSlots} within a full attack.`)}</p>}
@@ -359,6 +378,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           </label>}
           <p>{sweepingRestriction ?? `Sweeping Maneuver check ${sweep.checks + 1} of 2 against ${sweepingTarget}.`}</p>
         </>}
+        {whirlwind && <p>{whirlwindRestriction ?? `${masterFlurry?.whirlwind?.remaining ?? 0} / 1 daily use remaining.`}</p>}
         <label>Maneuver<select disabled={pinned} value={maneuver.id} onChange={(event) => setManeuverId(event.target.value)}>
           {maneuvers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
@@ -368,7 +388,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {damageWeapon && <label>Grapple damage weapon<select value={damageWeapon.id} onChange={(event) => setGrappleDamageWeaponId(event.target.value)}>
           {damageWeapons.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>}
-        {grappling && <label>Grapple action<select disabled={pinned} value={grappleAction} onChange={(event) => {
+        {grappling && !whirlwind && <label>Grapple action<select disabled={pinned} value={grappleAction} onChange={(event) => {
           const selected = grappleActions.find(({ id }) => id === event.target.value);
           if (selected) setGrappleAction(selected.id);
         }}>
@@ -379,9 +399,12 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           {defensiveTraining && <option value="giant">Giant subtype</option>}
           {deepWarrior && <option value="aberration">Aberration</option>}
         </select></label>}
-        <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
-          onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
-        {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
+        {whirlwind ? <WhirlwindTargets targets={whirlwindTargets} trip={maneuver.id === "trip"} sunder={maneuver.id === "sunder"}
+          onChange={setWhirlwindTargets} /> : <>
+          <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
+            onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
+          {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
+        </>}
         {(flurryActive || sweeping) && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
           onChange={(event) => setItemHardness(boundedInteger(event.target.value, 0, 999))} /></label>}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
@@ -392,16 +415,17 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="standard">Standard</option><option value="move">Move</option>
           {hasRapidGrappler && <option value="swift" disabled={!rapidGrapplerReady && !swiftMaintenance}>Swift (Rapid Grappler)</option>}
         </select></label>}
-        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold || Boolean(flurryRestriction || sweepingRestriction)} onClick={counterThrow.ready}>Ready Counter-Throw</button>
+        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold || Boolean(actionRestriction)} onClick={counterThrow.ready}>Ready Counter-Throw</button>
           : <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
           || (usingChokehold && !canChokehold) || (usingSavageSlam && !canSlam) || (usingJointLock && !canJointLock)
           || (usingWhirlingHold && !controlsHold)
-          || Boolean(trip && !tripTarget.legal)
+          || Boolean(trip && !whirlwind && !tripTarget.legal)
           || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
-          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(flurryRestriction || sweepingRestriction)} onClick={() => {
+          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(actionRestriction)} onClick={() => {
           if (flurryBonus) setFlurrySequence({ ...flurry, bonus: flurry.bonus + 1 });
           if (flurryReplacement) setFlurrySequence({ ...flurry, replacement: flurry.replacement + 1 });
           if (sweeping) setSweepSequence({ turn, checks: sweep.checks + 1, firstManeuver: sweep.firstManeuver || maneuver.id });
+          if (whirlwind) setWhirlwindTurn(turn);
           onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense: targetDefense + slamHazardDefense + (trip ? tripTarget.legAdjustment : 0), weapon,
           grappleAction: immediateSlam ? "savage-slam" : grappling ? grappleAction : undefined, escapeArtist,
@@ -413,7 +437,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           pinningRend: pinningRend && !immuneToCriticalHits,
           grabKiCost: usingGrab ? grabKiCost : undefined,
           grabWithOneLimb: usingGrab && grabWithOneLimb,
-          grappleBlockedByFreedom: grappling && !escaping && opponentEscapesAutomatically,
+          grappleBlockedByFreedom: grappling && !escaping && !whirlwind && opponentEscapesAutomatically,
           maintenanceTiming,
           hazardousLanding: movingGrapple && grappleMoveDistance > 0 && hazardousLanding,
           chokeholdConstitution: usingChokehold && !chokeholdImmune ? chokeholdConstitution : undefined,
@@ -425,18 +449,19 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           savageLeapFearImmune: hasSavageLeap && leapFearImmune,
           slamDamageReduction: hasSavageLeap ? slamDamageReduction : undefined,
           whirlingHoldImmune: usingWhirlingHold ? whirlingHoldImmune : undefined,
+          whirlwindTargets: whirlwind ? whirlwindTargets : undefined,
           masterAction: flurryActive || sweeping ? {
             label: sweeping ? `Sweeping Maneuver ${sweep.checks + 1} · ${sweepingTarget} · standard action`
               : flurryBonus ? `Flurry bonus maneuver ${flurry.bonus + 1}` : `Flurry replacement attack ${flurry.replacement + 1}`,
             ...(maneuver.id === "sunder" ? { hardness: itemHardness } : {}),
           } : undefined,
-        }); }}>{buttonName} ({signed(modifier)})</button>}
+        }); }}>{whirlwind ? `Roll Whirlwind ${maneuver.name.toLowerCase()}` : buttonName} ({signed(modifier)})</button>}
       </div>
       {startingGrapple && <label className="attack-damage-toggle">
         <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />
         Humanoid without two free hands (−4)
       </label>}
-      {grappling && (!escaping || canRollOpponentEscape) && <>
+      {grappling && !whirlwind && (!escaping || canRollOpponentEscape) && <>
         <label className="attack-damage-toggle"><input type="checkbox" checked={opponentFreedomOfMovement}
           onChange={(event) => setOpponentFreedomOfMovement(event.target.checked)} />Opponent has Freedom of Movement</label>
         {opponentFreedomOfMovement && <p className="hint">{stats.inescapableGrasp ? "Inescapable Grasp suppresses the opponent’s Freedom of Movement." : "Grapple checks against this opponent automatically fail."}</p>}

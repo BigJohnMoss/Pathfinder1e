@@ -2817,6 +2817,50 @@ test("Sweeping Maneuver enforces stationary maneuvers and both legal pairings", 
   } finally { Math.random = originalRandom; }
 });
 
+test("Whirlwind Maneuver resolves multiple opponents from one check and saves the daily use", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" }) as HTMLButtonElement;
+  const option = (name: string, value: string) => user.selectOptions(screen.getByLabelText(name), value);
+  const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  await option("Class", "monk");
+  await option("Archetype", "monk-maneuver-master");
+  edit("Level", "15");
+  edit("Strength base score", "10");
+  await tab("Actions");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await option("Maneuver action", "whirlwind");
+  edit("Whirlwind opponent 1 name", "Guard");
+  edit("Whirlwind opponent 1 CMD", "25");
+  await user.click(button("Add threatened opponent"));
+  edit("Whirlwind opponent 2 name", "Scout");
+  edit("Whirlwind opponent 2 CMD", "24");
+  edit("Whirlwind opponent 2 legs", "4");
+  await user.click(button("Add threatened opponent"));
+  edit("Whirlwind opponent 3 name", "Giant");
+  await option("Whirlwind opponent 3 size", "huge");
+  await option("Maneuver", "overrun");
+  assert.equal(button(/^Roll Whirlwind overrun/).disabled, true);
+  await option("Maneuver", "trip");
+  const trip = () => button(/^Roll Whirlwind trip/);
+  let rolls = 0;
+  const originalRandom = Math.random;
+  Math.random = () => { rolls++; return 0.5; };
+  try {
+    await user.click(trip());
+  } finally { Math.random = originalRandom; }
+  assert.equal(rolls, 1);
+  const log = screen.getByLabelText("Whirlwind Trip maneuver total").closest("li")?.textContent ?? "";
+  assert.match(log, /1 check.*Guard is affected \(CMD 25\).*Scout resists \(CMD 28\).*Giant is too large to trip/);
+  await user.click(button("Next round"));
+  assert.equal(trip().disabled, true);
+  assert.ok(screen.getByText("The daily use of Whirlwind Maneuver is spent."));
+  await user.click(button("Save"));
+  const draft = JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}");
+  assert.equal(draft.classResourceUsesByClass.monk.whirlwindManeuver, 1);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
