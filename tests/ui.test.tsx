@@ -2037,6 +2037,53 @@ test("resolves the Tetori Neckbreaker feat using a Stunning Fist attempt", async
   }
 });
 
+test("spends Tetori ki on Iron Body and expires its combat modifiers after ten rounds", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-tetori");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "19" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "14" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const stat = (name: string) => screen.getByText(name, { exact: true, selector: "dt" }).nextElementSibling?.textContent ?? "";
+  const speed = Number.parseInt(stat("Land speed"), 10);
+  const initiative = Number(stat("Initiative"));
+  const cmb = Number(stat("CMB / CMD").split(" / ")[0]);
+  const unarmed = () => screen.getByRole("button", { name: "Roll Unarmed strike damage" }).closest("article")?.textContent ?? "";
+  assert.match(unarmed(), /Damage 2d8/);
+
+  await user.click(screen.getByRole("tab", { name: "Features" }));
+  await user.click(screen.getByRole("button", { name: "Cast iron body", exact: true }));
+  const [remaining, maximum] = (screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/g) ?? []).map(Number);
+  assert.equal(maximum - remaining, 3);
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  assert.equal(stat("Land speed"), `${Math.floor(speed / 2)} ft.`);
+  assert.equal(Number(stat("Initiative")), initiative - 3);
+  assert.equal(Number(stat("CMB / CMD").split(" / ")[0]), cmb + 3);
+  assert.match(screen.getByLabelText("Armor and load limits").textContent ?? "", /Armor check penalty -6/);
+  assert.match(unarmed(), /Damage 1d6/);
+  assert.ok(screen.getByText("DR 15/adamantine"));
+
+  const currentHp = screen.getByLabelText("Current HP") as HTMLInputElement;
+  fireEvent.change(currentHp, { target: { value: "50" } });
+  fireEvent.change(screen.getByLabelText("Hit point adjustment"), { target: { value: "17" } });
+  await user.click(screen.getByRole("button", { name: "Take 17 damage" }));
+  assert.equal(currentHp.value, "48");
+  await user.selectOptions(screen.getByLabelText("Incoming damage type"), "fire");
+  await user.click(screen.getByRole("button", { name: "Take 17 damage" }));
+  assert.equal(currentHp.value, "40");
+  await user.selectOptions(screen.getByLabelText("Incoming damage type"), "electricity");
+  await user.click(screen.getByRole("button", { name: "Take 17 damage" }));
+  assert.equal(currentHp.value, "40");
+  const nextRound = screen.getByRole("button", { name: "Next round" });
+  for (let round = 0; round < 9; round++) await user.click(nextRound);
+  assert.ok(screen.getByText("DR 15/adamantine"));
+  await user.click(nextRound);
+  assert.equal(screen.queryByText("DR 15/adamantine"), null);
+  assert.equal(stat("Land speed"), `${speed} ft.`);
+  assert.match(unarmed(), /Damage 2d8/);
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

@@ -857,9 +857,15 @@ export default function Home() {
     () => archetypeAbilityScoreBonuses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
+  const ironBodyActive = activeEffects.some(({ id, target }) =>
+    id.startsWith("monk-tetori-iron-body-su-19-resource-spell-iron-body-") && target === "self");
+  const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
+    spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
+      equippedArcaneSpellFailureChance(inventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
+    ) : 0;
   const abilities = useMemo(
-    () =>
-      Object.fromEntries(
+    () => {
+      const scores = Object.fromEntries(
         Object.keys(baseAbilities).map((ability) => [
           ability,
           baseAbilities[ability as keyof typeof baseAbilities] +
@@ -869,8 +875,10 @@ export default function Home() {
             selectedArchetypeAbilityScoreBonuses[ability as keyof typeof selectedArchetypeAbilityScoreBonuses] +
             activeEffects.filter((effect) => effect.target === ability).reduce((total, effect) => total + effect.bonus, 0),
         ]),
-      ) as typeof baseAbilities,
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, selectedArchetypeAbilityScoreBonuses],
+      ) as typeof baseAbilities;
+      return ironBodyActive ? { ...scores, strength: scores.strength + 6, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
+    },
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, ironBodyActive, selectedArchetypeAbilityScoreBonuses],
   );
   const pinned = grappleCondition === "pinned";
   const pinning = grappleCondition === "pinning";
@@ -1275,8 +1283,11 @@ export default function Home() {
   const hasTowerShieldSpecialistFeat = selectedFeatIds.includes("tower-shield-specialist")
     || selectedClassFeatIds.includes("tower-shield-specialist") || activeTemporaryFeatIds.includes("tower-shield-specialist");
   const armorLimits = useMemo(
-    () => equipmentArmorLimits(inventory, equipmentLoad, { armorTraining, proficiencies: armorProficiencies, hasTowerShieldSpecialistFeat }),
-    [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory],
+    () => {
+      const limits = equipmentArmorLimits(inventory, equipmentLoad, { armorTraining, proficiencies: armorProficiencies, hasTowerShieldSpecialistFeat });
+      return ironBodyActive ? { ...limits, armorCheckPenalty: Math.min(-6, limits.armorCheckPenalty) } : limits;
+    },
+    [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory, ironBodyActive],
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
@@ -1420,7 +1431,7 @@ export default function Home() {
     selectedTraitBonuses,
   ]);
   const landSpeed = useMemo(() => {
-    const calculated = characterLandSpeed(
+    const adjusted = characterLandSpeed(
       ancestry.speed,
       armorCategory,
       equipmentLoad,
@@ -1434,10 +1445,14 @@ export default function Home() {
       },
     );
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
-    return activeSpeedBonus
-      ? { ...calculated, speed: calculated.speed + activeSpeedBonus, adjustments: [...calculated.adjustments, { label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" }] }
-      : calculated;
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, oracleCurse.lame]);
+    const speed = adjusted.speed + activeSpeedBonus;
+    const adjustments = [...adjusted.adjustments];
+    if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
+    if (!ironBodyActive) return { ...adjusted, speed, adjustments };
+    const halvedSpeed = Math.floor(speed / 2);
+    adjustments.push({ label: "Half land speed", bonus: halvedSpeed - speed, source: "Iron Body" });
+    return { ...adjusted, speed: halvedSpeed, adjustments };
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, ironBodyActive, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -3483,7 +3498,7 @@ export default function Home() {
       slotUses={spellSlotUses}
       onSlotUsesChange={updateSpellSlotUses}
       onRefreshDay={refreshDay}
-      arcaneSpellFailureChance={equippedArcaneSpellFailureChance(inventory, spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure ?? { applies: true } : { applies: false }, primaryClassLevel)}
+      arcaneSpellFailureChance={arcaneSpellFailureChance(characterClass, primaryClassLevel)}
     />
   ) : preparedCasting ? (
     <Spellbook
@@ -3524,7 +3539,7 @@ export default function Home() {
       activeEffects={activeEffects}
       onAddEffect={addActiveEffect}
       onRemoveEffectByName={(effectName) => setActiveEffects((current) => current.filter((effect) => effect.name !== effectName))}
-      arcaneSpellFailureChance={equippedArcaneSpellFailureChance(inventory, spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure ?? { applies: true } : { applies: false }, primaryClassLevel)}
+      arcaneSpellFailureChance={arcaneSpellFailureChance(characterClass, primaryClassLevel)}
     />
   ) : null;
   const secondarySpellbook =
@@ -3557,7 +3572,7 @@ export default function Home() {
         slotUses={secondarySpellSlotUses}
         onSlotUsesChange={updateSecondarySpellSlotUses}
         onRefreshDay={refreshSecondaryDay}
-        arcaneSpellFailureChance={equippedArcaneSpellFailureChance(inventory, spellcastingTradition(secondaryCharacterClass) === "arcane" ? secondaryCharacterClass.arcaneSpellFailure ?? secondaryCharacterClass.spellcasting?.arcaneSpellFailure ?? { applies: true } : { applies: false }, secondaryClassLevel)}
+        arcaneSpellFailureChance={arcaneSpellFailureChance(secondaryCharacterClass, secondaryClassLevel)}
       />
     ) : secondaryCharacterClass && secondaryPreparedCasting ? (
       <Spellbook
@@ -3604,7 +3619,7 @@ export default function Home() {
         activeEffects={activeEffects}
         onAddEffect={addActiveEffect}
         onRemoveEffectByName={(effectName) => setActiveEffects((current) => current.filter((effect) => effect.name !== effectName))}
-        arcaneSpellFailureChance={equippedArcaneSpellFailureChance(inventory, spellcastingTradition(secondaryCharacterClass) === "arcane" ? secondaryCharacterClass.arcaneSpellFailure ?? secondaryCharacterClass.spellcasting?.arcaneSpellFailure ?? { applies: true } : { applies: false }, secondaryClassLevel)}
+        arcaneSpellFailureChance={arcaneSpellFailureChance(secondaryCharacterClass, secondaryClassLevel)}
       />
     ) : null;
   const extraActiveClassLevel = additionalClassLevels
@@ -3618,6 +3633,7 @@ export default function Home() {
       <ClassSpellbook
         key={extraActiveClass.id}
         characterClass={extraActiveClass}
+        arcaneSpellFailureChance={arcaneSpellFailureChance(extraActiveClass, extraActiveClassLevel.level)}
         spells={spells}
         earnedClassLevel={extraActiveClassLevel.level}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
@@ -3829,6 +3845,7 @@ export default function Home() {
     return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
+    ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
     attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty,
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
@@ -5102,6 +5119,10 @@ export default function Home() {
                 defenses={[
                   ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
                   ...(armorMasteryDefense ? [armorMasteryDefense] : []),
+                  ...(ironBodyActive ? [
+                    { kind: "damageReduction" as const, value: 15, qualifier: "adamantine", source: "Iron Body" },
+                    { kind: "immunity" as const, value: 0, qualifier: "blindness, critical hits, ability damage, deafness, disease, drowning, electricity, poison, stunning, and effects requiring physiology or respiration", source: "Iron Body" },
+                  ] : []),
                 ]}
                 modifierSources={selectedFeatBonuses.sources}
                 conditionalModifiers={[
@@ -5135,6 +5156,7 @@ export default function Home() {
                 chokehold={grappleCondition === "pinning" ? chokehold : undefined}
                 onChokeholdChange={setChokehold}
                 passiveDamageReduction={armorMasteryDefense?.value}
+                ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
                 stunningFist={maneuverFeatIds.has("stunning-fist") ? {
                   dc: 10 + Math.floor(level / 2) + combat.abilityModifiers.wisdom,

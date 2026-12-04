@@ -17,9 +17,9 @@
         "monk-slow-fall-4",
         "monk-high-jump-5",
         "monk-abundant-step-12",
-        "monk-evasion-2",
         "monk-improved-evasion-9",
         "monk-timeless-body-17",
+        "monk-tongue-of-sun-and-moon-17",
         "monk-diamond-soul-13",
         "monk-empty-body-19"
       ],
@@ -154,6 +154,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp blocks Freedom of Movement and magical escape bonuses, tracks dimensional anchor, and resolves its Reflex save on unarmed hits against incorporeal opponents."
+    "Grapple training, Grab, Constrict, Counter-Grapple, Break Free, and Form Lock resolve in the builder. Inescapable Grasp blocks Freedom of Movement and magical escape bonuses, tracks dimensional anchor, and resolves its Reflex save on unarmed hits against incorporeal opponents.",
+    "Iron Body spends ki and applies its time limit, ability scores, movement, damage reduction, energy defenses, and unarmed damage. Actions shows the physiology, item-use, and environment restrictions for table adjudication."
   ]
 }
