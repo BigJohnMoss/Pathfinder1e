@@ -24,6 +24,7 @@ const grappleActions = [
   { id: "pin", name: "Maintain and pin" },
   { id: "joint-lock", name: "Joint Lock" },
   { id: "savage-slam", name: "Savage Slam" },
+  { id: "counter-throw", name: "Counter-Throw" },
   { id: "chokehold", name: "Chokehold" },
   { id: "sleeper-hold", name: "Sleeper Hold" },
   { id: "neckbreaker", name: "Neckbreaker" },
@@ -56,6 +57,7 @@ export type ManeuverRollInput = {
   chokeholdConstitution?: number;
   savageSlamSolidLanding?: boolean;
   jointLockPainImmune?: boolean;
+  counterThrowSlam?: "own-turn" | "outside-turn";
 };
 
 export type ManeuverStats = {
@@ -77,6 +79,7 @@ export type ManeuverStats = {
   inescapableGrasp?: boolean;
   savageTossLevel?: number;
   jointLockLevel?: number;
+  counterThrow?: boolean;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -85,7 +88,7 @@ const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${valu
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, counterThrow, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
@@ -95,6 +98,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   hazardEscapePending?: boolean;
   chokeholdActive?: boolean;
   jointLockActive?: boolean;
+  counterThrow?: {
+    status: "available" | "readied" | "follow-up" | "spent";
+    swiftActionSpent: boolean;
+    nextSwiftReserved: boolean;
+    ready: () => void;
+    cancel: () => void;
+  };
   onRoll: (input: ManeuverRollInput) => void;
   onOpponentEscape: (input: { modifier: number; defense: number; escapeArtist: boolean; automatic: boolean }) => void;
   onDeclineHazardEscape: () => void;
@@ -133,13 +143,15 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [slamSolidLanding, setSlamSolidLanding] = useState(true);
   const [targetLacksLimb, setTargetLacksLimb] = useState(false);
   const [jointLockPainImmune, setJointLockPainImmune] = useState(false);
+  const [counterThrowOwnTurn, setCounterThrowOwnTurn] = useState(false);
+  const [counterThrowFlatFooted, setCounterThrowFlatFooted] = useState(false);
   const pinned = stats.grappleCondition === "pinned";
   const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
   const availableGrappleActions = grappleActions.filter(({ id }) =>
     (id !== "sleeper-hold" || stats.sleeperHold) && (id !== "neckbreaker" || stats.neckbreaker) && (id !== "grab" || stats.tetoriGrab)
     && (id !== "chokehold" || stats.featIds.has("chokehold")) && (id !== "savage-slam" || stats.featIds.has("savage-slam"))
-    && (id !== "joint-lock" || stats.jointLockLevel));
+    && (id !== "joint-lock" || stats.jointLockLevel) && (id !== "counter-throw" || stats.counterThrow));
   const grappleAction = pinned ? "escape" : availableGrappleActions.some(({ id }) => id === selectedGrappleAction)
     ? selectedGrappleAction : "start";
   const grappling = maneuver.id === "grapple";
@@ -147,17 +159,21 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const escaping = grappling && grappleAction === "escape";
   const usingGrab = grappling && grappleAction === "grab";
   const usingChokehold = grappling && grappleAction === "chokehold";
-  const usingSavageSlam = grappling && grappleAction === "savage-slam";
+  const usingCounterThrow = grappling && grappleAction === "counter-throw";
+  const immediateSlam = usingCounterThrow && counterThrow?.status === "follow-up";
+  const usingSavageSlam = grappling && (grappleAction === "savage-slam" || immediateSlam);
   const usingJointLock = grappling && grappleAction === "joint-lock";
   const canJointLock = (inGrapple || Boolean(stats.grabHold)) && !targetLacksLimb && !jointLockActive;
-  const canSlam = subsequentRound && !grappleStartedThisRound && (inGrapple || Boolean(stats.grabHold));
+  const controlsHold = inGrapple || Boolean(stats.grabHold);
+  const canSlam = controlsHold && (immediateSlam ? !(counterThrowOwnTurn ? counterThrow.swiftActionSpent : counterThrow.nextSwiftReserved) && !counterThrowFlatFooted
+    : subsequentRound && !grappleStartedThisRound);
   const slamHazardDefense = usingSavageSlam && slamIntoHazard && (stats.savageTossLevel ?? 0) < 8 ? 4 : 0;
   const canChokehold = (inGrapple || Boolean(stats.grabHold)) && !chokeholdOversized && !chokeholdActive;
   const movingGrapple = grappling && grappleAction === "move";
   const grappleMoveDistance = Math.floor(stats.landSpeed / 2);
   const grabKiCost = usingGrab ? (grabLargerTarget ? 2 : 1) : 0;
   const canGrab = grabReady && (stats.tetoriGrab?.remaining ?? 0) >= grabKiCost;
-  const maintaining = grappling && grappleAction !== "start" && !usingGrab && !escaping;
+  const maintaining = grappling && grappleAction !== "start" && !usingGrab && !escaping && !usingCounterThrow;
   const finisherId = grappling && (grappleAction === "sleeper-hold" || grappleAction === "neckbreaker") ? grappleAction : undefined;
   const sleeperHold = finisherId === "sleeper-hold" ? stats.sleeperHold : undefined;
   const neckbreaker = finisherId === "neckbreaker" ? stats.neckbreaker : undefined;
@@ -168,7 +184,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     && validFortitude && !immuneToFinisher[finisherId]);
   const escapeArtist = escaping && useEscapeArtist && escapeArtistModifier !== undefined;
   const canReverseGrapple = escaping && !pinned && !escapeArtist;
-  const grappleModifier = maintaining && subsequentRound ? 5 : grappling && grappleAction === "start" && handsOccupied ? -4 : 0;
+  const startingGrapple = grappling && (grappleAction === "start" || (usingCounterThrow && !immediateSlam));
+  const grappleModifier = maintaining && subsequentRound ? 5 : startingGrapple && handsOccupied ? -4 : 0;
   const grabMaintenance = maintaining && stats.grabHold;
   const grabModifier = usingGrab || grabMaintenance ? 4 : 0;
   const oneLimbPenalty = (usingGrab && grabWithOneLimb) || grabMaintenance === "one-limb" ? 20 : 0;
@@ -214,12 +231,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty
       + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
-      - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0);
+      + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0);
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker"
-    : usingChokehold ? "Chokehold" : usingSavageSlam ? "Savage Slam" : usingJointLock ? "Joint Lock" : undefined;
+    : usingChokehold ? "Chokehold" : usingSavageSlam ? "Savage Slam" : usingJointLock ? "Joint Lock"
+      : usingCounterThrow ? "Counter-Throw" : undefined;
   const rollName = finisherName ?? (usingGrab ? "Tetori Grab" : escapeArtist ? "Escape Artist grapple escape" : escaping ? "Grapple escape"
     : maintaining ? "Grapple maintenance" : maneuver.name);
-  const buttonName = finisherName ? `Roll ${finisherName}` : usingGrab ? "Roll Tetori Grab" : escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
+  const buttonName = immediateSlam ? "Roll immediate Savage Slam" : finisherName ? `Roll ${finisherName}` : usingGrab ? "Roll Tetori Grab" : escapeArtist ? "Roll Escape Artist" : escaping ? "Roll grapple escape"
     : maintaining ? "Roll grapple maintenance" : "Roll " + maneuver.name.toLowerCase();
   const weaponDefenses = attacks.flatMap((attack) => {
     if (attack.id === "unarmed-strike") return [];
@@ -267,11 +285,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <option value="standard">Standard</option><option value="move">Move</option>
           {hasRapidGrappler && <option value="swift" disabled={!rapidGrapplerReady && !swiftMaintenance}>Swift (Rapid Grappler)</option>}
         </select></label>}
-        <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
+        {usingCounterThrow && counterThrow?.status === "available" ? <button type="button" disabled={controlsHold} onClick={counterThrow.ready}>Ready Counter-Throw</button>
+          : <button type="button" disabled={Boolean(finisher && !canUseFinisher) || (usingGrab && !canGrab)
           || (usingChokehold && !canChokehold) || (usingSavageSlam && !canSlam) || (usingJointLock && !canJointLock)
+          || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
           || (swiftMaintenance && !rapidGrapplerReady)} onClick={() => onRoll({
           id: maneuver.id, name: rollName, modifier, targetDefense: targetDefense + slamHazardDefense, weapon,
-          grappleAction: grappling ? grappleAction : undefined, escapeArtist,
+          grappleAction: immediateSlam ? "savage-slam" : grappling ? grappleAction : undefined, escapeArtist,
           takeControl: escaping ? canReverseGrapple && reverseGrapple : undefined,
           damageWeapon, nonlethalGrappleDamage: Boolean(damageWeapon && nonlethalGrappleDamage),
           strangleDice: applyStrangle ? strangleDice : 0,
@@ -286,9 +306,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           chokeholdConstitution: usingChokehold && !chokeholdImmune ? chokeholdConstitution : undefined,
           savageSlamSolidLanding: usingSavageSlam ? slamSolidLanding : undefined,
           jointLockPainImmune: usingJointLock ? jointLockPainImmune : undefined,
-        })}>{buttonName} ({signed(modifier)})</button>
+          counterThrowSlam: immediateSlam ? counterThrowOwnTurn ? "own-turn" : "outside-turn" : undefined,
+        })}>{buttonName} ({signed(modifier)})</button>}
       </div>
-      {grappling && grappleAction === "start" && <label className="attack-damage-toggle">
+      {startingGrapple && <label className="attack-damage-toggle">
         <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />
         Humanoid without two free hands (−4)
       </label>}
@@ -319,13 +340,25 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           onChange={(event) => setChokeholdConstitution(boundedInteger(event.target.value, 1, 99))} /></label>}
       </>}
       {usingSavageSlam && <>
-        <p className="hint">Standard action. Begin your turn holding the opponent. A successful slam releases the hold and knocks the opponent prone.</p>
+        <p className="hint">{immediateSlam ? "Immediate action after the successful Counter-Throw." : "Standard action. Begin your turn holding the opponent."} A successful slam releases the hold and knocks the opponent prone.</p>
+        {immediateSlam && <>
+          <label className="attack-damage-toggle"><input type="checkbox" checked={counterThrowOwnTurn} onChange={(event) => setCounterThrowOwnTurn(event.target.checked)} />
+            Still your turn</label>
+          <label className="attack-damage-toggle"><input type="checkbox" checked={counterThrowFlatFooted} onChange={(event) => setCounterThrowFlatFooted(event.target.checked)} />
+            You are flat-footed</label>
+          <button type="button" className="secondary-button" onClick={counterThrow.cancel}>Keep grapple without slamming</button>
+        </>}
         <label className="attack-damage-toggle"><input type="checkbox" checked={slamIntoHazard} onChange={(event) => setSlamIntoHazard(event.target.checked)} />
           Slam the opponent into a hazard</label>
         {slamIntoHazard && <p className="hint">{slamHazardDefense ? `Hazardous landing increases the opponent’s CMD to ${targetDefense + slamHazardDefense}.` : "Savage Toss removes the hazard bonus to CMD."}</p>}
         <label className="attack-damage-toggle"><input type="checkbox" checked={slamSolidLanding} onChange={(event) => setSlamSolidLanding(event.target.checked)} />
           Opponent lands on a solid surface</label>
       </>}
+      {usingCounterThrow && !immediateSlam && counterThrow && <p className="hint">
+        {counterThrow.status === "readied" ? "When an opponent tries to attack you, roll against its CMD. A successful counter negates that attack." : counterThrow.status === "spent"
+          ? "Counter-Throw has resolved for this round." : "Ready as a standard action. The triggered grapple check gains +2."}
+        {counterThrow.status === "readied" && <button type="button" className="secondary-button" onClick={counterThrow.cancel}>Cancel Counter-Throw</button>}
+      </p>}
       {usingJointLock && <>
         <p className="hint">Maintain the grapple to keep the target sickened. When the hold ends, the target becomes fatigued for {stats.jointLockLevel} rounds.</p>
         <label className="attack-damage-toggle"><input type="checkbox" checked={targetLacksLimb} onChange={(event) => setTargetLacksLimb(event.target.checked)} />

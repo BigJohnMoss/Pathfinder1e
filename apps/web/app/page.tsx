@@ -5197,6 +5197,7 @@ export default function Home() {
                   tetoriGrab,
                   savageTossLevel: progression.features.some(({ id }) => id === "monk-lifting-hand-savage-toss-ex-4") ? monkClassLevel : 0,
                   jointLockLevel: progression.features.some(({ id }) => id === "monk-lifting-hand-joint-lock-ex-10") ? monkClassLevel : 0,
+                  counterThrow: progression.features.some(({ id }) => id === "monk-lifting-hand-counter-throw-sp-12"),
                   inescapableGrasp,
                   neckbreaker: stranglerLevel >= 16 ? { dc: stranglerSaveDc, action: stranglerLevel >= 20 ? "move" : "standard" } : undefined,
                   flatFootedDefense: uncannyDodge || penalizedWhilePinned ? undefined : combat.flatFootedManeuverDefense,

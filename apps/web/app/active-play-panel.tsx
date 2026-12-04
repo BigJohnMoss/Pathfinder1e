@@ -207,6 +207,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftMaintenanceSpent, setSwiftMaintenanceSpent] = useState(false);
+  const [swiftReservedForNextRound, setSwiftReservedForNextRound] = useState(false);
+  const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
   const [hazardEscapePending, setHazardEscapePending] = useState(false);
   const [roundHealingResult, setRoundHealingResult] = useState("");
   const availableStunningConditions = stunningFistConditions.filter(({ level }) => level <= (stunningFist?.monkLevel ?? 0));
@@ -297,11 +299,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     ...effects.filter((effect) => ["self", "allies"].includes(effect.target)).map((effect) => effect.regeneration ?? 0),
   );
   const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
-  const resetRoundActions = () => {
+  const resetRoundActions = (reserveSwift = false) => {
     setOpportunityAttacksSpent(0);
     setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
-    setSwiftMaintenanceSpent(false);
+    setSwiftMaintenanceSpent(reserveSwift);
+    setSwiftReservedForNextRound(false);
+    setCounterThrowStatus("available");
     setHazardEscapePending(false);
     setGrabReady(false);
     setStunningPinReady(false);
@@ -310,7 +314,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const advanceRound = () => {
     setCombatRound((current) => current + 1);
-    resetRoundActions();
+    resetRoundActions(swiftReservedForNextRound);
     const healed = Math.min(currentFastHealing, Math.max(0, maximumHitPoints - currentHitPoints));
     const regenerated = Math.min(currentRegeneration, nonlethalDamage);
     if (healed > 0) onCurrentHitPointsChange(currentHitPoints + healed);
@@ -401,6 +405,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const releaseGrapple = (targetDead = false) => {
     endJointLock(targetDead);
+    setCounterThrowStatus((current) => current === "follow-up" ? "spent" : current);
     setGrabReady(false);
     setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
@@ -410,12 +415,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam }: ManeuverRollInput) => {
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
     const finisher = sleeperHold ?? neckbreaker;
     if (usesFinisher && (!finisher || grappleCondition !== "pinning" || (sleeperHold?.remaining ?? 1) < 1 || targetFortitude === undefined)) return;
+    const usingCounterThrow = grappleAction === "counter-throw";
+    if (usingCounterThrow && (!maneuvers?.counterThrow || counterThrowStatus !== "readied" || grappleCondition !== "none" || grabHold)) return;
+    if (counterThrowSlam) {
+      if (!maneuvers?.counterThrow || counterThrowStatus !== "follow-up"
+        || (counterThrowSlam === "own-turn" ? swiftMaintenanceSpent : swiftReservedForNextRound)) return;
+      if (counterThrowSlam === "own-turn") setSwiftMaintenanceSpent(true);
+      else setSwiftReservedForNextRound(true);
+    }
     if (maintenanceTiming === "swift") {
       if (!rapidGrapplerReady || swiftMaintenanceSpent) return;
       setRapidGrapplerReady(false);
@@ -425,32 +438,35 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const usingChokehold = grappleAction === "chokehold";
     const usingSavageSlam = grappleAction === "savage-slam";
     const usingJointLock = grappleAction === "joint-lock";
-    const maintaining = grappleAction && !["start", "grab", "escape", "savage-slam"].includes(grappleAction);
+    const maintaining = grappleAction && !["start", "grab", "escape", "savage-slam", "counter-throw"].includes(grappleAction);
     const endsHoldOnFailure = maintaining && (chokehold || jointLockFatigueRounds);
     if (usingGrab) {
       if (!grabReady || !grabKiCost || !maneuvers?.tetoriGrab || maneuvers.tetoriGrab.remaining < grabKiCost) return;
       maneuvers.tetoriGrab.spend(grabKiCost);
     }
     setGrabReady(false);
+    setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
     setHazardEscapePending(false);
     sleeperHold?.spend();
     if (grappleBlockedByFreedom) {
       if (endsHoldOnFailure) releaseGrapple();
       recordRoll({ label: `${name} maneuver`, formula: "Automatic failure", rolls: [], total: 0,
-        verdict: "The opponent’s Freedom of Movement prevents this grapple." });
+        verdict: `The opponent’s Freedom of Movement prevents this grapple.${usingCounterThrow ? " The triggering attack proceeds." : ""}` });
       return;
     }
     const result = rollD20Check(modifier);
     const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
-      grappleAction: usesFinisher || usingSavageSlam || usingJointLock ? "maintain" : usingGrab ? "start" : usingChokehold ? "pin" : grappleAction,
+      grappleAction: usesFinisher || usingSavageSlam || usingJointLock ? "maintain" : usingGrab || usingCounterThrow ? "start" : usingChokehold ? "pin" : grappleAction,
       escapeArtist,
       takeControl,
       armed: Boolean(weapon && weapon.id !== "unarmed-strike"),
       greaterDirtyTrick: maneuvers?.featIds.has("greater-dirty-trick"),
     });
     let grappleResult = consequence;
-    if (success && usingSavageSlam) {
+    if (usingCounterThrow) {
+      grappleResult = success ? "You grapple the attacker and negate the triggering attack." : "The triggering attack proceeds.";
+    } else if (success && usingSavageSlam) {
       const margin = result.total - targetDefense;
       const range = (maneuvers?.savageTossLevel ?? 0) >= 4 && margin >= 5 ? 5 + 5 * Math.floor(margin / 5) : 5;
       grappleResult = `You release the grapple. The target falls prone in an open square ${range === 5 ? "adjacent to you" : `up to ${range} ft. away`}.`;
@@ -467,7 +483,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     recordRoll({
       label: `${name}${escapeArtist ? " check" : " maneuver"}`,
-      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}`,
+      formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}${weapon ? " · " + weapon.name : ""}${counterThrowSlam ? " · immediate action" : maintenanceTiming && maintenanceTiming !== "standard" ? ` · ${maintenanceTiming} action` : ""}`,
       rolls: result.rolls,
       total: result.total,
       outcome: escapeArtist ? undefined : result.outcome,
@@ -482,7 +498,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         return;
       }
       if (grappleAction !== "escape" && !finisher) setNeckbreakerReady(true);
-      if (usingGrab || grappleAction === "start" || takeControl) setGrappleStartedThisRound(true);
+      if (usingGrab || usingCounterThrow || grappleAction === "start" || takeControl) setGrappleStartedThisRound(true);
       if (usingJointLock && !jointLockPainImmune && maneuvers?.jointLockLevel) onJointLockChange?.(maneuvers.jointLockLevel);
       if (grappleAction === "move" && hazardousLanding) setHazardEscapePending(true);
       if (maintenanceTiming === "move" && maneuvers?.featIds.has("rapid-grappler") && !swiftMaintenanceSpent) setRapidGrapplerReady(true);
@@ -517,12 +533,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange?.(takeControl ? "grappled" : "none");
-      } else if (grappleAction === "start") {
+      } else if (grappleAction === "start" || usingCounterThrow) {
         endJointLock();
         setStunningPinReady(false);
         setRapidGrapplerReady(false);
         onGrabHoldChange?.(undefined);
         onGrappleConditionChange?.("grappled");
+        if (usingCounterThrow) setCounterThrowStatus("follow-up");
       } else if (grappleAction === "pin" || usingChokehold) {
         setStunningPinReady(grappleCondition === "grappled" || grappleCondition === "pinning" || Boolean(grabHold));
         onGrappleConditionChange?.("pinning");
@@ -554,6 +571,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
   };
   const rollAttack = (attack: EquipmentAttack, counterMissChance?: number, stunningAttempt?: StunningFistAttempt) => {
+    setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
     const result = rollD20Check(attack.attack);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
@@ -723,6 +741,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     <div className="active-play-heading">
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
       <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); resetRoundActions(); }}>Reset rounds</button></div>
+      {swiftReservedForNextRound ? <p className="hint">Your next turn’s swift action is spent on the immediate Savage Slam.</p>
+        : swiftMaintenanceSpent ? <p className="hint">Swift action used this turn.</p> : null}
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
@@ -763,6 +783,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <legend>Grapple condition</legend>
       <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
         endJointLock();
+        setCounterThrowStatus((current) => current === "available" ? current : "spent");
         setGrabReady(false);
         setGrappleStartedThisRound(false);
         setRapidGrapplerReady(false);
@@ -915,6 +936,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       hazardEscapePending={hazardEscapePending}
       chokeholdActive={Boolean(chokehold)}
       jointLockActive={Boolean(jointLockFatigueRounds)}
+      counterThrow={maneuvers.counterThrow ? {
+        status: counterThrowStatus,
+        swiftActionSpent: swiftMaintenanceSpent,
+        nextSwiftReserved: swiftReservedForNextRound,
+        ready: () => setCounterThrowStatus("readied"),
+        cancel: () => setCounterThrowStatus("spent"),
+      } : undefined}
       onDeclineHazardEscape={() => setHazardEscapePending(false)}
       escapeArtistModifier={escapeArtist ? escapeArtist.modifier + escapeArtistBonus : undefined}
       onOpponentEscape={({ modifier, defense, escapeArtist, automatic }) => {
