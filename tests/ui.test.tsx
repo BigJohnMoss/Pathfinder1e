@@ -2726,6 +2726,51 @@ test("Flurry of Maneuvers rolls the three bonus penalties and separate replaceme
   assert.equal(button(/^Roll trip/).disabled, true);
 });
 
+test("Reliable and Meditative Maneuver affect one check with the shared swift action", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string | RegExp) => screen.getByRole("button", { name, exact: typeof name === "string" }) as HTMLButtonElement;
+  const result = () => screen.getAllByLabelText("Trip maneuver total")[0];
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-maneuver-master");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "5" } });
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "16" } });
+  await tab("Actions");
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const check = () => button(/^Roll trip \(/);
+  const reliable = () => button("Prepare Reliable Maneuver (1 ki, swift)");
+  const meditative = () => button("Prepare Meditative Maneuver (swift)");
+  const originalRandom = Math.random;
+  try {
+    await user.click(reliable());
+    assert.equal(meditative().disabled, true);
+    assert.equal(button("Spend 1 ki for +4 dodge AC (swift)").disabled, true);
+    fireEvent.change(screen.getByLabelText("Opponent CMD"), { target: { value: "999" } });
+    const dice = [0, 0.99];
+    Math.random = () => dice.shift() ?? 0.5;
+    await user.click(check());
+    assert.match(result().closest("li")?.textContent ?? "", /Best of 2d20.*Reliable Maneuver.*Success against CMD 999/);
+    assert.equal(screen.queryByText("Roll twice for your next combat maneuver and keep the higher die."), null);
+    await user.click(button("Next round"));
+    await user.click(meditative());
+    Math.random = () => 0.5;
+    await user.click(check());
+    const boosted = Number(result().textContent);
+    assert.match(result().closest("li")?.textContent ?? "", /Meditative Maneuver/);
+    await user.click(check());
+    assert.equal(Number(result().textContent), boosted - 3);
+    assert.doesNotMatch(result().closest("li")?.textContent ?? "", /Meditative Maneuver/);
+    await user.click(button("Next round"));
+    await user.click(meditative());
+    await user.click(button("Next round"));
+    await user.click(check());
+    assert.equal(Number(result().textContent), boosted - 3);
+  } finally { Math.random = originalRandom; }
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^4\/5/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

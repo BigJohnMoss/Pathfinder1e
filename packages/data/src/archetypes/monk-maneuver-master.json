@@ -77,6 +77,7 @@
     "Existing monk feat slots keep their normal choices and add Improved maneuver feats from 1st, Greater feats from 6th, and maneuver Strike feats from 10th.",
     "Maneuver Defense shows which incoming maneuvers provoke based on the Improved feats the monk knows.",
     "Flurry of Maneuvers resolves bonus checks and melee-attack substitutions with their own penalties and per-turn counts, including item hardness for sunder.",
+    "Reliable Maneuver and Meditative Maneuver use the shared swift action and affect the next combat maneuver roll before the start of the next turn.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }
