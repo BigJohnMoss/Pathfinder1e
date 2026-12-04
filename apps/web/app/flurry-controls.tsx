@@ -25,12 +25,13 @@ const substitutions = [
 ] as const;
 const integer = (raw: string, min: number, max: number) => Math.max(min, Math.min(max, Math.trunc(Number(raw)) || 0));
 
-export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, stunningFist, palm, onUseKi, onStrike, onManeuver }: {
+export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, hasted, stunningFist, palm, onUseKi, onStrike, onManeuver }: {
   flurry: MonkFlurry;
   attacks: EquipmentAttack[];
   maneuvers?: Pick<ManeuverStats, "bonus" | "attackModifier" | "maneuverTraining" | "featIds">;
   turn: number;
   swiftUsed: boolean;
+  hasted: boolean;
   stunningFist?: { available: boolean; usesKi: boolean };
   palm?: { name: string; available: boolean };
   onUseKi: () => void;
@@ -66,7 +67,7 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, st
   const includeKi = useKi && (rolled > 0 || kiAvailable);
   const spendsKiNow = rolled === 0 && includeKi;
   const enoughKi = !(spendsKiNow && useStunningFist && stunningFist?.usesKi && (flurry.ki?.remaining ?? 0) < 2);
-  const offsets = monkFlurryAttackOffsets(flurry.monkLevel, flurry.baseAttackBonus, includeKi);
+  const offsets = monkFlurryAttackOffsets(flurry.monkLevel, flurry.baseAttackBonus, includeKi, hasted);
   const offset = offsets[rolled];
   const attackAdjustment = flurry.babAdjustment + (offset ?? 0);
   const maneuverModifier = maneuvers && substitution ? maneuvers.bonus + (weapon?.attack.maneuverModifier ?? maneuvers.attackModifier)
@@ -79,6 +80,7 @@ export function FlurryControls({ flurry, attacks, maneuvers, turn, swiftUsed, st
     <p className="hint">Full-attack action. Choose a weapon for each strike.</p>
     {flurry.restriction ? <p>{flurry.restriction}</p> : <>
       {weapon && <p aria-label="Flurry attack modifiers">{offsets.map((modifier) => signed(weapon.attack.attack + flurry.babAdjustment + modifier)).join(" / ")}</p>}
+      {hasted && <p className="hint">Haste adds one attack at your highest flurry bonus without spending ki.</p>}
       {flurry.ki && rolled === 0 && <label className="attack-damage-toggle">
         <input type="checkbox" checked={includeKi} disabled={!kiAvailable} onChange={(event) => setSequence({ turn, rolled, useKi: event.target.checked })} />
         Spend 1 ki and a swift action for an extra flurry attack

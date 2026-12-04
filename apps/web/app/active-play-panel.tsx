@@ -85,6 +85,8 @@ const targets: Array<{ id: ActiveEffectTarget; name: string }> = [
   { id: "charisma", name: "Charisma" }
 ];
 
+const hasteAttackEffectId = "spell-haste-attacks";
+
 const effectTargetName = (target: ActiveEffectTarget) =>
   target === "allies" ? "Allies"
     : target === "self" ? "Self"
@@ -187,6 +189,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [target, setTarget] = useState<ActiveEffectTarget>("armorClass");
   const [bonus, setBonus] = useState(1);
   const [rounds, setRounds] = useState(1);
+  const [hasteRounds, setHasteRounds] = useState(1);
+  const hasteAttackEffect = effects.find(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
+  const applyHasteToAttacks = () => {
+    onEffectsChange((current) => [...current.filter(({ id }) => id !== hasteAttackEffectId), {
+      id: hasteAttackEffectId, name: "Haste (attacks)", target: "attackRolls", bonus: 1,
+      roundsRemaining: Math.max(hasteRounds, current.find(({ id }) => id === hasteAttackEffectId)?.roundsRemaining ?? 0),
+      description: "+1 to attack rolls and one extra flurry attack; AC, Reflex and speed are not tracked by this effect",
+    }]);
+  };
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
   const [ironBodyDamageType, setIronBodyDamageType] = useState("physical");
@@ -1154,6 +1165,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       attacks={inGrapple ? activeAttacks.filter(({ requiresTwoHands }) => !requiresTwoHands) : activeAttacks}
       maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
+      hasted={Boolean(hasteAttackEffect)}
       stunningFist={stunningFist ? { available: canUseStunningFist, usesKi: useDebilitatingKi } : undefined}
       palm={quiveringPalm ? { name: quiveringPalm.name, available: canDeclarePalm } : undefined}
       onUseKi={() => {
@@ -1278,6 +1290,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <div><h4 id="roll-history-heading">Roll history</h4>{rollHistory.length > 0 && <button type="button" className="secondary-button" onClick={() => { setRollHistory([]); setPendingDamage({}); setPendingStunningSaves([]); setPendingPalmMark(undefined); }}>Clear rolls</button>}</div>
       {rollHistory.length === 0 ? <p className="hint">Your latest 20 rolls will appear here.</p> : <ol aria-live="polite">{rollHistory.map(roll => <li key={roll.id}><div><strong>{roll.label}</strong><span>{roll.formula} · dice [{roll.rolls.join(", ")}]{roll.outcome === "natural-20" ? " · natural 20" : roll.outcome === "natural-1" ? " · natural 1" : ""}</span>{roll.verdict && <small>{roll.verdict}</small>}</div><output aria-label={`${roll.label} total`}>{roll.total}</output></li>)}</ol>}
     </section>
+    {monkFlurry && <div className="effect-form">
+      <label>Haste remaining rounds<input type="number" min="1" max="999" step="1" value={hasteRounds}
+        onChange={(event) => setHasteRounds(Math.max(1, Math.min(999, Math.trunc(Number(event.target.value)) || 1)))} /></label>
+      <button type="button" onClick={applyHasteToAttacks}>{hasteAttackEffect ? "Refresh Haste (attacks)" : "Apply Haste (attacks)"}</button>
+    </div>}
     <div className="effect-form">
       <label>Effect name<input value={name} maxLength={80} placeholder="Bless" onChange={event => setName(event.target.value)} /></label>
       <label>Affects<select value={target} onChange={event => setTarget(event.target.value as ActiveEffectTarget)}>{targets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>

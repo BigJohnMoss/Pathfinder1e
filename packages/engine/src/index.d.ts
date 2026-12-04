@@ -233,4 +233,4 @@ export function featuresThroughLevel(characterClass: CharacterClass, level: numb
 export function availableOptions(group: { options: Array<{ id: string; name: string; benefit: string; classIds: string[]; minimumLevel: number; prerequisites: Prerequisite[] }> }, classId: string, classLevel: number, selectedIds?: string[], context?: PrerequisiteContext): Array<{ id: string; name: string; benefit: string; classIds: string[]; minimumLevel: number; prerequisites: Prerequisite[] }>;
 export function featPrerequisiteResults(feat: { prerequisites: Prerequisite[] }, context: PrerequisiteContext): PrerequisiteResult[];
 export function prerequisitesMet(prerequisites: Prerequisite[], context: PrerequisiteContext): boolean;
-export function monkFlurryAttackOffsets(monkLevel: number, flurryBaseAttackBonus: number, useKi?: boolean): number[];
+export function monkFlurryAttackOffsets(monkLevel: number, flurryBaseAttackBonus: number, useKi?: boolean, hasted?: boolean): number[];
