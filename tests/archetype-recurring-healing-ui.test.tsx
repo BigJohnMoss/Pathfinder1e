@@ -132,7 +132,7 @@ test("regeneration converts damage, removes nonlethal damage, and respects bypas
   await user.click(screen.getByRole("button", { name: "Take 10 damage" }));
   assert.equal((screen.getByLabelText("Current HP") as HTMLInputElement).value, "10");
   assert.equal((screen.getByLabelText("Nonlethal damage") as HTMLInputElement).value, "10");
-  assert.ok(screen.getByRole("alert").textContent?.includes("unconscious"));
+  assert.match(screen.getByRole("alert").textContent ?? "", /equals current HP: staggered/);
   await user.click(screen.getByRole("button", { name: "Next round" }));
   assert.equal((screen.getByLabelText("Nonlethal damage") as HTMLInputElement).value, "0");
   assert.equal(screen.getByRole("status").textContent, "Regeneration removed 10 nonlethal damage.");
