@@ -1316,7 +1316,13 @@ export default function Home() {
   const monkClassLevel = classLevelMap.monk ?? 0;
   const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
   const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
-  const hasQuiveringPalm = progression.features.some(({ id }) => id === "monk-quivering-palm-15");
+  const palmAbility = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-disabling-palm-su-15")
+    ? { name: "Disabling Palm", outcome: "choice" as const }
+    : progression.features.some(({ id }) => id === "monk-softstrike-monk-incapacitating-palm-su-15")
+      ? { name: "Incapacitating Palm", outcome: "unconscious" as const }
+      : progression.features.some(({ id }) => id === "monk-quivering-palm-15")
+        ? { name: "Quivering Palm", outcome: "lethal" as const }
+        : undefined;
   const debilitatingBlowsLevel = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-debilitating-blows-ex-7") ? monkClassLevel : 0;
   const monkBabAdjustment = monkClass && monkClassLevel > 0 ? monkClassLevel - classBaseAttackBonus(monkClass, monkClassLevel) : 0;
   const monkManeuverTraining = progression.features.some(({ id }) => id === "monk-maneuver-training-3") ? monkBabAdjustment : 0;
@@ -5189,8 +5195,9 @@ export default function Home() {
                 passiveDamageReduction={armorMasteryDefense?.value}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
-                quiveringPalm={hasQuiveringPalm ? {
-                  days: monkClassLevel,
+                quiveringPalm={palmAbility ? {
+                  ...palmAbility,
+                  monkLevel: monkClassLevel,
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
                   used: quiveringPalmUsed,
                   mark: quiveringPalmMark,
