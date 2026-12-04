@@ -5207,6 +5207,7 @@ export default function Home() {
                   monkLevel: monkClassLevel,
                   baseAttackBonus: combat.baseAttackBonus + monkBabAdjustment,
                   babAdjustment: monkBabAdjustment,
+                  maneuverBabAdjustment: monkBabAdjustment - monkManeuverTraining,
                   strengthModifier: combat.abilityModifiers.strength,
                   pressuringStrikesDice,
                   restriction: flurryEquipmentRestriction ? "Armor, a shield, or a medium or heavy load prevents this flurry." : undefined,

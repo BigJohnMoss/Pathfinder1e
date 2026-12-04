@@ -64,6 +64,7 @@ export type ManeuverRollInput = {
   savageLeapFearImmune?: boolean;
   slamDamageReduction?: number;
   whirlingHoldImmune?: boolean;
+  flurryManeuver?: { strike: number; hardness: number };
 };
 
 export type ManeuverStats = {
@@ -96,6 +97,11 @@ export type ManeuverStats = {
 const signed = (value: number) => value < 0 ? `−${Math.abs(value)}` : `+${value}`;
 const boundedInteger = (value: string, minimum: number, maximum: number) =>
   Math.max(minimum, Math.min(maximum, Math.trunc(Number(value)) || 0));
+
+export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: string, rank: "improved" | "greater") =>
+  featIds.has(`${rank}-${maneuverId}`) ? 2 : 0;
+export const maneuverUnarmedDisarmPenalty = (maneuverId: string, weapon?: EquipmentAttack) =>
+  maneuverId === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
 
 export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
@@ -222,10 +228,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const weapon = maneuver.usesWeapon
     ? meleeWeapons.find(({ id }) => id === weaponId) ?? meleeWeapons.find(({ id }) => id === "unarmed-strike")
     : undefined;
-  const unarmedDisarmPenalty = maneuver.id === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
-  const defenseFeatBonus = (id: string) => stats.featIds.has("improved-" + id) ? 2 : 0;
+  const unarmedDisarmPenalty = maneuverUnarmedDisarmPenalty(maneuver.id, weapon);
+  const defenseFeatBonus = (id: string) => maneuverFeatBonus(stats.featIds, id, "improved");
   const improvedBonus = defenseFeatBonus(maneuver.id);
-  const greaterBonus = stats.featIds.has("greater-" + maneuver.id) ? 2 : 0;
+  const greaterBonus = maneuverFeatBonus(stats.featIds, maneuver.id, "greater");
   const canChooseMaintenanceTiming = maintaining && !finisher && !usingSavageSlam && greaterBonus > 0;
   const hasRapidGrappler = stats.featIds.has("rapid-grappler");
   const maintenanceTiming = canChooseMaintenanceTiming
