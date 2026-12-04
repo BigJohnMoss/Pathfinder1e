@@ -66,6 +66,7 @@ export type ManeuverRollInput = {
   slamDamageReduction?: number;
   whirlingHoldImmune?: boolean;
   flurryManeuver?: { strike: number; hardness: number };
+  hurricanePunch?: { extraDistance: number; followLimit: number };
 };
 
 export type ManeuverStats = {

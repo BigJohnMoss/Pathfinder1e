@@ -20,6 +20,7 @@
           "name": "Hurricane Punch (Ex)",
           "level": 1,
           "type": "archetype",
+          "grantedFeatId": "hurricane-punch",
           "summary": "At 1st level, a windstep master gains Hurricane Punch (see page 19) as a bonus feat, even if he does not meet the prerequisites. While using this feat, he doesn’t provoke an attack of opportunity, even if he doesn’t have the Improved Bull Rush feat. At 4th level, while using the Hurricane Punch feat, the windstep master can bull rush a target up to two size categories larger. At 12th level, the windstep master’s target can be up to three size categories larger. At 20th level, the target can be of any size category. At 8th level, when the windstep master uses the Hurricane Punch feat to successfully bull rush a creature, he can push the creature back an additional 5 feet. At 16th level, he can push the creature back an additional 10 feet. This ability replaces stunning fist."
         },
         {
@@ -46,6 +47,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
+    "Hurricane Punch tracks two unarmed hits on the same target, uses a swift action for the bull rush, and applies the Windstep Master size and distance improvements.",
     "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
   ]
 }

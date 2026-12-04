@@ -77,7 +77,7 @@ const grappleConsequences = {
 };
 
 export function resolveCombatManeuver(roll, targetDefense, maneuver, {
-  armed = false, grappleAction = "start", escapeArtist = false, takeControl, greaterDirtyTrick = false, random = Math.random,
+  armed = false, grappleAction = "start", escapeArtist = false, takeControl, greaterDirtyTrick = false, hurricanePunch, random = Math.random,
 } = {}) {
   const skillEscape = maneuver === "grapple" && grappleAction === "escape" && escapeArtist;
   const success = skillEscape ? roll.total >= targetDefense : resolveAttackRoll(roll, targetDefense).hit;
@@ -99,7 +99,11 @@ export function resolveCombatManeuver(roll, targetDefense, maneuver, {
       }
       break;
     case "bull-rush":
-      consequence = `Push the target up to ${distance} ft.`;
+      if (hurricanePunch) {
+        const push = distance + hurricanePunch.extraDistance;
+        const follow = Math.min(push, hurricanePunch.followLimit);
+        consequence = `Push the target up to ${push} ft.${follow > 0 ? ` You can follow up to ${follow} ft. even with no movement remaining.` : ""}`;
+      } else consequence = `Push the target up to ${distance} ft.`;
       break;
     case "drag":
       consequence = `Drag the target up to ${distance} ft., limited by your available movement.`;
