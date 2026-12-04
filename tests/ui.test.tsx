@@ -2375,6 +2375,68 @@ test("tracks Whirling Hold sickness and rolls Dramatic Slam once against multipl
   }
 });
 
+test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  await user.selectOptions(screen.getByLabelText("Archetype"), "monk-monk-of-the-mantis");
+  const setLevel = (value: string) => fireEvent.change(screen.getByLabelText("Level"), { target: { value } });
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const effect = (name: string) => screen.queryByText(name, { exact: true })?.closest("li")?.textContent ?? "";
+  const attempt = async () => {
+    await user.click(button("Roll Stunning Fist attack"));
+    await user.click(button("Roll Unarmed strike damage"));
+    await user.click(button("Roll Stunning Fist Fortitude save"));
+  };
+  const kiRemaining = () => Number(screen.getByLabelText("Monk Ki Pool remaining").textContent?.match(/\d+/)?.[0]);
+  fireEvent.change(screen.getByLabelText("Wisdom base score"), { target: { value: "18" } });
+  setLevel("6");
+  await tab("Actions");
+  assert.equal(screen.queryByText("Debilitating Blows", { selector: "legend" }), null);
+
+  const oldRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    setLevel("7");
+    await attempt();
+    assert.match(effect("Debilitating Blows entangled"), /1 round · Starts in 1 round/);
+    assert.equal(effect("Debilitating Blows exhausted"), "");
+    await user.click(button("Next round"));
+    assert.equal(effect("Stunning Fist stun"), "");
+    assert.match(effect("Debilitating Blows entangled"), /1 round/);
+    assert.doesNotMatch(effect("Debilitating Blows entangled"), /Starts in/);
+    await user.click(button("Next round"));
+    assert.equal(effect("Debilitating Blows entangled"), "");
+
+    setLevel("13");
+    await tab("Features");
+    const before = kiRemaining();
+    await tab("Actions");
+    await user.click(screen.getByLabelText("Spend 1 ki on the unarmed attack for 4 rounds of Debilitating Blows"));
+    Math.random = () => 0;
+    await user.click(button("Roll Stunning Fist attack"));
+    await tab("Features");
+    assert.equal(kiRemaining(), before - 1);
+    await tab("Actions");
+    await user.click(button("Next round"));
+
+    Math.random = () => 0.5;
+    await user.click(screen.getByLabelText("Spend 1 ki on the unarmed attack for 4 rounds of Debilitating Blows"));
+    await attempt();
+    assert.match(effect("Debilitating Blows entangled"), /4 rounds · Starts in 1 round/);
+    assert.match(effect("Debilitating Blows exhausted"), /4 rounds · Starts in 1 round/);
+    await user.click(button("Next round"));
+    assert.doesNotMatch(effect("Debilitating Blows exhausted"), /Starts in/);
+    await user.click(button("Next round"));
+    assert.match(effect("Debilitating Blows exhausted"), /3 rounds/);
+    await tab("Features");
+    assert.equal(kiRemaining(), before - 2);
+  } finally {
+    Math.random = oldRandom;
+  }
+});
+
 test("applies Strangler damage and preserves defenses at the published levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

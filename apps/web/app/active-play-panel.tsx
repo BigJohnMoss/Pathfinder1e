@@ -31,11 +31,12 @@ const stunningFistConditions = [
   { condition: "Paralyzed", level: 20, duration: "1d6+1" },
 ] as const;
 type NeckbreakerTarget = { ability: "Strength" | "Dexterity"; score: number; immune: boolean };
+type DebilitatingBlows = { rounds: number; entangles: boolean; exhausts: boolean };
 type StunningFistAttempt = {
   dc: number;
   fortitude: number;
   immune: boolean;
-} & ({ effect: typeof stunningFistConditions[number] } | { neckbreaker: NeckbreakerTarget });
+} & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PendingDamage = { multiplier: number; stunningFist?: StunningFistAttempt };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 export const savageLeapFlatFootedId = "savage-leap-flat-footed";
@@ -134,7 +135,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   maneuvers?: ManeuverStats;
   counterGrapple?: { level: number; attacksPerRound: number; combatReflexes: boolean };
   ghostTouchGrappleDc?: number;
-  stunningFist?: { dc: number; monkLevel: number; maximum: number; remaining: number; spentThisRound: boolean; canPin: boolean; canNeckbreaker: boolean; spend: () => void; refresh: () => void };
+  stunningFist?: {
+    dc: number; monkLevel: number; maximum: number; remaining: number; spentThisRound: boolean; canPin: boolean; canNeckbreaker: boolean;
+    debilitatingBlows?: { exhausts: boolean; extension?: { rounds: number; available: boolean; spend: () => void } };
+    spend: () => void; refresh: () => void;
+  };
   onRoundReset?: () => void;
   checks: CheckRoll[];
   skills: CheckRoll[];
@@ -185,6 +190,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [stunningCondition, setStunningCondition] = useState<string>("Stunned");
   const [stunningFortitude, setStunningFortitude] = useState(0);
   const [stunningImmune, setStunningImmune] = useState(false);
+  const [extendDebilitatingBlows, setExtendDebilitatingBlows] = useState(false);
+  const [targetImmuneToEntangled, setTargetImmuneToEntangled] = useState(false);
+  const [targetImmuneToExhausted, setTargetImmuneToExhausted] = useState(false);
   const [stunningPinReady, setStunningPinReady] = useState(false);
   const [neckbreakerReady, setNeckbreakerReady] = useState(false);
   const [neckbreakerHelpless, setNeckbreakerHelpless] = useState(false);
@@ -255,12 +263,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const id = `roll-${++rollSequence.current}`;
     setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
   };
-  const startStunningFist = (neckbreaker?: NeckbreakerTarget): StunningFistAttempt | undefined => {
+  const startStunningFist = ({ neckbreaker, viaPin = false }: { neckbreaker?: NeckbreakerTarget; viaPin?: boolean } = {}): StunningFistAttempt | undefined => {
     if (!stunningFist || !canUseStunningFist) return;
     stunningFist.spend();
     const save = { dc: stunningFist.dc, fortitude: stunningFortitude };
     if (neckbreaker) return { ...save, neckbreaker, immune: neckbreaker.immune };
-    return { ...save, effect: stunningEffect, immune: stunningImmune || (incorporealOpponent && stunningEffect.condition === "Stunned") };
+    const debilitatingBlows = stunningEffect.condition === "Stunned" ? stunningFist.debilitatingBlows : undefined;
+    const extension = debilitatingBlows?.extension;
+    const boost = !viaPin && extendDebilitatingBlows && extension?.available ? extension : undefined;
+    boost?.spend();
+    return {
+      ...save, effect: stunningEffect, immune: stunningImmune || (incorporealOpponent && stunningEffect.condition === "Stunned"),
+      debilitatingBlows: debilitatingBlows ? {
+        rounds: boost?.rounds ?? 1,
+        entangles: !targetImmuneToEntangled, exhausts: debilitatingBlows.exhausts && !targetImmuneToExhausted,
+      } : undefined,
+    };
   };
   const resolveStunningFist = (attempt: StunningFistAttempt, label = stunningAttemptName(attempt)) => {
     const { dc, fortitude, immune } = attempt;
@@ -281,6 +299,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       rolls: save.rolls, total: save.total, outcome: save.outcome,
       verdict: saved ? `Success against DC ${dc}` : `Failure against DC ${dc}${effectResult}`,
     });
+    if (!saved && "effect" in attempt && attempt.debilitatingBlows) {
+      const { entangles, exhausts, rounds } = attempt.debilitatingBlows;
+      addTrackedCondition("Stunning Fist stun", "The target is stunned.", 1);
+      if (entangles) addTrackedCondition("Debilitating Blows entangled", "The target is entangled after the stun.", rounds, { startsAfterRounds: 1 });
+      if (exhausts) addTrackedCondition("Debilitating Blows exhausted", "The target is exhausted after the stun.", rounds, { startsAfterRounds: 1 });
+    }
     if (!saved && "neckbreaker" in attempt) {
       const damage = rollDice(2, 6);
       const abilityDamage = Math.min(damage.total, attempt.neckbreaker.score);
@@ -333,7 +357,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     ].filter(Boolean).join(" "));
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
-    onEffectsChange(effects.flatMap(effect => effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : []));
+    onEffectsChange(effects.flatMap((effect) => {
+      if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
+      return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
+    }));
   };
   const healingEffectId = (rule: RecurringHealingRule) => `archetype-healing-${rule.id}`;
   const toggleRecurringHealing = (rule: RecurringHealingRule) => {
@@ -402,12 +429,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     return damage;
   };
   const addTrackedCondition = (name: string, description: string, rounds: number, {
-    target = "enemy", id = `${name.toLowerCase().replaceAll(" ", "-")}-${Date.now()}-${rollSequence.current}`, heldOpponent,
-  }: { target?: "enemy" | "self"; id?: string; heldOpponent?: boolean } = {}) => {
+    target = "enemy", id = `${name.toLowerCase().replaceAll(" ", "-")}-${Date.now()}-${rollSequence.current}`, heldOpponent, startsAfterRounds,
+  }: { target?: "enemy" | "self"; id?: string; heldOpponent?: boolean; startsAfterRounds?: number } = {}) => {
     onEffectsChange((current) => {
       const previous = current.find((effect) => heldOpponent ? effect.heldOpponent : effect.id === id);
       return [...current.filter((effect) => effect !== previous), {
-        id: previous?.id ?? id, name, target, bonus: 0, description, heldOpponent,
+        id: previous?.id ?? id, name, target, bonus: 0, description, heldOpponent, startsAfterRounds,
         roundsRemaining: Math.max(rounds, previous?.roundsRemaining ?? 0),
       }];
     });
@@ -903,9 +930,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             onChange={(event) => setStunningFortitude(Math.max(-99, Math.min(99, Math.trunc(Number(event.target.value)) || 0)))} /></label>
           <label className="attack-damage-toggle"><input type="checkbox" checked={stunningImmune} onChange={(event) => setStunningImmune(event.target.checked)} />
             Target is immune to the selected Stunning Fist condition</label>
+          {stunningFist.debilitatingBlows && stunningEffect.condition === "Stunned" && <fieldset className="precision-damage-controls">
+            <legend>Debilitating Blows</legend>
+            <p className="hint">A stunned target becomes entangled{stunningFist.debilitatingBlows.exhausts ? " and exhausted" : ""} for 1 round after the stun ends.</p>
+            <label className="attack-damage-toggle"><input type="checkbox" checked={targetImmuneToEntangled} onChange={(event) => setTargetImmuneToEntangled(event.target.checked)} />
+              Target is immune to being entangled</label>
+            {stunningFist.debilitatingBlows.exhausts && <label className="attack-damage-toggle"><input type="checkbox" checked={targetImmuneToExhausted} onChange={(event) => setTargetImmuneToExhausted(event.target.checked)} />
+              Target is immune to being exhausted</label>}
+            {stunningFist.debilitatingBlows.extension && <label className="attack-damage-toggle"><input type="checkbox"
+              checked={extendDebilitatingBlows && stunningFist.debilitatingBlows.extension.available} disabled={!stunningFist.debilitatingBlows.extension.available}
+              onChange={(event) => setExtendDebilitatingBlows(event.target.checked)} />
+              Spend 1 ki on the unarmed attack for {stunningFist.debilitatingBlows.extension.rounds} rounds of Debilitating Blows</label>}
+          </fieldset>}
           {stunningFist.canPin && <button type="button" disabled={!canUseStunningFist || !stunningPinReady || grappleCondition !== "pinning" || swiftMaintenanceSpent}
             onClick={() => {
-              const attempt = startStunningFist();
+              const attempt = startStunningFist({ viaPin: true });
               if (!attempt) return;
               setStunningPinReady(false);
               setSwiftMaintenanceSpent(true);
@@ -983,7 +1022,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
               }}>Roll Stunning Fist attack</button>}
             {stunningFist?.canNeckbreaker && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canTryNeckbreaker}
               onClick={() => {
-                const attempt = startStunningFist(neckbreakerTarget);
+                const attempt = startStunningFist({ neckbreaker: neckbreakerTarget });
                 if (attempt) rollAttack({ ...attack, attack: attack.attack - 5 }, undefined, attempt);
               }}>Roll Neckbreaker attack</button>}
           </div>
@@ -1109,7 +1148,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" onClick={addEffect} disabled={!name.trim()}>Add effect</button>
     </div>
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.roundsRemaining} round{effect.roundsRemaining === 1 ? "" : "s"}</span></div>
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.roundsRemaining} round{effect.roundsRemaining === 1 ? "" : "s"}
+        {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>
       {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       <button type="button" aria-label={`Remove ${effect.name}`} onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>Remove</button>
     </li>)}</ul> : <p className="hint">No temporary effects are active.</p>}

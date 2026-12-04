@@ -1241,6 +1241,9 @@ export function normalizeCharacterDraft(
             target: effect.target,
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
+            ...(effect.target === "enemy" && Number.isInteger(effect.startsAfterRounds) && effect.startsAfterRounds > 0
+              ? { startsAfterRounds: Math.min(99999, effect.startsAfterRounds) }
+              : {}),
             ...(typeof effect.description === "string" && effect.description.trim()
               ? { description: effect.description.trim().slice(0, 240) }
               : {}),
