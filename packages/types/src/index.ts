@@ -118,6 +118,7 @@ export interface CharacterDraftV1 {
     quantity: number;
     equipped: boolean;
     enhancementBonus?: number;
+    broken?: boolean;
   }>;
   coins: { cp: number; sp: number; gp: number; pp: number };
 }
@@ -1159,6 +1160,7 @@ export interface CharacterAncestry {
   name: string;
   size: string;
   speed: number;
+  climbSpeed?: number;
   type: string;
   subtypes: string[];
   abilityModifiers: {

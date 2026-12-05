@@ -41,9 +41,12 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Treetop%20Monk"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Branch Runner adds half the current Monk Fast Movement bonus to the Vanara climb speed.",
+    "Wood Affinity spends shared ki to suppress the broken condition on a wooden item for 10 rounds. Named external objects use an effect timer.",
+    "Wood Affinity Lunge checks for a wooden or wood-hafted melee weapon before attacking, extends reach by 5 feet through the turn, and applies the AC penalty until the next turn.",
+    "Freedom of Movement spends the shared swift action and one ki to prevent new grapples and resolve an automatic escape for one round."
   ],
   "requirements": [
     { "type": "ancestry", "id": "vanara" }
