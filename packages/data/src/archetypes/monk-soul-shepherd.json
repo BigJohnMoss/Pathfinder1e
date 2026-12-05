@@ -50,8 +50,23 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Soul%20Shepherd"
   },
-  "mechanicalCoverage": "partial",
+  "resourceAdjustments": [
+    { "sourceFeatureId": "monk-soul-shepherd-calming-strike-su-1", "resourceId": "calmingStrike", "label": "Calming Strike",
+      "unit": "use", "operation": "replace", "minimumLevel": 1, "base": 0, "levelMultiplier": 1, "minimum": 1, "maximum": 20 }
+  ],
+  "defenseAdjustments": [
+    { "sourceFeatureId": "monk-soul-shepherd-otherworldly-resilience-ex-2", "kind": "damageReduction", "label": "Otherworldly Resilience",
+      "qualifier": "adamantine", "minimumLevel": 2, "base": 2, "bonusByLevel": [{ "level": 9, "bonus": 5 }] },
+    { "sourceFeatureId": "monk-soul-shepherd-otherworldly-resilience-ex-2", "kind": "energyResistance", "label": "Otherworldly Resilience",
+      "qualifier": "cold", "minimumLevel": 2, "base": 5, "bonusByLevel": [{ "level": 9, "bonus": 10 }] },
+    { "sourceFeatureId": "monk-soul-shepherd-otherworldly-resilience-ex-2", "kind": "energyResistance", "label": "Otherworldly Resilience",
+      "qualifier": "electricity", "minimumLevel": 2, "base": 5, "bonusByLevel": [{ "level": 9, "bonus": 10 }] }
+  ],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Calming Strike tracks daily uses and immediate-action timing. It resolves the Will save after a confirmed unarmed hit or a touch attack against a haunt.",
+    "Otherworldly Resilience shows and applies scaling adamantine-bypassed damage reduction and cold and electricity resistance.",
+    "Spirit Sense spends a swift action and one ki to track 30-foot spiritsense for the Wisdom-based duration.",
+    "Yamaraj's Judgment resolves a targeted check against the entered spell caster level or captor CR and offers the two-ki +4 option."
   ]
 }

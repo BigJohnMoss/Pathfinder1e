@@ -12,6 +12,7 @@ import { AcrobaticsMovement } from "./acrobatics-movement";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
+import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, spiritSenseEffectId, type CalmingStrikeInput, type SoulJudgmentInput } from "./soul-shepherd-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -131,7 +132,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -146,6 +147,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
+  energyResistances?: { cold: number; electricity: number };
   ironBodyActive?: boolean;
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
@@ -155,6 +157,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   healingKi?: { monkLevel: number; enhanced: boolean; ki: NonNullable<MonkFlurry["ki"]> };
   honeBody?: { greater: boolean; ki: NonNullable<MonkFlurry["ki"]>; hasAbilityDamage: boolean; onAbilityDamageChange: (value: boolean) => void };
   honeSoul?: { monkLevel: number; ki: NonNullable<MonkFlurry["ki"]> };
+  calmingStrike?: { level: number; dc: number; touchModifier: number; remaining: number; spend: () => void };
+  spiritSense?: { rounds: number; ki: NonNullable<MonkFlurry["ki"]> };
+  soulJudgment?: { monkLevel: number; ki: NonNullable<MonkFlurry["ki"]> };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -260,7 +265,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
-  const [ironBodyDamageType, setIronBodyDamageType] = useState("physical");
+  const [incomingDamageType, setIncomingDamageType] = useState("physical");
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
@@ -306,10 +311,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [incomingManeuver, setIncomingManeuver] = useState<IncomingManeuver>();
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
-  const [honeSoulUsed, setHoneSoulUsed] = useState(false);
+  const [dispelUsedThisRound, setDispelUsedThisRound] = useState(false);
   const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
   const swiftMaintenanceSpent = swiftActionUsed || Boolean(activeManeuverFocus);
-  const [swiftReservedForNextRound, setSwiftReservedForNextRound] = useState(false);
+  const [nextSwiftReason, setNextSwiftReason] = useState<"Savage Slam" | "Calming Strike">();
+  const swiftReservedForNextRound = Boolean(nextSwiftReason);
   const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
   const [dramaticSlamReady, setDramaticSlamReady] = useState(false);
   const [hazardEscapePending, setHazardEscapePending] = useState(false);
@@ -432,8 +438,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setGrappleStartedThisRound(false);
     setRapidGrapplerReady(false);
     setSwiftMaintenanceSpent(reserveSwift);
-    setHoneSoulUsed(false);
-    setSwiftReservedForNextRound(false);
+    setDispelUsedThisRound(false);
+    setNextSwiftReason(undefined);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
     setHazardEscapePending(false);
@@ -553,10 +559,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     return { result, rolls, formula };
   };
   const takeDamage = () => {
-    const energyDamage = ironBodyActive && ironBodyDamageType !== "physical";
-    const damage = ironBodyActive && ironBodyDamageType === "electricity" ? 0
-      : ironBodyActive && (ironBodyDamageType === "fire" || ironBodyDamageType === "acid") ? Math.floor(adjustment / 2)
-        : adjustment;
+    const energyDamage = Boolean(ironBodyActive || energyResistances) && incomingDamageType !== "physical";
+    const resistance = energyResistances && (incomingDamageType === "cold" || incomingDamageType === "electricity")
+      ? energyResistances[incomingDamageType] : 0;
+    const damage = ironBodyActive && incomingDamageType === "electricity" ? 0
+      : ironBodyActive && (incomingDamageType === "fire" || incomingDamageType === "acid") ? Math.floor(adjustment / 2)
+        : Math.max(0, adjustment - resistance);
     const reducedDamage = Math.max(0, damage - (damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
@@ -620,9 +628,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onEffectsChange((current) => [...current.filter((existing) => existing.id !== id), effect]);
   };
   const useHoneSoul = (recipient: string, targetEffects: HoneSoulEffect[], limit: number) => {
-    if (!honeSoul || honeSoulUsed || honeSoul.ki.remaining < 1 || !targetEffects.length) return [];
+    if (!honeSoul || dispelUsedThisRound || honeSoul.ki.remaining < 1 || !targetEffects.length) return [];
     honeSoul.ki.spend(1);
-    setHoneSoulUsed(true);
+    setDispelUsedThisRound(true);
     const result = targetEffects.every(({ automatic }) => automatic) ? undefined : rollDice(1, 20, honeSoul.monkLevel);
     const ordered = [...targetEffects].sort((a, b) => b.spellLevel - a.spellLevel || b.casterLevel - a.casterLevel);
     const dispelled: number[] = [];
@@ -710,6 +718,56 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }];
     });
   };
+  const useCalmingStrike = (input: CalmingStrikeInput) => {
+    if (!calmingStrike || calmingStrike.remaining < 1 || swiftReservedForNextRound || (!input.offTurn && swiftMaintenanceSpent)) return;
+    calmingStrike.spend();
+    if (input.offTurn) setNextSwiftReason("Calming Strike");
+    else setSwiftMaintenanceSpent(true);
+    const haunt = input.kind === "haunt";
+    const dc = haunt ? 10 + input.challenge : calmingStrike.dc;
+    const modifier = haunt ? calmingStrike.touchModifier + meleeManeuverBonus : input.will;
+    const result = rollD20Check(modifier);
+    const calmed = haunt ? resolveAttackRoll(result, dc).hit
+      : result.natural === 1 || (result.natural !== 20 && result.total < dc);
+    const rounds = haunt ? input.rounds : 10;
+    recordRoll({ label: haunt ? "Calming Strike touch attack" : "Calming Strike Will save",
+      formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)} · immediate action`,
+      rolls: result.rolls, total: result.total, outcome: result.outcome,
+      verdict: calmed ? `${input.name} is calmed for ${rounds} round${rounds === 1 ? "" : "s"}.`
+        : haunt ? `Miss against touch AC ${dc}.` : `${input.name} succeeds against DC ${dc}.`,
+    });
+    if (calmed) {
+      const effectId = haunt ? calmingHauntEffectPrefix : "soul-shepherd-undead-";
+      addTrackedCondition(`Calming Strike · ${input.name}`,
+        "The target can defend itself and must suspend hostile and destructive actions. Aggression against it or damage ends the effect.", rounds,
+        { id: `${effectId}${input.name.toLowerCase()}`.slice(0, 80) });
+    }
+  };
+  const useSpiritSense = () => {
+    if (!spiritSense || spiritSense.ki.remaining < 1 || swiftMaintenanceSpent) return;
+    spiritSense.ki.spend(1);
+    setSwiftMaintenanceSpent(true);
+    addTrackedCondition("Spirit Sense", "Locate and distinguish living things and undead within 30 ft. as with blindsight.", spiritSense.rounds,
+      { target: "self", id: spiritSenseEffectId });
+  };
+  const useSoulJudgment = ({ prisoner, rating, boost, ownSpell }: SoulJudgmentInput) => {
+    if (!soulJudgment || dispelUsedThisRound || soulJudgment.ki.remaining < (boost ? 2 : 1)) return;
+    soulJudgment.ki.spend(boost ? 2 : 1);
+    setDispelUsedThisRound(true);
+    const fateBonus = oneShotEffects("casterLevelChecks").reduce((total, effect) => total + effect.bonus, 0);
+    const modifier = soulJudgment.monkLevel + (boost ? 4 : 0) + fateBonus;
+    const dc = 11 + rating;
+    const result = ownSpell ? undefined : rollDice(1, 20, modifier);
+    const freed = ownSpell || (result?.total ?? 0) >= dc;
+    recordRoll({ label: "Yamaraj's Judgment",
+      formula: ownSpell ? "Automatic success · 1 ki · standard action"
+        : `1d20 + ${soulJudgment.monkLevel}${boost ? " + 4" : ""}${fateBonus ? ` + ${fateBonus} fate` : ""} · ${boost ? 2 : 1} ki · standard action`,
+      rolls: result?.rolls ?? [], total: result?.total ?? 0,
+      verdict: freed ? `${prisoner} is freed${ownSpell ? " automatically" : ` (DC ${dc})`}.`
+        : `${prisoner} remains imprisoned (DC ${dc}).`,
+    });
+    if (result) consumeOneShotEffects("casterLevelChecks");
+  };
   const unlinkWhirlingHold = (targetDead = false) => {
     if (whirlingHoldActive) onEffectsChange((current) => current.flatMap((effect) =>
       effect.heldOpponent ? targetDead ? [] : [{ ...effect, heldOpponent: undefined }] : [effect]));
@@ -747,7 +805,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       if (!maneuvers?.counterThrow || counterThrowStatus !== "follow-up"
         || (counterThrowSlam === "own-turn" ? swiftMaintenanceSpent : swiftReservedForNextRound)) return;
       if (counterThrowSlam === "own-turn") setSwiftMaintenanceSpent(true);
-      else setSwiftReservedForNextRound(true);
+      else setNextSwiftReason("Savage Slam");
     }
     if (maintenanceTiming === "swift") {
       if (!rapidGrapplerReady || swiftMaintenanceSpent) return;
@@ -1251,7 +1309,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     <div className="active-play-heading">
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
       <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); resetRoundActions(); }}>Reset rounds</button></div>
-      {swiftReservedForNextRound ? <p className="hint">Your next turn’s swift action is spent on the immediate Savage Slam.</p>
+      {nextSwiftReason ? <p className="hint">Your next turn’s swift action is spent on the immediate {nextSwiftReason}.</p>
         : swiftMaintenanceSpent ? <p className="hint">Swift action used this turn.</p> : null}
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
@@ -1275,11 +1333,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" className="damage-button" onClick={takeDamage}>Take {adjustment} damage</button>
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
-      <small>Damage reduction applies first, then temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}/—.` : ""}</small>
+      <small>Damage reduction and energy resistance apply before temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}.` : ""}</small>
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
-      {ironBodyActive && <label>Incoming damage type
-        <select value={ironBodyDamageType} onChange={(event) => setIronBodyDamageType(event.target.value)}>
+      {(ironBodyActive || energyResistances) && <label>Incoming damage type
+        <select value={incomingDamageType} onChange={(event) => setIncomingDamageType(event.target.value)}>
           <option value="physical">Physical</option><option value="acid">Acid</option><option value="fire">Fire</option>
+          <option value="cold">Cold</option>
           <option value="electricity">Electricity</option><option value="other">Other energy or damage that bypasses DR</option>
         </select>
       </label>}
@@ -1317,7 +1376,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       hasAbilityDamage={honeBody.hasAbilityDamage} wounded={currentHitPoints < maximumHitPoints}
       swiftUsed={swiftMaintenanceSpent} onAbilityDamageChange={honeBody.onAbilityDamageChange} onWard={grantHoneBodyWard} />}
     {honeSoul && <HoneSoulControls monkLevel={honeSoul.monkLevel} remaining={honeSoul.ki.remaining}
-      used={honeSoulUsed} onDispel={useHoneSoul} />}
+      used={dispelUsedThisRound} onDispel={useHoneSoul} />}
+    {calmingStrike && <CalmingStrikeControls level={calmingStrike.level} dc={calmingStrike.dc}
+      remaining={calmingStrike.remaining} swiftUsed={swiftMaintenanceSpent} nextSwiftReserved={swiftReservedForNextRound}
+      onCalm={useCalmingStrike} />}
+    {spiritSense && <button type="button" disabled={swiftMaintenanceSpent || spiritSense.ki.remaining < 1} onClick={useSpiritSense}>
+      Activate Spirit Sense for {spiritSense.rounds} {spiritSense.rounds === 1 ? "round" : "rounds"} (1 ki, swift)
+    </button>}
+    {soulJudgment && <SoulJudgmentControls remaining={soulJudgment.ki.remaining} used={dispelUsedThisRound} onJudge={useSoulJudgment} />}
     {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (!effect.daysRemaining) return [effect];
@@ -1751,6 +1817,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>
+      {effect.id.startsWith(calmingHauntEffectPrefix) && effect.roundsRemaining > 1 && <button type="button" className="secondary-button"
+        onClick={() => onEffectsChange((current) => current.map((item) => item.id === effect.id ? { ...item, roundsRemaining: 1 } : item))}>
+        End concentration on {effect.name}
+      </button>}
       {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       <button type="button" aria-label={`Remove ${effect.name}`} onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>Remove</button>
     </li>)}</ul> : <p className="hint">No temporary effects are active.</p>}
