@@ -3408,6 +3408,67 @@ test("Student of Stone retains tiered bonus feats and spends acid-only Elemental
   assert.match(input("Elemental Fist remaining").textContent ?? "", /^16\/18/);
 });
 
+test("Student of Stone resolves Shaitan misses, acid resistance, and Earthblast saves", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const btn = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name, { exact: true });
+  const select = (name: string, value: string) => user.selectOptions(input(name), value);
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  const exact = (name: string) => screen.queryByText(name, { exact: true });
+  await select("Class", "monk");
+  await select("Ancestry", "oread");
+  await select("Archetype", "monk-student-of-stone");
+  edit("Level", "18");
+  edit("Wisdom base score", "16");
+  await tab("Features");
+  await select("Bonus Feat level 6", "elemental-fist");
+  await select("Bonus Feat level 10", "shaitan-style");
+  await select("Bonus Feat level 14", "shaitan-skin");
+  await select("Bonus Feat level 18", "shaitan-earthblast");
+  await tab("Actions");
+  assert.ok(exact("Acid resistance 5"));
+  await user.click(btn("Enter Shaitan Style (swift)"));
+  assert.match(screen.getByText("Shaitan Style", { exact: true, selector: "strong" }).closest("li")?.textContent ?? "", /Until ended/);
+  assert.equal(btn("Gain DR 5/chaotic (1 ki, swift)").disabled, true);
+  assert.ok(exact("Acid resistance 18"));
+  await select("Current grapple condition", "pinned");
+  assert.ok(exact("Acid resistance 5"));
+  assert.equal(exact("Acid resistance 18"), null);
+  await select("Current grapple condition", "none");
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    edit("Elemental Fist target name", "Guard");
+    await user.click(btn("Declare Elemental Fist for next unarmed attack"));
+    await user.click(btn("Roll Unarmed strike attack"));
+    assert.match(input("Elemental Fist damage total").closest("li")?.textContent ?? "", /Guard.*acid damage despite the miss/);
+    assert.ok(exact("Shaitan Skin staggered · Guard"));
+    await user.click(btn("Next round"));
+    assert.equal(exact("Shaitan Skin staggered · Guard"), null);
+    assert.ok(exact("Acid resistance 18"));
+    edit("Earthblast origin distance in feet", "31");
+    edit("Earthblast target 1 name", "Guard");
+    const blast = btn("Use Shaitan Earthblast (2 attempts, standard)");
+    assert.equal(blast.disabled, true);
+    edit("Earthblast origin distance in feet", "30");
+    await user.click(btn("Add Earthblast target"));
+    edit("Earthblast target 2 name", "Scout");
+    edit("Earthblast target 2 Reflex modifier", "40");
+    Math.random = () => 0.5;
+    await user.click(blast);
+    const outcome = input("Shaitan Earthblast total");
+    const total = Number(outcome.textContent);
+    assert.match(outcome.closest("li")?.textContent ?? "", new RegExp(`Guard takes ${total} acid damage and is staggered.*Scout takes ${Math.floor(total / 2)} acid damage\\.`));
+    assert.ok(exact("Shaitan Earthblast staggered · Guard"));
+    assert.equal(exact("Shaitan Earthblast staggered · Scout"), null);
+    assert.equal(blast.disabled, true);
+  } finally { Math.random = originalRandom; }
+  await tab("Features");
+  assert.match(input("Elemental Fist remaining").textContent ?? "", /^17\/20/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

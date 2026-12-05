@@ -37,7 +37,7 @@ test("Student of Stone adds each choice at its published Monk bonus-feat level",
 });
 
 test("partially represented Monk feat-list rules stay visible for follow-up", () => {
-  for (const id of ["monk-far-strike-monk", "monk-ironskin-monk", "monk-student-of-stone"]) {
+  for (const id of ["monk-far-strike-monk", "monk-ironskin-monk"]) {
     assert.equal(archetypeAutomationSummary(archetype(id), feats, []).manual.some((item) => item.startsWith("Bonus Feat")), true, id);
   }
 });

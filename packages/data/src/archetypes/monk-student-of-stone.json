@@ -81,13 +81,13 @@
     "monk-monk-bonus-feat-1", "monk-monk-bonus-feat-2", "monk-monk-bonus-feat-6",
     "monk-monk-bonus-feat-10", "monk-monk-bonus-feat-14", "monk-monk-bonus-feat-18"
   ],
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
     "Hard as Stone applies +4 AC to incoming critical confirmation rolls. Strength of Stone adds the grounded attack, damage, maneuver, and CMD bonuses.",
     "Bones of Stone and Soul of Stone spend shared ki and the swift action for one-round damage reduction or tremorsense.",
     "Body of Stone checks fortification against entered critical or sneak attack damage. Stone Self grants burrow speed, the earth subtype, tremorsense, and DR 5/chaotic.",
     "The original bonus feat slots add the four published choices at levels 6, 10, 14, and 18. Taking Elemental Fist in one of these slots restricts its damage to acid.",
-    "Elemental Fist tracks daily attempts and the pre-attack declaration. The Shaitan feats remain rules reference."
+    "Elemental Fist tracks daily attempts and its pre-attack declaration. Shaitan Style applies the acid rider on hits and misses, Shaitan Skin supplies acid resistance and the target's Reflex save, and Shaitan Earthblast resolves each target in the column."
   ],
   "requirements": [
     { "type": "ancestry", "id": "oread" }

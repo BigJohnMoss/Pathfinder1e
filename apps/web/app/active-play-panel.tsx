@@ -14,7 +14,7 @@ import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuver
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
 import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, spiritSenseEffectId, type CalmingStrikeInput, type SoulJudgmentInput } from "./soul-shepherd-controls";
 import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
-import { ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type StoneBypass } from "./student-of-stone-controls";
+import { EarthblastControls, ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type PreparedElementalFist, type ShaitanTarget, type StoneBypass } from "./student-of-stone-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -134,7 +134,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -149,7 +149,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
-  energyResistances?: { cold: number; electricity: number };
+  energyResistances?: Partial<Record<FistEnergy, number>>;
   ironBodyActive?: boolean;
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
@@ -177,6 +177,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     ki?: NonNullable<MonkFlurry["ki"]>;
   };
   elementalFist?: { acidOnly: boolean; remaining: number; spentThisRound: boolean; spend: (cost: number) => void };
+  shaitan?: { style: boolean; skin: boolean; earthblast: boolean; dc: number; wisdomBonus: number };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -286,7 +287,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [stoneBypass, setStoneBypass] = useState<Record<StoneBypass, boolean>>({ magic: false, chaotic: false });
   const [fortificationExtra, setFortificationExtra] = useState(0);
-  const [preparedElementalFist, setPreparedElementalFist] = useState<FistEnergy>();
+  const [preparedElementalFist, setPreparedElementalFist] = useState<PreparedElementalFist>();
+  const [earthblastUsed, setEarthblastUsed] = useState(false);
+  const shaitanStyleActive = Boolean(shaitan?.style && effects.some(({ id }) => id === shaitanStyleId));
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
   const [flurryTurn, setFlurryTurn] = useState(0);
@@ -469,6 +472,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
     setPreparedElementalFist(undefined);
+    setEarthblastUsed(false);
     setFlurryTurn((current) => current + 1);
     setLifeGivingHit(undefined);
     setHurricaneHits(new Map());
@@ -509,7 +513,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
     onEffectsChange(effects.flatMap((effect) => {
-      if (effect.daysRemaining) return [effect];
+      if (effect.daysRemaining || effect.id === shaitanStyleId) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
@@ -608,8 +612,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       setFortificationExtra(0);
     }
     const energyDamage = Boolean(ironBodyActive || energyResistances) && incomingDamageType !== "physical";
-    const resistance = energyResistances && (incomingDamageType === "cold" || incomingDamageType === "electricity")
-      ? energyResistances[incomingDamageType] : 0;
+    const resistance = energyResistances?.[incomingDamageType as FistEnergy] ?? 0;
     const damage = ironBodyActive && incomingDamageType === "electricity" ? 0
       : ironBodyActive && (incomingDamageType === "fire" || incomingDamageType === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
@@ -865,6 +868,40 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     recordRoll({ label: "Hard as Stone confirmation", formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)} · AC ${dc}`,
       rolls: check.rolls, total: check.total, outcome: check.outcome,
       verdict: confirmed ? "The opponent confirms the critical." : "The attack remains an ordinary hit." });
+  };
+  const enterShaitanStyle = () => {
+    if (!shaitan?.style || shaitanStyleActive || swiftMaintenanceSpent) return;
+    setSwiftMaintenanceSpent(true);
+    addTrackedCondition("Shaitan Style", "Acid Elemental Fist rolls add your Wisdom bonus and deal acid damage on a miss.",
+      1, { id: shaitanStyleId, target: "self" });
+  };
+  const endShaitanStyle = () => onEffectsChange((current) => current.filter(({ id }) => id !== shaitanStyleId));
+  const shaitanReflex = (target: ShaitanTarget, dc: number, ability: string) => {
+    const save = rollD20Check(target.reflex);
+    const success = save.natural === 20 || (save.natural !== 1 && save.total >= dc);
+    const verdict = success ? `${target.name} succeeds against DC ${dc}.` : `${target.name} is staggered for 1 round (DC ${dc}).`;
+    recordRoll({ label: `${ability} Reflex save`, formula: `1d20 ${target.reflex >= 0 ? "+" : "−"} ${Math.abs(target.reflex)}`,
+      rolls: save.rolls, total: save.total, outcome: save.outcome, verdict });
+    if (!success) addTrackedCondition(`${ability} staggered · ${target.name}`, `${target.name} is staggered.`, 1,
+      { id: `shaitan-staggered-${target.name.toLowerCase()}`.slice(0, 80) });
+    return success;
+  };
+  const useShaitanEarthblast = (targets: ShaitanTarget[]) => {
+    const strike = activeAttacks.find(({ id }) => id === "unarmed-strike");
+    if (!shaitan?.earthblast || !shaitanStyleActive || !elementalFist || elementalFist.remaining < 2
+      || earthblastUsed || grappleCondition === "pinned" || !strike || !targets.length) return;
+    elementalFist.spend(2);
+    setEarthblastUsed(true);
+    const unarmed = rollDiceExpression(strike.damage, strike.damageBonus);
+    const acid = rollDice(1, 6, shaitan.wisdomBonus);
+    const total = Math.max(1, unarmed.total) + acid.total;
+    const outcomes = targets.map((target) => {
+      const saved = shaitanReflex(target, shaitan.dc, "Shaitan Earthblast");
+      const damage = Math.max(0, (saved ? Math.floor(total / 2) : total) - target.resistance);
+      return `${target.name} takes ${damage} acid damage${saved ? "" : " and is staggered"}.`;
+    });
+    recordRoll({ label: "Shaitan Earthblast", formula: `Unarmed strike + 1d6 + ${shaitan.wisdomBonus} acid · standard action`,
+      rolls: [...unarmed.rolls, ...acid.rolls], total, verdict: outcomes.join(" ") });
   };
   const startWoodLunge = () => {
     if (!canStartWoodLunge || !treetop?.ki.remaining) return;
@@ -1125,7 +1162,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
       && !elementalFist.spentThisRound && elementalFist.remaining > 0
-      ? elementalFist.acidOnly ? "acid" : preparedElementalFist : undefined;
+      ? elementalFist.acidOnly ? "acid" : preparedElementalFist.energy : undefined;
     if (fistEnergy) {
       elementalFist?.spend(1);
       setPreparedElementalFist(undefined);
@@ -1171,10 +1208,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       verdict,
     });
     if (fistEnergy) {
-      const elementalDamage = hit ? rollDice(1, 6) : undefined;
-      recordRoll({ label: "Elemental Fist damage", formula: elementalDamage ? `1d6 ${fistEnergy}` : "Miss",
-        rolls: elementalDamage?.rolls ?? [], total: elementalDamage?.total ?? 0,
-        verdict: elementalDamage ? `Extra ${fistEnergy} damage from Elemental Fist.` : "The missed attack expends one attempt." });
+      const withStyle = shaitanStyleActive && fistEnergy === "acid";
+      const wisdomBonus = withStyle ? shaitan?.wisdomBonus ?? 0 : 0;
+      const elementalDamage = hit || withStyle ? rollDice(1, 6, wisdomBonus) : undefined;
+      const target = fistEnergy === "acid" ? preparedElementalFist?.target : undefined;
+      const damage = Math.max(0, (elementalDamage?.total ?? 0) - (target?.resistance ?? 0));
+      recordRoll({ label: "Elemental Fist damage", formula: elementalDamage ? `1d6${wisdomBonus ? ` + ${wisdomBonus}` : ""} ${fistEnergy}` : "Miss",
+        rolls: elementalDamage?.rolls ?? [], total: damage,
+        verdict: elementalDamage ? `${target?.name ?? "The target"} takes ${damage} extra ${fistEnergy} damage${withStyle && !hit ? " despite the miss" : ""}.`
+          : "The missed attack expends one attempt." });
+      if (target && damage > 0 && shaitan?.skin) shaitanReflex(target, shaitan.dc, "Shaitan Skin");
     }
     if (attack.range === undefined) setSuccessfulMeleeAttackIds((current) => hit ? [...new Set([...current, attack.id])] : current.filter((id) => id !== attack.id));
 
@@ -1522,9 +1565,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           onClick={() => activateStoneProtection("tremorsense")}>Gain tremorsense {studentOfStone.tremorsense} ft. (1 ki, swift)</button>}
       </fieldset>}
     </>}
-    {elementalFist && <ElementalFistControls acidOnly={elementalFist.acidOnly} prepared={preparedElementalFist}
+    {shaitan?.style && (shaitanStyleActive
+      ? <button type="button" className="secondary-button" onClick={endShaitanStyle}>End Shaitan Style</button>
+      : <button type="button" disabled={swiftMaintenanceSpent} onClick={enterShaitanStyle}>Enter Shaitan Style (swift)</button>)}
+    {elementalFist && <ElementalFistControls acidOnly={elementalFist.acidOnly} canStagger={Boolean(shaitan?.skin)} prepared={preparedElementalFist}
       remaining={elementalFist.remaining} spentThisRound={elementalFist.spentThisRound}
       onPrepare={setPreparedElementalFist} onCancel={() => setPreparedElementalFist(undefined)} />}
+    {shaitan?.earthblast && shaitanStyleActive && elementalFist && <EarthblastControls dc={shaitan.dc}
+      remaining={elementalFist.remaining} blocked={earthblastUsed || grappleCondition === "pinned"} onBlast={useShaitanEarthblast} />}
     {treetop && <WoodAffinityControls brokenItems={treetop.brokenItems} remaining={treetop.ki.remaining}
       canLunge={canStartWoodLunge} lunging={woodLungeActive} onRestore={restoreBrokenWood}
       onLunge={treetop.canLunge ? startWoodLunge : undefined}
@@ -1971,7 +2019,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" onClick={addEffect} disabled={!name.trim()}>Add effect</button>
     </div>
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.daysRemaining
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>

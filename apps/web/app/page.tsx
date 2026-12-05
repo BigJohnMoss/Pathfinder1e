@@ -53,7 +53,7 @@ import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId }
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
 import { treetopFreedomFeatureId, woodAffinityItemPrefix } from "./treetop-monk-controls";
-import { bonesOfStoneChaoticId, bonesOfStoneMagicId, soulOfStoneId } from "./student-of-stone-controls";
+import { bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId } from "./student-of-stone-controls";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
@@ -1348,8 +1348,11 @@ export default function Home() {
   const monkClass = progressionClasses.find(({ id }) => id === "monk");
   const monkClassLevel = classLevelMap.monk ?? 0;
   const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
+  const shaitanStyle = isStudentOfStone && maneuverFeatIds.has("shaitan-style");
+  const shaitanSkin = isStudentOfStone && maneuverFeatIds.has("shaitan-skin");
+  const shaitanEarthblast = isStudentOfStone && maneuverFeatIds.has("shaitan-earthblast");
   const elementalFistMaximum = isStudentOfStone && maneuverFeatIds.has("elemental-fist")
-    ? stunningFistMaximum + Number(maneuverFeatIds.has("shaitan-style")) + Number(maneuverFeatIds.has("shaitan-skin")) : 0;
+    ? stunningFistMaximum + Number(shaitanStyle) + Number(shaitanSkin) : 0;
   const elementalFistAcidOnly = isStudentOfStone && progression.features.some((feature) =>
     feature.id.startsWith("monk-monk-bonus-feat-") && selectedOptions[feature.id] === "elemental-fist");
   const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
@@ -1534,6 +1537,12 @@ export default function Home() {
   const stoneSelf = progression.features.some(({ id }) => id === "monk-student-of-stone-stone-self-20");
   const tremorsense = Math.max(stoneSelf ? 20 : 0, activeEffects.some(({ id }) => id === soulOfStoneId) ? soulOfStoneRange : 0);
   const stoneFortification = bodyOfStone ? Math.max(25, ...selectedArchetypeArmorBenefits.defenses.filter(({ kind }) => kind === "fortification").map(({ value }) => value)) : 0;
+  const racialAcidResistance = ancestryDefenses.find(({ qualifier }) => qualifier === "acid")?.value ?? 0;
+  const shaitanAcidResistance = shaitanStyle && shaitanSkin && !deniedDexterityToAc && !immobilizedOrHelpless
+    && activeEffects.some(({ id }) => id === shaitanStyleId)
+    ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
+    : 0;
+  const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
   const climbSpeed = ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const landSpeed = useMemo(() => {
     const adjusted = characterLandSpeed(
@@ -5273,7 +5282,8 @@ export default function Home() {
                   ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
                 ]}
                 defenses={[
-                  ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
+                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses,
+                  ...(improvedAcidResistance ? [{ kind: "energyResistance" as const, value: shaitanAcidResistance, qualifier: "acid", source: "Shaitan Skin" }] : []),
                   ...(hasHoneBody && (honeBodyDiseaseWard || honeBodyPassive) ? [{
                     kind: "immunity" as const, value: 0,
                     qualifier: honeBodyDiseaseWard ? "all diseases" : "supernatural and magical diseases", source: "Hone Body",
@@ -5325,7 +5335,9 @@ export default function Home() {
                 onJointLockChange={setJointLockFatigueRounds}
                 ignoresFlatFooted={uncannyDodge}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
-                energyResistances={resilienceEnergy}
+                energyResistances={isStudentOfStone
+                  ? { ...resilienceEnergy, acid: Math.max(racialAcidResistance, shaitanAcidResistance) }
+                  : resilienceEnergy}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
                 softstrikeDamage={softstrikeDamage}
@@ -5377,6 +5389,11 @@ export default function Home() {
                     if (cost === 1) setElementalFistSpentThisRound(true);
                     setElementalFistUsed((used) => Math.min(elementalFistMaximum, used + cost));
                   },
+                } : undefined}
+                shaitan={shaitanStyle || shaitanSkin || shaitanEarthblast ? {
+                  style: shaitanStyle, skin: shaitanSkin, earthblast: shaitanEarthblast,
+                  dc: 10 + Math.floor(level / 2) + combat.abilityModifiers.wisdom,
+                  wisdomBonus: Math.max(0, combat.abilityModifiers.wisdom),
                 } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
