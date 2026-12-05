@@ -1340,6 +1340,7 @@ export function normalizeCharacterDraft(
             itemId: entry.itemId,
             quantity: Math.min(999, entry.quantity),
             equipped: entry.equipped === true,
+            ...(entry.broken === true ? { broken: true } : {}),
             ...(Number.isInteger(entry.enhancementBonus) &&
             entry.enhancementBonus > 0
               ? { enhancementBonus: Math.min(5, entry.enhancementBonus) }

@@ -13,6 +13,7 @@ import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepD
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
 import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, spiritSenseEffectId, type CalmingStrikeInput, type SoulJudgmentInput } from "./soul-shepherd-controls";
+import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -132,7 +133,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -160,6 +161,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   calmingStrike?: { level: number; dc: number; touchModifier: number; remaining: number; spend: () => void };
   spiritSense?: { rounds: number; ki: NonNullable<MonkFlurry["ki"]> };
   soulJudgment?: { monkLevel: number; ki: NonNullable<MonkFlurry["ki"]> };
+  treetop?: {
+    ki: NonNullable<MonkFlurry["ki"]>; canLunge: boolean; canUseFreedom: boolean;
+    madeAttackThisTurn: boolean; onAttack: () => void; brokenItems: Array<{ id: string; name: string }>;
+  };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -302,6 +307,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [incorporealOpponent, setIncorporealOpponent] = useState(false);
   const [opponentReflex, setOpponentReflex] = useState(0);
   const [targetDistance, setTargetDistance] = useState(5);
+  const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
+  const woodLungeActive = Boolean(treetop?.canLunge && effects.some(({ id }) => id === woodLungeReachId));
+  const woodLungeSpent = effects.some(({ id }) => id === woodLungePenaltyId);
+  const canStartWoodLunge = Boolean(treetop?.canLunge && !woodLungeSpent && !treetop.madeAttackThisTurn && grappleCondition !== "pinned"
+    && activeAttacks.some(({ wooden, range, requiresTwoHands }) => wooden && range === undefined && (!inGrapple || !requiresTwoHands)));
+  const meleeReach = (attack: EquipmentAttack) => (attack.meleeReach ?? 5) + (woodLungeActive && attack.wooden ? 5 : 0);
+  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean(treetop?.canLunge && attack.range === undefined
+    && (targetDistance > meleeReach(attack) || (attack.meleeReach !== undefined && targetDistance < attack.meleeReach)));
+  const treetopFreedomActive = effects.some(({ id, target }) =>
+    target === "self" && (id === treetopFreedomEffectId || id.startsWith(`${treetopFreedomFeatureId}-resource-spell-`)));
+  const targetDistanceControl = <label className="precision-target-distance">Target distance<input aria-label="Target distance in feet"
+    type="number" min="0" max="999" value={targetDistance} onChange={(event) =>
+      setTargetDistance(Math.max(0, Math.min(999, Number(event.target.value) || 0)))} /> ft.</label>;
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
@@ -693,7 +711,6 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     recordRoll({ label: "Tenet of Life breach", formula: "Half monk level in ki, up to points remaining", rolls: [], total: lostKi,
       verdict: `Shaken for 1 hour. Lost ${lostKi} ki.` });
   };
-  const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
     const result = rollDiceExpression(attack.damage, attack.damageBonus);
     const modifier = result.modifier;
@@ -793,7 +810,39 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onGrabHoldChange?.(undefined);
     onGrappleConditionChange?.("none");
   };
+  const restoreBrokenWood = (item: { id?: string; name: string }) => {
+    if (!treetop?.ki.remaining) return;
+    treetop.ki.spend(1);
+    const id = item.id ? woodAffinityItemPrefix + item.id : `treetop-wood-other-${item.name.toLowerCase()}`.slice(0, 80);
+    addTrackedCondition(`Wood Affinity · ${item.name}`, "Treat this wooden object as intact until the effect expires.", 10, { id, target: "self" });
+  };
+  const startWoodLunge = () => {
+    if (!canStartWoodLunge || !treetop?.ki.remaining) return;
+    treetop.ki.spend(1);
+    onEffectsChange((current) => [...current,
+      { id: woodLungePenaltyId, name: "Wood Affinity Lunge AC penalty", target: "armorClass", bonus: -2, roundsRemaining: 1,
+        description: "−2 AC until your next turn." },
+      { id: woodLungeReachId, name: "Wood Affinity Lunge reach", target: "self", bonus: 0, roundsRemaining: 1,
+        description: "+5 ft. reach with wooden and wood-hafted melee weapons until the end of your turn." },
+    ]);
+  };
+  const activateTreetopFreedom = () => {
+    if (!treetop?.canUseFreedom || !treetop.ki.remaining || swiftMaintenanceSpent) return;
+    treetop.ki.spend(1);
+    setSwiftMaintenanceSpent(true);
+    addTrackedCondition("Treetop Freedom of Movement", "Move and attack normally through magical restraints and underwater. Attempts to grapple you fail, and your grapple or pin escape checks succeed.", 1,
+      { id: treetopFreedomEffectId, target: "self" });
+  };
+  const escapeWithFreedom = (escapeArtist = false) => {
+    recordRoll({ label: escapeArtist ? "Escape Artist check" : "Grapple escape", formula: "Freedom of Movement",
+      rolls: [], total: 0, verdict: "You automatically escape the grapple or pin." });
+    releaseGrapple();
+  };
   const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets }: ManeuverRollInput) => {
+    if (grappleAction === "escape" && treetopFreedomActive) {
+      escapeWithFreedom(escapeArtist);
+      return;
+    }
     const usesFinisher = grappleAction === "sleeper-hold" || grappleAction === "neckbreaker";
     const sleeperHold = grappleAction === "sleeper-hold" ? maneuvers?.sleeperHold : undefined;
     const neckbreaker = grappleAction === "neckbreaker" ? maneuvers?.neckbreaker : undefined;
@@ -837,6 +886,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       return;
     }
     if (whirlwindTargets?.length && !masterFlurry?.whirlwind?.remaining) return;
+    if (treetop?.canLunge && !escapeArtist) treetop.onAttack();
     const { result, rolls, formula } = rollManeuverCheck(modifier, !escapeArtist);
     if (whirlwindTargets?.length) {
       masterFlurry?.whirlwind?.spend();
@@ -1021,6 +1071,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
   };
   const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction }: AttackOptions = {}) => {
+    if (outOfMeleeReach(attack)) return;
+    if (treetop?.canLunge) treetop.onAttack();
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
@@ -1384,6 +1436,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       Activate Spirit Sense for {spiritSense.rounds} {spiritSense.rounds === 1 ? "round" : "rounds"} (1 ki, swift)
     </button>}
     {soulJudgment && <SoulJudgmentControls remaining={soulJudgment.ki.remaining} used={dispelUsedThisRound} onJudge={useSoulJudgment} />}
+    {treetop && <WoodAffinityControls brokenItems={treetop.brokenItems} remaining={treetop.ki.remaining}
+      canLunge={canStartWoodLunge} lunging={woodLungeActive} onRestore={restoreBrokenWood}
+      onLunge={treetop.canLunge ? startWoodLunge : undefined}
+      onEndLunge={() => onEffectsChange((current) => current.filter(({ id }) => id !== woodLungeReachId))} />}
+    {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
+      Activate Treetop Freedom of Movement (1 ki, swift)
+    </button>}
     {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (!effect.daysRemaining) return [effect];
@@ -1399,6 +1458,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {onGrappleConditionChange && <fieldset className="precision-damage-controls">
       <legend>Grapple condition</legend>
       <label>Current grapple condition<select value={grappleCondition} onChange={(event) => {
+        const condition = event.target.value as GrappleCondition;
+        if (treetopFreedomActive && (condition === "grappled" || condition === "pinned")) return;
         endJointLock();
         unlinkWhirlingHold();
         setDramaticSlamReady(false);
@@ -1410,12 +1471,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         setStunningPinReady(false);
         setNeckbreakerReady(false);
         onGrabHoldChange?.(undefined);
-        onGrappleConditionChange(event.target.value as GrappleCondition);
+        onGrappleConditionChange(condition);
       }}>
         <option value="none">None</option>
-        <option value="grappled">Grappled</option>
+        <option value="grappled" disabled={treetopFreedomActive && grappleCondition !== "grappled"}>Grappled</option>
         <option value="pinning">Holding an opponent pinned</option>
-        <option value="pinned">Pinned</option>
+        <option value="pinned" disabled={treetopFreedomActive && grappleCondition !== "pinned"}>Pinned</option>
       </select></label>
       {inGrapple && <p className="hint">Grappling restricts movement{grappleDexterityPenalty ? ` and reduces Dexterity by ${grappleDexterityPenalty}` : ""}.</p>}
       {grabHold && <>
@@ -1423,6 +1484,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <button type="button" className="secondary-button" onClick={() => releaseGrapple()}>Release Grab hold</button>
       </>}
       {grappleCondition === "pinned" && <p className="hint">Escape the pin under Combat maneuvers. The pin restricts movement and prevents weapon attacks.</p>}
+      {treetopFreedomActive && <p className="hint">Freedom of Movement prevents new grapples against you.</p>}
+      {treetopFreedomActive && (grappleCondition === "grappled" || grappleCondition === "pinned") &&
+        <button type="button" onClick={() => escapeWithFreedom()}>Escape grapple or pin automatically</button>}
     </fieldset>}
     {chokehold && onChokeholdChange && <ChokeholdControls
       hold={chokehold} onChange={onChokeholdChange} onRoll={recordRoll} onRelease={releaseGrapple}
@@ -1593,19 +1657,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
         </>}
       </fieldset>}
+      {precisionDamageRules.length === 0 && treetop?.canLunge && targetDistanceControl}
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
         <legend>Precision damage</legend>
-        <label className="precision-target-distance">Target distance<input aria-label="Target distance in feet" type="number" min="0" max="999" value={targetDistance} onChange={event => setTargetDistance(Math.max(0, Math.min(999, Number(event.target.value) || 0)))} /> ft.</label>
+        {targetDistanceControl}
         <div>{precisionDamageRules.map((rule) => <label key={rule.id}><input type="checkbox" aria-label={`Apply ${rule.label} from ${rule.source}`} checked={enabledPrecisionDamageIds.includes(rule.id)} onChange={event => setEnabledPrecisionDamageIds((current) => event.target.checked ? [...new Set([...current, rule.id])] : current.filter((id) => id !== rule.id))} /><span><strong>{rule.label} +{rule.dice}d6</strong><small>{rule.source} · {rule.condition}{rule.maximumRange ? ` · within ${rule.maximumRange} ft.` : ""}{rule.attackMode === "ranged" ? " · ranged attacks only" : ""}</small></span></label>)}</div>
         <p className="hint">Select a rule only when its listed condition is true. Eligible dice are added automatically to weapon damage rolls.</p>
       </fieldset>}
       {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => {
         const requiresTwoHands = inGrapple && attack.requiresTwoHands;
         const blocked = grappleCondition === "pinned" || requiresTwoHands;
+        const attackBlocked = blocked || outOfMeleeReach(attack);
         const nextDamage = pendingDamage[attack.id]?.[0];
         return <article key={attack.id}>
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
+            {treetop?.canLunge && attack.range === undefined && <small>
+              {attack.meleeReach ? `${attack.meleeReach}–` : ""}{meleeReach(attack)} ft. melee reach{woodLungeActive && attack.wooden ? " with Wood Affinity" : ""}
+            </small>}
             {attack.selectableDamageTypes && <label>{attack.name} damage type<select value={attack.physicalDamageType}
               onChange={(event) => {
                 const damageType = event.target.value;
@@ -1618,19 +1687,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             {ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike" && <small>Ghost touch</small>}
           </div>
           <div className="attack-roll-actions">
-            <button type="button" onClick={() => rollAttack(attack)} disabled={blocked}>Roll {attack.name} attack</button>
+            <button type="button" onClick={() => rollAttack(attack)} disabled={attackBlocked}>Roll {attack.name} attack</button>
             <button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button>
-            {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || quiveringPalm.used || !palmTarget.trim()}
+            {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={attackBlocked || quiveringPalm.used || !palmTarget.trim()}
               onClick={() => {
                 const palmAttempt = declarePalm();
                 if (palmAttempt) rollAttack(attack, { palmAttempt });
               }}>Roll {quiveringPalm.name} attack</button>}
-            {stunningFist && (attack.id === "unarmed-strike" || (softstrikeDamage && attack.nonlethal)) && <button type="button" disabled={blocked || !canUseStunningFist}
+            {stunningFist && (attack.id === "unarmed-strike" || (softstrikeDamage && attack.nonlethal)) && <button type="button" disabled={attackBlocked || !canUseStunningFist}
               onClick={() => {
                 const attempt = startStunningFist();
                 if (attempt) rollAttack(attack, { stunningAttempt: attempt });
               }}>{attack.id === "unarmed-strike" ? "Roll Stunning Fist attack" : `Roll Stunning Fist with ${attack.name}`}</button>}
-            {stunningFist?.canNeckbreaker && attack.id === "unarmed-strike" && <button type="button" disabled={blocked || !canTryNeckbreaker}
+            {stunningFist?.canNeckbreaker && attack.id === "unarmed-strike" && <button type="button" disabled={attackBlocked || !canTryNeckbreaker}
               onClick={() => {
                 const attempt = startStunningFist({ neckbreaker: neckbreakerTarget });
                 if (attempt) rollAttack({ ...attack, attack: attack.attack - 5 }, { stunningAttempt: attempt });
@@ -1641,7 +1710,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     </section>
     {monkFlurry && <FlurryControls turn={flurryTurn}
       flurry={grappleCondition === "pinned" ? { ...monkFlurry, restriction: "Pinned creatures cannot flurry." } : monkFlurry}
-      attacks={inGrapple ? activeAttacks.filter(({ requiresTwoHands }) => !requiresTwoHands) : activeAttacks}
+      attacks={activeAttacks.filter((attack) => (!inGrapple || !attack.requiresTwoHands) && !outOfMeleeReach(attack))}
       maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
       hasted={Boolean(hasteAttackEffect)}
@@ -1716,7 +1785,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }}
       onRoll={(input) => {
         rollManeuver(input);
-        if (input.escapeArtist) {
+        if (input.escapeArtist && !(input.grappleAction === "escape" && treetopFreedomActive)) {
           const used = new Set(escapeArtistEffects.filter((effect) => effect.consumeOnUse).map(({ id }) => id));
           if (used.size) onEffectsChange((current) => current.filter(({ id }) => !used.has(id)));
         }

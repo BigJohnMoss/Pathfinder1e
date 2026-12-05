@@ -3,6 +3,7 @@
   "name": "Vanara",
   "size": "medium",
   "speed": 30,
+  "climbSpeed": 20,
   "type": "humanoid",
   "subtypes": ["vanara"],
   "abilityModifiers": {

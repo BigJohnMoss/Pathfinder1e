@@ -36,6 +36,7 @@ import {
   EquipmentPanel,
   equipmentCombatBonuses,
   equipmentEncumbrance,
+  equipmentItems,
   equipmentArmorLimits,
   equippedArmorCategory,
   equippedShieldBonus,
@@ -51,6 +52,7 @@ import { LevelUpPanel } from "./level-up-panel";
 import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId } from "./active-play-panel";
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
+import { treetopFreedomFeatureId, woodAffinityItemPrefix } from "./treetop-monk-controls";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
@@ -565,6 +567,7 @@ export default function Home() {
   const [quiveringPalmUsed, setQuiveringPalmUsed] = useState(false);
   const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
   const [stunningFistSpentThisRound, setStunningFistSpentThisRound] = useState(false);
+  const [woodLungeAttackStarted, setWoodLungeAttackStarted] = useState(false);
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [grabHold, setGrabHold] = useState<GrabHold>();
   const [chokehold, setChokehold] = useState<Chokehold>();
@@ -578,6 +581,12 @@ export default function Home() {
     ].slice(-20));
   }, []);
   const [inventory, setInventory] = useState<InventoryEntry[]>([]);
+  const temporarilySoundItemIds = useMemo(() => new Set(activeEffects
+    .filter(({ id }) => id.startsWith(woodAffinityItemPrefix))
+    .map(({ id }) => id.slice(woodAffinityItemPrefix.length))), [activeEffects]);
+  const effectiveInventory = useMemo(() => temporarilySoundItemIds.size === 0 ? inventory : inventory.map((entry) =>
+    entry.broken && temporarilySoundItemIds.has(entry.itemId) ? { ...entry, broken: false } : entry
+  ), [inventory, temporarilySoundItemIds]);
   const [coins, setCoins] = useState<CoinPurse>({ cp: 0, sp: 0, gp: 0, pp: 0 });
   const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
   const { feats: displayFeats, loading: featCatalogueLoading } =
@@ -1202,7 +1211,8 @@ export default function Home() {
     () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
     [selectedFeatIds, selectedClassFeatIds, activeTemporaryFeatIds],
   );
-  const shieldEquipped = useMemo(() => equippedShieldBonus(inventory) > 0, [inventory]);
+  const shieldEquipped = useMemo(() => inventory.some(({ itemId, equipped }) => equipped
+    && equipmentItems.some(({ id, category }) => id === itemId && category === "shield")), [inventory]);
   const selectedFeatBonuses = useMemo(
     () =>
       featBonuses(
@@ -1241,12 +1251,12 @@ export default function Home() {
   );
   const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
   const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
-  const shieldBonus = useMemo(() => equippedShieldBonus(inventory, undefined, shieldArmorClass), [inventory, shieldArmorClass]);
+  const shieldBonus = useMemo(() => equippedShieldBonus(effectiveInventory, undefined, shieldArmorClass), [effectiveInventory, shieldArmorClass]);
   const fighterArmorMastery = (armorCategory !== "none" || shieldBonus > 0) && progression.features.some(({ id }) => id === "armor-mastery-19");
   const armorMasteryDefense = fighterArmorMastery
     ? { kind: "damageReduction" as const, value: 5, qualifier: "—", source: "Fighter Armor Mastery" }
     : undefined;
-  const towerShieldBonus = useMemo(() => equippedShieldBonus(inventory, "tower-shield", shieldArmorClass), [inventory, shieldArmorClass]);
+  const towerShieldBonus = useMemo(() => equippedShieldBonus(effectiveInventory, "tower-shield", shieldArmorClass), [effectiveInventory, shieldArmorClass]);
   const selectedArchetypeArmorBenefits = useMemo(
     () => archetypeArmorConditionedBenefits(allSelectedArchetypes, classLevelMap, {
       armorCategory,
@@ -1315,10 +1325,10 @@ export default function Home() {
     || selectedClassFeatIds.includes("tower-shield-specialist") || activeTemporaryFeatIds.includes("tower-shield-specialist");
   const armorLimits = useMemo(
     () => {
-      const limits = equipmentArmorLimits(inventory, equipmentLoad, { armorTraining, proficiencies: armorProficiencies, hasTowerShieldSpecialistFeat });
+      const limits = equipmentArmorLimits(effectiveInventory, equipmentLoad, { armorTraining, proficiencies: armorProficiencies, hasTowerShieldSpecialistFeat });
       return ironBodyActive ? { ...limits, armorCheckPenalty: Math.min(-6, limits.armorCheckPenalty) } : limits;
     },
-    [armorProficiencies, armorTraining, equipmentLoad, hasTowerShieldSpecialistFeat, inventory, ironBodyActive],
+    [armorProficiencies, armorTraining, effectiveInventory, equipmentLoad, hasTowerShieldSpecialistFeat, ironBodyActive],
   );
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
@@ -1380,7 +1390,7 @@ export default function Home() {
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
   const combat = useMemo(() => {
-    const equipmentBonuses = equipmentCombatBonuses(inventory, shieldArmorClass);
+    const equipmentBonuses = equipmentCombatBonuses(effectiveInventory, shieldArmorClass);
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
       - combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size);
     const defensiveTrainingAdjustment = maneuverFeatIds.has("defensive-combat-training") ? level - baseCombat.baseAttackBonus : 0;
@@ -1484,7 +1494,7 @@ export default function Home() {
     penalizedWhilePinned,
     savageLeapFlatFooted,
     iaijutsu,
-    inventory,
+    effectiveInventory,
     kensaiCannyDefense,
     kensaiIntelligenceBonus,
     level,
@@ -1501,6 +1511,10 @@ export default function Home() {
   const monkFastMovement = !flurryEquipmentRestriction && armorCategory === "none"
     && progression.features.some(({ id }) => id === "monk-fast-movement-3")
     ? 10 * Math.floor(monkClassLevel / 3) : 0;
+  const hasBranchRunner = progression.features.some(({ id }) => id === "monk-treetop-monk-branch-runner-ex-3");
+  const hasWoodAffinity = progression.features.some(({ id }) => id === "monk-treetop-monk-wood-affinity-su-5");
+  const hasTreetopFreedom = progression.features.some(({ id }) => id === treetopFreedomFeatureId);
+  const climbSpeed = ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const landSpeed = useMemo(() => {
     const adjusted = characterLandSpeed(
       ancestry.speed,
@@ -3912,7 +3926,7 @@ export default function Home() {
     ? softstrikeUnarmedDamage(ancestry.size, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
   const combatAttacks = [...equippedWeaponAttacks(
-    inventory,
+    effectiveInventory,
     progression.baseAttackBonus,
     combat.abilityModifiers.strength,
     combat.abilityModifiers.dexterity,
@@ -4637,6 +4651,7 @@ export default function Home() {
     setQuiveringPalmUsed(draft.quiveringPalmUsed ?? false);
     setQuiveringPalmMark(draft.quiveringPalmMark);
     setStunningFistSpentThisRound(false);
+    setWoodLungeAttackStarted(false);
     setGrappleCondition(draft.grappleCondition ?? "none");
     setGrabHold(draft.grabHold);
     setChokehold(draft.chokehold);
@@ -4792,6 +4807,7 @@ export default function Home() {
     setQuiveringPalmUsed(false);
     setQuiveringPalmMark(undefined);
     setStunningFistSpentThisRound(false);
+    setWoodLungeAttackStarted(false);
     setGrappleCondition("none");
     setGrabHold(undefined);
     setChokehold(undefined);
@@ -5207,6 +5223,7 @@ export default function Home() {
             <div className="actions-workspace">
               <CombatPanel
                 combat={combat}
+                climbSpeed={climbSpeed}
                 landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
                   adjustments: [...landSpeed.adjustments, { label: "Movement restricted", bonus: -landSpeed.speed, source: pinned ? "Pinned" : "Grappled" }],
@@ -5295,6 +5312,15 @@ export default function Home() {
                 } : undefined}
                 spiritSense={hasSpiritSense && monkKi ? { rounds: Math.max(1, combat.abilityModifiers.wisdom), ki: monkKi } : undefined}
                 soulJudgment={hasSoulJudgment && monkKi ? { monkLevel: monkClassLevel, ki: monkKi } : undefined}
+                treetop={hasWoodAffinity && monkKi ? {
+                  ki: monkKi, canLunge: monkClassLevel >= 8, canUseFreedom: hasTreetopFreedom,
+                  madeAttackThisTurn: woodLungeAttackStarted, onAttack: () => setWoodLungeAttackStarted(true),
+                  brokenItems: inventory.flatMap(({ itemId, broken }) => {
+                    if (!broken) return [];
+                    const item = equipmentItems.find(({ id, wooden }) => id === itemId && wooden);
+                    return item ? [{ id: item.id, name: item.name }] : [];
+                  }),
+                } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,
@@ -5370,7 +5396,7 @@ export default function Home() {
                   },
                   refresh: () => setStunningFistUsed(0),
                 } : undefined}
-                onRoundReset={() => setStunningFistSpentThisRound(false)}
+                onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); }}
                 ghostTouchGrappleDc={inescapableGrasp && monkClassLevel >= 17 ? 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom : undefined}
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,
@@ -5494,6 +5520,7 @@ export default function Home() {
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
                 nonproficientWeaponIds={nonproficientWeaponIds}
                 inventory={inventory}
+                temporarilySoundItemIds={temporarilySoundItemIds}
                 coins={coins}
                 onInventoryChange={setInventory}
                 onCoinsChange={setCoins}
@@ -5583,7 +5610,9 @@ export default function Home() {
                         .join(" / ")
                     : characterClass.name
                 }
-                features={progression.features}
+                features={progression.features.map((feature) => feature.id === treetopFreedomFeatureId
+                  ? { ...feature, resourceActions: [] }
+                  : feature)}
                 dailyResources={classDailyResources}
                 abilityModifiers={combat.abilityModifiers}
                 saveModifiers={combat.saves}
