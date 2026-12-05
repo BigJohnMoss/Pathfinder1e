@@ -76,7 +76,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Cavalier%20Fell%20Rider"
   },
-  "manualRequirements": [
-    "Restricted to Hobgoblin characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "hobgoblin" }
   ]
 }

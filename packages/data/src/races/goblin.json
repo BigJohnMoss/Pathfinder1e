@@ -1,0 +1,24 @@
+{
+  "id": "goblin",
+  "name": "Goblin",
+  "size": "small",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": ["goblinoid"],
+  "abilityModifiers": {
+    "fixed": {"strength": -2, "dexterity": 4, "charisma": -2}
+  },
+  "languages": {
+    "automatic": ["Goblin"],
+    "bonus": ["Common", "Draconic", "Dwarven", "Gnoll", "Gnome", "Halfling", "Orc"]
+  },
+  "traits": [
+    {"id": "goblin-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "goblin-skilled", "name": "Skilled", "summary": "Gain +4 racial bonuses on Ride and Stealth checks.", "skillBonuses": {"Ride": 4, "Stealth": 4}}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 114,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Goblin"
+  }
+}

@@ -56,7 +56,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Inquisitor%20Immolator"
   },
-  "manualRequirements": [
-    "Restricted to Ifrit characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "ifrit" }
   ]
 }

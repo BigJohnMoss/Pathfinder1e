@@ -4,20 +4,15 @@ import { inferArchetypeClassSkillChanges, inferArchetypeFeatAlternatives, inferA
 const root = new URL("../../", import.meta.url);
 const directory = new URL("packages/data/src/archetypes/", root);
 const featDirectory = new URL("packages/data/src/feats/", root);
+const raceDirectory = new URL("packages/data/src/races/", root);
 const reportFile = new URL("docs/generated-archetype-coverage.md", root);
 const files = (await readdir(directory)).filter(file => file.endsWith(".json")).sort();
 const featFiles = (await readdir(featDirectory)).filter(file => file.endsWith(".json")).sort();
 const feats = (await Promise.all(featFiles.map(async file => JSON.parse(await readFile(new URL(file, featDirectory), "utf8"))))).flat();
+const raceFiles = (await readdir(raceDirectory)).filter(file => file.endsWith(".json"));
+const races = await Promise.all(raceFiles.map(async file => JSON.parse(await readFile(new URL(file, raceDirectory), "utf8"))));
 const records = [];
-const ancestryIds = new Map([
-  ["Dwarf", "dwarf"],
-  ["Elf", "elf"],
-  ["Gnome", "gnome"],
-  ["Half-Elf", "half-elf"],
-  ["Half-Orc", "half-orc"],
-  ["Halfling", "halfling"],
-  ["Human", "human"]
-]);
+const ancestryIds = new Map(races.map(({ name, id }) => [name.toLowerCase(), id]));
 
 for (const file of files) {
   const url = new URL(file, directory);
@@ -29,15 +24,16 @@ for (const file of files) {
     : []);
   const ancestryOnly = archetype.summary?.match(/^\(([^)]+) Only\)/i)?.[1];
   const namedAncestries = ancestryOnly?.split(/\s+and\s+/i) ?? [];
-  const supportedAncestryIds = namedAncestries.map(name => ancestryIds.get(name)).filter(Boolean);
+  const supportedAncestryIds = namedAncestries.map(name => ancestryIds.get(name.trim().toLowerCase())).filter(Boolean);
   const requirements = archetype.requirements ?? (supportedAncestryIds.length === 1
     ? [{ type: "ancestry", id: supportedAncestryIds[0] }]
     : supportedAncestryIds.length > 1
       ? [{ type: "any", prerequisites: supportedAncestryIds.map(id => ({ type: "ancestry", id })) }]
       : []);
-  const manualRequirements = archetype.manualRequirements ?? (ancestryOnly && supportedAncestryIds.length !== namedAncestries.length
-    ? [`Restricted to ${ancestryOnly} characters; that ancestry is not yet available in this builder.`]
-    : []);
+  const missingAncestryRequirement = ancestryOnly && `Restricted to ${ancestryOnly} characters; that ancestry is not yet available in this builder.`;
+  const hasMissingAncestry = supportedAncestryIds.length !== namedAncestries.length;
+  const manualRequirements = (archetype.manualRequirements ?? (hasMissingAncestry ? [missingAncestryRequirement] : []))
+    .filter(requirement => hasMissingAncestry || requirement !== missingAncestryRequirement);
   const updated = {
     ...archetype,
     mechanicalCoverage: coverage,
@@ -45,6 +41,7 @@ for (const file of files) {
     ...(requirements.length ? { requirements } : {}),
     ...(manualRequirements.length ? { manualRequirements } : {})
   };
+  if (!manualRequirements.length) delete updated.manualRequirements;
   await writeFile(url, `${JSON.stringify(updated, null, 2)}\n`);
   records.push(updated);
 }

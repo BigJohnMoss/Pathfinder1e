@@ -92,11 +92,11 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Alchemist%20Alchemical%20Trapper"
   },
-  "manualRequirements": [
-    "Restricted to Kobold characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "kobold" }
   ],
   "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Bomb Trap spends one bomb, resolves the scaling bomb damage and Intelligence-based DC, creates its timed 5-foot location trigger, and exposes bomb-discovery guidance. Trapfinding applies its half-level Perception and Disable Device bonuses and magical-trap permission. Kobold eligibility remains advisory until that ancestry enters the builder."
+    "Bomb Trap spends one bomb, resolves the scaling bomb damage and Intelligence-based DC, creates its timed 5-foot location trigger, and exposes bomb-discovery guidance. Trapfinding applies its half-level Perception and Disable Device bonuses and magical-trap permission."
   ]
 }
