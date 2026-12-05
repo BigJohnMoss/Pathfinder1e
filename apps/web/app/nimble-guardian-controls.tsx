@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { creatureSizes, type CreatureSize } from "../../../packages/engine/src/index.js";
+import type { EquipmentAttack } from "./equipment-panel";
 import { felineFormsAtLevel, type ActiveGuardianFeline } from "./guardian-feline";
 
 type DefensiveAidTiming = { ally: string; offTurn: boolean };
@@ -115,5 +117,111 @@ export function GuardianFelineControls({ level, form, ki, spentStandard, cannotT
       <button type="button" disabled={spentStandard || cannotTransform || ki < 2}
         onClick={() => onTransform(selected.id)}>Assume feline form (2 ki, standard)</button>
     </div>}
+  </section>;
+}
+
+export function FelineCombatControls({ form, landSpeed, canCharge, canRake, riders, onPounce, onRake, onRider }: {
+  form: ActiveGuardianFeline;
+  landSpeed: number;
+  canCharge: boolean;
+  canRake: boolean;
+  riders: EquipmentAttack[];
+  onPounce: (distance: number) => void;
+  onRake: () => void;
+  onRider: (attack: EquipmentAttack, targetSize: CreatureSize, cmd: number, oneLimb: boolean) => void;
+}) {
+  const [chargeDistance, setChargeDistance] = useState("10");
+  const [clearPath, setClearPath] = useState(false);
+  const [targetSize, setTargetSize] = useState<CreatureSize>("medium");
+  const [targetCmd, setTargetCmd] = useState("15");
+  const [oneLimb, setOneLimb] = useState(false);
+  const width = Number(chargeDistance);
+  const cmd = Number(targetCmd);
+  const validCmd = Number.isInteger(cmd) && cmd >= 1 && cmd <= 999;
+  const sizeDifference = creatureSizes.indexOf(targetSize) - creatureSizes.indexOf(form.size);
+  if (!form.pounce && !form.rake && !riders.length) return null;
+
+  return <section className="combat-roller" aria-labelledby="feline-maneuver-heading">
+    <div><h4 id="feline-maneuver-heading">Feline combat</h4></div>
+    {form.pounce && <div className="quick-hp-controls">
+      <label>Pounce movement in feet<input type="number" min={10} max={landSpeed * 2} value={chargeDistance}
+        onChange={(event) => setChargeDistance(event.target.value)} /></label>
+      <label className="attack-damage-toggle"><input type="checkbox" checked={clearPath} onChange={(event) => setClearPath(event.target.checked)} />
+        Clear charge path to the target</label>
+      <button type="button" disabled={!canCharge || !clearPath || !Number.isInteger(width) || width < 10 || width > landSpeed * 2}
+        onClick={() => onPounce(width)}>Pounce with natural attacks</button>
+    </div>}
+    {form.rake && <button type="button" disabled={!canRake} onClick={onRake}>Rake the held opponent</button>}
+    {riders.length > 0 && <div className="quick-hp-controls">
+      <label>Feline maneuver target size<select value={targetSize} onChange={(event) => setTargetSize(event.target.value as CreatureSize)}>
+        {creatureSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+      </select></label>
+      <label>Feline maneuver target CMD<input type="number" min={1} max={999} value={targetCmd}
+        onChange={(event) => setTargetCmd(event.target.value)} /></label>
+      {riders.some(({ naturalRider }) => naturalRider === "grab") && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={oneLimb} onChange={(event) => setOneLimb(event.target.checked)} />Hold with one limb (-20 CMB)
+      </label>}
+      {riders.map((attack) => <button key={attack.id} type="button"
+        disabled={!validCmd || sizeDifference > (attack.naturalRider === "grab" ? 0 : 1)}
+        onClick={() => onRider(attack, targetSize, cmd, oneLimb)}>
+          {attack.naturalRider === "grab" ? "Grab" : "Trip"} after {attack.name.toLowerCase()}
+        </button>)}
+    </div>}
+  </section>;
+}
+
+export type TrampleTarget = { id: number; name: string; size: CreatureSize; reflex: string; opportunity: boolean };
+
+const newTrampleTarget = (id: number): TrampleTarget => ({ id, name: "", size: "medium", reflex: "0", opportunity: false });
+
+export function FelineTrampleControls({ size, dc, blocked, onTrample }: {
+  size: CreatureSize;
+  dc: number;
+  blocked: boolean;
+  onTrample: (targets: TrampleTarget[], dc: number) => void;
+}) {
+  const [targets, setTargets] = useState<TrampleTarget[]>([newTrampleTarget(1)]);
+  const [enteredDc, setEnteredDc] = useState<string>();
+  const saveDc = enteredDc ?? String(dc);
+  const names = targets.map((target) => target.name.trim().toLowerCase());
+  const validTargets = names.every(Boolean) && new Set(names).size === targets.length
+    && targets.every((target) => creatureSizes.indexOf(target.size) < creatureSizes.indexOf(size)
+      && (target.opportunity || (target.reflex.trim() !== "" && Number.isInteger(Number(target.reflex)) && Math.abs(Number(target.reflex)) <= 99)));
+  const validDc = Number.isInteger(Number(saveDc)) && Number(saveDc) >= 1 && Number(saveDc) <= 999;
+  const change = (id: number, patch: Partial<TrampleTarget>) => setTargets((current) =>
+    current.map((target) => target.id === id ? { ...target, ...patch } : target));
+
+  return <section className="combat-roller" aria-labelledby="trample-heading">
+    <div><h4 id="trample-heading">Feline trample</h4>
+      <p>Enter the smaller creatures in your path. Each can take one attack of opportunity at -4 or attempt a Reflex save for half damage.</p>
+    </div>
+    <div className="quick-hp-controls">
+      <label>Trample Reflex DC<input type="number" min={1} max={999} value={saveDc} onChange={(event) => setEnteredDc(event.target.value)} /></label>
+    </div>
+    {targets.map((target, index) => <fieldset className="precision-damage-controls" key={target.id}>
+      <legend>Trample target {index + 1}</legend>
+      <div className="quick-hp-controls">
+        <label>Name<input aria-label={`Trample target ${index + 1} name`} maxLength={60}
+          value={target.name} onChange={(event) => change(target.id, { name: event.target.value })} /></label>
+        <label>Size<select aria-label={`Trample target ${index + 1} size`} value={target.size}
+          onChange={(event) => change(target.id, { size: event.target.value as CreatureSize })}>
+          {creatureSizes.map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
+        </select></label>
+        <label>Reaction<select aria-label={`Trample target ${index + 1} reaction`} value={target.opportunity ? "attack" : "save"}
+          onChange={(event) => change(target.id, { opportunity: event.target.value === "attack" })}>
+          <option value="save">Reflex save</option><option value="attack">Attack of opportunity</option>
+        </select></label>
+        {!target.opportunity && <label>Reflex modifier<input aria-label={`Trample target ${index + 1} Reflex modifier`} type="number"
+          min={-99} max={99} value={target.reflex} onChange={(event) => change(target.id, { reflex: event.target.value })} /></label>}
+        {targets.length > 1 && <button type="button" className="secondary-button"
+          onClick={() => setTargets((current) => current.filter(({ id }) => id !== target.id))}>Remove target {index + 1}</button>}
+      </div>
+    </fieldset>)}
+    <div className="quick-rolls">
+      <button type="button" className="secondary-button" onClick={() => setTargets((current) =>
+        [...current, newTrampleTarget(Math.max(...current.map(({ id }) => id)) + 1)])}>Add trample target</button>
+      <button type="button" disabled={blocked || !validTargets || !validDc}
+        onClick={() => onTrample(targets, Number(saveDc))}>Resolve trample (full-round)</button>
+    </div>
   </section>;
 }

@@ -5976,6 +5976,92 @@ test("Guardian Feline applies forms by Monk level and persists the ki cost and t
   assert.ok(screen.getByText("Strength +4, Dexterity +0, natural armor +4.", { exact: true }));
 });
 
+test("Guardian Feline resolves pounce, rake, and natural grab with distinct target limits", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const select = (name: string, value: string) => user.selectOptions(input(name), value);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name, exact: true }));
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  fireEvent.change(input("Level"), { target: { value: "9" } });
+  await tab("Actions");
+  await select("Feline form", "lion");
+  await user.click(button("Assume feline form (2 ki, standard)"));
+  const ac = () => Number(screen.getByText("AC / touch / flat-footed").nextElementSibling?.textContent?.split(" / ")[0]);
+  const unchargedAc = ac();
+  const pounce = () => button("Pounce with natural attacks");
+  await user.click(input("Clear charge path to the target"));
+  assert.equal(pounce().disabled, true);
+  await user.click(button("Next round"));
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.65;
+    fireEvent.click(pounce());
+    assert.match(input("Feline bite attack total").closest("li")?.textContent ?? "", /Pounce/);
+    assert.ok(input("Feline rake 1 attack total"));
+    assert.ok(input("Feline rake 2 attack total"));
+    assert.equal(ac(), unchargedAc - 2);
+    const grab = () => button("Grab after feline bite");
+    await select("Feline maneuver target size", "huge");
+    assert.equal(grab().disabled, true);
+    await select("Feline maneuver target size", "large");
+    fireEvent.click(grab());
+    assert.ok(screen.getByText("The opponent is grappled."));
+    assert.equal(screen.queryByRole("button", { name: "Grab after feline bite", exact: true }), null);
+    assert.equal(button("Rake the held opponent").disabled, true);
+    await user.click(button("Next round"));
+    assert.equal(button("Rake the held opponent").disabled, false);
+    await user.click(button("Rake the held opponent"));
+    assert.equal(screen.getAllByLabelText("Feline rake 1 attack total", { exact: true }).length, 2);
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
+test("Warcat Trample resolves each smaller target's chosen response and one full-round action", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const select = (name: string, value: string) => user.selectOptions(input(name), value);
+  const set = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  set("Level", "9");
+  await user.click(screen.getByRole("tab", { name: "Actions", exact: true }));
+  await select("Feline form", "warcat");
+  await user.click(button("Assume feline form (2 ki, standard)"));
+  await user.click(button("Next round"));
+  await user.click(button("Add trample target"));
+  set("Trample target 1 name", "Ilya");
+  set("Trample target 2 name", "Miro");
+  await select("Trample target 2 reaction", "attack");
+  await select("Trample target 2 size", "huge");
+  const trample = () => button("Resolve trample (full-round)");
+  assert.equal(trample().disabled, true);
+  await select("Trample target 2 size", "large");
+  set("Trample Reflex DC", "10");
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    fireEvent.click(trample());
+    assert.ok(input("Trample Reflex save for Ilya total"));
+    const half = Number(input("Trample damage to Ilya total").textContent);
+    const full = Number(input("Trample damage to Miro total").textContent);
+    assert.equal(half, Math.floor(full / 2));
+    assert.match(input("Trample damage to Miro total").closest("li")?.textContent ?? "", /attack of opportunity at -4/);
+    assert.equal(screen.queryByLabelText("Trample Reflex save for Miro total"), null);
+    assert.equal(trample().disabled, true);
+    assert.equal(button("Pounce with natural attacks").disabled, true);
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
 test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

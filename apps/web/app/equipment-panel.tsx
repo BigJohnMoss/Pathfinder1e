@@ -46,6 +46,7 @@ export type EquipmentAttack = {
   meleeReach?: number;
   naturalReach?: number;
   naturalRider?: "grab" | "trip";
+  rake?: boolean;
   wooden?: boolean;
   broken?: boolean;
   enhancementBonus?: number;
