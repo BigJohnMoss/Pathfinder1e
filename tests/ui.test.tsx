@@ -5831,6 +5831,99 @@ test("Catfolk unlock ancestry archetypes and use Cat's Luck before a Reflex save
   assert.equal(screen.queryByRole("button", { name: "Roll Reflex with Cat's Luck" }), null);
 });
 
+test("Nimble Guardian spends Defensive Aid and applies action timing and Defensive Mastery", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const set = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  await user.selectOptions(input("Class"), "monk");
+  await user.selectOptions(input("Ancestry"), "catfolk");
+  await user.selectOptions(input("Archetype"), "monk-nimble-guardian");
+  set("Wisdom base score", "16");
+  set("Level", "2");
+  await tab("Actions");
+  assert.ok(screen.getByText(/^2 uses left today/));
+  set("Level", "5");
+  assert.ok(screen.getByText(/^5 uses left today/));
+  const aid = () => button("Use Defensive Aid and roll");
+  set("Ally name", "Ilya");
+  assert.equal(aid().disabled, true);
+  await user.click(input("Ally is adjacent"));
+  set("Enemy attack modifier", "1");
+  set("Ally AC before aid", "10");
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(aid());
+    assert.match(screen.getByLabelText("Defensive Aid attack total").closest("li")?.textContent ?? "", /AC 14.*misses Ilya/);
+    assert.ok(screen.getByText(/^4 uses left today/));
+    assert.equal(aid().disabled, true);
+    await user.click(button("Next round"));
+    await user.click(input("Outside your turn"));
+    assert.equal(aid().disabled, true);
+    await user.click(button("Next round"));
+    await user.selectOptions(input("Incoming threat"), "reflex");
+    set("Reflex save DC against the ally", "14");
+    set("Damage on a successful save", "9");
+    await user.click(aid());
+    assert.match(screen.getByLabelText("Defensive Aid Reflex save total").closest("li")?.textContent ?? "", /Ilya succeeds/);
+    assert.ok(screen.getByText("Ilya succeeded and would take 9 damage."));
+    await user.click(button("Negate damage with Defensive Mastery (1 ki)"));
+    assert.equal(screen.getByLabelText("Defensive Mastery total").textContent, "0");
+    assert.ok(screen.getByText("Defensive Mastery negates 9 damage to Ilya."));
+    assert.equal(aid().disabled, true);
+  } finally {
+    Math.random = originalRandom;
+  }
+  await user.click(button("Save"));
+  const state = JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}");
+  assert.equal(state.classResourceUsesByClass.monk.defensiveAid, 2);
+  assert.equal(state.classResourceUsesByClass.monk.kiPool, 1);
+  await tab("Storage");
+  await user.selectOptions(input("Equipment catalogue"), "breastplate");
+  const equipped = input("Breastplate quantity").closest("article")?.querySelector("input[type=checkbox]");
+  assert.ok(equipped);
+  await user.click(equipped);
+  await tab("Actions");
+  assert.ok(screen.getByText("Defensive Aid requires light armor or no armor."));
+  assert.equal(aid().disabled, true);
+});
+
+test("Nimble Guardian regains Evasion and resolves Reflex half-damage with Cat's Luck", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const change = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  await user.selectOptions(input("Class"), "monk");
+  await user.selectOptions(input("Ancestry"), "catfolk");
+  await user.selectOptions(input("Archetype"), "monk-nimble-guardian");
+  change("Level", "8");
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  const roll = () => screen.getByRole("button", { name: "Resolve Reflex half-damage" });
+  assert.equal(screen.queryByRole("button", { name: "Resolve Reflex half-damage" }), null);
+  change("Level", "9");
+  assert.ok(screen.getByText("Evasion", { exact: true, selector: "strong" }));
+  change("Current HP", "30");
+  change("Hit point adjustment", "10");
+  change("Incoming Reflex DC", "20");
+  await user.click(input("Use Cat's Luck on this save"));
+  const originalRandom = Math.random;
+  const dice = [0, 0.95];
+  try {
+    Math.random = () => dice.shift() ?? 0;
+    fireEvent.click(roll());
+    assert.equal(input("Current HP").value, "30");
+    assert.ok(screen.getByText(/Evasion avoids all damage/));
+    assert.equal(screen.queryByLabelText("Use Cat's Luck on this save"), null);
+    fireEvent.click(roll());
+    assert.equal(input("Current HP").value, "20");
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
 test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

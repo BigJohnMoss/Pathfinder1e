@@ -829,6 +829,7 @@ export interface CharacterArchetype {
     minimum?: number;
     maximum?: number;
     maximumByLevel?: Array<{ level: number; maximum: number }>;
+    baseByLevel?: Array<{ level: number; base: number }>;
     atWillAtLevel?: number;
     effectiveLevelClassIds?: string[];
     advancementOptionId?: string;

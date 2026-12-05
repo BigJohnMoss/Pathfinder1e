@@ -57,9 +57,17 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Nimble%20Guardian"
   },
+  "resourceAdjustments": [
+    {"sourceFeatureId": "monk-nimble-guardian-defensive-aid-ex-2", "resourceId": "defensiveAid", "label": "Defensive Aid",
+      "unit": "use", "operation": "replace", "minimumLevel": 2, "base": 0, "abilityModifier": "wisdom",
+      "baseByLevel": [{"level": 5, "base": 3}]}
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Defensive Aid tracks daily uses and immediate-action timing, and resolves an attack against an adjacent ally or the ally's Reflex save with its +4 circumstance bonus.",
+    "Nimble Reflexes adds +2 Reflex from level 3. Defensive Mastery grants three more uses and lets the Monk spend one ki point to negate remaining damage after an aided Reflex save succeeds.",
+    "Evasion returns at level 9. Use the incoming Reflex damage control to resolve half-damage effects.",
+    "Guardian Feline's Beast Shape II and III transformations still require manual handling."
   ],
   "requirements": [
     {"type": "ancestry", "id": "catfolk"}

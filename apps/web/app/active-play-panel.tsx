@@ -9,6 +9,7 @@ import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
+import { DefensiveAidControls, type DefensiveAidInput, type DefensiveMasteryResult } from "./nimble-guardian-controls";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
@@ -134,7 +135,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -152,6 +153,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   energyResistances?: Partial<Record<FistEnergy, number>>;
   ironBodyActive?: boolean;
   catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
+  defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
+    mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
+  nimbleGuardianEvasion?: { canEvade: boolean; reflex: number };
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
   softstrikeDamage?: { lethal: string; nonlethal: string };
@@ -348,10 +352,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [incomingManeuver, setIncomingManeuver] = useState<IncomingManeuver>();
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
+  const [defensiveMasteryDamage, setDefensiveMasteryDamage] = useState<DefensiveMasteryResult>();
+  const [incomingReflexDc, setIncomingReflexDc] = useState("10");
+  const [useCatsLuckForDamage, setUseCatsLuckForDamage] = useState(false);
   const [dispelUsedThisRound, setDispelUsedThisRound] = useState(false);
   const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
   const swiftMaintenanceSpent = swiftActionUsed || Boolean(activeManeuverFocus);
-  const [nextSwiftReason, setNextSwiftReason] = useState<"Savage Slam" | "Calming Strike">();
+  const [nextSwiftReason, setNextSwiftReason] = useState<"Savage Slam" | "Calming Strike" | "Defensive Aid">();
   const swiftReservedForNextRound = Boolean(nextSwiftReason);
   const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
   const [dramaticSlamReady, setDramaticSlamReady] = useState(false);
@@ -483,6 +490,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setSwiftMaintenanceSpent(reserveSwift);
     setDispelUsedThisRound(false);
     setNextSwiftReason(undefined);
+    setDefensiveMasteryDamage(undefined);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
     setHazardEscapePending(false);
@@ -601,9 +609,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     return { result, rolls, formula };
   };
-  const takeDamage = () => {
-    let amount = adjustment;
-    if (studentOfStone?.fortification && damageFromAttack && fortificationExtra > 0) {
+  const takeDamage = (incoming = adjustment, fromAttack = damageFromAttack, bypassPhysicalDr = false) => {
+    let amount = incoming;
+    if (studentOfStone?.fortification && fromAttack && fortificationExtra > 0) {
       const check = rollDice(1, 100);
       const negated = check.total <= studentOfStone.fortification;
       const extra = Math.min(amount, fortificationExtra);
@@ -617,7 +625,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const damage = ironBodyActive && incomingDamageType === "electricity" ? 0
       : ironBodyActive && (incomingDamageType === "fire" || incomingDamageType === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
-    const reducedDamage = Math.max(0, damage - (damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
+    const reducedDamage = Math.max(0, damage - (bypassPhysicalDr || damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
     const expiringEffects = losesLastTemporaryHitPoint
@@ -631,7 +639,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(0, currentHitPoints - remainingDamage + convertedDamage));
     setIncomingPrecision(0);
     if (expiringEffects.length) {
-      if (damageFromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
+      if (fromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
         label: `${effect.name} retaliation`,
         formula: `${effect.retaliationDamage} ${effect.retaliationDamageType ?? "damage"} to the attacker`,
         rolls: [],
@@ -768,6 +776,42 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         roundsRemaining: Math.max(rounds, previous?.roundsRemaining ?? 0),
       }];
     });
+  };
+  const useDefensiveAid = (input: DefensiveAidInput) => {
+    if (!defensiveAid?.allowedArmor || !defensiveAid.canReact || defensiveAid.remaining < 1
+      || defensiveMasteryDamage || swiftReservedForNextRound || (!input.offTurn && swiftMaintenanceSpent)) return;
+    defensiveAid.spend();
+    if (input.offTurn) setNextSwiftReason("Defensive Aid");
+    else setSwiftMaintenanceSpent(true);
+    const attack = input.kind === "attack";
+    const modifier = input.modifier + (attack ? 0 : 4);
+    const target = attack ? input.armorClass + 4 : input.dc;
+    const roll = rollD20Check(modifier);
+    const success = resolveAttackRoll(roll, target).hit;
+    const damage = !attack && success && defensiveAid.mastery ? input.damageOnSuccess : 0;
+    if (damage > 0) setDefensiveMasteryDamage({ ally: input.ally, damage });
+    recordRoll({
+      label: attack ? "Defensive Aid attack" : "Defensive Aid Reflex save",
+      formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. ${attack ? "AC" : "DC"} ${target}`,
+      rolls: roll.rolls, total: roll.total, outcome: roll.outcome,
+      verdict: attack
+        ? `The attack ${success ? "hits" : "misses"} ${input.ally}. Defensive Aid added +4 circumstance to AC.`
+        : `${input.ally} ${success ? "succeeds" : "fails"}. Defensive Aid added +4 circumstance to Reflex.${damage ? ` Damage on success: ${damage}.` : ""}`,
+    });
+  };
+  const resolveDefensiveMastery = (negate: boolean) => {
+    if (!defensiveAid?.mastery || !defensiveMasteryDamage) return;
+    if (negate) {
+      if (!defensiveAid.ki?.remaining) return;
+      defensiveAid.ki.spend(1);
+    }
+    const { ally, damage } = defensiveMasteryDamage;
+    recordRoll({
+      label: "Defensive Mastery", formula: negate ? "1 ki point · no action" : "Damage on successful save",
+      rolls: [], total: negate ? 0 : damage,
+      verdict: negate ? `Defensive Mastery negates ${damage} damage to ${ally}.` : `${ally} takes ${damage} damage.`,
+    });
+    setDefensiveMasteryDamage(undefined);
   };
   const useCalmingStrike = (input: CalmingStrikeInput) => {
     if (!calmingStrike || calmingStrike.remaining < 1 || swiftReservedForNextRound || (!input.offTurn && swiftMaintenanceSpent)) return;
@@ -1409,7 +1453,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const escapeArtistEffects = effects.filter((effect) => effect.target === "skillChecks"
     && (!effect.skillIds?.length || effect.skillIds.includes("Escape Artist")));
   const escapeArtistBonus = escapeArtistEffects.reduce((total, effect) => total + effect.bonus, 0);
-  const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard", useCatsLuck = false) => {
+  const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard", useCatsLuck = false,
+    describe?: (roll: ReturnType<typeof rollD20Check>) => string) => {
     if (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex")) return;
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
     const modifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
@@ -1419,8 +1464,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const best = second && second.natural > result.natural ? second : result;
     const rolls = second ? [result.natural, second.natural] : result.rolls;
     const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
-    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome, verdict: second ? "Cat's Luck" : check.description });
+    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome, verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined });
     if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
+  };
+  const reflexDamageDc = Number(incomingReflexDc);
+  const validReflexDamageDc = Number.isInteger(reflexDamageDc) && reflexDamageDc >= 1 && reflexDamageDc <= 999;
+  const resolveReflexDamage = () => {
+    if (!nimbleGuardianEvasion || !validReflexDamageDc) return;
+    const useLuck = Boolean(catsLuck && !catsLuck.used && useCatsLuckForDamage);
+    rollCheck({ id: "reflex", name: "Reflex save against damage", modifier: nimbleGuardianEvasion.reflex },
+      "standard", useLuck, (roll) => {
+        const success = resolveAttackRoll(roll, reflexDamageDc).hit;
+        const evaded = success && nimbleGuardianEvasion.canEvade;
+        const damage = evaded ? 0 : success ? Math.floor(adjustment / 2) : adjustment;
+        if (damage) takeDamage(damage, false, true);
+        return `${success ? "Success" : "Failure"} against DC ${reflexDamageDc}. ${evaded
+          ? "Evasion avoids all damage." : `${damage} damage before other reductions.`}`;
+      });
+    if (useLuck) setUseCatsLuckForDamage(false);
   };
   const takeSkillCheck = (check: CheckRoll, rule: SkillCheckRule) => {
     const modifier = check.modifier + oneShotEffects("skillChecks").reduce((total, effect) => total + effect.bonus, 0);
@@ -1499,7 +1560,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <input type="number" min={0} max={adjustment} value={Math.min(adjustment, fortificationExtra)}
           onChange={(event) => setFortificationExtra(Math.min(adjustment, Math.max(0, Math.trunc(Number(event.target.value)) || 0)))} />
       </label>}
-      <button type="button" className="damage-button" onClick={takeDamage}>Take {adjustment} damage</button>
+      <button type="button" className="damage-button" onClick={() => takeDamage()}>Take {adjustment} damage</button>
+      {nimbleGuardianEvasion && <>
+        <label>Incoming Reflex DC<input type="number" min={1} max={999} value={incomingReflexDc}
+          onChange={(event) => setIncomingReflexDc(event.target.value)} /></label>
+        {catsLuck && !catsLuck.used && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={useCatsLuckForDamage} onChange={(event) => setUseCatsLuckForDamage(event.target.checked)} />
+          Use Cat's Luck on this save
+        </label>}
+        <button type="button" disabled={!validReflexDamageDc} onClick={resolveReflexDamage}>Resolve Reflex half-damage</button>
+        {!nimbleGuardianEvasion.canEvade && <small>Evasion requires light armor or no armor and a monk who can act.</small>}
+      </>}
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
       <small>Damage reduction and energy resistance apply before temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}.` : ""}</small>
@@ -1549,6 +1620,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       swiftUsed={swiftMaintenanceSpent} onAbilityDamageChange={honeBody.onAbilityDamageChange} onWard={grantHoneBodyWard} />}
     {honeSoul && <HoneSoulControls monkLevel={honeSoul.monkLevel} remaining={honeSoul.ki.remaining}
       used={dispelUsedThisRound} onDispel={useHoneSoul} />}
+    {defensiveAid && <DefensiveAidControls remaining={defensiveAid.remaining} allowedArmor={defensiveAid.allowedArmor}
+      canReact={defensiveAid.canReact} swiftUsed={swiftMaintenanceSpent} nextSwiftReserved={swiftReservedForNextRound}
+      mastery={defensiveAid.mastery} pendingDamage={defensiveMasteryDamage} canSpendKi={Boolean(defensiveAid.ki?.remaining)}
+      onAid={useDefensiveAid} onNegate={() => resolveDefensiveMastery(true)} onKeepDamage={() => resolveDefensiveMastery(false)} />}
     {calmingStrike && <CalmingStrikeControls level={calmingStrike.level} dc={calmingStrike.dc}
       remaining={calmingStrike.remaining} swiftUsed={swiftMaintenanceSpent} nextSwiftReserved={swiftReservedForNextRound}
       onCalm={useCalmingStrike} />}
