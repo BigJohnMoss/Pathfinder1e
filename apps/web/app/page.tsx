@@ -3327,6 +3327,7 @@ export default function Home() {
       combat.abilityModifiers.charisma,
       combat.abilityModifiers.intelligence,
       combat.abilityModifiers.constitution,
+      combat.abilityModifiers.wisdom,
       archetypeStacksByClass,
       archetypes,
       effectiveSpellcastingLevelMap,
@@ -3403,6 +3404,8 @@ export default function Home() {
   } : undefined;
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
+  const defensiveAidResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "defensiveAid");
+  const nimbleGuardianEvasion = progression.features.some(({ id }) => id === "monk-nimble-guardian-evasion-ex-9");
   const calmingStrikeResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "calmingStrike");
   const maximumMonkKi = monkKiPool?.maximum;
   const monkKi = monkKiPool && maximumMonkKi != null ? {
@@ -5353,6 +5356,18 @@ export default function Home() {
                   ? { ...resilienceEnergy, acid: Math.max(racialAcidResistance, shaitanAcidResistance) }
                   : resilienceEnergy}
                 ironBodyActive={ironBodyActive}
+                defensiveAid={defensiveAidResource && defensiveAidResource.maximum !== null ? {
+                  remaining: Math.max(0, defensiveAidResource.maximum - defensiveAidResource.used),
+                  spend: () => defensiveAidResource.onUsedChange(defensiveAidResource.used + 1),
+                  allowedArmor: armorCategory === "none" || armorCategory === "light",
+                  canReact: !immobilizedOrHelpless && !savageLeapFlatFooted,
+                  mastery: monkClassLevel >= 5,
+                  ki: monkKi,
+                } : undefined}
+                nimbleGuardianEvasion={nimbleGuardianEvasion ? {
+                  canEvade: (armorCategory === "none" || armorCategory === "light") && !immobilizedOrHelpless,
+                  reflex: combat.saves.reflex,
+                } : undefined}
                 catsLuck={hasCatsLuck ? { used: catsLuckUsed, spend: () => setCatsLuckUsed(true), refresh: () => setCatsLuckUsed(false) } : undefined}
                 attacks={combatAttacks}
                 softstrikeDamage={softstrikeDamage}

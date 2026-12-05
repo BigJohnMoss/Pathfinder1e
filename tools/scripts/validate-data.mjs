@@ -656,6 +656,12 @@ for (const [index, url] of archetypeUrls.entries()) {
     if (adjustment?.abilityModifier !== undefined && !["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].includes(adjustment.abilityModifier)) errors.push(`${prefix} has an invalid abilityModifier`);
     for (const bound of ["minimum", "maximum"]) if (adjustment?.[bound] !== undefined && (!Number.isInteger(adjustment[bound]) || adjustment[bound] < 0)) errors.push(`${prefix} ${bound} must be a non-negative integer`);
     if (adjustment?.minimum !== undefined && adjustment?.maximum !== undefined && adjustment.minimum > adjustment.maximum) errors.push(`${prefix} minimum cannot exceed maximum`);
+    if (adjustment?.baseByLevel !== undefined && (
+      adjustment.maximumByLevel !== undefined || !Array.isArray(adjustment.baseByLevel) || adjustment.baseByLevel.length === 0 ||
+      adjustment.baseByLevel.some((step, index) => !Number.isInteger(step?.level) || step.level < (adjustment.minimumLevel ?? 1)
+        || step.level > 20 || !Number.isInteger(step.base) || step.base < 0
+        || (index > 0 && step.level <= adjustment.baseByLevel[index - 1].level))
+    )) errors.push(`${prefix} has an invalid baseByLevel progression`);
     if (adjustment?.maximumByLevel !== undefined && (!Array.isArray(adjustment.maximumByLevel) || adjustment.maximumByLevel.length === 0 || adjustment.maximumByLevel[0]?.level !== (adjustment.minimumLevel ?? 1) || adjustment.maximumByLevel.some((step, index) => !Number.isInteger(step?.level) || step.level < (adjustment.minimumLevel ?? 1) || step.level > 20 || !Number.isInteger(step.maximum) || step.maximum < 0 || (index > 0 && step.level <= adjustment.maximumByLevel[index - 1].level)))) errors.push(`${prefix} has an invalid maximumByLevel progression`);
     if (adjustment?.atWillAtLevel !== undefined && (!Number.isInteger(adjustment.atWillAtLevel) || adjustment.atWillAtLevel < (adjustment.minimumLevel ?? 1) || adjustment.atWillAtLevel > 20)) errors.push(`${prefix} has an invalid atWillAtLevel`);
     if (adjustment?.advancementOptionId !== undefined) {

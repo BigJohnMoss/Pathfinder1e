@@ -71,6 +71,33 @@ test("keeps Shaitan target rows and incoming damage controls inside a narrow vie
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("resolves Nimble Guardian's ally defense on a narrow phone", async ({ page }) => {
+  const select = (name: string, value: string) => page.getByRole("combobox", { name, exact: true }).selectOption(value);
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("9");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+
+  const aid = page.getByRole("region", { name: "Defensive Aid", exact: true });
+  const activate = aid.getByRole("button", { name: "Use Defensive Aid and roll", exact: true });
+  await aid.getByLabel("Ally name", { exact: true }).fill("Ilya");
+  await select("Incoming threat", "reflex");
+  await aid.getByLabel("Reflex save DC against the ally", { exact: true }).fill("14");
+  await aid.getByLabel("Damage on a successful save", { exact: true }).fill("9");
+  await expect(activate).toBeDisabled();
+  await aid.getByRole("checkbox", { name: "Ally is adjacent", exact: true }).check();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await activate.click();
+  await expect(aid.getByRole("status")).toHaveText("Ilya succeeded and would take 9 damage.");
+  await aid.getByRole("button", { name: "Negate damage with Defensive Mastery (1 ki)", exact: true }).click();
+  await expect(page.getByLabel("Defensive Mastery total", { exact: true })).toHaveText("0");
+  await expect(activate).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Resolve Reflex half-damage", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("prepares and casts a Druid spell", async ({ page }) => {
   await page.getByLabel("Class", { exact: true }).selectOption("druid");
   await page.getByLabel("Wisdom base score").fill("16");
