@@ -4,9 +4,10 @@ type Progression = { baseAttackBonus: number; skillRanks: number; featSlots: num
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
-export function CombatPanel({ combat, landSpeed, climbSpeed, burrowSpeed, creatureType, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
+export function CombatPanel({ combat, landSpeed, sprintSpeed, climbSpeed, burrowSpeed, creatureType, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
   combat: CombatStats;
   landSpeed: { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }> };
+  sprintSpeed?: number;
   climbSpeed?: number;
   burrowSpeed?: number;
   creatureType?: string;
@@ -25,6 +26,7 @@ export function CombatPanel({ combat, landSpeed, climbSpeed, burrowSpeed, creatu
       <div><dt>AC / touch / flat-footed</dt><dd>{combat.armorClass.normal} / {combat.armorClass.touch} / {combat.armorClass.flatFooted}</dd></div>
       <div><dt>CMB / CMD</dt><dd>{signed(combat.combatManeuverBonus)} / {combat.combatManeuverDefense}</dd></div>
       <div><dt>Land speed</dt><dd>{landSpeed.speed} ft.</dd></div>
+      {sprintSpeed !== undefined && <div><dt>Speed when charging, running, or withdrawing</dt><dd>{sprintSpeed} ft.</dd></div>}
       {climbSpeed !== undefined && <div><dt>Climb speed</dt><dd aria-label="Climb speed">{climbSpeed} ft.</dd></div>}
       {burrowSpeed !== undefined && <div><dt>Burrow speed</dt><dd aria-label="Burrow speed">{burrowSpeed} ft.</dd></div>}
       {creatureType && <div><dt>Creature type</dt><dd>{creatureType}</dd></div>}

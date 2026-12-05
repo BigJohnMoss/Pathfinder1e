@@ -5791,6 +5791,46 @@ test("new and existing ancestries unlock the matching archetypes and apply the n
   assert.equal(option("Ironskin Monk").disabled, false);
 });
 
+test("Catfolk unlock ancestry archetypes and use Cat's Luck before a Reflex save", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const select = (name: string, value: string) => user.selectOptions(screen.getByLabelText(name, { exact: true }), value);
+  const option = (name: string) => screen.getByRole("option", { name, exact: true }) as HTMLOptionElement;
+  await select("Class", "rogue");
+  assert.equal(option("Cat Burglar").disabled, true);
+  await select("Ancestry", "catfolk");
+  assert.equal(option("Cat Burglar").disabled, false);
+  await select("Class", "monk");
+  assert.equal(option("Nimble Guardian").disabled, false);
+
+  await tab("Actions");
+  assert.ok(screen.getByText("Low-Light Vision", { exact: true }));
+  assert.match(screen.getByText("Speed when charging, running, or withdrawing").parentElement?.textContent ?? "", /40 ft\./);
+  const luck = () => screen.getByRole("button", { name: "Roll Reflex with Cat's Luck" }) as HTMLButtonElement;
+  const originalRandom = Math.random;
+  const dice = [0, 0.95];
+  try {
+    Math.random = () => dice.shift() ?? 0.5;
+    fireEvent.click(luck());
+  } finally {
+    Math.random = originalRandom;
+  }
+  assert.equal(luck().disabled, true);
+  assert.ok(screen.getByText(/2d20, keep the higher/));
+  assert.ok(screen.getByText(/Natural 20/i));
+  await user.click(screen.getByRole("button", { name: "Save", exact: true }));
+  assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").catsLuckUsed, true);
+  await user.click(screen.getByRole("button", { name: "Refresh Cat's Luck" }));
+  await user.click(screen.getByRole("button", { name: "Load", exact: true }));
+  assert.equal(luck().disabled, true);
+  await user.click(screen.getByRole("button", { name: "Refresh Cat's Luck" }));
+  assert.equal(luck().disabled, false);
+  await select("Ancestry", "human");
+  assert.equal(option("Nimble Guardian").disabled, true);
+  assert.equal(screen.queryByRole("button", { name: "Roll Reflex with Cat's Luck" }), null);
+});
+
 test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

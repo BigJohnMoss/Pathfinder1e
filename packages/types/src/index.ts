@@ -103,6 +103,7 @@ export interface CharacterDraftV1 {
   wildShapeUsed: number;
   stunningFistUsed?: number;
   elementalFistUsed?: number;
+  catsLuckUsed?: boolean;
   quiveringPalmUsed?: boolean;
   quiveringPalmMark?: QuiveringPalmMark;
   currentHitPoints: number | null;

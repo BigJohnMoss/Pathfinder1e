@@ -134,7 +134,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -151,6 +151,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   passiveDamageReduction?: number;
   energyResistances?: Partial<Record<FistEnergy, number>>;
   ironBodyActive?: boolean;
+  catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
   softstrikeDamage?: { lethal: string; nonlethal: string };
@@ -1408,12 +1409,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const escapeArtistEffects = effects.filter((effect) => effect.target === "skillChecks"
     && (!effect.skillIds?.length || effect.skillIds.includes("Escape Artist")));
   const escapeArtistBonus = escapeArtistEffects.reduce((total, effect) => total + effect.bonus, 0);
-  const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard") => {
+  const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard", useCatsLuck = false) => {
+    if (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex")) return;
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
     const modifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
     const result = rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined);
-    const die = check.automaticNatural20 ? "Natural 20" : "1d20";
-    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: check.description });
+    const second = useCatsLuck ? rollD20Check(modifier) : undefined;
+    if (useCatsLuck) catsLuck?.spend();
+    const best = second && second.natural > result.natural ? second : result;
+    const rolls = second ? [result.natural, second.natural] : result.rolls;
+    const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
+    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome, verdict: second ? "Cat's Luck" : check.description });
     if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
   };
   const takeSkillCheck = (check: CheckRoll, rule: SkillCheckRule) => {
@@ -1934,6 +1940,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
       <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
+      {catsLuck && checks.some(({ id }) => id === "reflex") && <div className="quick-rolls">
+        <button type="button" disabled={catsLuck.used} onClick={() => {
+          const reflex = checks.find(({ id }) => id === "reflex");
+          if (reflex) rollCheck(reflex, "standard", true);
+        }}>Roll Reflex with Cat's Luck</button>
+        <span role="status">{catsLuck.used ? "Cat's Luck spent for today" : "1 Cat's Luck use available"}</span>
+        {catsLuck.used && <button type="button" className="secondary-button" onClick={catsLuck.refresh}>Refresh Cat's Luck</button>}
+      </div>}
       {tenetOfLife && <div className="skill-roll">
         <label>Ability check<select value={selectedAbility} onChange={(event) => setSelectedAbility(event.target.value as AbilityName)}>
           {abilityNames.map((id) => <option key={id} value={id}>{abilityName(id)}</option>)}

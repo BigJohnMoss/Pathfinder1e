@@ -1160,6 +1160,7 @@ export function normalizeCharacterDraft(
     ...(Number.isInteger(draft.stunningFistUsed) && draft.stunningFistUsed > 0
       ? { stunningFistUsed: Math.min(20, draft.stunningFistUsed) }
       : {}),
+    ...(draft.ancestryId === "catfolk" && draft.catsLuckUsed === true ? { catsLuckUsed: true } : {}),
     ...(Number.isInteger(draft.elementalFistUsed) && draft.elementalFistUsed > 0
       ? { elementalFistUsed: Math.min(23, draft.elementalFistUsed) }
       : {}),
