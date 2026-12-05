@@ -47,9 +47,14 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Rogue%20Cat%20Burglar"
   },
-  "mechanicalCoverage": "partial",
+  "skillCheckRules": [
+    {"sourceFeatureId": "rogue-cat-burglar-phantom-presence-ex-4", "label": "Phantom Presence", "minimumLevel": 4,
+      "skills": ["Stealth"], "result": 10, "allowsStress": true}
+  ],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Phantom Presence tracks whether the Cat Burglar can be followed in the current environment and permits taking 10 on Stealth while distracted or endangered.",
+    "Trap Saboteur resolves lock and trap checks with tools, timing, and failure thresholds. A successful bypass enables a named suppression timer for up to 10 rounds with a free-action release."
   ],
   "requirements": [
     {"type": "ancestry", "id": "catfolk"}

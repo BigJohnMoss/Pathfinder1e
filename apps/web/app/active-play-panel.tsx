@@ -9,6 +9,7 @@ import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
+import { PhantomPresenceControls, TrapSaboteurControls, trapSaboteurPrefix, type SaboteurCheck } from "./cat-burglar-controls";
 import { felineFormsAtLevel, guardianFelinePrefix, guardianFelineRounds, type ActiveGuardianFeline } from "./guardian-feline";
 import { DefensiveAidControls, FelineCombatControls, FelineTrampleControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult, type TrampleTarget } from "./nimble-guardian-controls";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
@@ -136,7 +137,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -153,6 +154,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   passiveDamageReduction?: number;
   energyResistances?: Partial<Record<FistEnergy, number>>;
   ironBodyActive?: boolean;
+  phantomPresence?: boolean;
+  trapSaboteur?: { hasTools: boolean; trapfindingBonus: number };
   catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
   guardianFeline?: { level: number; form?: ActiveGuardianFeline; cannotTransform: boolean; strength: number; trampleDc: number;
     ki: { remaining: number; spend: (points: number) => void } };
@@ -355,6 +358,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [incomingManeuver, setIncomingManeuver] = useState<IncomingManeuver>();
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
+  const [bypassedTrap, setBypassedTrap] = useState<string>();
   const [felineStandardUsed, setFelineStandardUsed] = useState(false);
   const [felineRakeUsed, setFelineRakeUsed] = useState(false);
   const [felineHits, setFelineHits] = useState<string[]>([]);
@@ -1585,6 +1589,43 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       });
     if (useLuck) setUseCatsLuckForDamage(false);
   };
+  const disableDevice = skills.find(({ id }) => id === "Disable Device");
+  const useTrapSaboteur = (input: SaboteurCheck) => {
+    if (!trapSaboteur || !disableDevice?.ranks || bypassedTrap) return;
+    const toolsBonus = input.tools === "masterwork" ? 2 : input.tools === "improvised" ? -2 : 0;
+    const modifier = disableDevice.modifier + trapSaboteur.trapfindingBonus + toolsBonus + timedSkillBonus(disableDevice.id)
+      + oneShotEffects("skillChecks").reduce((total, effect) => total + effect.bonus, 0);
+    const target = input.dc + (input.kind === "lock" && input.tools === "improvised" ? 10 : 0)
+      + (input.kind === "trap" && input.coverTampering ? 5 : 0);
+    const roll = rollD20Check(modifier);
+    const margin = roll.total - target;
+    consumeOneShotEffects("skillChecks");
+    const adjustedRounds = input.kind === "trap" && input.roundsDice ? Math.max(1, Math.floor(rollDice(input.roundsDice, 4).total / 2)) : 1;
+    const timing = input.kind === "lock" ? "standard action" : `${adjustedRounds} round${adjustedRounds === 1 ? "" : "s"}`;
+    const bypass = input.kind === "trap" && input.bypass;
+    if (bypass && margin >= 10) setBypassedTrap(input.name);
+    recordRoll({ label: input.kind === "lock" ? "Open lock" : "Trap Saboteur",
+      formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. DC ${target} · ${timing}`,
+      rolls: roll.rolls, total: roll.total, verdict: input.kind === "lock"
+        ? `${input.name} ${margin >= 0 ? "opens" : "stays locked"}.`
+        : margin <= -5 ? `${input.name} is triggered.`
+          : margin < 0 ? `The attempt fails. You can try ${input.name} again.`
+            : bypass ? margin >= 10 ? `${input.name} was bypassed without disarming it.`
+              : `${input.name} remains armed. Bypassing requires beating the DC by 10.`
+              : `${input.name} is disarmed.`,
+    });
+  };
+  const suppressTrapTrigger = (rounds: number) => {
+    if (!trapSaboteur || !bypassedTrap || !Number.isInteger(rounds) || rounds < 1 || rounds > 10) return;
+    const id = trapSaboteurPrefix + bypassedTrap.toLowerCase();
+    const name = "Suppressed trap: " + bypassedTrap;
+    const effect: ActiveEffect = {
+      id, name, target: "area", bonus: 0, roundsRemaining: rounds,
+      description: "Its trigger is temporarily suppressed",
+    };
+    onEffectsChange((current) => [...current.filter((item) => item.id !== id), effect].slice(-20));
+    setBypassedTrap(undefined);
+  };
   const takeSkillCheck = (check: CheckRoll, rule: SkillCheckRule) => {
     const modifier = check.modifier + oneShotEffects("skillChecks").reduce((total, effect) => total + effect.bonus, 0);
     recordRoll({
@@ -2135,6 +2176,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         <span role="status">{catsLuck.used ? "Cat's Luck spent for today" : "1 Cat's Luck use available"}</span>
         {catsLuck.used && <button type="button" className="secondary-button" onClick={catsLuck.refresh}>Refresh Cat's Luck</button>}
       </div>}
+      {phantomPresence && <PhantomPresenceControls />}
+      {trapSaboteur && <TrapSaboteurControls trained={Boolean(disableDevice?.ranks)} hasTools={trapSaboteur.hasTools}
+        canDisableMagicalTraps={trapSaboteur.trapfindingBonus > 0} pendingTrap={bypassedTrap}
+        onRoll={useTrapSaboteur} onSuppress={suppressTrapTrigger} onLeaveActive={() => setBypassedTrap(undefined)} />}
       {tenetOfLife && <div className="skill-roll">
         <label>Ability check<select value={selectedAbility} onChange={(event) => setSelectedAbility(event.target.value as AbilityName)}>
           {abilityNames.map((id) => <option key={id} value={id}>{abilityName(id)}</option>)}
@@ -2229,7 +2274,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         End concentration on {effect.name}
       </button>}
       {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
-      {!effect.id.startsWith(guardianFelinePrefix) && <button type="button" aria-label={`Remove ${effect.name}`} onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>Remove</button>}
+      {!effect.id.startsWith(guardianFelinePrefix) && <button type="button"
+        aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}
+        onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>
+        {effect.id.startsWith(trapSaboteurPrefix) ? "End suppression (free)" : "Remove"}
+      </button>}
     </li>)}</ul> : <p className="hint">No temporary effects are active.</p>}
     </fieldset>
   </section>;

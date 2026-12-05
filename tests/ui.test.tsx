@@ -6062,6 +6062,68 @@ test("Warcat Trample resolves each smaller target's chosen response and one full
   }
 });
 
+test("Cat Burglar takes 10, handles lock and trap checks, and tracks successful suppression", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const label = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const select = (name: string, value: string) => user.selectOptions(label(name), value);
+  const set = (name: string, value: string) => fireEvent.change(label(name), { target: { value } });
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name, exact: true }));
+  await select("Class", "rogue");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "rogue-cat-burglar");
+  set("Dexterity base score", "14");
+  set("Level", "4");
+  await tab("Actions");
+  assert.ok(screen.getByText("You leave no trail and cannot be tracked here."));
+  await user.click(label("Choose to leave a trail"));
+  assert.ok(screen.getByText("You are leaving a trail and can be tracked."));
+  await select("Environment", "other");
+  assert.ok(screen.getByText("Use the normal tracking rules in this environment."));
+  await select("Skill to roll", "Stealth");
+  const rule = screen.getByText("Phantom Presence", { exact: true, selector: "strong" }).closest("article");
+  assert.ok(rule);
+  await user.click(within(rule).getByRole("button", { name: "Take 10", exact: true }));
+  assert.ok(screen.getByText("Usable while distracted or endangered."));
+  assert.equal(screen.queryByRole("button", { name: "Roll open lock (standard)", exact: true }), null);
+  set("Level", "8");
+  set("Device name", "Decoy chest");
+  assert.equal(button("Roll open lock (standard)").disabled, true);
+  await tab("Skills");
+  set("Disable Device ranks", "8");
+  await tab("Actions");
+  set("Device name", "Decoy chest");
+  await select("Lock quality", "superior");
+  await select("Tools", "masterwork");
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.95;
+    fireEvent.click(button("Roll open lock (standard)"));
+    assert.match(label("Open lock total").closest("li")?.textContent ?? "", /DC 40.*standard action.*Decoy chest opens/);
+    await select("Device", "trap");
+    set("Device name", "Hallway plate");
+    set("Trap Disable Device DC", "20");
+    await user.click(label("Bypass the trap without disarming it"));
+    fireEvent.click(button("Resolve trap check"));
+    assert.match(label("Trap Saboteur total").closest("li")?.textContent ?? "", /4 rounds.*Hallway plate was bypassed/);
+    set("Suppress for rounds", "2");
+    await user.click(button("Suppress trap trigger"));
+    assert.match(screen.getByText("Suppressed trap: Hallway plate", { exact: true }).closest("li")?.textContent ?? "", /2 rounds/);
+    await user.click(button("Save"));
+    const draft = JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}");
+    assert.equal(draft.activeEffects.find(({ id }: { id: string }) => id === "trap-saboteur-hallway plate").roundsRemaining, 2);
+    await user.click(button("Next round"));
+    await user.click(button("Next round"));
+    assert.equal(screen.queryByText("Suppressed trap: Hallway plate", { exact: true }), null);
+    await user.click(button("Load"));
+    await user.click(button("End Suppressed trap: Hallway plate (free action)"));
+    assert.equal(screen.queryByText("Suppressed trap: Hallway plate", { exact: true }), null);
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
 test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
   const user = userEvent.setup();
   render(<Home />);
