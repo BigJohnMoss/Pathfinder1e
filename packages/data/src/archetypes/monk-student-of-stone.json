@@ -77,9 +77,18 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Monk%20Student%20of%20Stone"
   },
+  "defenseAdjustments": [
+    { "sourceFeatureId": "monk-student-of-stone-body-of-stone-ex-9", "kind": "fortification", "label": "Body of Stone",
+      "qualifier": "critical hits and sneak attacks", "minimumLevel": 9, "base": 25 },
+    { "sourceFeatureId": "monk-student-of-stone-stone-self-20", "kind": "damageReduction", "label": "Stone Self",
+      "qualifier": "chaotic", "minimumLevel": 20, "base": 5 }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Hard as Stone applies +4 AC to incoming critical confirmation rolls. Strength of Stone adds the grounded attack, damage, maneuver, and CMD bonuses.",
+    "Bones of Stone and Soul of Stone spend shared ki and the swift action for one-round damage reduction or tremorsense.",
+    "Body of Stone checks fortification against entered critical or sneak attack damage. Stone Self grants burrow speed, the earth subtype, tremorsense, and DR 5/chaotic.",
+    "The bonus-feat progression and its Elemental Fist restriction need further automation."
   ],
   "requirements": [
     { "type": "ancestry", "id": "oread" }

@@ -84,6 +84,7 @@ export type ManeuverStats = {
   attackModifier: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
+  strengthOfStone?: boolean;
   grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
@@ -268,6 +269,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     : undefined;
   const swiftMaintenance = maintenanceTiming === "swift";
   const maneuverTraining = stats.maneuverTraining.get(maneuver.id) ?? 0;
+  const stoneBonus = stats.strengthOfStone && (maneuver.id === "bull-rush" || maneuver.id === "trip") ? 1 : 0;
   const stability = stats.ancestryTraitIds.has("dwarf-stability") && ["bull-rush", "drag", "trip"].includes(maneuver.id);
   const relentless = stats.ancestryTraitIds.has("dwarf-relentless") && ["bull-rush", "overrun"].includes(maneuver.id);
   const defensiveTraining = stats.ancestryTraitIds.has("dwarf-defensive-training");
@@ -280,7 +282,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const defense = flatFootedDefense ?? stats.defense + (stats.deniesDodge ? 0 : opponentDodgeBonus);
   const grappleCheckBonus = grappling ? (stats.grappleAdjustments?.check ?? 0) + stats.grappleCheckPenaltyExemption : 0;
   const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
-  const maneuverDefense = defense + improvedBonus + stabilityBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0);
+  const maneuverDefense = defense + improvedBonus + stabilityBonus + stoneBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0);
   const opponentEscapesAutomatically = opponentFreedomOfMovement && !stats.inescapableGrasp;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
   const flurryBonus = Boolean(masterFlurry && action === "flurry-bonus");
@@ -326,7 +328,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const actionRestriction = flurryRestriction || sweepingRestriction || whirlwindRestriction;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
+      + situational + stoneBonus + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
       + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
       + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0) + flurryAdjustment;
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker"
@@ -594,6 +596,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
       </label>}
       <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {maneuverDefense}.
         {stabilityBonus > 0 && " Stability adds +4 CMD."}
+        {stoneBonus > 0 && " Strength of Stone adds +1 to the check and CMD."}
         {relentless && grounded && " Relentless adds +2 CMB."}
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}
         {escaping && " Escaping a grapple does not provoke an attack of opportunity."}
