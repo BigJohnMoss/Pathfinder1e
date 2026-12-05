@@ -566,6 +566,7 @@ export default function Home() {
   const [hasAbilityDamage, setHasAbilityDamage] = useState(false);
   const [stunningFistUsed, setStunningFistUsed] = useState(0);
   const [elementalFistUsed, setElementalFistUsed] = useState(0);
+  const [catsLuckUsed, setCatsLuckUsed] = useState(false);
   const [elementalFistSpentThisRound, setElementalFistSpentThisRound] = useState(false);
   const [quiveringPalmUsed, setQuiveringPalmUsed] = useState(false);
   const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
@@ -796,6 +797,8 @@ export default function Home() {
     const grant = racialWeaponGrant(trait.weaponProficiencyChoice, selectedRacialTraitChoices[trait.id], selectedRacialTraitChoices[trait.id + "-weapon-name"]);
     return grant ? [grant] : [];
   }), [ancestry, selectedAlternateRacialTraitIds, selectedRacialTraitChoices]);
+  const hasCatsLuck = effectiveRacialTraits.some(({ id }) => id === "catfolk-cats-luck");
+  const hasSprinter = effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
   const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
     sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
   );
@@ -1545,30 +1548,34 @@ export default function Home() {
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
   const climbSpeed = ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const landSpeed = useMemo(() => {
-    const adjusted = characterLandSpeed(
-      ancestry.speed,
-      armorCategory,
-      equipmentLoad,
-      allSelectedArchetypes,
-      classLevelMap,
-      oracleCurse.lame,
-      {
-        ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
-        ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
-          || (armorCategory === "heavy" && armorTraining >= 2),
-        enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
-        beforeReductionBonus: kiSpeedBonus ? { bonus: kiSpeedBonus, source: "Ki speed" } : undefined,
-      },
-    );
+    const calculate = (sprinting: boolean) => {
+      const beforeReductionBonus = kiSpeedBonus + (sprinting ? 10 : 0);
+      return characterLandSpeed(
+        ancestry.speed,
+        armorCategory,
+        equipmentLoad,
+        allSelectedArchetypes,
+        classLevelMap,
+        oracleCurse.lame,
+        {
+          ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
+          ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
+            || (armorCategory === "heavy" && armorTraining >= 2),
+          enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
+          beforeReductionBonus: beforeReductionBonus ? { bonus: beforeReductionBonus, source: sprinting ? "Sprinter" : "Ki speed" } : undefined,
+        },
+      );
+    };
+    const adjusted = calculate(false);
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
     const speed = adjusted.speed + activeSpeedBonus;
+    const finalSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
     const adjustments = [...adjusted.adjustments];
     if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
-    if (!ironBodyActive) return { ...adjusted, speed, adjustments };
-    const halvedSpeed = Math.floor(speed / 2);
-    adjustments.push({ label: "Half land speed", bonus: halvedSpeed - speed, source: "Iron Body" });
-    return { ...adjusted, speed: halvedSpeed, adjustments };
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
+    if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
+    return { ...adjusted, speed: finalSpeed(speed), adjustments,
+      sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, hasSprinter, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -3432,6 +3439,7 @@ export default function Home() {
       ),
     }));
   const refreshDay = () => {
+    setCatsLuckUsed(false);
     setSpellSlotUses({});
     setStunningFistUsed(0);
     setElementalFistUsed(0);
@@ -3442,6 +3450,7 @@ export default function Home() {
     setActiveEffects((current) => current.filter((effect) => !["Eldritch Surge fatigue", "Eldritch Surge exhaustion", "Eldritch Surge spell", "Eldritch Surge exploit"].includes(effect.name)));
   };
   const refreshSecondaryDay = () => {
+    setCatsLuckUsed(false);
     setSecondarySpellSlotUses({});
     setStunningFistUsed(0);
     setElementalFistUsed(0);
@@ -3888,6 +3897,7 @@ export default function Home() {
     ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(elementalFistUsed > 0 ? { elementalFistUsed } : {}),
+    ...(hasCatsLuck && catsLuckUsed ? { catsLuckUsed } : {}),
     ...(quiveringPalmUsed ? { quiveringPalmUsed } : {}),
     ...(quiveringPalmMark ? { quiveringPalmMark } : {}),
     ...(chokehold && grappleCondition === "pinning" ? { chokehold } : {}),
@@ -4687,6 +4697,7 @@ export default function Home() {
     setHasAbilityDamage(draft.hasAbilityDamage === true);
     setStunningFistUsed(draft.stunningFistUsed ?? 0);
     setElementalFistUsed(draft.elementalFistUsed ?? 0);
+    setCatsLuckUsed(draft.catsLuckUsed === true);
     setElementalFistSpentThisRound(false);
     setQuiveringPalmUsed(draft.quiveringPalmUsed ?? false);
     setQuiveringPalmMark(draft.quiveringPalmMark);
@@ -4805,6 +4816,7 @@ export default function Home() {
     setArchetypeStacksByClass({});
     setPrestigeSpellcastingTargets({});
     setAncestryId("human");
+    setCatsLuckUsed(false);
     setSelectedAlternateRacialTraitIds([]);
     setSelectedRacialTraitChoices({});
     setAlignment("neutral");
@@ -5072,6 +5084,7 @@ export default function Home() {
               onArchetypeChange={setArchetypeId}
               onAncestryChange={(next) => {
                 setAncestryId(next);
+                setCatsLuckUsed(false);
                 setSelectedAlternateRacialTraitIds([]);
                 setSelectedRacialTraitChoices({});
               }}
@@ -5270,6 +5283,7 @@ export default function Home() {
                 climbSpeed={climbSpeed}
                 burrowSpeed={stoneSelf ? 20 : undefined}
                 creatureType={stoneSelf ? "Outsider (native, earth)" : undefined}
+                sprintSpeed={grappled || pinned ? undefined : landSpeed.sprintSpeed}
                 landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
                   adjustments: [...landSpeed.adjustments, { label: "Movement restricted", bonus: -landSpeed.speed, source: pinned ? "Pinned" : "Grappled" }],
@@ -5339,6 +5353,7 @@ export default function Home() {
                   ? { ...resilienceEnergy, acid: Math.max(racialAcidResistance, shaitanAcidResistance) }
                   : resilienceEnergy}
                 ironBodyActive={ironBodyActive}
+                catsLuck={hasCatsLuck ? { used: catsLuckUsed, spend: () => setCatsLuckUsed(true), refresh: () => setCatsLuckUsed(false) } : undefined}
                 attacks={combatAttacks}
                 softstrikeDamage={softstrikeDamage}
                 lifeGivingBlows={progression.features.some(({ id }) => id === "monk-softstrike-monk-life-giving-blows-su-6") ? {

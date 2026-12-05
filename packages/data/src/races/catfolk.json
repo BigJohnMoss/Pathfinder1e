@@ -1,0 +1,26 @@
+{
+  "id": "catfolk",
+  "name": "Catfolk",
+  "size": "medium",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": ["catfolk"],
+  "abilityModifiers": {
+    "fixed": {"dexterity": 2, "wisdom": -2, "charisma": 2}
+  },
+  "languages": {
+    "automatic": ["Common", "Catfolk"],
+    "bonus": ["Elven", "Gnoll", "Gnome", "Goblin", "Halfling", "Orc", "Sylvan"]
+  },
+  "traits": [
+    {"id": "catfolk-low-light-vision", "name": "Low-Light Vision", "summary": "See twice as far as a human in dim light.", "sense": {"kind": "low-light-vision"}},
+    {"id": "catfolk-cats-luck", "name": "Cat's Luck", "summary": "Once per day, choose before a Reflex save to roll twice and take the higher result."},
+    {"id": "catfolk-natural-hunter", "name": "Natural Hunter", "summary": "Gain +2 racial bonuses on Perception, Stealth, and Survival checks.", "skillBonuses": {"Perception": 2, "Stealth": 2, "Survival": 2}},
+    {"id": "catfolk-sprinter", "name": "Sprinter", "summary": "Gain a +10-foot racial bonus to speed for charge, run, and withdraw actions."}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 90,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Catfolk"
+  }
+}
