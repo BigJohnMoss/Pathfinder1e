@@ -1,0 +1,19 @@
+{
+  "id": "framed-dropout",
+  "name": "Framed (Dropout)",
+  "category": "campaign",
+  "summary": "Gain a +1 trait bonus on Spellcraft checks and treat Spellcraft as a class skill. Choose this for the revised 2016 Pathfinder RPG campaign.",
+  "effects": {
+    "skillBonuses": {
+      "Spellcraft": 1
+    },
+    "classSkills": [
+      "Spellcraft"
+    ]
+  },
+  "source": {
+    "title": "Curse of the Crimson Throne Player’s Guide (2016 Pathfinder RPG revision)",
+    "page": null,
+    "url": "https://paizo.com/blog/curse-of-the-crimson-throne-player-s-guide"
+  }
+}

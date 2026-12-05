@@ -1,6 +1,6 @@
 import type { CharacterSpell, CharacterTrait } from "./character-catalogue";
 
-const categoryLabels = { combat: "Combat", faith: "Faith", magic: "Magic", social: "Social" };
+const categoryLabels = { combat: "Combat", faith: "Faith", magic: "Magic", social: "Social", campaign: "Campaign" };
 
 export function TraitChoices({
   traits,
@@ -39,6 +39,7 @@ export function TraitChoices({
           </select>
         </label>
         {selected && <div><strong>{selected.name}</strong><span>{categoryLabels[selected.category]} trait</span><p>{selected.summary}</p>
+          {selected.category === "campaign" && <a href={selected.source.url} target="_blank" rel="noreferrer">{selected.source.title}</a>}
           {traitChoice && <label>{traitChoice.label}
             <select value={selectedTraitChoices[selected.id] ?? ""} onChange={(event) => onChoiceChange(selected.id, event.target.value)}>
               <option value="">Choose {traitChoice.key === "spell" ? "a spell" : traitChoice.key === "class" ? "a class" : "a skill"}</option>

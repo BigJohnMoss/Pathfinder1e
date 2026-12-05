@@ -4973,6 +4973,58 @@ test("selects, applies, and persists traits from different categories", async ()
   assert.deepEqual(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").selectedTraitIds, ["reactionary", "caretaker"]);
 });
 
+test("Framed grants a campaign class skill, never doubles a trait bonus, and persists", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  await user.selectOptions(screen.getByLabelText("Class"), "fighter");
+  await tab("Skills");
+  const spellcraft = () => screen.getByLabelText("Spellcraft ranks").closest("label")!;
+  fireEvent.change(screen.getByLabelText("Spellcraft ranks"), { target: { value: "1" } });
+  const spellcraftTotal = () => Number(spellcraft().querySelector(".skill-total strong")?.firstChild?.textContent?.replace("−", "-"));
+  const baseline = spellcraftTotal();
+  assert.equal(within(spellcraft()).queryByText("Class skill"), null);
+
+  await tab("Options");
+  await user.selectOptions(screen.getByLabelText("Trait 1"), "framed-dropout");
+  assert.ok(screen.getByRole("link", { name: /2016 Pathfinder RPG revision/ }));
+  const second = screen.getByLabelText("Trait 2");
+  assert.equal((within(second).getByRole("option", { name: "Framed (Family Honor) (Campaign)" }) as HTMLOptionElement).disabled, true);
+  await user.selectOptions(second, "classically-schooled");
+  await tab("Skills");
+  assert.equal(spellcraftTotal(), baseline + 4);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  assert.deepEqual(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").selectedTraitIds,
+    ["framed-dropout", "classically-schooled"]);
+
+  await tab("Options");
+  await user.selectOptions(screen.getByLabelText("Trait 1"), "framed-family-honor");
+  await user.selectOptions(screen.getByLabelText("Trait 2"), "");
+  await tab("Skills");
+  assert.equal(spellcraftTotal(), baseline);
+  assert.ok(within(screen.getByLabelText("Bluff ranks").closest("label")!).getByText("Class skill"));
+  await user.click(screen.getByRole("button", { name: "Load" }));
+  await tab("Options");
+  assert.equal((screen.getByLabelText("Trait 1") as HTMLSelectElement).value, "framed-dropout");
+});
+
+test("Framed Dropout gives an Arcanist only the Spellcraft trait bonus", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  await user.selectOptions(screen.getByLabelText("Class"), "arcanist");
+  await tab("Skills");
+  const spellcraft = () => screen.getByLabelText("Spellcraft ranks").closest("label")!;
+  const total = () => Number(spellcraft().querySelector(".skill-total strong")?.firstChild?.textContent?.replace("−", "-"));
+  fireEvent.change(screen.getByLabelText("Spellcraft ranks"), { target: { value: "1" } });
+  assert.ok(within(spellcraft()).getByText("Class skill"));
+  const baseline = total();
+  await tab("Options");
+  await user.selectOptions(screen.getByLabelText("Trait 1"), "framed-dropout");
+  await tab("Skills");
+  assert.equal(total(), baseline + 1);
+});
+
 test("applies the expanded social trait skill bonuses", async () => {
   render(<Home />);
   await userEvent.click(screen.getByRole("tab", { name: "Options" }));
