@@ -1349,7 +1349,7 @@ export default function Home() {
   const monkClassLevel = classLevelMap.monk ?? 0;
   const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
   const elementalFistMaximum = isStudentOfStone && maneuverFeatIds.has("elemental-fist")
-    ? stunningFistMaximum + Number(maneuverFeatIds.has("shaitan-style")) + Number(maneuverFeatIds.has("shaitan-skin")) + Number(maneuverFeatIds.has("shaitan-earthblast")) : 0;
+    ? stunningFistMaximum + Number(maneuverFeatIds.has("shaitan-style")) + Number(maneuverFeatIds.has("shaitan-skin")) : 0;
   const elementalFistAcidOnly = isStudentOfStone && progression.features.some((feature) =>
     feature.id.startsWith("monk-monk-bonus-feat-") && selectedOptions[feature.id] === "elemental-fist");
   const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
