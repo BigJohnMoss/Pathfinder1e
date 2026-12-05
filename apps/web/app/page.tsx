@@ -4002,6 +4002,7 @@ export default function Home() {
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
+  const rakeDamage = feline?.rake;
   const combatAttacks = [...equippedWeaponAttacks(
     effectiveInventory,
     progression.baseAttackBonus,
@@ -4031,7 +4032,12 @@ export default function Home() {
     attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone),
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
-  }, ...(feline ? feline.attacks.map((natural, index) => {
+  }, ...(feline ? [...feline.attacks.map((natural) => ({ ...natural, rake: false })),
+    ...(rakeDamage ? [1, 2].map((number) => ({
+      name: "Feline rake " + number, kind: "claw" as const, damage: rakeDamage,
+      secondary: false, rider: undefined, rake: true,
+    })) : []),
+  ].map((natural, index) => {
     const bonus = equipmentWeaponBonuses[natural.kind] ?? { attack: 0, damage: 0 };
     const secondary = Boolean(natural.secondary);
     const strength = combat.abilityModifiers.strength;
@@ -4043,7 +4049,8 @@ export default function Home() {
         - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: (secondary && strength > 0 ? Math.floor(strength / 2) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : "piercing and slashing",
-      naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true,
+      naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true, rake: natural.rake,
+      maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : [])];
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
@@ -5403,7 +5410,8 @@ export default function Home() {
                   : resilienceEnergy}
                 ironBodyActive={ironBodyActive}
                 guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
-                  cannotTransform: immobilizedOrHelpless || pinned } : undefined}
+                  cannotTransform: immobilizedOrHelpless || pinned, strength: combat.abilityModifiers.strength,
+                  trampleDc: 10 + Math.floor(level / 2) + combat.abilityModifiers.strength } : undefined}
                 defensiveAid={defensiveAidResource && defensiveAidResource.maximum !== null ? {
                   remaining: Math.max(0, defensiveAidResource.maximum - defensiveAidResource.used),
                   spend: () => defensiveAidResource.onUsedChange(defensiveAidResource.used + 1),

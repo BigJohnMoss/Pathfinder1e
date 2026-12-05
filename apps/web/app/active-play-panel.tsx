@@ -10,7 +10,7 @@ import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-c
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { felineFormsAtLevel, guardianFelinePrefix, guardianFelineRounds, type ActiveGuardianFeline } from "./guardian-feline";
-import { DefensiveAidControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult } from "./nimble-guardian-controls";
+import { DefensiveAidControls, FelineCombatControls, FelineTrampleControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult, type TrampleTarget } from "./nimble-guardian-controls";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
@@ -49,7 +49,7 @@ type StunningFistAttempt = {
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
-type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean };
+type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean };
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
@@ -154,7 +154,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   energyResistances?: Partial<Record<FistEnergy, number>>;
   ironBodyActive?: boolean;
   catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
-  guardianFeline?: { level: number; form?: ActiveGuardianFeline; cannotTransform: boolean;
+  guardianFeline?: { level: number; form?: ActiveGuardianFeline; cannotTransform: boolean; strength: number; trampleDc: number;
     ki: { remaining: number; spend: (points: number) => void } };
   defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
     mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
@@ -356,6 +356,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
   const [felineStandardUsed, setFelineStandardUsed] = useState(false);
+  const [felineRakeUsed, setFelineRakeUsed] = useState(false);
+  const [felineHits, setFelineHits] = useState<string[]>([]);
   const [defensiveMasteryDamage, setDefensiveMasteryDamage] = useState<DefensiveMasteryResult>();
   const [incomingReflexDc, setIncomingReflexDc] = useState("10");
   const [useCatsLuckForDamage, setUseCatsLuckForDamage] = useState(false);
@@ -496,6 +498,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setNextSwiftReason(undefined);
     setDefensiveMasteryDamage(undefined);
     setFelineStandardUsed(false);
+    setFelineRakeUsed(false);
+    setFelineHits([]);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
     setHazardEscapePending(false);
@@ -796,6 +800,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const endGuardianFeline = () => {
     if (!guardianFeline?.form || guardianFeline.cannotTransform || felineStandardUsed) return;
     setFelineStandardUsed(true);
+    setFelineHits([]);
     onEffectsChange((current) => current.filter(({ id }) => !id.startsWith(guardianFelinePrefix)));
   };
   const useDefensiveAid = (input: DefensiveAidInput) => {
@@ -1223,8 +1228,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }
     }
   };
-  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction }: AttackOptions = {}) => {
-    if (outOfMeleeReach(attack)) return;
+  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction, felineCharge }: AttackOptions = {}) => {
+    if (!felineCharge && outOfMeleeReach(attack)) return;
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
       && !elementalFist.spentThisRound && elementalFist.remaining > 0
@@ -1236,7 +1241,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0);
+    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0);
     const result = rollD20Check(attackModifier);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
     const concealment = resolution.hit && counterMissChance ? rollDice(1, 100).total : undefined;
@@ -1267,6 +1272,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         flurryStrike ? palmAttempt?.name : undefined,
         fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
         attack.nonlethal ? "Nonlethal attack" : undefined,
+        felineCharge ? "Pounce (+2 charge)" : undefined,
       ].filter(Boolean).join(" · "),
       rolls: result.rolls,
       total: result.total,
@@ -1305,6 +1311,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       });
     }
     if (hit) {
+      if (guardianFeline?.form && attack.naturalRider) setFelineHits((current) =>
+        current.includes(attack.id) ? current : [...current, attack.id]);
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       const strikeDamage = softstrikeDamage || attack.physicalDamageType
         ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
@@ -1332,6 +1340,79 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       });
     }
     return hit;
+  };
+  const felineRiders = guardianFeline?.form && !guardianFeline.cannotTransform ? activeAttacks.filter(({ id, naturalRider }) => felineHits.includes(id)
+    && (naturalRider === "trip" || (naturalRider === "grab" && grappleCondition === "none" && !grabHold))) : [];
+  const canFelineMoveAttack = Boolean(guardianFeline?.form && !guardianFeline.cannotTransform
+    && !felineStandardUsed && !grabHold && grappleCondition === "none" && (maneuvers?.landSpeed ?? 0) > 0);
+  const canFelineCharge = Boolean(canFelineMoveAttack && guardianFeline?.form?.pounce);
+  const canFelineRake = Boolean(guardianFeline?.form?.rake && !guardianFeline.cannotTransform && !felineRakeUsed
+    && !grappleStartedThisRound && targetDistance <= guardianFeline.form.reach && (grabHold || grappleCondition === "pinning"));
+  const useFelinePounce = (distance: number) => {
+    const form = guardianFeline?.form;
+    if (!form || !maneuvers || !canFelineCharge || distance < 10 || distance > maneuvers.landSpeed * 2) return;
+    setFelineStandardUsed(true);
+    setFelineRakeUsed(true);
+    setTargetDistance(form.reach);
+    onEffectsChange((current) => [...current.filter(({ id }) => id !== "guardian-feline-charge-ac"), {
+      id: "guardian-feline-charge-ac", name: "Pounce charge penalty", target: "armorClass", bonus: -2,
+      roundsRemaining: 1, description: "Charge applies -2 AC until your next turn.",
+    }]);
+    for (const attack of activeAttacks.filter(({ naturalReach, id }) => naturalReach !== undefined && id !== "unarmed-strike")) {
+      rollAttack(attack, { felineCharge: true });
+    }
+  };
+  const useFelineRake = () => {
+    if (!canFelineRake) return;
+    setFelineRakeUsed(true);
+    for (const attack of activeAttacks.filter(({ rake }) => rake)) rollAttack(attack);
+  };
+  const resolveFelineRider = (weapon: EquipmentAttack, size: CreatureSize, cmd: number, oneLimb: boolean) => {
+    const form = guardianFeline?.form;
+    if (!form || !maneuvers || !felineRiders.some(({ id }) => id === weapon.id)) return;
+    const grab = weapon.naturalRider === "grab";
+    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(form.size) > (grab ? 0 : 1)) return;
+    const maneuver = grab ? "grapple" : "trip";
+    const singleLimb = grab && oneLimb;
+    const modifier = maneuvers.bonus + (weapon.maneuverModifier ?? maneuvers.attackModifier) + meleeManeuverBonus
+      + maneuverFeatBonus(maneuvers.featIds, maneuver, "improved") + maneuverFeatBonus(maneuvers.featIds, maneuver, "greater")
+      + (maneuvers.maneuverTraining.get(maneuver) ?? 0) + (grab ? 4 : 0) - (singleLimb ? 20 : 0);
+    const roll = rollD20Check(modifier);
+    const { success } = resolveCombatManeuver(roll, cmd, maneuver);
+    setFelineHits((current) => current.filter((id) => id !== weapon.id));
+    if (success && grab) {
+      setGrappleStartedThisRound(true);
+      onGrabHoldChange?.(singleLimb ? "one-limb" : "normal");
+      onGrappleConditionChange?.(singleLimb ? "none" : "grappled");
+    }
+    recordRoll({ label: grab ? "Feline grab" : "Feline trip", formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. CMD ${cmd}`,
+      rolls: roll.rolls, total: roll.total, outcome: roll.outcome,
+      verdict: success ? (grab ? "The opponent is grappled." : "The opponent falls prone.")
+        : grab ? "Grab fails." : "Trip fails. You remain standing.",
+    });
+  };
+  const useFelineTrample = (targets: TrampleTarget[], dc: number) => {
+    const form = guardianFeline?.form;
+    if (!form?.trample || !canFelineMoveAttack || !guardianFeline) return;
+    if (targets.some(({ size }) => creatureSizes.indexOf(size) >= creatureSizes.indexOf(form.size))) return;
+    setFelineStandardUsed(true);
+    const damage = rollDiceExpression(form.trample, Math.floor(guardianFeline.strength * 1.5));
+    const total = Math.max(1, damage.total);
+    for (const target of targets) {
+      const save = target.opportunity ? undefined : rollD20Check(Number(target.reflex));
+      const saved = save && resolveAttackRoll(save, dc).hit;
+      const result = saved ? Math.floor(total / 2) : total;
+      const name = target.name.trim();
+      recordRoll({ label: `Trample damage to ${name}`, formula: `${form.trample} and 1.5 × Strength modifier`,
+        rolls: damage.rolls, total: result, verdict: target.opportunity
+          ? `${name} takes ${result} damage and can roll an attack of opportunity at -4.`
+          : `${name} takes ${result} damage after ${saved ? "succeeding" : "failing"} against DC ${dc}.`,
+      });
+      if (save) recordRoll({ label: `Trample Reflex save for ${name}`,
+        formula: `1d20 ${save.modifier >= 0 ? "+" : "-"} ${Math.abs(save.modifier)} vs. DC ${dc}`,
+        rolls: save.rolls, total: save.total, outcome: save.outcome,
+      });
+    }
   };
   const resolveIncomingManeuver = ({ id, name, modifier, defense }: IncomingManeuver, damage: number) => {
     const adjusted = modifier - damage;
@@ -1740,6 +1821,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
+      {guardianFeline?.form && maneuvers && <FelineCombatControls form={guardianFeline.form}
+        landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
+        riders={felineRiders} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFelineRider} />}
+      {guardianFeline?.form?.trample && <FelineTrampleControls size={guardianFeline.form.size}
+        dc={guardianFeline.trampleDc} blocked={!canFelineMoveAttack} onTrample={useFelineTrample} />}
       {softstrikeDamage && <label className="attack-damage-toggle">
         <input type="checkbox" checked={softstrikeNonlethal} onChange={(event) => setSoftstrikeNonlethal(event.target.checked)} />
         Use Feather Touch for nonlethal attacks
@@ -1911,6 +1997,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         const blocked = grappleCondition === "pinned" || requiresTwoHands;
         const attackBlocked = blocked || outOfMeleeReach(attack);
         const nextDamage = pendingDamage[attack.id]?.[0];
+        if (attack.rake && !nextDamage) return null;
         return <article key={attack.id}>
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
@@ -1930,7 +2017,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             {ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike" && <small>Ghost touch</small>}
           </div>
           <div className="attack-roll-actions">
-            <button type="button" onClick={() => rollAttack(attack)} disabled={attackBlocked}>Roll {attack.name} attack</button>
+            {!attack.rake && <button type="button" onClick={() => rollAttack(attack)} disabled={attackBlocked}>Roll {attack.name} attack</button>}
             <button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button>
             {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={attackBlocked || quiveringPalm.used || !palmTarget.trim()}
               onClick={() => {

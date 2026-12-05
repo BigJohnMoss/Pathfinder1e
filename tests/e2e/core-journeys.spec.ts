@@ -98,6 +98,30 @@ test("resolves Nimble Guardian's ally defense on a narrow phone", async ({ page 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("keeps Guardian Feline and multiple Trample targets usable on a narrow phone", async ({ page }) => {
+  const select = (name: string, value: string) => page.getByRole("combobox", { name, exact: true }).selectOption(value);
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("9");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  await select("Feline form", "warcat");
+  await page.getByRole("button", { name: "Assume feline form (2 ki, standard)", exact: true }).click();
+  await expect(page.getByText("Warcat of Rull (huge animal)", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next round", exact: true }).click();
+  await page.getByRole("button", { name: "Add trample target", exact: true }).click();
+  await page.getByLabel("Trample target 1 name", { exact: true }).fill("Ilya");
+  await page.getByLabel("Trample target 2 name", { exact: true }).fill("Miro");
+  await select("Trample target 2 reaction", "attack");
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByLabel("Trample Reflex DC", { exact: true }).fill("10");
+  await page.getByRole("button", { name: "Resolve trample (full-round)", exact: true }).click();
+  await expect(page.getByLabel("Trample damage to Ilya total", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Trample damage to Miro total", { exact: true }).locator("..")).toContainText("attack of opportunity at -4");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("prepares and casts a Druid spell", async ({ page }) => {
   await page.getByLabel("Class", { exact: true }).selectOption("druid");
   await page.getByLabel("Wisdom base score").fill("16");
