@@ -102,6 +102,7 @@ export interface CharacterDraftV1 {
   bardicPerformanceUsed: number;
   wildShapeUsed: number;
   stunningFistUsed?: number;
+  elementalFistUsed?: number;
   quiveringPalmUsed?: boolean;
   quiveringPalmMark?: QuiveringPalmMark;
   currentHitPoints: number | null;

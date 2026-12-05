@@ -565,6 +565,8 @@ export default function Home() {
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [hasAbilityDamage, setHasAbilityDamage] = useState(false);
   const [stunningFistUsed, setStunningFistUsed] = useState(0);
+  const [elementalFistUsed, setElementalFistUsed] = useState(0);
+  const [elementalFistSpentThisRound, setElementalFistSpentThisRound] = useState(false);
   const [quiveringPalmUsed, setQuiveringPalmUsed] = useState(false);
   const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
   const [stunningFistSpentThisRound, setStunningFistSpentThisRound] = useState(false);
@@ -1010,6 +1012,7 @@ export default function Home() {
       .map((alternative) => ({ ...alternative, classId: archetype.classId }))),
     [allSelectedArchetypes],
   );
+  const isStudentOfStone = allSelectedArchetypes.some(({ id }) => id === "monk-student-of-stone");
   const retainedArchetypeFeatSlots = useMemo(() => {
     const alternatives = archetypeFeatAlternatives.filter((alternative) => alternative.classId === characterClass.id);
     const groups = new Set(alternatives.map((alternative) => alternative.optionGroupId));
@@ -1345,6 +1348,10 @@ export default function Home() {
   const monkClass = progressionClasses.find(({ id }) => id === "monk");
   const monkClassLevel = classLevelMap.monk ?? 0;
   const stunningFistMaximum = monkClassLevel + Math.floor((level - monkClassLevel) / 4);
+  const elementalFistMaximum = isStudentOfStone && maneuverFeatIds.has("elemental-fist")
+    ? stunningFistMaximum + Number(maneuverFeatIds.has("shaitan-style")) + Number(maneuverFeatIds.has("shaitan-skin")) : 0;
+  const elementalFistAcidOnly = isStudentOfStone && progression.features.some((feature) =>
+    feature.id.startsWith("monk-monk-bonus-feat-") && selectedOptions[feature.id] === "elemental-fist");
   const stunningFistMonkLevel = progression.features.some(({ id }) => id === "monk-stunning-fist-1") ? monkClassLevel : 0;
   const palmAbility = progression.features.some(({ id }) => id === "monk-monk-of-the-mantis-disabling-palm-su-15")
     ? { name: "Disabling Palm", outcome: "choice" as const }
@@ -2139,7 +2146,9 @@ export default function Home() {
       benefit: feat.benefit,
       featId: feat.id,
       source: feat.source,
-      choice: feat.choice,
+      choice: isStudentOfStone && feature.optionGroupId === "monk-bonus-feats" && feat.id === "elemental-fist" && feat.choice
+        ? { ...feat.choice, options: feat.choice.options?.filter(({ id }) => id === "acid") }
+        : feat.choice,
     }));
     const retainedBaseOptions = matchingAlternatives.some((alternative) => alternative.mode === "replace") ? [] : (baseGroup?.options ?? []);
     const resolvedGroup: (typeof optionGroups)[number] | undefined = baseGroup && alternativeOptions.length
@@ -3325,6 +3334,10 @@ export default function Home() {
     );
   }, [summonerClassLevel, eidolonBaseFormId]);
   const classDailyResources = [
+    ...(elementalFistMaximum > 0 ? [{
+      id: "elementalFist", label: "Elemental Fist", unit: "use", maximum: elementalFistMaximum,
+      used: Math.min(elementalFistMaximum, elementalFistUsed), onUsedChange: setElementalFistUsed,
+    }] : []),
     ...(reservoir
       ? [
           {
@@ -3412,6 +3425,7 @@ export default function Home() {
   const refreshDay = () => {
     setSpellSlotUses({});
     setStunningFistUsed(0);
+    setElementalFistUsed(0);
     refreshTrackedClassResources(classId);
     if (reservoir) setReservoirPoints(reservoir.dailyRefresh);
     if (classId === "bard" && hasBardicPerformance) setBardicPerformanceUsed(0);
@@ -3421,6 +3435,7 @@ export default function Home() {
   const refreshSecondaryDay = () => {
     setSecondarySpellSlotUses({});
     setStunningFistUsed(0);
+    setElementalFistUsed(0);
     if (secondaryCharacterClass)
       refreshTrackedClassResources(secondaryCharacterClass.id);
     if (secondaryReservoir) setReservoirPoints(secondaryReservoir.dailyRefresh);
@@ -3863,6 +3878,7 @@ export default function Home() {
     nonlethalDamage,
     ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
+    ...(elementalFistUsed > 0 ? { elementalFistUsed } : {}),
     ...(quiveringPalmUsed ? { quiveringPalmUsed } : {}),
     ...(quiveringPalmMark ? { quiveringPalmMark } : {}),
     ...(chokehold && grappleCondition === "pinning" ? { chokehold } : {}),
@@ -4661,6 +4677,8 @@ export default function Home() {
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
     setHasAbilityDamage(draft.hasAbilityDamage === true);
     setStunningFistUsed(draft.stunningFistUsed ?? 0);
+    setElementalFistUsed(draft.elementalFistUsed ?? 0);
+    setElementalFistSpentThisRound(false);
     setQuiveringPalmUsed(draft.quiveringPalmUsed ?? false);
     setQuiveringPalmMark(draft.quiveringPalmMark);
     setStunningFistSpentThisRound(false);
@@ -4818,6 +4836,8 @@ export default function Home() {
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
     setStunningFistUsed(0);
+    setElementalFistUsed(0);
+    setElementalFistSpentThisRound(false);
     setQuiveringPalmUsed(false);
     setQuiveringPalmMark(undefined);
     setStunningFistSpentThisRound(false);
@@ -5349,6 +5369,15 @@ export default function Home() {
                   chaoticDr: monkClassLevel >= 15 ? 5 : monkClassLevel >= 10 ? 2 : 0,
                   tremorsense: soulOfStoneRange, ki: monkKi,
                 } : undefined}
+                elementalFist={elementalFistMaximum > 0 ? {
+                  acidOnly: elementalFistAcidOnly,
+                  remaining: Math.max(0, elementalFistMaximum - elementalFistUsed),
+                  spentThisRound: elementalFistSpentThisRound,
+                  spend: (cost) => {
+                    if (cost === 1) setElementalFistSpentThisRound(true);
+                    setElementalFistUsed((used) => Math.min(elementalFistMaximum, used + cost));
+                  },
+                } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,
@@ -5424,7 +5453,7 @@ export default function Home() {
                   },
                   refresh: () => setStunningFistUsed(0),
                 } : undefined}
-                onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); }}
+                onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 ghostTouchGrappleDc={inescapableGrasp && monkClassLevel >= 17 ? 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom : undefined}
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,

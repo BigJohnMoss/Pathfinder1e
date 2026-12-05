@@ -25,6 +25,17 @@ test("exact Monk bonus-feat list additions reach the selector at their published
   }
 });
 
+test("Student of Stone adds each choice at its published Monk bonus-feat level", () => {
+  const alternatives = inferArchetypeFeatAlternatives(archetype("monk-student-of-stone"), feats);
+  assert.deepEqual(alternatives.map(({ minimumLevel, featChoiceIds }) => [minimumLevel, featChoiceIds]), [
+    [6, ["elemental-fist"]],
+    [10, ["shaitan-style"]],
+    [14, ["shaitan-skin"]],
+    [18, ["shaitan-earthblast"]],
+  ]);
+  assert.ok(alternatives.every(({ mode, optionGroupId }) => mode === "augment" && optionGroupId === "monk-bonus-feats"));
+});
+
 test("partially represented Monk feat-list rules stay visible for follow-up", () => {
   for (const id of ["monk-far-strike-monk", "monk-ironskin-monk", "monk-student-of-stone"]) {
     assert.equal(archetypeAutomationSummary(archetype(id), feats, []).manual.some((item) => item.startsWith("Bonus Feat")), true, id);
