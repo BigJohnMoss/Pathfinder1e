@@ -5404,6 +5404,12 @@ export default function Home() {
                 jointLockFatigueRounds={jointLockFatigueRounds}
                 onJointLockChange={setJointLockFatigueRounds}
                 ignoresFlatFooted={uncannyDodge}
+                phantomPresence={progression.features.some(({ id }) => id === "rogue-cat-burglar-phantom-presence-ex-4")}
+                trapSaboteur={progression.features.some(({ id }) => id === "rogue-cat-burglar-trap-saboteur-su-8") ? {
+                  hasTools: !felineFormActive && effectiveInventory.some(({ itemId, quantity, broken }) => itemId === "thieves-tools" && quantity > 0 && !broken),
+                  trapfindingBonus: progression.features.some(({ id }) => id === "trapfinding-1")
+                    ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
+                } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
                 energyResistances={isStudentOfStone
                   ? { ...resilienceEnergy, acid: Math.max(racialAcidResistance, shaitanAcidResistance) }

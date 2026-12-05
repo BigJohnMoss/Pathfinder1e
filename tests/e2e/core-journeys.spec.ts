@@ -122,6 +122,29 @@ test("keeps Guardian Feline and multiple Trample targets usable on a narrow phon
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("suppresses a bypassed Cat Burglar trap on a narrow phone", async ({ page }) => {
+  const select = (name: string, value: string) => page.getByRole("combobox", { name, exact: true }).selectOption(value);
+  await select("Class", "rogue");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "rogue-cat-burglar");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await page.getByRole("tab", { name: "Skills", exact: true }).click();
+  await page.getByRole("spinbutton", { name: "Disable Device ranks", exact: true }).fill("8");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  await select("Device", "trap");
+  await page.getByLabel("Device name", { exact: true }).fill("Hallway plate");
+  await select("Tools", "masterwork");
+  await page.getByRole("checkbox", { name: "Bypass the trap without disarming it", exact: true }).check();
+  await page.evaluate(() => { Math.random = () => 0.95; });
+  await page.getByRole("button", { name: "Resolve trap check", exact: true }).click();
+  await page.getByRole("button", { name: "Suppress trap trigger", exact: true }).click();
+  await expect(page.getByText("Suppressed trap: Hallway plate", { exact: true }).locator("../..")).toContainText("10 rounds");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "End Suppressed trap: Hallway plate (free action)", exact: true }).click();
+  await expect(page.getByText("Suppressed trap: Hallway plate", { exact: true })).toHaveCount(0);
+});
+
 test("prepares and casts a Druid spell", async ({ page }) => {
   await page.getByLabel("Class", { exact: true }).selectOption("druid");
   await page.getByLabel("Wisdom base score").fill("16");
