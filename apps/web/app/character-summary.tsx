@@ -4,10 +4,12 @@ type Progression = { baseAttackBonus: number; skillRanks: number; featSlots: num
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
-export function CombatPanel({ combat, landSpeed, climbSpeed, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
+export function CombatPanel({ combat, landSpeed, climbSpeed, burrowSpeed, creatureType, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
   combat: CombatStats;
   landSpeed: { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }> };
   climbSpeed?: number;
+  burrowSpeed?: number;
+  creatureType?: string;
   armorLimits?: { maximumDexterityBonus?: number; armorCheckPenalty: number };
   equipmentAttackPenalty?: number;
   senses?: Array<{ sense: string; label: string; operation: "grant" | "increase"; range?: number; condition?: string; source: string }>;
@@ -24,6 +26,8 @@ export function CombatPanel({ combat, landSpeed, climbSpeed, armorLimits, equipm
       <div><dt>CMB / CMD</dt><dd>{signed(combat.combatManeuverBonus)} / {combat.combatManeuverDefense}</dd></div>
       <div><dt>Land speed</dt><dd>{landSpeed.speed} ft.</dd></div>
       {climbSpeed !== undefined && <div><dt>Climb speed</dt><dd aria-label="Climb speed">{climbSpeed} ft.</dd></div>}
+      {burrowSpeed !== undefined && <div><dt>Burrow speed</dt><dd aria-label="Burrow speed">{burrowSpeed} ft.</dd></div>}
+      {creatureType && <div><dt>Creature type</dt><dd>{creatureType}</dd></div>}
       <div><dt>Average HP</dt><dd>{combat.averageHitPoints}</dd></div>
     </dl>
     <p className="hint" aria-label="Land speed calculation">Base {landSpeed.baseSpeed} ft. · {landSpeed.armorCategory === "none" ? "no armor" : `${landSpeed.armorCategory} armor`} · {landSpeed.load} load{landSpeed.adjustments.length ? ` · ${landSpeed.adjustments.map((adjustment) => `${adjustment.source}: ${adjustment.label}`).join(", ")}` : ""}</p>

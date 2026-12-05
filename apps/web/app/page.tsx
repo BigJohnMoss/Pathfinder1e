@@ -53,6 +53,7 @@ import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId }
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
 import { treetopFreedomFeatureId, woodAffinityItemPrefix } from "./treetop-monk-controls";
+import { bonesOfStoneChaoticId, bonesOfStoneMagicId, soulOfStoneId } from "./student-of-stone-controls";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
@@ -568,6 +569,7 @@ export default function Home() {
   const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
   const [stunningFistSpentThisRound, setStunningFistSpentThisRound] = useState(false);
   const [woodLungeAttackStarted, setWoodLungeAttackStarted] = useState(false);
+  const [stoneGrounded, setStoneGrounded] = useState(false);
   const [grappleCondition, setGrappleCondition] = useState<GrappleCondition>("none");
   const [grabHold, setGrabHold] = useState<GrabHold>();
   const [chokehold, setChokehold] = useState<Chokehold>();
@@ -1277,6 +1279,7 @@ export default function Home() {
         !sourceFeatureId || (
           sourceFeatureId !== "monk-disciple-of-wholeness-hone-body-su-5"
           && sourceFeatureId !== "monk-disciple-of-wholeness-greater-hone-body-su-11"
+          && sourceFeatureId !== "monk-student-of-stone-bones-of-stone-su-7"
           && !selectedArchetypeArmorBenefits.handledFeatureIds.includes(sourceFeatureId)
         )),
       ...selectedArchetypeArmorBenefits.defenses,
@@ -1514,6 +1517,16 @@ export default function Home() {
   const hasBranchRunner = progression.features.some(({ id }) => id === "monk-treetop-monk-branch-runner-ex-3");
   const hasWoodAffinity = progression.features.some(({ id }) => id === "monk-treetop-monk-wood-affinity-su-5");
   const hasTreetopFreedom = progression.features.some(({ id }) => id === treetopFreedomFeatureId);
+  const hardAsStone = progression.features.some(({ id }) => id === "monk-student-of-stone-hard-as-stone-ex-2");
+  const strengthOfStone = progression.features.some(({ id }) => id === "monk-student-of-stone-strength-of-stone-ex-3");
+  const groundedStone = strengthOfStone && stoneGrounded;
+  const bonesOfStone = progression.features.some(({ id }) => id === "monk-student-of-stone-bones-of-stone-su-7");
+  const bodyOfStone = progression.features.some(({ id }) => id === "monk-student-of-stone-body-of-stone-ex-9");
+  const soulOfStoneRange = progression.features.some(({ id }) => id === "monk-student-of-stone-soul-of-stone-su-12")
+    ? monkClassLevel >= 16 ? 30 : 15 : 0;
+  const stoneSelf = progression.features.some(({ id }) => id === "monk-student-of-stone-stone-self-20");
+  const tremorsense = Math.max(stoneSelf ? 20 : 0, activeEffects.some(({ id }) => id === soulOfStoneId) ? soulOfStoneRange : 0);
+  const stoneFortification = bodyOfStone ? Math.max(25, ...selectedArchetypeArmorBenefits.defenses.filter(({ kind }) => kind === "fortification").map(({ value }) => value)) : 0;
   const climbSpeed = ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const landSpeed = useMemo(() => {
     const adjusted = characterLandSpeed(
@@ -3940,9 +3953,9 @@ export default function Home() {
     const modifiedAttack = {
       ...attack,
       proficientOnlyWithBludgeoning: bludgeoningOnlyWeaponIds.has(attack.id),
-      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
+      attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone) + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
       maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
-      damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
+      damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
       criticalConfirmationBonus: criticalPerfection && isKensaiWeapon ? kensaiIntelligenceBonus : undefined,
     };
     const hasWeaponMastery = (kensaiWeaponMastery && isKensaiWeapon) || attack.id === fighterMasteredWeaponId;
@@ -3950,9 +3963,9 @@ export default function Home() {
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
     ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
-    attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+    attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone),
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
-    damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls,
+    damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
   }];
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
   const serializedCharacterDraft = JSON.stringify(characterDraft);
@@ -4652,6 +4665,7 @@ export default function Home() {
     setQuiveringPalmMark(draft.quiveringPalmMark);
     setStunningFistSpentThisRound(false);
     setWoodLungeAttackStarted(false);
+    setStoneGrounded(false);
     setGrappleCondition(draft.grappleCondition ?? "none");
     setGrabHold(draft.grabHold);
     setChokehold(draft.chokehold);
@@ -4808,6 +4822,7 @@ export default function Home() {
     setQuiveringPalmMark(undefined);
     setStunningFistSpentThisRound(false);
     setWoodLungeAttackStarted(false);
+    setStoneGrounded(false);
     setGrappleCondition("none");
     setGrabHold(undefined);
     setChokehold(undefined);
@@ -5224,6 +5239,8 @@ export default function Home() {
               <CombatPanel
                 combat={combat}
                 climbSpeed={climbSpeed}
+                burrowSpeed={stoneSelf ? 20 : undefined}
+                creatureType={stoneSelf ? "Outsider (native, earth)" : undefined}
                 landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
                   adjustments: [...landSpeed.adjustments, { label: "Movement restricted", bonus: -landSpeed.speed, source: pinned ? "Pinned" : "Grappled" }],
@@ -5231,8 +5248,9 @@ export default function Home() {
                 armorLimits={armorLimits}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 senses={[
-                  ...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses,
+                  ...ancestrySenses, ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"), ...oracleCurse.senses,
                   ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
+                  ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
                 ]}
                 defenses={[
                   ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
@@ -5244,6 +5262,9 @@ export default function Home() {
                     kind: "immunity" as const, value: 0, qualifier: "poison", source: "Greater Hone Body",
                   }] : []),
                   ...(armorMasteryDefense ? [armorMasteryDefense] : []),
+                  ...activeEffects.flatMap(({ id, bonus }) => id === bonesOfStoneMagicId || (id === bonesOfStoneChaoticId && !stoneSelf) ? [{
+                    kind: "damageReduction" as const, value: bonus, qualifier: id === bonesOfStoneMagicId ? "magic" : "chaotic", source: "Bones of Stone",
+                  }] : []),
                   ...(ironBodyActive ? [
                     { kind: "damageReduction" as const, value: 15, qualifier: "adamantine", source: "Iron Body" },
                     { kind: "immunity" as const, value: 0, qualifier: "blindness, critical hits, ability damage, deafness, disease, drowning, electricity, poison, stunning, and effects requiring physiology or respiration", source: "Iron Body" },
@@ -5320,6 +5341,13 @@ export default function Home() {
                     const item = equipmentItems.find(({ id, wooden }) => id === itemId && wooden);
                     return item ? [{ id: item.id, name: item.name }] : [];
                   }),
+                } : undefined}
+                studentOfStone={hardAsStone ? {
+                  armorClass: combat.armorClass,
+                  grounded: strengthOfStone ? { checked: groundedStone, onChange: setStoneGrounded } : undefined,
+                  fortification: stoneFortification, stoneSelf, bones: bonesOfStone,
+                  chaoticDr: monkClassLevel >= 15 ? 5 : monkClassLevel >= 10 ? 2 : 0,
+                  tremorsense: soulOfStoneRange, ki: monkKi,
                 } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
@@ -5430,6 +5458,7 @@ export default function Home() {
                   attackModifier: meleeAttackModifier,
                   trainingByWeapon,
                   maneuverTraining,
+                  strengthOfStone: groundedStone,
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,

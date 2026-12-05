@@ -14,6 +14,7 @@ import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuver
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
 import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, spiritSenseEffectId, type CalmingStrikeInput, type SoulJudgmentInput } from "./soul-shepherd-controls";
 import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
+import { StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, soulOfStoneId, type ArmorClassVariant, type StoneBypass } from "./student-of-stone-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -133,7 +134,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -164,6 +165,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   treetop?: {
     ki: NonNullable<MonkFlurry["ki"]>; canLunge: boolean; canUseFreedom: boolean;
     madeAttackThisTurn: boolean; onAttack: () => void; brokenItems: Array<{ id: string; name: string }>;
+  };
+  studentOfStone?: {
+    armorClass: Record<ArmorClassVariant, number>;
+    grounded?: { checked: boolean; onChange: (grounded: boolean) => void };
+    fortification: number;
+    stoneSelf: boolean;
+    bones: boolean;
+    chaoticDr: number;
+    tremorsense: number;
+    ki?: NonNullable<MonkFlurry["ki"]>;
   };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
@@ -272,6 +283,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [damageFromAttack, setDamageFromAttack] = useState(true);
   const [incomingDamageType, setIncomingDamageType] = useState("physical");
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
+  const [stoneBypass, setStoneBypass] = useState<Record<StoneBypass, boolean>>({ magic: false, chaotic: false });
+  const [fortificationExtra, setFortificationExtra] = useState(0);
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
   const [flurryTurn, setFlurryTurn] = useState(0);
@@ -447,7 +460,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     ...recurringHealing.filter((rule) => rule.kind === "regeneration" && recurringRuleIsActive(rule)).map((rule) => rule.value),
     ...effects.filter((effect) => ["self", "allies"].includes(effect.target)).map((effect) => effect.regeneration ?? 0),
   );
-  const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction, ...effects.filter((effect) => effect.target === "damageReduction").map((effect) => effect.bonus));
+  const magicStoneDr = effects.find(({ id }) => id === bonesOfStoneMagicId)?.bonus ?? 0;
+  const chaoticStoneDr = Math.max(studentOfStone?.stoneSelf ? 5 : 0, effects.find(({ id }) => id === bonesOfStoneChaoticId)?.bonus ?? 0);
+  const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction,
+    stoneBypass.magic ? 0 : magicStoneDr, stoneBypass.chaotic ? 0 : chaoticStoneDr,
+    ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
     setFlurryTurn((current) => current + 1);
     setLifeGivingHit(undefined);
@@ -577,12 +594,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     return { result, rolls, formula };
   };
   const takeDamage = () => {
+    let amount = adjustment;
+    if (studentOfStone?.fortification && damageFromAttack && fortificationExtra > 0) {
+      const check = rollDice(1, 100);
+      const negated = check.total <= studentOfStone.fortification;
+      const extra = Math.min(amount, fortificationExtra);
+      if (negated) amount -= extra;
+      recordRoll({ label: "Body of Stone fortification", formula: `1d100 · ${studentOfStone.fortification}%`, rolls: check.rolls, total: check.total,
+        verdict: negated ? `Fortification negates ${extra} extra damage.` : "The extra damage applies." });
+      setFortificationExtra(0);
+    }
     const energyDamage = Boolean(ironBodyActive || energyResistances) && incomingDamageType !== "physical";
     const resistance = energyResistances && (incomingDamageType === "cold" || incomingDamageType === "electricity")
       ? energyResistances[incomingDamageType] : 0;
     const damage = ironBodyActive && incomingDamageType === "electricity" ? 0
-      : ironBodyActive && (incomingDamageType === "fire" || incomingDamageType === "acid") ? Math.floor(adjustment / 2)
-        : Math.max(0, adjustment - resistance);
+      : ironBodyActive && (incomingDamageType === "fire" || incomingDamageType === "acid") ? Math.floor(amount / 2)
+        : Math.max(0, amount - resistance);
     const reducedDamage = Math.max(0, damage - (damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
@@ -815,6 +842,26 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     treetop.ki.spend(1);
     const id = item.id ? woodAffinityItemPrefix + item.id : `treetop-wood-other-${item.name.toLowerCase()}`.slice(0, 80);
     addTrackedCondition(`Wood Affinity · ${item.name}`, "Treat this wooden object as intact until the effect expires.", 10, { id, target: "self" });
+  };
+  const activateStoneProtection = (protection: StoneBypass | "tremorsense") => {
+    if (!studentOfStone?.ki?.remaining || swiftMaintenanceSpent) return;
+    const reduction = protection === "chaotic" ? studentOfStone.chaoticDr : protection === "magic" && studentOfStone.bones ? 2 : 0;
+    const sense = protection === "tremorsense" ? studentOfStone.tremorsense : 0;
+    if (!reduction && !sense) return;
+    studentOfStone.ki.spend(1);
+    setSwiftMaintenanceSpent(true);
+    const id = sense ? soulOfStoneId : protection === "magic" ? bonesOfStoneMagicId : bonesOfStoneChaoticId;
+    const effect: ActiveEffect = sense
+      ? { id, name: "Soul of Stone", target: "self", bonus: 0, roundsRemaining: 1, description: `Sense ground contact within ${sense} ft.` }
+      : { id, name: "Bones of Stone", target: "damageReduction", bonus: reduction, roundsRemaining: 1, description: `DR ${reduction}/${protection}` };
+    onEffectsChange((current) => [...current.filter((item) => item.id !== id), effect]);
+  };
+  const confirmIncomingStoneCritical = (modifier: number, dc: number) => {
+    const check = rollD20Check(modifier);
+    const confirmed = resolveAttackRoll(check, dc).hit;
+    recordRoll({ label: "Hard as Stone confirmation", formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)} · AC ${dc}`,
+      rolls: check.rolls, total: check.total, outcome: check.outcome,
+      verdict: confirmed ? "The opponent confirms the critical." : "The attack remains an ordinary hit." });
   };
   const startWoodLunge = () => {
     if (!canStartWoodLunge || !treetop?.ki.remaining) return;
@@ -1382,6 +1429,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         value={Math.min(adjustment, incomingPrecision)} onChange={(event) => {
           setIncomingPrecision(Math.max(0, Math.min(adjustment, Math.trunc(Number(event.target.value)) || 0)));
         }} /><small>Resilient Body converts the precision portion of the damage to nonlethal.</small></label>}
+      {Boolean(studentOfStone?.fortification) && damageFromAttack && <label>Extra damage from critical or sneak attack
+        <input type="number" min={0} max={adjustment} value={Math.min(adjustment, fortificationExtra)}
+          onChange={(event) => setFortificationExtra(Math.min(adjustment, Math.max(0, Math.trunc(Number(event.target.value)) || 0)))} />
+      </label>}
       <button type="button" className="damage-button" onClick={takeDamage}>Take {adjustment} damage</button>
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
@@ -1396,6 +1447,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       </label>}
       {ironBodyActive && <p className="hint">Iron Body prevents drinking and playing wind instruments. You weigh ten times as much, sink in water, and are vulnerable to special attacks against iron golems.</p>}
       {currentDamageReduction > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses damage reduction" type="checkbox" checked={damageBypassesDamageReduction} onChange={event => setDamageBypassesDamageReduction(event.target.checked)} />Damage bypasses damage reduction</label>}
+      {([["magic", magicStoneDr], ["chaotic", chaoticStoneDr]] as const).filter(([, value]) => value > 0)
+        .map(([bypass]) => <label key={bypass} className="attack-damage-toggle"><input type="checkbox" checked={stoneBypass[bypass]}
+          onChange={(event) => setStoneBypass((current) => ({ ...current, [bypass]: event.target.checked }))} /> Incoming attack is {bypass === "magic" ? "magical" : "chaotic"}</label>)}
       {currentRegeneration > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses regeneration" type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />Damage bypasses regeneration</label>}
     </div>
     {roundHealingResult && <p role="status">{roundHealingResult}</p>}
@@ -1436,6 +1490,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       Activate Spirit Sense for {spiritSense.rounds} {spiritSense.rounds === 1 ? "round" : "rounds"} (1 ki, swift)
     </button>}
     {soulJudgment && <SoulJudgmentControls remaining={soulJudgment.ki.remaining} used={dispelUsedThisRound} onJudge={useSoulJudgment} />}
+    {studentOfStone && <>
+      <StoneConfirmationControls armorClass={studentOfStone.armorClass} onConfirm={confirmIncomingStoneCritical} />
+      {studentOfStone.grounded && <label className="attack-damage-toggle"><input type="checkbox" checked={studentOfStone.grounded.checked}
+        onChange={(event) => studentOfStone.grounded?.onChange(event.target.checked)} /> You and your opponent are touching the ground</label>}
+      {studentOfStone.bones && studentOfStone.ki && <fieldset className="precision-damage-controls">
+        <legend>Student of Stone ki</legend>
+        <button type="button" disabled={swiftMaintenanceSpent || studentOfStone.ki.remaining < 1} onClick={() => activateStoneProtection("magic")}>
+          Gain DR 2/magic (1 ki, swift)
+        </button>
+        {studentOfStone.chaoticDr > 0 && <button type="button" disabled={swiftMaintenanceSpent || studentOfStone.ki.remaining < 1}
+          onClick={() => activateStoneProtection("chaotic")}>Gain DR {studentOfStone.chaoticDr}/chaotic (1 ki, swift)</button>}
+        {studentOfStone.tremorsense > 0 && <button type="button" disabled={swiftMaintenanceSpent || studentOfStone.ki.remaining < 1}
+          onClick={() => activateStoneProtection("tremorsense")}>Gain tremorsense {studentOfStone.tremorsense} ft. (1 ki, swift)</button>}
+      </fieldset>}
+    </>}
     {treetop && <WoodAffinityControls brokenItems={treetop.brokenItems} remaining={treetop.ki.remaining}
       canLunge={canStartWoodLunge} lunging={woodLungeActive} onRestore={restoreBrokenWood}
       onLunge={treetop.canLunge ? startWoodLunge : undefined}

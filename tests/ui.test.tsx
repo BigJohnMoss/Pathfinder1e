@@ -3278,6 +3278,92 @@ test("Treetop Monk uses wooden Lunge reach and escapes grapples with one-round F
   assert.match(input("Monk Ki Pool remaining").textContent ?? "", /^5\/7/);
 });
 
+test("Student of Stone resolves grounded bonuses and incoming critical defenses", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const btn = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  const confirmationResult = () => input("Hard as Stone confirmation total").closest("li")?.textContent ?? "";
+  const attack = () => btn("Roll Unarmed strike attack").closest("article")?.textContent ?? "";
+  await user.selectOptions(input("Class"), "monk");
+  await user.selectOptions(input("Ancestry"), "oread");
+  await user.selectOptions(input("Archetype"), "monk-student-of-stone");
+  edit("Level", "9");
+  await tab("Actions");
+  assert.ok(screen.getByText("Fortification 25% (critical hits and sneak attacks)", { exact: true }));
+  const baseAc = Number(screen.getByText("AC / touch / flat-footed").nextElementSibling?.textContent?.split(" / ")[0]);
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    edit("Opponent critical confirmation modifier", String(baseAc - 8));
+    await user.click(btn(`Roll incoming critical confirmation (AC ${baseAc + 4})`));
+    assert.match(confirmationResult(), /ordinary hit/);
+    const oldAttack = Number(attack().match(/Attack ([+-]\d+)/)?.[1]);
+    const oldDamage = Number(attack().match(/Damage \d+d\d+ ([+-]\d+)/)?.[1] ?? 0);
+    await user.click(input("You and your opponent are touching the ground"));
+    assert.match(attack(), new RegExp(`Attack \\+${oldAttack + 1} · Damage .* \\+${oldDamage + 1}`));
+    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await user.selectOptions(input("Maneuver"), "trip");
+    assert.ok(screen.getByText(/Strength of Stone adds \+1 to the check and CMD/));
+    await user.selectOptions(input("Maneuver"), "dirty-trick");
+    assert.equal(screen.queryByText(/Strength of Stone adds \+1 to the check and CMD/), null);
+    Math.random = () => 0;
+    edit("Current HP", "40");
+    edit("Hit point adjustment", "15");
+    edit("Extra damage from critical or sneak attack", "5");
+    await user.click(btn("Take 15 damage"));
+    assert.equal(input("Current HP").value, "30");
+    assert.match(input("Body of Stone fortification total").closest("li")?.textContent ?? "", /negates 5 extra damage/);
+  } finally { Math.random = originalRandom; }
+});
+
+test("Student of Stone shares timed ki defenses and applies the Stone Self capstone", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const btn = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  await user.selectOptions(input("Class"), "monk");
+  await user.selectOptions(input("Ancestry"), "oread");
+  await user.selectOptions(input("Archetype"), "monk-student-of-stone");
+  edit("Level", "12");
+  await tab("Actions");
+  edit("Current HP", "40");
+  edit("Hit point adjustment", "10");
+  await user.click(btn("Gain DR 2/magic (1 ki, swift)"));
+  assert.ok(screen.getByText("DR 2/magic", { exact: true, selector: "strong" }));
+  assert.equal(btn("Gain tremorsense 15 ft. (1 ki, swift)").disabled, true);
+  await user.click(btn("Take 10 damage"));
+  assert.equal(input("Current HP").value, "32");
+  await user.click(input("Incoming attack is magical"));
+  await user.click(btn("Take 10 damage"));
+  assert.equal(input("Current HP").value, "22");
+  await user.click(btn("Next round"));
+  assert.equal(screen.queryByText("DR 2/magic", { exact: true, selector: "strong" }), null);
+  await user.click(btn("Gain DR 2/chaotic (1 ki, swift)"));
+  await user.click(btn("Take 10 damage"));
+  assert.equal(input("Current HP").value, "14");
+  await user.click(btn("Next round"));
+  await user.click(btn("Gain tremorsense 15 ft. (1 ki, swift)"));
+  assert.ok(screen.getByText("Tremorsense 15 ft.", { exact: true }));
+  await user.click(btn("Next round"));
+  assert.equal(screen.queryByText("Tremorsense 15 ft.", { exact: true }), null);
+  await tab("Basic info");
+  edit("Level", "20");
+  await tab("Actions");
+  assert.equal(input("Burrow speed").textContent, "20 ft.");
+  assert.ok(screen.getByText("Outsider (native, earth)", { exact: true }));
+  assert.ok(screen.getByText("DR 5/chaotic", { exact: true, selector: "strong" }));
+  assert.ok(screen.getByText("Tremorsense 20 ft.", { exact: true }));
+  await user.click(btn("Gain tremorsense 30 ft. (1 ki, swift)"));
+  assert.ok(screen.getByText("Tremorsense 30 ft.", { exact: true }));
+  await user.click(btn("Next round"));
+  assert.ok(screen.getByText("Tremorsense 20 ft.", { exact: true }));
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
