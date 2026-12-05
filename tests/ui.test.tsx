@@ -5409,6 +5409,40 @@ test("uses Kineticist class levels for a Kinetic Knight's armor and shield profi
   assert.doesNotMatch(limits(), /Equipment attack penalty/);
 });
 
+test("new and existing ancestries unlock the matching archetypes and apply the new racial traits", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const select = (name: string, value: string) => user.selectOptions(screen.getByLabelText(name, { exact: true }), value);
+  const option = (name: string) => screen.getByRole("option", { name, exact: true }) as HTMLOptionElement;
+  const skillTotal = (name: string) => screen.getByLabelText(`${name} ranks`).closest("label")?.querySelector(".skill-total strong")?.textContent ?? "";
+  await select("Class", "alchemist");
+  assert.equal(option("Fire Bomber").disabled, true);
+  await select("Ancestry", "goblin");
+  assert.equal(option("Fire Bomber").disabled, false);
+  assert.equal(option("Alchemical Trapper").disabled, true);
+  await select("Archetype", "alchemist-fire-bomber");
+  await tab("Skills");
+  assert.match(skillTotal("Ride"), /^\+6\b/);
+  assert.match(skillTotal("Stealth"), /^\+10\b/);
+  await select("Ancestry", "kobold");
+  assert.equal(option("Fire Bomber").disabled, true);
+  assert.equal(option("Alchemical Trapper").disabled, false);
+  await select("Class", "monk");
+  await select("Ancestry", "vanara");
+  assert.equal(option("Treetop Monk").disabled, false);
+  assert.equal(option("Student of Stone").disabled, true);
+  assert.match(skillTotal("Climb"), /^\+8\b/);
+  await select("Ancestry", "oread");
+  assert.equal(option("Treetop Monk").disabled, true);
+  assert.equal(option("Student of Stone").disabled, false);
+  await tab("Actions");
+  assert.ok(screen.getByText("Acid resistance 5", { exact: true }));
+  assert.ok(screen.getByText("Darkvision 60 ft.", { exact: true }));
+  await select("Ancestry", "hobgoblin");
+  assert.equal(option("Ironskin Monk").disabled, false);
+});
+
 test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

@@ -1,0 +1,26 @@
+{
+  "id": "oread",
+  "name": "Oread",
+  "size": "medium",
+  "speed": 20,
+  "type": "outsider",
+  "subtypes": ["native"],
+  "abilityModifiers": {
+    "fixed": {"strength": 2, "wisdom": 2, "charisma": -2}
+  },
+  "languages": {
+    "automatic": ["Common", "Terran"],
+    "bonus": ["Aquan", "Auran", "Dwarven", "Elven", "Gnome", "Halfling", "Ignan", "Undercommon"]
+  },
+  "traits": [
+    {"id": "oread-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "oread-magic-stone", "name": "Spell-Like Ability", "summary": "Use magic stone once per day as a spell-like ability at your character level. Its DC is 11 + your Charisma modifier."},
+    {"id": "oread-acid-resistance", "name": "Energy Resistance", "summary": "Gain acid resistance 5.", "energyResistance": {"energy": "acid", "value": 5}},
+    {"id": "oread-earth-affinity", "name": "Earth Affinity", "summary": "Earth elemental bloodline sorcerers count Charisma as 2 points higher for sorcerer spells and class abilities. Earth domain clerics gain +1 caster level for that domain’s spells and powers."}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 144,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Oread"
+  }
+}

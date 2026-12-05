@@ -113,11 +113,11 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Alchemist%20Plague%20Bringer"
   },
-  "manualRequirements": [
-    "Restricted to Ratfolk characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "ratfolk" }
   ],
   "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Plague vials expose their one-hour preparation restriction, standard-action drinking and weapon infection, scaling save DC, 10-minute-per-level active duration, sickened duration, disease resistance, and disease immunity. Ratfolk ancestry eligibility remains advisory until that ancestry enters the builder."
+    "Plague vials expose their one-hour preparation restriction, standard-action drinking and weapon infection, scaling save DC, 10-minute-per-level active duration, sickened duration, disease resistance, and disease immunity."
   ]
 }

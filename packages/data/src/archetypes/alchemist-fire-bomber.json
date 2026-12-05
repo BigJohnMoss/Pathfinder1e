@@ -88,7 +88,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Alchemist%20Fire%20Bomber"
   },
-  "manualRequirements": [
-    "Restricted to Goblin characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "goblin" }
   ]
 }

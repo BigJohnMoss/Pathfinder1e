@@ -155,7 +155,7 @@
   "mechanicalNotes": [
     "The mandatory Perform (sing) versatile performance, level-scaled Yapping Song penalties, Frightful Song DC/range/condition, performance costs, and 24-hour immunity are automated."
   ],
-  "manualRequirements": [
-    "Restricted to Kobold characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "kobold" }
   ]
 }

@@ -62,7 +62,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Summoner%20Shaitan%20Binder"
   },
-  "manualRequirements": [
-    "Restricted to Oread characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "oread" }
   ]
 }

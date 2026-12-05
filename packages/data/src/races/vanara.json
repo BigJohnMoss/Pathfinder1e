@@ -1,0 +1,26 @@
+{
+  "id": "vanara",
+  "name": "Vanara",
+  "size": "medium",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": ["vanara"],
+  "abilityModifiers": {
+    "fixed": {"dexterity": 2, "wisdom": 2, "charisma": -2}
+  },
+  "languages": {
+    "automatic": ["Common", "Vanaran"],
+    "bonus": ["Aklo", "Celestial", "Elven", "Gnome", "Goblin", "Sylvan"]
+  },
+  "traits": [
+    {"id": "vanara-climber", "name": "Climb Speed", "summary": "Gain a 20-foot climb speed and a +8 racial bonus on Climb checks.", "skillBonuses": {"Climb": 8}},
+    {"id": "vanara-low-light-vision", "name": "Low-Light Vision", "summary": "See twice as far as a human in dim light.", "sense": {"kind": "low-light-vision"}},
+    {"id": "vanara-nimble", "name": "Nimble", "summary": "Gain +2 racial bonuses on Acrobatics and Stealth checks.", "skillBonuses": {"Acrobatics": 2, "Stealth": 2}},
+    {"id": "vanara-tail", "name": "Prehensile Tail", "summary": "Carry small objects with your tail or retrieve one that is stowed as a swift action."}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 206,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Vanara"
+  }
+}

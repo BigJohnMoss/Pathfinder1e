@@ -76,11 +76,11 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Alchemist%20Bogborn%20Alchemist"
   },
-  "manualRequirements": [
-    "Restricted to Grippli characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "grippli" }
   ],
   "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Amphibious Mutagen tracks mutagen consumption, its normal 10-minute-per-level duration, the amphibious quality, and 15-foot swim speed. Toxic Skin is available as an archetype-only augmentation to normal discovery slots. Grippli eligibility remains advisory until that ancestry enters the builder."
+    "Amphibious Mutagen tracks mutagen consumption, its normal 10-minute-per-level duration, the amphibious quality, and 15-foot swim speed. Toxic Skin is available as an archetype-only augmentation to normal discovery slots."
   ]
 }

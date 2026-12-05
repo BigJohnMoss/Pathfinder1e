@@ -72,7 +72,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Gunslinger%20Gulch%20Gunner"
   },
-  "manualRequirements": [
-    "Restricted to Ratfolk characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "ratfolk" }
   ]
 }

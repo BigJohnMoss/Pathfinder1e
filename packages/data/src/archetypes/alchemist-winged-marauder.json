@@ -89,11 +89,11 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Alchemist%20Winged%20Marauder"
   },
-  "manualRequirements": [
-    "Restricted to Goblin characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "goblin" }
   ],
   "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Flying Beast Tamer requires a dire bat or giant vulture choice, grants a full-Alchemist-level mount, and records the loss of share spells. Class-skill replacements are explicit. Sipping Pet augments normal discovery slots, enforces Infusion through its option prerequisite, and exposes a standard-action liquid workflow gated by item expenditure and mount proximity. Goblin eligibility remains advisory until that ancestry enters the builder."
+    "Flying Beast Tamer requires a dire bat or giant vulture choice, grants a full-Alchemist-level mount, and records the loss of share spells. Class-skill replacements are explicit. Sipping Pet augments normal discovery slots, enforces Infusion through its option prerequisite, and exposes a standard-action liquid workflow gated by item expenditure and mount proximity."
   ]
 }

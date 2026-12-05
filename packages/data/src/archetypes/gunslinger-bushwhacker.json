@@ -67,7 +67,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Gunslinger%20Bushwhacker"
   },
-  "manualRequirements": [
-    "Restricted to Kobold characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "kobold" }
   ]
 }
