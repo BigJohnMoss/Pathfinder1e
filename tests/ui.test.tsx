@@ -3364,6 +3364,50 @@ test("Student of Stone shares timed ki defenses and applies the Stone Self capst
   assert.ok(screen.getByText("Tremorsense 20 ft.", { exact: true }));
 });
 
+test("Student of Stone retains tiered bonus feats and spends acid-only Elemental Fist attempts", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const btn = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name, { exact: true });
+  const option = (level: number, name: string) => within(input(`Bonus Feat level ${level}`)).queryByRole("option", { name, exact: true });
+  await user.selectOptions(input("Class"), "monk");
+  await user.selectOptions(input("Ancestry"), "oread");
+  await user.selectOptions(input("Archetype"), "monk-student-of-stone");
+  fireEvent.change(input("Level"), { target: { value: "18" } });
+  await tab("Features");
+  assert.ok(option(1, "Dodge"));
+  assert.equal(option(2, "Elemental Fist"), null);
+  assert.ok(option(6, "Elemental Fist"));
+  assert.equal(option(6, "Shaitan Style"), null);
+  assert.ok(option(10, "Shaitan Style"));
+  assert.ok(option(14, "Shaitan Skin"));
+  assert.ok(option(18, "Shaitan Earthblast"));
+  await user.selectOptions(input("Bonus Feat level 6"), "elemental-fist");
+  await tab("Actions");
+  assert.ok(screen.getByText("Energy type Acid", { exact: true }));
+  const declare = () => btn("Declare Elemental Fist for next unarmed attack");
+  const lastDamage = () => screen.getAllByLabelText("Elemental Fist damage total")[0];
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    await user.click(declare());
+    await user.click(btn("Roll Unarmed strike attack"));
+    assert.equal(lastDamage().textContent, "0");
+    assert.equal(declare().disabled, true);
+    await user.click(btn("Next round"));
+    Math.random = () => 0.5;
+    await user.click(declare());
+    await user.click(btn("Roll Unarmed strike attack"));
+    assert.equal(lastDamage().textContent, "4");
+    assert.match(lastDamage().closest("li")?.textContent ?? "", /1d6 acid/);
+  } finally { Math.random = originalRandom; }
+  await user.click(btn("Save"));
+  assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").elementalFistUsed, 2);
+  await tab("Features");
+  assert.match(input("Elemental Fist remaining").textContent ?? "", /^16\/18/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);

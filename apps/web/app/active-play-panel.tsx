@@ -14,7 +14,7 @@ import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuver
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
 import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, spiritSenseEffectId, type CalmingStrikeInput, type SoulJudgmentInput } from "./soul-shepherd-controls";
 import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
-import { StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, soulOfStoneId, type ArmorClassVariant, type StoneBypass } from "./student-of-stone-controls";
+import { ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type StoneBypass } from "./student-of-stone-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
@@ -134,7 +134,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -176,6 +176,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     tremorsense: number;
     ki?: NonNullable<MonkFlurry["ki"]>;
   };
+  elementalFist?: { acidOnly: boolean; remaining: number; spentThisRound: boolean; spend: (cost: number) => void };
   resilientBody?: boolean;
   tenetOfLife?: { kiLoss: number; ki?: MonkFlurry["ki"]; abilityModifiers: Record<AbilityName, number>; penalty: number };
   maneuvers?: ManeuverStats;
@@ -285,6 +286,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [stoneBypass, setStoneBypass] = useState<Record<StoneBypass, boolean>>({ magic: false, chaotic: false });
   const [fortificationExtra, setFortificationExtra] = useState(0);
+  const [preparedElementalFist, setPreparedElementalFist] = useState<FistEnergy>();
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
   const [flurryTurn, setFlurryTurn] = useState(0);
@@ -466,6 +468,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     stoneBypass.magic ? 0 : magicStoneDr, stoneBypass.chaotic ? 0 : chaoticStoneDr,
     ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
+    setPreparedElementalFist(undefined);
     setFlurryTurn((current) => current + 1);
     setLifeGivingHit(undefined);
     setHurricaneHits(new Map());
@@ -1120,6 +1123,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction }: AttackOptions = {}) => {
     if (outOfMeleeReach(attack)) return;
     if (treetop?.canLunge) treetop.onAttack();
+    const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
+      && !elementalFist.spentThisRound && elementalFist.remaining > 0
+      ? elementalFist.acidOnly ? "acid" : preparedElementalFist : undefined;
+    if (fistEnergy) {
+      elementalFist?.spend(1);
+      setPreparedElementalFist(undefined);
+    }
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
@@ -1152,6 +1162,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict,
         flurryStrike && stunningAttempt ? stunningAttemptName(stunningAttempt) : undefined,
         flurryStrike ? palmAttempt?.name : undefined,
+        fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
         attack.nonlethal ? "Nonlethal attack" : undefined,
       ].filter(Boolean).join(" · "),
       rolls: result.rolls,
@@ -1159,6 +1170,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       outcome: result.outcome,
       verdict,
     });
+    if (fistEnergy) {
+      const elementalDamage = hit ? rollDice(1, 6) : undefined;
+      recordRoll({ label: "Elemental Fist damage", formula: elementalDamage ? `1d6 ${fistEnergy}` : "Miss",
+        rolls: elementalDamage?.rolls ?? [], total: elementalDamage?.total ?? 0,
+        verdict: elementalDamage ? `Extra ${fistEnergy} damage from Elemental Fist.` : "The missed attack expends one attempt." });
+    }
     if (attack.range === undefined) setSuccessfulMeleeAttackIds((current) => hit ? [...new Set([...current, attack.id])] : current.filter((id) => id !== attack.id));
 
     let confirmed = Boolean(automatic);
@@ -1505,6 +1522,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           onClick={() => activateStoneProtection("tremorsense")}>Gain tremorsense {studentOfStone.tremorsense} ft. (1 ki, swift)</button>}
       </fieldset>}
     </>}
+    {elementalFist && <ElementalFistControls acidOnly={elementalFist.acidOnly} prepared={preparedElementalFist}
+      remaining={elementalFist.remaining} spentThisRound={elementalFist.spentThisRound}
+      onPrepare={setPreparedElementalFist} onCancel={() => setPreparedElementalFist(undefined)} />}
     {treetop && <WoodAffinityControls brokenItems={treetop.brokenItems} remaining={treetop.ki.remaining}
       canLunge={canStartWoodLunge} lunging={woodLungeActive} onRestore={restoreBrokenWood}
       onLunge={treetop.canLunge ? startWoodLunge : undefined}

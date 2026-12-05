@@ -1160,6 +1160,9 @@ export function normalizeCharacterDraft(
     ...(Number.isInteger(draft.stunningFistUsed) && draft.stunningFistUsed > 0
       ? { stunningFistUsed: Math.min(20, draft.stunningFistUsed) }
       : {}),
+    ...(Number.isInteger(draft.elementalFistUsed) && draft.elementalFistUsed > 0
+      ? { elementalFistUsed: Math.min(23, draft.elementalFistUsed) }
+      : {}),
     ...(draft.quiveringPalmUsed === true ? { quiveringPalmUsed: true } : {}),
     ...(typeof draft.quiveringPalmMark?.targetName === "string" && draft.quiveringPalmMark.targetName.trim()
       && Number.isInteger(draft.quiveringPalmMark.daysRemaining) && draft.quiveringPalmMark.daysRemaining > 0
