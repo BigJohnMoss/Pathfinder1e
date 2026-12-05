@@ -513,7 +513,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
     onEffectsChange(effects.flatMap((effect) => {
-      if (effect.daysRemaining) return [effect];
+      if (effect.daysRemaining || effect.id === shaitanStyleId) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
@@ -873,7 +873,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (!shaitan?.style || shaitanStyleActive || swiftMaintenanceSpent) return;
     setSwiftMaintenanceSpent(true);
     addTrackedCondition("Shaitan Style", "Acid Elemental Fist rolls add your Wisdom bonus and deal acid damage on a miss.",
-      99999, { id: shaitanStyleId, target: "self" });
+      1, { id: shaitanStyleId, target: "self" });
   };
   const endShaitanStyle = () => onEffectsChange((current) => current.filter(({ id }) => id !== shaitanStyleId));
   const shaitanReflex = (target: ShaitanTarget, dc: number, ability: string) => {
@@ -2019,7 +2019,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" onClick={addEffect} disabled={!name.trim()}>Add effect</button>
     </div>
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.daysRemaining
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>

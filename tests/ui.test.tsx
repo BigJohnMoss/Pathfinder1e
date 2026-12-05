@@ -3430,6 +3430,7 @@ test("Student of Stone resolves Shaitan misses, acid resistance, and Earthblast 
   await tab("Actions");
   assert.ok(exact("Acid resistance 5"));
   await user.click(btn("Enter Shaitan Style (swift)"));
+  assert.match(screen.getByText("Shaitan Style", { exact: true, selector: "strong" }).closest("li")?.textContent ?? "", /Until ended/);
   assert.equal(btn("Gain DR 5/chaotic (1 ki, swift)").disabled, true);
   assert.ok(exact("Acid resistance 18"));
   await select("Current grapple condition", "pinned");
