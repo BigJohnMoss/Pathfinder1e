@@ -43,6 +43,16 @@ test("builds and persists a martial loadout", async ({ page }) => {
   await expect(page.locator("article").filter({ hasText: "Chain shirt" }).getByRole("checkbox", { name: "Equipped" })).toBeChecked();
 });
 
+test("keeps equipment condition controls inside a narrow viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Storage" }).click();
+  await page.getByLabel("Equipment catalogue").selectOption("spear");
+  await page.getByLabel("Equipment catalogue").selectOption("chain-shirt");
+  await page.getByRole("checkbox", { name: "Spear broken" }).check();
+  await expect(page.getByRole("checkbox", { name: "Spear broken" })).toBeChecked();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("prepares and casts a Druid spell", async ({ page }) => {
   await page.getByLabel("Class", { exact: true }).selectOption("druid");
   await page.getByLabel("Wisdom base score").fill("16");
