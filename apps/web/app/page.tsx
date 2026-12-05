@@ -49,6 +49,7 @@ import {
   type InventoryEntry,
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
+import { activeGuardianFeline, guardianFelineFeatureId, guardianFelinePrefix } from "./guardian-feline";
 import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId } from "./active-play-panel";
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
@@ -589,9 +590,6 @@ export default function Home() {
   const temporarilySoundItemIds = useMemo(() => new Set(activeEffects
     .filter(({ id }) => id.startsWith(woodAffinityItemPrefix))
     .map(({ id }) => id.slice(woodAffinityItemPrefix.length))), [activeEffects]);
-  const effectiveInventory = useMemo(() => temporarilySoundItemIds.size === 0 ? inventory : inventory.map((entry) =>
-    entry.broken && temporarilySoundItemIds.has(entry.itemId) ? { ...entry, broken: false } : entry
-  ), [inventory, temporarilySoundItemIds]);
   const [coins, setCoins] = useState<CoinPurse>({ cp: 0, sp: 0, gp: 0, pp: 0 });
   const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
   const { feats: displayFeats, loading: featCatalogueLoading } =
@@ -736,6 +734,26 @@ export default function Home() {
       ),
     [classLevels],
   );
+  const guardianFelineLevel = progressionClasses.some(({ id, features }) => id === "monk"
+    && features.some(({ id }) => id === guardianFelineFeatureId)) ? classLevelMap.monk ?? 0 : 0;
+  const feline = activeGuardianFeline(activeEffects, guardianFelineLevel);
+  const felineFormActive = Boolean(feline);
+  const combatSize = feline?.size ?? ancestry.size;
+  const effectiveInventory = useMemo(() => {
+    if (!temporarilySoundItemIds.size && !felineFormActive) return inventory;
+    return inventory.map((entry) => {
+      const sound = entry.broken && temporarilySoundItemIds.has(entry.itemId) ? { ...entry, broken: false } : entry;
+      const item = felineFormActive ? equipmentItems.find(({ id }) => id === entry.itemId) : undefined;
+      const melded = item && ["armor", "shield", "weapon"].includes(item.category);
+      return melded ? { ...sound, equipped: false } : sound;
+    });
+  }, [felineFormActive, inventory, temporarilySoundItemIds]);
+  useEffect(() => {
+    if ((!hasSelectedArchetype || archetypeCatalogueLoaded) && !felineFormActive
+      && activeEffects.some(({ id }) => id.startsWith(guardianFelinePrefix))) {
+      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(guardianFelinePrefix)));
+    }
+  }, [activeEffects, archetypeCatalogueLoaded, felineFormActive, hasSelectedArchetype]);
   const effectiveSelectedOptionIds = useMemo(
     () => [...new Set([
       ...Object.values(selectedOptions),
@@ -798,7 +816,7 @@ export default function Home() {
     return grant ? [grant] : [];
   }), [ancestry, selectedAlternateRacialTraitIds, selectedRacialTraitChoices]);
   const hasCatsLuck = effectiveRacialTraits.some(({ id }) => id === "catfolk-cats-luck");
-  const hasSprinter = effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
+  const hasSprinter = !felineFormActive && effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
   const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
     sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
   );
@@ -887,7 +905,7 @@ export default function Home() {
     id.startsWith("monk-tetori-iron-body-su-19-resource-spell-iron-body-") && target === "self");
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
-      equippedArcaneSpellFailureChance(inventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
+      equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
     ) : 0;
   const abilities = useMemo(
     () => {
@@ -912,9 +930,15 @@ export default function Home() {
   const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
-  const combatAbilities = useMemo(() => grappleDexterityPenalty
-    ? { ...abilities, dexterity: Math.max(1, abilities.dexterity - grappleDexterityPenalty) }
-    : abilities, [abilities, grappleDexterityPenalty]);
+  const felineStrength = feline?.strength ?? 0;
+  const felineDexterity = feline?.dexterity ?? 0;
+  const felineArmor = feline?.naturalArmor ?? 0;
+  const felineSpeed = feline?.speed;
+  const combatAbilities = useMemo(() => ({
+    ...abilities,
+    strength: Math.max(1, abilities.strength + felineStrength),
+    dexterity: Math.max(1, abilities.dexterity + felineDexterity - grappleDexterityPenalty),
+  }), [abilities, felineDexterity, felineStrength, grappleDexterityPenalty]);
   const pointBuy = pointBuySummary(baseAbilities, pointBuyBudget);
   useEffect(
     () =>
@@ -1109,7 +1133,7 @@ export default function Home() {
     selectedAlternateRacialTraitIds,
   ]);
   const baseCombat = useMemo(() => {
-    const base = characterCombatStats(characterClass, level, combatAbilities, ancestry.size);
+    const base = characterCombatStats(characterClass, level, combatAbilities, combatSize);
     const willAbility = allSelectedArchetypes
       .map((archetype) => archetype.saveAbilityOverrides?.will)
       .find((ability): ability is AbilityName => Boolean(ability));
@@ -1139,7 +1163,7 @@ export default function Home() {
     combatAbilities,
     allSelectedArchetypes,
     additionalCharacterClasses.length,
-    ancestry.size,
+    combatSize,
     characterClass,
     classLevels,
     level,
@@ -1219,8 +1243,8 @@ export default function Home() {
     () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
     [selectedFeatIds, selectedClassFeatIds, activeTemporaryFeatIds],
   );
-  const shieldEquipped = useMemo(() => inventory.some(({ itemId, equipped }) => equipped
-    && equipmentItems.some(({ id, category }) => id === itemId && category === "shield")), [inventory]);
+  const shieldEquipped = useMemo(() => effectiveInventory.some(({ itemId, equipped }) => equipped
+    && equipmentItems.some(({ id, category }) => id === itemId && category === "shield")), [effectiveInventory]);
   const selectedFeatBonuses = useMemo(
     () =>
       featBonuses(
@@ -1257,7 +1281,7 @@ export default function Home() {
     () => archetypeSenses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
-  const armorCategory = useMemo(() => equippedArmorCategory(inventory), [inventory]);
+  const armorCategory = useMemo(() => equippedArmorCategory(effectiveInventory), [effectiveInventory]);
   const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
   const shieldBonus = useMemo(() => equippedShieldBonus(effectiveInventory, undefined, shieldArmorClass), [effectiveInventory, shieldArmorClass]);
   const fighterArmorMastery = (armorCategory !== "none" || shieldBonus > 0) && progression.features.some(({ id }) => id === "armor-mastery-19");
@@ -1311,8 +1335,8 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap],
   );
   const equipmentLoad = useMemo(
-    () => equipmentEncumbrance(abilities.strength, inventory, ancestry.size, wornArmorWeightMultiplier).load,
-    [abilities.strength, ancestry.size, inventory, wornArmorWeightMultiplier],
+    () => felineFormActive ? "light" : equipmentEncumbrance(abilities.strength, inventory, ancestry.size, wornArmorWeightMultiplier).load,
+    [abilities.strength, ancestry.size, felineFormActive, inventory, wornArmorWeightMultiplier],
   );
   const classArmor = useMemo(
     () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds),
@@ -1407,8 +1431,8 @@ export default function Home() {
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(effectiveInventory, shieldArmorClass);
-    const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))
-      - combatManeuverAbilityModifier(baseCombat.abilityModifiers, ancestry.size);
+    const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))
+      - combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize);
     const defensiveTrainingAdjustment = maneuverFeatIds.has("defensive-combat-training") ? level - baseCombat.baseAttackBonus : 0;
     const armorClassPenalties = activeEffects.filter((effect) => effect.target === "armorClass" && effect.bonus < 0)
       .reduce((total, effect) => total + effect.bonus, 0);
@@ -1458,7 +1482,7 @@ export default function Home() {
       },
       armorClass: {
         normal:
-          baseCombat.armorClass.normal +
+          baseCombat.armorClass.normal + felineArmor +
           selectedArchetypeCombatBonuses.armorClass.normal +
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
@@ -1474,7 +1498,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
-          baseCombat.armorClass.flatFooted +
+          baseCombat.armorClass.flatFooted + felineArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
@@ -1498,7 +1522,8 @@ export default function Home() {
     activeEffects,
     tenetPenalty,
     armorLimits.maximumDexterityBonus,
-    ancestry.size,
+    combatSize,
+    felineArmor,
     shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
@@ -1546,12 +1571,13 @@ export default function Home() {
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
-  const climbSpeed = ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
+  const climbSpeed = feline ? feline.climb
+    : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => {
       const beforeReductionBonus = kiSpeedBonus + (sprinting ? 10 : 0);
       return characterLandSpeed(
-        ancestry.speed,
+        felineSpeed ?? ancestry.speed,
         armorCategory,
         equipmentLoad,
         allSelectedArchetypes,
@@ -1575,7 +1601,7 @@ export default function Home() {
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, hasSprinter, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -1965,7 +1991,7 @@ export default function Home() {
       skill,
       combatAbilities[ability],
       ranks,
-      ancestry.size,
+      combatSize,
     );
     return {
       ...skill,
@@ -1973,7 +1999,7 @@ export default function Home() {
       ranks,
       ...result,
       total:
-        result.total + tenetPenalty +
+        result.total + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
@@ -3970,11 +3996,11 @@ export default function Home() {
   const finesse = maneuverFeatIds.has("weapon-finesse") ? {
     attack: Math.max(0, combat.abilityModifiers.dexterity - combat.abilityModifiers.strength + armorLimits.finesseShieldPenalty),
     maneuver: Math.max(0, combat.abilityModifiers.dexterity + armorLimits.finesseShieldPenalty
-      - combatManeuverAbilityModifier(combat.abilityModifiers, ancestry.size, maneuverFeatIds.has("agile-maneuvers"))),
+      - combatManeuverAbilityModifier(combat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
-  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, ancestry.size, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
+  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
-    ? softstrikeUnarmedDamage(ancestry.size, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
+    ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
   const combatAttacks = [...equippedWeaponAttacks(
     effectiveInventory,
@@ -3983,7 +4009,7 @@ export default function Home() {
     combat.abilityModifiers.dexterity,
     equipmentWeaponBonuses,
     intrinsicWeaponEnhancements,
-    ancestry.size,
+    combatSize,
     nonproficientWeaponIds,
     finesse,
   ).map((attack) => {
@@ -4000,11 +4026,26 @@ export default function Home() {
     return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
+    ...(feline ? { naturalReach: feline.reach } : {}),
     ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
     attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone),
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
-  }];
+  }, ...(feline ? feline.attacks.map((natural, index) => {
+    const bonus = equipmentWeaponBonuses[natural.kind] ?? { attack: 0, damage: 0 };
+    const secondary = Boolean(natural.secondary);
+    const strength = combat.abilityModifiers.strength;
+    const naturalPenalty = secondary ? (maneuverFeatIds.has("multiattack") ? 2 : 5) : 0;
+    const attackAbility = strength + (finesse?.attack ?? 0);
+    return {
+      id: "guardian-feline-natural-" + index, name: natural.name, damage: natural.damage, critical: "×2",
+      attack: progression.baseAttackBonus + attackAbility + combatSizeModifier(combatSize) + bonus.attack
+        - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+      damageBonus: (secondary && strength > 0 ? Math.floor(strength / 2) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
+      physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : "piercing and slashing",
+      naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true,
+    };
+  }) : [])];
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
   const serializedCharacterDraft = JSON.stringify(characterDraft);
   useEffect(() => {
@@ -5239,7 +5280,7 @@ export default function Home() {
                 choiceAbility={humanAbility}
                 choiceAmount={choiceAmount}
                 baseAbilities={baseAbilities}
-                abilities={abilities}
+                abilities={feline ? combatAbilities : abilities}
                 modifiers={combat.abilityModifiers}
                 pointBuyBudget={pointBuyBudget}
                 pointBuySpent={pointBuy.spent}
@@ -5286,6 +5327,7 @@ export default function Home() {
                 climbSpeed={climbSpeed}
                 burrowSpeed={stoneSelf ? 20 : undefined}
                 creatureType={stoneSelf ? "Outsider (native, earth)" : undefined}
+                form={feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
                 sprintSpeed={grappled || pinned ? undefined : landSpeed.sprintSpeed}
                 landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
@@ -5294,7 +5336,11 @@ export default function Home() {
                 armorLimits={armorLimits}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 senses={[
-                  ...ancestrySenses, ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"), ...oracleCurse.senses,
+                  ...(feline ? [
+                    { sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Guardian Feline" },
+                    { sense: "scent", label: "Scent", operation: "grant" as const, source: "Guardian Feline" },
+                    ...(feline.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: feline.darkvision, source: "Guardian Feline" }] : []),
+                  ] : ancestrySenses), ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"), ...oracleCurse.senses,
                   ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
                   ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
                 ]}
@@ -5356,6 +5402,8 @@ export default function Home() {
                   ? { ...resilienceEnergy, acid: Math.max(racialAcidResistance, shaitanAcidResistance) }
                   : resilienceEnergy}
                 ironBodyActive={ironBodyActive}
+                guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
+                  cannotTransform: immobilizedOrHelpless || pinned } : undefined}
                 defensiveAid={defensiveAidResource && defensiveAidResource.maximum !== null ? {
                   remaining: Math.max(0, defensiveAidResource.maximum - defensiveAidResource.used),
                   spend: () => defensiveAidResource.onUsedChange(defensiveAidResource.used + 1),
@@ -5388,7 +5436,7 @@ export default function Home() {
                 calmingStrike={calmingStrikeResource && calmingStrikeResource.maximum !== null ? {
                   level: monkClassLevel,
                   dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
-                  touchModifier: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(ancestry.size)
+                  touchModifier: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
                     + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
                   remaining: Math.max(0, calmingStrikeResource.maximum - calmingStrikeResource.used),
                   spend: () => calmingStrikeResource.onUsedChange(calmingStrikeResource.used + 1),
@@ -5452,7 +5500,7 @@ export default function Home() {
                   wisdomModifier: progression.features.some(({ id }) => id === "monk-maneuver-master-meditative-maneuver-ex-5") ? combat.abilityModifiers.wisdom : undefined,
                 } : undefined}
                 hurricanePunch={maneuverFeatIds.has("hurricane-punch") ? {
-                  largestTarget: combatManeuverSize(ancestry.size, 0,
+                  largestTarget: combatManeuverSize(combatSize, 0,
                     windstepPunchLevel >= 20 ? 8 : windstepPunchLevel >= 12 ? 3 : windstepPunchLevel >= 4 ? 2 : 1).largestTarget,
                   extraDistance: windstepPunchLevel >= 16 ? 10 : windstepPunchLevel >= 8 ? 5 : 0,
                   avoidsOpportunityAttack: windstepPunchLevel > 0 || maneuverFeatIds.has("improved-bull-rush"),
@@ -5512,7 +5560,7 @@ export default function Home() {
                   maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3") ? {
                     attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   } : undefined,
-                  trip: combatManeuverSize(ancestry.size, progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-trip-ex-1")
+                  trip: combatManeuverSize(combatSize, progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-trip-ex-1")
                     ? Math.floor(monkClassLevel / 4) : 0),
                   baseAttackBonus: combat.baseAttackBonus,
                   whirlingHoldRounds: Math.max(0, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity),
