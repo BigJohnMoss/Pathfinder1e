@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { felineFormsAtLevel, type ActiveGuardianFeline } from "./guardian-feline";
 
 type DefensiveAidTiming = { ally: string; offTurn: boolean };
 export type DefensiveAidInput = DefensiveAidTiming & (
@@ -74,6 +75,45 @@ export function DefensiveAidControls({ remaining, allowedArmor, canReact, swiftU
         <button type="button" disabled={!canSpendKi} onClick={onNegate}>Negate damage with Defensive Mastery (1 ki)</button>
         <button type="button" className="secondary-button" onClick={onKeepDamage}>Keep remaining damage</button>
       </div>
+    </div>}
+  </section>;
+}
+
+export function GuardianFelineControls({ level, form, ki, spentStandard, cannotTransform, onTransform, onRevert }: {
+  level: number;
+  form?: ActiveGuardianFeline;
+  ki: number;
+  spentStandard: boolean;
+  cannotTransform: boolean;
+  onTransform: (formId: string) => void;
+  onRevert: () => void;
+}) {
+  const available = felineFormsAtLevel(level);
+  const [formId, setFormId] = useState("cheetah");
+  const selected = available.find(({ id }) => id === formId) ?? available[0];
+  const signed = (value: number) => value >= 0 ? "+" + value : String(value);
+
+  return <section className="combat-roller" aria-labelledby="guardian-feline-heading">
+    <div><h4 id="guardian-feline-heading">Guardian Feline</h4>
+      <p>Beast Shape {level >= 9 ? "III" : "II"}. Changing form is a standard action and provokes no attacks of opportunity.</p>
+    </div>
+    {form ? <>
+      <p role="status">{form.name} form, {form.roundsRemaining} rounds remaining.</p>
+      <p>Strength {signed(form.strength)}, Dexterity {signed(form.dexterity)}, natural armor +{form.naturalArmor}.</p>
+      <p>Weapons, armor, and shields meld into the form. Passive magic item bonuses still apply.</p>
+      {(form.pounce || form.rake || form.trample) && <ul>
+        {form.pounce && <li>Pounce allows a full attack after a charge.</li>}
+        {form.rake && <li>Rake grants two extra claw attacks ({form.rake} each) when pouncing or starting a turn holding a foe.</li>}
+        {form.trample && <li>Trample deals {form.trample} plus 1.5 times Strength modifier to smaller targets in your path.</li>}
+      </ul>}
+      <a href={"https://www.aonprd.com/MonsterDisplay.aspx?ItemName=" + encodeURIComponent(form.source)} target="_blank" rel="noreferrer">Feline stat block</a>
+      <button type="button" disabled={spentStandard || cannotTransform} onClick={onRevert}>Return to Catfolk form (standard)</button>
+    </> : selected && <div className="quick-hp-controls">
+      <label>Feline form<select value={selected.id} onChange={(event) => setFormId(event.target.value)}>
+        {available.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+      </select></label>
+      <button type="button" disabled={spentStandard || cannotTransform || ki < 2}
+        onClick={() => onTransform(selected.id)}>Assume feline form (2 ki, standard)</button>
     </div>}
   </section>;
 }

@@ -5924,6 +5924,58 @@ test("Nimble Guardian regains Evasion and resolves Reflex half-damage with Cat's
   }
 });
 
+test("Guardian Feline applies forms by Monk level and persists the ki cost and timer", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const select = (name: string, value: string) => user.selectOptions(input(name), value);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name, exact: true }));
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  fireEvent.change(input("Level"), { target: { value: "7" } });
+  await tab("Storage");
+  await select("Equipment catalogue", "club");
+  const club = input("Club quantity").closest("article")?.querySelector("input[type=checkbox]");
+  assert.ok(club);
+  await user.click(club);
+  await tab("Actions");
+  assert.ok(button("Roll Club attack"));
+  assert.equal(screen.queryByRole("option", { name: "Krenshar" }), null);
+  const transform = () => button("Assume feline form (2 ki, standard)");
+  const revert = () => button("Return to Catfolk form (standard)");
+  await select("Feline form", "margay");
+  await user.click(transform());
+  assert.ok(screen.getByText("Margay cat (tiny animal)", { exact: true }));
+  assert.equal(input("Climb speed").textContent, "20 ft.");
+  assert.equal(screen.queryByRole("button", { name: "Roll Club attack" }), null);
+  assert.equal(button("Roll Feline bite attack").disabled, true);
+  fireEvent.change(input("Target distance in feet"), { target: { value: "0" } });
+  assert.equal(button("Roll Feline bite attack").disabled, false);
+  assert.equal(revert().disabled, true);
+  await user.click(button("Next round"));
+  assert.ok(screen.getByText("Margay cat form, 599 rounds remaining."));
+  await user.click(button("Save"));
+  const state = JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}");
+  assert.equal(state.classResourceUsesByClass.monk.kiPool, 2);
+  assert.equal(state.activeEffects.find(({ id }: { id: string }) => id === "guardian-feline-margay").roundsRemaining, 599);
+  await user.click(revert());
+  assert.ok(button("Roll Club attack"));
+  assert.equal(transform().disabled, true);
+  await user.click(button("Load"));
+  assert.ok(screen.getByText("Margay cat form, 599 rounds remaining."));
+  await user.click(button("Next round"));
+  await user.click(revert());
+  fireEvent.change(input("Level"), { target: { value: "9" } });
+  await user.click(button("Next round"));
+  await select("Feline form", "krenshar");
+  await user.click(transform());
+  assert.ok(screen.getByText("Krenshar (medium magical beast)", { exact: true }));
+  assert.ok(screen.getByText("Darkvision 60 ft.", { exact: true }));
+  assert.ok(screen.getByText("Strength +4, Dexterity +0, natural armor +4.", { exact: true }));
+});
+
 test("applies a Purifier's Celestial Armor weight, training, and heavy armor proficiency at their levels", async () => {
   const user = userEvent.setup();
   render(<Home />);

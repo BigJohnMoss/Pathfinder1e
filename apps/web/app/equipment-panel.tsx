@@ -44,6 +44,8 @@ export type EquipmentAttack = {
   critical: string;
   range?: number;
   meleeReach?: number;
+  naturalReach?: number;
+  naturalRider?: "grab" | "trip";
   wooden?: boolean;
   broken?: boolean;
   enhancementBonus?: number;
@@ -257,15 +259,19 @@ export const equippedWeaponAttacks = (inventory: InventoryEntry[], baseAttackBon
   return attack ? [attack] : [];
 });
 
+const monkUnarmedDamageDice: Record<string, string[]> = {
+  diminutive: ["1d2", "1d3", "1d4", "1d6", "1d8", "1d10", "2d6"],
+  tiny: ["1d3", "1d4", "1d6", "1d8", "1d10", "2d6", "3d6"],
+  small: ["1d4", "1d6", "1d8", "1d10", "2d6", "2d8", "3d8"],
+  medium: ["1d6", "1d8", "1d10", "2d6", "2d8", "2d10", "4d8"],
+  large: ["1d8", "2d6", "2d8", "3d6", "3d8", "4d8", "6d8"],
+  huge: ["2d6", "3d6", "3d8", "4d6", "4d8", "6d8", "8d8"],
+};
+
 function monkUnarmedDamage(size: string, level: number) {
-  const small = String(size).toLowerCase() === "small";
-  return level >= 24 ? (small ? "3d8" : "4d8")
-    : level >= 20 ? (small ? "2d8" : "2d10")
-      : level >= 16 ? (small ? "2d6" : "2d8")
-        : level >= 12 ? (small ? "1d10" : "2d6")
-          : level >= 8 ? (small ? "1d8" : "1d10")
-            : level >= 4 ? (small ? "1d6" : "1d8")
-              : (small ? "1d4" : "1d6");
+  const dice = monkUnarmedDamageDice[size.toLowerCase()] ?? monkUnarmedDamageDice.medium;
+  const tier = [4, 8, 12, 16, 20, 24].filter((minimum) => level >= minimum).length;
+  return dice[tier];
 }
 
 export function softstrikeUnarmedDamage(size: string, monkLevel: number, otherUnarmedLevel: number) {

@@ -67,7 +67,8 @@
     "Defensive Aid tracks daily uses and immediate-action timing, and resolves an attack against an adjacent ally or the ally's Reflex save with its +4 circumstance bonus.",
     "Nimble Reflexes adds +2 Reflex from level 3. Defensive Mastery grants three more uses and lets the Monk spend one ki point to negate remaining damage after an aided Reflex save succeeds.",
     "Evasion returns at level 9. Use the incoming Reflex damage control to resolve half-damage effects.",
-    "Guardian Feline's Beast Shape II and III transformations still require manual handling."
+    "Guardian Feline spends shared ki for a 600-round Beast Shape II or III form, applying its size, ability scores, natural armor, movement, senses, equipment melding, and natural attacks.",
+    "Feline special attacks and forms outside the built-in selection still require manual handling."
   ],
   "requirements": [
     {"type": "ancestry", "id": "catfolk"}

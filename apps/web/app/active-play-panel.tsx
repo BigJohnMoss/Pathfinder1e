@@ -9,7 +9,8 @@ import { ChokeholdControls } from "./chokehold-controls";
 import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
-import { DefensiveAidControls, type DefensiveAidInput, type DefensiveMasteryResult } from "./nimble-guardian-controls";
+import { felineFormsAtLevel, guardianFelinePrefix, guardianFelineRounds, type ActiveGuardianFeline } from "./guardian-feline";
+import { DefensiveAidControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult } from "./nimble-guardian-controls";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
@@ -135,7 +136,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   temporaryHitPoints: number;
@@ -153,6 +154,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   energyResistances?: Partial<Record<FistEnergy, number>>;
   ironBodyActive?: boolean;
   catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
+  guardianFeline?: { level: number; form?: ActiveGuardianFeline; cannotTransform: boolean;
+    ki: { remaining: number; spend: (points: number) => void } };
   defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
     mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
   nimbleGuardianEvasion?: { canEvade: boolean; reflex: number };
@@ -335,8 +338,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const woodLungeSpent = effects.some(({ id }) => id === woodLungePenaltyId);
   const canStartWoodLunge = Boolean(treetop?.canLunge && !woodLungeSpent && !treetop.madeAttackThisTurn && grappleCondition !== "pinned"
     && activeAttacks.some(({ wooden, range, requiresTwoHands }) => wooden && range === undefined && (!inGrapple || !requiresTwoHands)));
-  const meleeReach = (attack: EquipmentAttack) => (attack.meleeReach ?? 5) + (woodLungeActive && attack.wooden ? 5 : 0);
-  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean(treetop?.canLunge && attack.range === undefined
+  const meleeReach = (attack: EquipmentAttack) => (attack.naturalReach ?? attack.meleeReach ?? 5) + (woodLungeActive && attack.wooden ? 5 : 0);
+  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean((treetop?.canLunge || guardianFeline?.form) && attack.range === undefined
     && (targetDistance > meleeReach(attack) || (attack.meleeReach !== undefined && targetDistance < attack.meleeReach)));
   const treetopFreedomActive = effects.some(({ id, target }) =>
     target === "self" && (id === treetopFreedomEffectId || id.startsWith(`${treetopFreedomFeatureId}-resource-spell-`)));
@@ -352,6 +355,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [incomingManeuver, setIncomingManeuver] = useState<IncomingManeuver>();
   const [rapidGrapplerReady, setRapidGrapplerReady] = useState(false);
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
+  const [felineStandardUsed, setFelineStandardUsed] = useState(false);
   const [defensiveMasteryDamage, setDefensiveMasteryDamage] = useState<DefensiveMasteryResult>();
   const [incomingReflexDc, setIncomingReflexDc] = useState("10");
   const [useCatsLuckForDamage, setUseCatsLuckForDamage] = useState(false);
@@ -491,6 +495,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     setDispelUsedThisRound(false);
     setNextSwiftReason(undefined);
     setDefensiveMasteryDamage(undefined);
+    setFelineStandardUsed(false);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
     setHazardEscapePending(false);
@@ -776,6 +781,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         roundsRemaining: Math.max(rounds, previous?.roundsRemaining ?? 0),
       }];
     });
+  };
+  const transformGuardianFeline = (id: string) => {
+    if (!guardianFeline || guardianFeline.form || guardianFeline.cannotTransform || felineStandardUsed || guardianFeline.ki.remaining < 2) return;
+    const form = felineFormsAtLevel(guardianFeline.level).find((candidate) => candidate.id === id);
+    if (!form) return;
+    guardianFeline.ki.spend(2);
+    setFelineStandardUsed(true);
+    onEffectsChange((current) => [...current.filter(({ id }) => !id.startsWith(guardianFelinePrefix)), {
+      id: guardianFelinePrefix + form.id, name: "Guardian Feline (" + form.name + ")", target: "self",
+      bonus: 0, roundsRemaining: guardianFelineRounds, description: "Beast Shape " + (guardianFeline.level >= 9 ? "III" : "II"),
+    }]);
+  };
+  const endGuardianFeline = () => {
+    if (!guardianFeline?.form || guardianFeline.cannotTransform || felineStandardUsed) return;
+    setFelineStandardUsed(true);
+    onEffectsChange((current) => current.filter(({ id }) => !id.startsWith(guardianFelinePrefix)));
   };
   const useDefensiveAid = (input: DefensiveAidInput) => {
     if (!defensiveAid?.allowedArmor || !defensiveAid.canReact || defensiveAid.remaining < 1
@@ -1620,6 +1641,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       swiftUsed={swiftMaintenanceSpent} onAbilityDamageChange={honeBody.onAbilityDamageChange} onWard={grantHoneBodyWard} />}
     {honeSoul && <HoneSoulControls monkLevel={honeSoul.monkLevel} remaining={honeSoul.ki.remaining}
       used={dispelUsedThisRound} onDispel={useHoneSoul} />}
+    {guardianFeline && <GuardianFelineControls level={guardianFeline.level} form={guardianFeline.form} ki={guardianFeline.ki.remaining}
+      spentStandard={felineStandardUsed} cannotTransform={guardianFeline.cannotTransform}
+      onTransform={transformGuardianFeline} onRevert={endGuardianFeline} />}
     {defensiveAid && <DefensiveAidControls remaining={defensiveAid.remaining} allowedArmor={defensiveAid.allowedArmor}
       canReact={defensiveAid.canReact} swiftUsed={swiftMaintenanceSpent} nextSwiftReserved={swiftReservedForNextRound}
       mastery={defensiveAid.mastery} pendingDamage={defensiveMasteryDamage} canSpendKi={Boolean(defensiveAid.ki?.remaining)}
@@ -1875,7 +1899,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
         </>}
       </fieldset>}
-      {precisionDamageRules.length === 0 && treetop?.canLunge && targetDistanceControl}
+      {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form) && targetDistanceControl}
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
         <legend>Precision damage</legend>
         {targetDistanceControl}
@@ -1890,7 +1914,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         return <article key={attack.id}>
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
-            {treetop?.canLunge && attack.range === undefined && <small>
+            {attack.naturalRider && <small>{attack.naturalRider === "grab" ? "Can attempt grab after a hit." : "Can attempt trip after a hit."}</small>}
+            {(treetop?.canLunge || guardianFeline?.form) && attack.range === undefined && <small>
               {attack.meleeReach ? `${attack.meleeReach}–` : ""}{meleeReach(attack)} ft. melee reach{woodLungeActive && attack.wooden ? " with Wood Affinity" : ""}
             </small>}
             {attack.selectableDamageTypes && <label>{attack.name} damage type<select value={attack.physicalDamageType}
@@ -2117,7 +2142,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         End concentration on {effect.name}
       </button>}
       {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
-      <button type="button" aria-label={`Remove ${effect.name}`} onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>Remove</button>
+      {!effect.id.startsWith(guardianFelinePrefix) && <button type="button" aria-label={`Remove ${effect.name}`} onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>Remove</button>}
     </li>)}</ul> : <p className="hint">No temporary effects are active.</p>}
     </fieldset>
   </section>;
