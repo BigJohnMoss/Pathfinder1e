@@ -53,6 +53,23 @@ test("keeps equipment condition controls inside a narrow viewport", async ({ pag
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("keeps Shaitan target rows and incoming damage controls inside a narrow viewport", async ({ page }) => {
+  await page.getByLabel("Class", { exact: true }).selectOption("monk");
+  await page.getByLabel("Ancestry", { exact: true }).selectOption("oread");
+  await page.getByLabel("Archetype", { exact: true }).selectOption("monk-student-of-stone");
+  await page.getByLabel("Level", { exact: true }).fill("18");
+  await page.getByRole("tab", { name: "Features", exact: true }).click();
+  for (const [level, feat] of [[6, "elemental-fist"], [10, "shaitan-style"], [14, "shaitan-skin"], [18, "shaitan-earthblast"]] as const) {
+    await page.getByLabel(`Bonus Feat level ${level}`, { exact: true }).selectOption(feat);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  await page.getByRole("button", { name: "Enter Shaitan Style (swift)", exact: true }).click();
+  await page.getByRole("button", { name: "Add Earthblast target", exact: true }).click();
+  await expect(page.getByLabel("Earthblast target 2 Reflex modifier", { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("prepares and casts a Druid spell", async ({ page }) => {
   await page.getByLabel("Class", { exact: true }).selectOption("druid");
   await page.getByLabel("Wisdom base score").fill("16");
