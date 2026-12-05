@@ -54,13 +54,14 @@ test("keeps equipment condition controls inside a narrow viewport", async ({ pag
 });
 
 test("keeps Shaitan target rows and incoming damage controls inside a narrow viewport", async ({ page }) => {
-  await page.getByLabel("Class", { exact: true }).selectOption("monk");
-  await page.getByLabel("Ancestry", { exact: true }).selectOption("oread");
-  await page.getByLabel("Archetype", { exact: true }).selectOption("monk-student-of-stone");
-  await page.getByLabel("Level", { exact: true }).fill("18");
+  const select = (name: string, value: string) => page.getByRole("combobox", { name, exact: true }).selectOption(value);
+  await select("Class", "monk");
+  await select("Ancestry", "oread");
+  await select("Archetype", "monk-student-of-stone");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("18");
   await page.getByRole("tab", { name: "Features", exact: true }).click();
   for (const [level, feat] of [[6, "elemental-fist"], [10, "shaitan-style"], [14, "shaitan-skin"], [18, "shaitan-earthblast"]] as const) {
-    await page.getByLabel(`Bonus Feat level ${level}`, { exact: true }).selectOption(feat);
+    await select(`Bonus Feat level ${level}`, feat);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("tab", { name: "Actions", exact: true }).click();
