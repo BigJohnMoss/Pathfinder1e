@@ -1,0 +1,19 @@
+{
+  "id": "framed-family-honor",
+  "name": "Framed (Family Honor)",
+  "category": "campaign",
+  "summary": "Gain a +1 trait bonus on Bluff checks and treat Bluff as a class skill. Choose this for the revised 2016 Pathfinder RPG campaign.",
+  "effects": {
+    "skillBonuses": {
+      "Bluff": 1
+    },
+    "classSkills": [
+      "Bluff"
+    ]
+  },
+  "source": {
+    "title": "Curse of the Crimson Throne Player’s Guide (2016 Pathfinder RPG revision)",
+    "page": null,
+    "url": "https://paizo.com/blog/curse-of-the-crimson-throne-player-s-guide"
+  }
+}

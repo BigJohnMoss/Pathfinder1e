@@ -34,16 +34,16 @@ reopened offline after its first successful load. The generated catalogue includ
 - 46 selectable base, hybrid, occult, and prestige classes
 - 7 selectable core ancestries
 - 3,447 selectable feats
-- all 40 APG basic traits across combat, faith, magic, and social categories
+- all 40 APG basic traits plus both Framed campaign variants from the 2016 Curse of the Crimson Throne revision
 - 1,195 sourced archetypes with replacement, restriction, stacking, and persistence support
 - active-play tracking for current and temporary hit points plus round-based combat modifiers
 - 2,758 spells with full descriptions, casting statistics, and rules-source links
 - structured prerequisite checks, class progression, prepared and spontaneous spellcasting, skills, basic combat statistics, and local character persistence
 
 All supported base classes are playable through level 20. Development now
-proceeds through the **Archetype Mechanical Depth** milestone. APG basic traits
-are playable; non-basic trait categories and bespoke archetype rules that lack a
-shared builder subsystem remain future work.
+proceeds through the **Archetype Mechanical Depth** milestone. APG basic traits and the Framed campaign trait are playable. Broader non-basic
+trait coverage and bespoke archetype rules that lack a shared builder subsystem
+remain future work.
 
 See [the roadmap](docs/roadmap.md) for the development order and [content coverage](docs/content-coverage.md) for the distinction between data present in the repository and systems currently playable in the web application.
 

@@ -11,7 +11,7 @@ This report is generated from the application's source data by `npm run coverage
 | Ancestries | 18 |
 | Option groups | 189 |
 | Feats | 3447 |
-| Traits | 40 |
+| Traits | 42 |
 | Spells | 2858 |
 | Equipment | 90 |
 

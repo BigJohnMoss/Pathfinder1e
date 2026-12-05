@@ -7,7 +7,7 @@ This document distinguishes records present in the data bundle from systems that
 - 46 selectable classes
 - 7 selectable core ancestries
 - 3,447 selectable feats
-- all 40 APG basic traits
+- all 40 APG basic traits and both 2016 Framed campaign variants
 - 1,195 selectable archetype records across all supported base classes
 - 2,758 spells with complete rules details and source links
 
@@ -72,7 +72,7 @@ The catalogue contains 3,447 selectable records and covers every one of the 3,44
 | Browser end-to-end tests | Martial, prepared-caster, spontaneous-caster, prerequisite, persistence and equipment journeys run in Chromium CI |
 | Multiclassing | Complete: arbitrary distinct class entries combine progression, class-specific archetypes and choices, independent spellbooks and resources, feat prerequisites, level-up previews, and save/load restoration |
 | Alternate racial traits | All 50 APG options for the seven Core ancestries are selectable with replacement conflicts, derived-stat recalculation, and persistence |
-| Traits | All 40 APG basic traits are playable with category restrictions, skill choices and class-aware spell choices |
+| Traits | All 40 APG basic traits and both Framed campaign variants are playable with category restrictions. The Framed variants use the revised 2016 Pathfinder RPG rules. |
 | Archetypes | 1,195 sourced archetypes are searchable. Compatible archetypes can be stacked, overlapping replacements are blocked, ancestry restrictions are enforced, and stacks persist. Each selector reports full, partial, or descriptive coverage; current totals are generated in `generated-content-coverage.md`. Bespoke effects that require a dedicated subsystem remain explicitly identified until that subsystem exists. |
 
 ## Definition of playable

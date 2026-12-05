@@ -1226,7 +1226,7 @@ export interface CharacterFeat {
   };
 }
 
-export type TraitCategory = "combat" | "faith" | "magic" | "social";
+export type TraitCategory = "combat" | "faith" | "magic" | "social" | "campaign";
 export interface CharacterTrait {
   id: string;
   name: string;
