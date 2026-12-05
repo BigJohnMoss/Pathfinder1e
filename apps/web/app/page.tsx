@@ -50,6 +50,7 @@ import {
 import { LevelUpPanel } from "./level-up-panel";
 import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId } from "./active-play-panel";
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
+import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
@@ -1280,6 +1281,12 @@ export default function Home() {
   );
   const uncannyDodge = progression.features.some(({ name }) => /^Uncanny Dodge(?: \(Ex\))?$/.test(name))
     || selectedArchetypeDefenses.some(({ kind, condition }) => kind === "uncannyDodge" && !condition);
+  const otherworldlyResilience = selectedArchetypeDefenses.filter(({ sourceFeatureId }) => sourceFeatureId === otherworldlyResilienceId);
+  const resilienceDr = otherworldlyResilience.find(({ kind }) => kind === "damageReduction")?.value ?? 0;
+  const resilienceEnergy = resilienceDr > 0 ? {
+    cold: otherworldlyResilience.find(({ qualifier }) => qualifier === "cold")?.value ?? 0,
+    electricity: otherworldlyResilience.find(({ qualifier }) => qualifier === "electricity")?.value ?? 0,
+  } : undefined;
   const selectedArchetypeSkillCheckRules = useMemo(
     () => archetypeSkillCheckRules(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
@@ -1349,6 +1356,9 @@ export default function Home() {
   const hasHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-hone-body-su-5");
   const hasGreaterHoneBody = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-greater-hone-body-su-11");
   const hasHoneSoul = progression.features.some(({ id }) => id === "monk-disciple-of-wholeness-hone-soul-su-13");
+  const hasSpiritSense = progression.features.some(({ id }) => id === "monk-soul-shepherd-spirit-sense-su-12");
+  const hasSoulJudgment = progression.features.some(({ id }) => id === "monk-soul-shepherd-yamaraj-s-judgment-sp-15");
+  const spiritSenseActive = hasSpiritSense && activeEffects.some(({ id }) => id === spiritSenseEffectId);
   const honeBodyPassive = !hasAbilityDamage && (currentHitPoints ?? baseCombat.averageHitPoints) >= baseCombat.averageHitPoints;
   const honeBodyDiseaseWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.disease && target === "self");
   const honeBodyPoisonWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.poison && target === "self");
@@ -3337,6 +3347,7 @@ export default function Home() {
   } : undefined;
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
+  const calmingStrikeResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "calmingStrike");
   const maximumMonkKi = monkKiPool?.maximum;
   const monkKi = monkKiPool && maximumMonkKi != null ? {
     remaining: Math.max(0, maximumMonkKi - monkKiPool.used),
@@ -5202,7 +5213,10 @@ export default function Home() {
                 } : landSpeed}
                 armorLimits={armorLimits}
                 equipmentAttackPenalty={equipmentAttackPenalty}
-                senses={[...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses]}
+                senses={[
+                  ...ancestrySenses, ...selectedArchetypeSenses, ...oracleCurse.senses,
+                  ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
+                ]}
                 defenses={[
                   ...ancestryDefenses, ...selectedArchetypeDefenses, ...oracleCurse.defenses,
                   ...(hasHoneBody && (honeBodyDiseaseWard || honeBodyPassive) ? [{
@@ -5252,7 +5266,8 @@ export default function Home() {
                 jointLockFatigueRounds={jointLockFatigueRounds}
                 onJointLockChange={setJointLockFatigueRounds}
                 ignoresFlatFooted={uncannyDodge}
-                passiveDamageReduction={armorMasteryDefense?.value}
+                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
+                energyResistances={resilienceEnergy}
                 ironBodyActive={ironBodyActive}
                 attacks={combatAttacks}
                 softstrikeDamage={softstrikeDamage}
@@ -5270,6 +5285,16 @@ export default function Home() {
                   greater: hasGreaterHoneBody, ki: monkKi, hasAbilityDamage, onAbilityDamageChange: setHasAbilityDamage,
                 } : undefined}
                 honeSoul={hasHoneSoul && monkKi ? { monkLevel: monkClassLevel, ki: monkKi } : undefined}
+                calmingStrike={calmingStrikeResource && calmingStrikeResource.maximum !== null ? {
+                  level: monkClassLevel,
+                  dc: 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom,
+                  touchModifier: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(ancestry.size)
+                    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+                  remaining: Math.max(0, calmingStrikeResource.maximum - calmingStrikeResource.used),
+                  spend: () => calmingStrikeResource.onUsedChange(calmingStrikeResource.used + 1),
+                } : undefined}
+                spiritSense={hasSpiritSense && monkKi ? { rounds: Math.max(1, combat.abilityModifiers.wisdom), ki: monkKi } : undefined}
+                soulJudgment={hasSoulJudgment && monkKi ? { monkLevel: monkClassLevel, ki: monkKi } : undefined}
                 resilientBody={progression.features.some(({ id }) => id === "monk-softstrike-monk-resilient-body-su-19")}
                 tenetOfLife={progression.features.some(({ id }) => id === "monk-softstrike-monk-tenet-of-life-su-1") ? {
                   kiLoss: Math.floor(monkClassLevel / 2), ki: monkKi,

@@ -3067,6 +3067,112 @@ test("Hone Soul uses one Monk caster-level check, honors spell order, and can ta
   assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^5\/8/);
 });
 
+test("Soul Shepherd applies scaling defenses and resolves both Calming Strike targets", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  const select = (name: string, value: string) => user.selectOptions(input(name), value);
+  const ward = (target: string) => screen.queryByText(`Calming Strike · ${target}`, { exact: true })?.closest("li");
+  await select("Class", "monk");
+  await select("Archetype", "monk-soul-shepherd");
+  edit("Level", "2");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  assert.ok(screen.getByText("DR 2/adamantine", { exact: true }));
+  assert.ok(screen.getByText("Cold resistance 5", { exact: true }));
+  edit("Current HP", "20");
+  edit("Hit point adjustment", "10");
+  await user.click(button("Take 10 damage"));
+  assert.equal(input("Current HP").value, "12");
+  await select("Incoming damage type", "cold");
+  await user.click(button("Take 10 damage"));
+  assert.equal(input("Current HP").value, "7");
+  const strike = button("Roll Calming Strike Will save (DC 13, immediate)");
+  edit("Calming Strike target name", "Wraith");
+  assert.equal(strike.disabled, true);
+  await user.click(input("Your unarmed strike just hit this incorporeal undead"));
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    await user.click(strike);
+    assert.match(ward("Wraith")?.textContent ?? "", /10 rounds/);
+    await select("Calming Strike target", "haunt");
+    edit("Calming Strike target name", "Echo");
+    edit("Haunt CR", "3");
+    edit("Rounds of concentration", "1");
+    const touch = button("Roll Calming Strike touch attack (AC 13, immediate)");
+    assert.equal(touch.disabled, true);
+    await user.click(input("Use Calming Strike outside your turn"));
+    Math.random = () => 0.99;
+    await user.click(touch);
+    assert.match(ward("Echo")?.textContent ?? "", /2 rounds/);
+    assert.ok(screen.getByText("Your next turn’s swift action is spent on the immediate Calming Strike."));
+    assert.equal(touch.disabled, true);
+    await user.click(button("End concentration on Calming Strike · Echo"));
+    assert.match(ward("Echo")?.textContent ?? "", /1 round/);
+    await user.click(button("Next round"));
+    assert.equal(ward("Echo"), undefined);
+    assert.match(ward("Wraith")?.textContent ?? "", /9 rounds/);
+    assert.equal(touch.disabled, true);
+  } finally { Math.random = originalRandom; }
+  await user.click(button("Save"));
+  assert.equal(JSON.parse(localStorage.getItem("pf1e-character-draft") ?? "{}").classResourceUsesByClass.monk.calmingStrike, 2);
+  await tab("Basic info");
+  edit("Level", "9");
+  await tab("Actions");
+  assert.ok(screen.getByText("DR 5/adamantine", { exact: true }));
+  assert.ok(screen.getByText("Cold resistance 10", { exact: true }));
+  assert.ok(screen.getByText("Electricity resistance 10", { exact: true }));
+});
+
+test("Soul Shepherd spends shared ki for timed Spirit Sense and either Yamaraj judgment check", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const input = (name: string) => screen.getByLabelText(name, { exact: true });
+  const edit = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+  const judgment = (boost = false) => button(boost ? "Use Yamaraj's Judgment with +4 (2 ki, standard)" : "Use Yamaraj's Judgment (1 ki, standard)");
+  const result = () => screen.getAllByLabelText("Yamaraj's Judgment total")[0];
+  await user.selectOptions(input("Class"), "monk");
+  await user.selectOptions(input("Archetype"), "monk-soul-shepherd");
+  edit("Level", "15");
+  edit("Wisdom base score", "14");
+  await tab("Actions");
+  assert.equal(screen.queryByText("Spiritsense 30 ft.", { exact: true }), null);
+  await user.click(button("Activate Spirit Sense for 2 rounds (1 ki, swift)"));
+  assert.ok(screen.getByText("Spiritsense 30 ft.", { exact: true }));
+  assert.equal(button("Spend 1 ki for +4 dodge AC (swift)").disabled, true);
+  edit("Imprisoned soul name", "Iria");
+  edit("Imprisoning spell caster level", "16");
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await user.click(judgment());
+    assert.equal(result().textContent, "26");
+    assert.match(result().closest("li")?.textContent ?? "", /Iria remains imprisoned \(DC 27\)/);
+    assert.equal(judgment(true).disabled, true);
+    await user.click(button("Next round"));
+    assert.ok(screen.getByText("Spiritsense 30 ft.", { exact: true }));
+    await user.selectOptions(input("What confines the soul?"), "other");
+    edit("Imprisoning creature or effect CR", "19");
+    await user.click(judgment(true));
+    assert.equal(result().textContent, "30");
+    assert.match(result().closest("li")?.textContent ?? "", /Iria is freed \(DC 30\)/);
+    await user.click(button("Next round"));
+    assert.equal(screen.queryByText("Spiritsense 30 ft.", { exact: true }), null);
+    await user.selectOptions(input("What confines the soul?"), "spell");
+    await user.click(input("You cast the imprisoning spell"));
+    await user.click(judgment());
+    assert.match(result().closest("li")?.textContent ?? "", /Iria is freed automatically/);
+  } finally { Math.random = originalRandom; }
+  await tab("Features");
+  assert.match(screen.getByLabelText("Monk Ki Pool remaining").textContent ?? "", /^4\/9/);
+});
+
 test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun", async () => {
   const user = userEvent.setup();
   render(<Home />);
