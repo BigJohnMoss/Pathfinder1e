@@ -2227,7 +2227,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           </article>;
         })}
       </div>}
-      {selectedSkill && skillCheckRules.some((rule) => rule.skills.includes(selectedSkill)) && <div className="skill-check-rules" aria-label="Archetype skill check options">
+      {selectedSkill && skillCheckRules.some((rule) => rule.skills.includes(selectedSkill)) && <div className="skill-check-rules" aria-label="Skill check options">
         {skillCheckRules.filter((rule) => rule.skills.includes(selectedSkill)).map((rule) => {
           const skill = skills.find((item) => item.id === selectedSkill);
           const trained = !rule.trainedOnly || (skill?.ranks ?? 0) > 0;

@@ -5976,6 +5976,55 @@ test("Guardian Feline applies forms by Monk level and persists the ki cost and t
   assert.ok(screen.getByText("Strength +4, Dexterity +0, natural armor +4.", { exact: true }));
 });
 
+test("Climb speed grants Take 10 under pressure and updates with Guardian Feline forms", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const label = (name: string) => screen.getByLabelText(name, { exact: true });
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const select = (name: string, value: string) => user.selectOptions(label(name), value);
+  const tab = (name: string) => user.click(screen.getByRole("tab", { name, exact: true }));
+  const change = (name: string, value: string) => fireEvent.change(label(name), { target: { value } });
+  const noTake10 = () => assert.equal(screen.queryByRole("button", { name: "Take 10", exact: true }), null);
+  const take10 = async () => {
+    await user.click(button("Take 10"));
+    const total = label("Climb — Climb Speed total");
+    assert.equal(total.textContent, "18");
+    assert.match(total.closest("li")?.textContent ?? "", /Take 10 \+ 8.*Core Rulebook.*Usable while distracted or endangered/);
+  };
+
+  await select("Ancestry", "vanara");
+  await tab("Actions");
+  assert.equal(label("Climb speed").textContent, "20 ft.");
+  await select("Skill to roll", "Climb");
+  await take10();
+  await select("Skill to roll", "Swim");
+  noTake10();
+
+  await tab("Basic info");
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  change("Level", "7");
+  change("Strength base score", "8"); // Medium Beast Shape adds +2 Strength.
+  change("Wisdom base score", "14"); // Enough ki to test both forms.
+  await tab("Actions");
+  await select("Skill to roll", "Climb");
+  noTake10();
+  await select("Feline form", "leopard");
+  await user.click(button("Assume feline form (2 ki, standard)"));
+  assert.equal(label("Climb speed").textContent, "20 ft.");
+  await take10();
+
+  await user.click(button("Next round"));
+  await user.click(button("Return to Catfolk form (standard)"));
+  noTake10();
+  await user.click(button("Next round"));
+  await select("Feline form", "cheetah");
+  await user.click(button("Assume feline form (2 ki, standard)"));
+  assert.ok(screen.getByText("Cheetah (medium animal)", { exact: true }));
+  noTake10();
+});
+
 test("Guardian Feline resolves pounce, rake, and natural grab with distinct target limits", async () => {
   const user = userEvent.setup();
   render(<Home />);

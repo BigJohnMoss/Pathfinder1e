@@ -26,7 +26,7 @@ test.afterEach(() => { cleanup(); localStorage.clear(); });
 test("Take 10 uses the selected skill modifier and records a deterministic result", async () => {
   const user = userEvent.setup();
   render(<ActivePlayPanel maximumHitPoints={10} currentHitPoints={10} temporaryHitPoints={0} attacks={[]} checks={[]} skills={[{ id: "Swim", name: "Swim", modifier: 4 }]} effects={[]} skillCheckRules={[{ id: "dauntless-swimmer", label: "Dauntless Swimmer", skills: ["Swim"], result: 10, allowsStress: true, source: "Kraken Caller" }]} onCurrentHitPointsChange={() => {}} onTemporaryHitPointsChange={() => {}} onEffectsChange={() => {}} />);
-  assert.ok(screen.getByLabelText("Archetype skill check options"));
+  assert.ok(screen.getByLabelText("Skill check options"));
   await user.click(screen.getByRole("button", { name: "Take 10" }));
   const total = screen.getByLabelText("Swim — Dauntless Swimmer total");
   assert.equal(total.textContent, "14");
@@ -43,13 +43,13 @@ test("the live character path exposes level-gated archetype skill options", asyn
   await user.selectOptions(screen.getByLabelText("Skill to roll"), "Swim");
   assert.ok(screen.getByText("Dauntless Swimmer"));
   assert.ok(screen.getByRole("button", { name: "Take 10" }));
-  assert.match(screen.getByLabelText("Archetype skill check options").textContent ?? "", /distracted or endangered/);
+  assert.match(screen.getByLabelText("Skill check options").textContent ?? "", /distracted or endangered/);
 });
 
 test("trained-only deterministic checks remain unavailable without a skill rank", () => {
   render(<ActivePlayPanel maximumHitPoints={10} currentHitPoints={10} temporaryHitPoints={0} attacks={[]} checks={[]} skills={[{ id: "Bluff", name: "Bluff", modifier: 2, ranks: 0 }]} effects={[]} skillCheckRules={[{ id: "master-of-mischief", label: "Master of Mischief", skills: ["Bluff"], result: 10, trainedOnly: true, source: "Fey Prankster" }]} onCurrentHitPointsChange={() => {}} onTemporaryHitPointsChange={() => {}} onEffectsChange={() => {}} />);
   assert.equal((screen.getByRole("button", { name: "Take 10" }) as HTMLButtonElement).disabled, true);
-  assert.match(screen.getByLabelText("Archetype skill check options").textContent ?? "", /requires at least 1 rank/);
+  assert.match(screen.getByLabelText("Skill check options").textContent ?? "", /requires at least 1 rank/);
 });
 
 test("timed skill bonuses apply only to their selected skill", async () => {
