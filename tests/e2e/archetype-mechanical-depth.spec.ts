@@ -905,8 +905,8 @@ for (const journey of journeys) {
     if (journey.mobile) await page.getByRole("button", { name: "Close", exact: true }).evaluate((button: HTMLButtonElement) => button.click());
     await page.getByRole("tab", { name: "Actions" }).click();
     await page.getByLabel("Skill to roll").selectOption("Swim");
-    await expect(page.getByLabel("Archetype skill check options")).toContainText("Dauntless Swimmer");
-    await expect(page.getByLabel("Archetype skill check options")).toContainText("works while distracted or endangered");
+    await expect(page.getByLabel("Skill check options")).toContainText("Dauntless Swimmer");
+    await expect(page.getByLabel("Skill check options")).toContainText("works while distracted or endangered");
     await page.getByRole("button", { name: "Take 10" }).click();
     await expect(page.getByLabel("Swim — Dauntless Swimmer total")).toHaveText("10");
   });

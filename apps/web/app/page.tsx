@@ -5638,16 +5638,27 @@ export default function Home() {
                   condition: defense.condition,
                   source: defense.source,
                 }))}
-                skillCheckRules={selectedArchetypeSkillCheckRules.map((rule, index) => ({
-                  id: rule.sourceFeatureId ?? `${rule.source}-${rule.result}-${index}`,
-                  label: rule.label,
-                  skills: rule.skills,
-                  result: rule.result,
-                  allowsStress: rule.allowsStress,
-                  trainedOnly: rule.trainedOnly,
-                  condition: rule.condition,
-                  source: rule.source,
-                }))}
+                skillCheckRules={[
+                  ...selectedArchetypeSkillCheckRules.map((rule, index) => ({
+                    id: rule.sourceFeatureId ?? `${rule.source}-${rule.result}-${index}`,
+                    label: rule.label,
+                    skills: rule.skills,
+                    result: rule.result,
+                    allowsStress: rule.allowsStress,
+                    trainedOnly: rule.trainedOnly,
+                    condition: rule.condition,
+                    source: rule.source,
+                  })),
+                  ...((climbSpeed ?? 0) > 0 ? [{
+                    id: "climb-speed",
+                    label: "Climb Speed",
+                    skills: ["Climb"],
+                    result: 10 as const,
+                    allowsStress: true,
+                    condition: "While climbing",
+                    source: "Core Rulebook: Climb",
+                  }] : []),
+                ]}
                 precisionDamageRules={precisionDamageRules}
                 craftingOppositionSchools={craftingOppositionSchools}
                 onCurrentHitPointsChange={setCurrentHitPoints}
