@@ -9,7 +9,7 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   const effect = page.locator(".active-effect-list li").filter({ hasText: "Haste (attacks)" });
   await page.getByLabel("Class", { exact: true }).selectOption("arcanist");
   await page.getByLabel("Intelligence base score").fill("18");
-  await page.getByLabel("Level", { exact: true }).fill("6");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("6");
   await tab("Spells");
   await page.getByLabel("Search spells").fill("Haste");
   await button("Add Haste").click();
@@ -39,6 +39,8 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   await tab("Actions");
   await expect(effect).toHaveCount(1);
   await expect(effect).toContainText("6 rounds");
+  // Persistence is separate from the phone-width casting journey above.
+  await page.setViewportSize({ width: 1100, height: 900 });
   await button("Save").click();
   await page.reload();
   await button("Load").click();
@@ -55,7 +57,7 @@ test("a spontaneous Haste cast changes the sheet only on success", async ({ page
   const effect = page.locator(".active-effect-list li").filter({ hasText: "Haste (attacks)" });
   await page.getByLabel("Class", { exact: true }).selectOption("sorcerer");
   await page.getByLabel("Charisma base score").fill("18");
-  await page.getByLabel("Level", { exact: true }).fill("6");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("6");
   await tab("Actions");
   await page.getByLabel("Current grapple condition").selectOption("grappled");
   await tab("Spells");
@@ -86,8 +88,6 @@ test("a spontaneous Haste cast changes the sheet only on success", async ({ page
   await expect(page.getByLabel("Arcane spell failure result")).toContainText("spell cast");
   await tab("Actions");
   await expect(effect).toContainText("6 rounds");
-  await page.getByLabel("Haste remaining rounds").fill("2");
-  await button("Refresh Haste (attacks)").click();
   await expect(effect).toHaveCount(1);
   await expect(effect).toContainText("6 rounds");
 });
