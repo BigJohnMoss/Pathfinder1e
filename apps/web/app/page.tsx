@@ -1,5 +1,6 @@
 "use client";
 
+import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ancestries,
@@ -581,10 +582,12 @@ export default function Home() {
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
-    setActiveEffects((current) => [
-      ...current.filter((item) => item.name !== effect.name || item.target !== effect.target),
-      effect,
-    ].slice(-20));
+    setActiveEffects((current) => effect.id === hasteAttackEffectId
+      ? refreshHasteAttackEffect(current, effect.roundsRemaining)
+      : [
+          ...current.filter((item) => item.name !== effect.name || item.target !== effect.target),
+          effect,
+        ].slice(-20));
   }, []);
   const [inventory, setInventory] = useState<InventoryEntry[]>([]);
   const temporarilySoundItemIds = useMemo(() => new Set(activeEffects
@@ -3669,6 +3672,7 @@ export default function Home() {
       slotUses={spellSlotUses}
       onSlotUsesChange={updateSpellSlotUses}
       onRefreshDay={refreshDay}
+      onAddEffect={addActiveEffect}
       arcaneSpellFailureChance={arcaneSpellFailureChance(characterClass, primaryClassLevel)}
     />
   ) : preparedCasting ? (
@@ -3743,6 +3747,7 @@ export default function Home() {
         slotUses={secondarySpellSlotUses}
         onSlotUsesChange={updateSecondarySpellSlotUses}
         onRefreshDay={refreshSecondaryDay}
+        onAddEffect={addActiveEffect}
         arcaneSpellFailureChance={arcaneSpellFailureChance(secondaryCharacterClass, secondaryClassLevel)}
       />
     ) : secondaryCharacterClass && secondaryPreparedCasting ? (

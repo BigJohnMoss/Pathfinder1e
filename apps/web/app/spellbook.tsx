@@ -1,3 +1,4 @@
+import { hasteSelfCastEffect } from "./haste-effect";
 import { useEffect, useMemo, useState } from "react";
 import {
   preparedSpellSlotUsage,
@@ -321,10 +322,16 @@ export function Spellbook({
       `Shared ${spell.name} with ${shareTarget.trim()} ${shareRules.range === "touch" ? "by touch" : `within ${shareRules.range}`}.`,
     );
   };
-  const castPreparedSpell = (spell: Spell, level: number) => {
+  const selfHasteEffect = (spell: Spell) => onAddEffect && hasteSelfCastEffect(
+    spell,
+    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0),
+  );
+  const castPreparedSpell = (spell: Spell, level: number, includeSelf = false) => {
     if (!grapple.canAttempt(spell) || !spendDeathRelease(spell, level)) return;
     useSpellSlot(level);
-    resolveSpellCasting(spell, level);
+    if (!resolveSpellCasting(spell, level)) return;
+    const effect = includeSelf && selfHasteEffect(spell);
+    if (effect) onAddEffect?.(effect);
   };
   const spellstrikeEligible = (spell: Spell) => Boolean(
     spellAutomation?.spellstrike && (
@@ -711,13 +718,15 @@ export function Spellbook({
                           <div>
                             <button
                               type="button"
-                              aria-label={`Quick cast ${spell.name}`}
+                              aria-label={selfHasteEffect(spell) ? "Quick cast Haste on others only" : `Quick cast ${spell.name}`}
                               disabled={!canCast}
                               title={deathReleaseActive && deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells." : deathReleaseActive && reservoir && reservoir.current < deathReleaseCost(level) ? `Death's Release requires ${deathReleaseCost(level)} reservoir points.` : undefined}
                               onClick={() => castPreparedSpell(spell, level)}
                             >
-                              Cast
+                              {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}
                             </button>
+                            {selfHasteEffect(spell) && <button type="button" aria-label="Quick cast Haste including self"
+                              disabled={!canCast} onClick={() => castPreparedSpell(spell, level, true)}>Cast (include self)</button>}
                             {shareable && (
                               <button
                                 type="button"
@@ -901,7 +910,7 @@ export function Spellbook({
                       roundsRemaining: signatureRounds,
                     });
                   };
-                  const castSpell = (signatureTechnique?: string) => {
+                  const castSpell = (signatureTechnique?: string, includeSelf = false) => {
                     if (!grappleAllowsCasting || !spendDeathRelease(spell, level)) return;
                     if (signatureTechnique && reservoir)
                       onReservoirChange(reservoir.current - 1);
@@ -913,6 +922,8 @@ export function Spellbook({
                         [level]: (slotUses[level] ?? 0) + 1,
                       });
                     if (!resolveSpellCasting(spell, level)) return;
+                    const selfEffect = includeSelf && selfHasteEffect(spell);
+                    if (selfEffect) onAddEffect?.(selfEffect);
                     if (onDemandCost?.summonTracker && onAddEffect) {
                       const tracker = onDemandCost.summonTracker;
                       if (tracker.replaceExisting) onRemoveEffectByName?.(tracker.name);
@@ -1011,13 +1022,16 @@ export function Spellbook({
                         <button
                           type="button"
                           className="cast-spell-button"
-                          aria-label={`Cast ${spell.name}`}
+                          aria-label={selfHasteEffect(spell) ? "Cast Haste on others only" : `Cast ${spell.name}`}
                           disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={deathReleaseActive && deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells." : deathReleaseActive && reservoir && reservoir.current < deathReleaseCost(level) ? `Death's Release requires ${deathReleaseCost(level)} reservoir points.` : undefined}
                           onClick={() => castSpell()}
                         >
-                              Cast
+                              {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}
                             </button>
+                            {selfHasteEffect(spell) && <button type="button" aria-label="Cast Haste including self"
+                              disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
+                              onClick={() => castSpell(undefined, true)}>Cast (include self)</button>}
                             {signatureTechniques && signatureRounds > 0 && <button type="button" aria-label={`Dismiss ${spell.name} with Spell Specialist`} disabled={!activeSignatureEffect || !reservoir || reservoir.current < 1} onClick={() => {
                               if (!reservoir) return;
                               onReservoirChange(reservoir.current - 1);

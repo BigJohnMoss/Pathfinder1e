@@ -1,3 +1,4 @@
+import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
 import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
@@ -102,7 +103,6 @@ const targets: Array<{ id: ActiveEffectTarget; name: string }> = [
   { id: "charisma", name: "Charisma" }
 ];
 
-const hasteAttackEffectId = "spell-haste-attacks";
 const abilityName = (id: AbilityName) => id[0].toUpperCase() + id.slice(1);
 
 const effectTargetName = (target: ActiveEffectTarget) =>
@@ -286,11 +286,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [hasteRounds, setHasteRounds] = useState(1);
   const hasteAttackEffect = effects.find(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
   const applyHasteToAttacks = () => {
-    onEffectsChange((current) => [...current.filter(({ id }) => id !== hasteAttackEffectId), {
-      id: hasteAttackEffectId, name: "Haste (attacks)", target: "attackRolls", bonus: 1,
-      roundsRemaining: Math.max(hasteRounds, current.find(({ id }) => id === hasteAttackEffectId)?.roundsRemaining ?? 0),
-      description: "+1 to attack rolls and one extra flurry attack; AC, Reflex and speed are not tracked by this effect",
-    }]);
+    onEffectsChange((current) => refreshHasteAttackEffect(current, hasteRounds));
   };
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);

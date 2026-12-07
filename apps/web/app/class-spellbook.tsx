@@ -232,10 +232,11 @@ export function ClassSpellbook({
   };
   if (spontaneousCasting) return <SpontaneousSpellbook
     key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
-    classId={spellListClassId} className={characterClass.name} castingAbilityName={abilityLabels[castingAbility]}
+    classId={spellListClassId} className={characterClass.name} casterLevel={classLevel} castingAbilityName={abilityLabels[castingAbility]}
     slots={spontaneousCasting.slots} knownLimits={spontaneousCasting.known} spellDcs={spellDcs} maximumSpellLevel={maximumSpellLevel}
     knownSpellIds={selectedSpellIds} grantedSpellIds={grantedSpellIds} onKnownSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))} onRefreshDay={refreshDay}
+    onAddEffect={onAddEffect}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
