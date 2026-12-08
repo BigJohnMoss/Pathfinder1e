@@ -122,7 +122,7 @@ export function Spellbook({
   onPreparedSpellIdsChange: (spellIds: string[]) => void;
   slotUses: Record<number, number>;
   onSlotUsesChange: (uses: Record<number, number>) => void;
-  reservoir: { current: number; maximum: number; dailyRefresh: number } | null;
+  reservoir: { current: number; maximum: number; dailyRefresh: number; potentMagic?: boolean } | null;
   onReservoirChange: (value: number) => void;
   onRefreshDay: () => void;
   oppositionSchoolIds?: string[];
@@ -142,6 +142,7 @@ export function Spellbook({
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
 }) {
+  const [hasteBoostFrom, setHasteBoostFrom] = useState<"quick" | "catalogue">();
   const [query, setQuery] = useState("");
   const [sourceQuery, setSourceQuery] = useState("");
   const [sourceLevel, setSourceLevel] = useState("all");
@@ -322,15 +323,34 @@ export function Spellbook({
       `Shared ${spell.name} with ${shareTarget.trim()} ${shareRules.range === "touch" ? "by touch" : `within ${shareRules.range}`}.`,
     );
   };
-  const selfHasteEffect = (spell: Spell) => onAddEffect && hasteSelfCastEffect(
+  const selfHasteEffect = (spell: Spell, extraCasterLevel = 0) => onAddEffect && hasteSelfCastEffect(
     spell,
-    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0),
+    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel,
   );
+  const hasteBoostAvailable = (spell: Spell) => spell.id === "haste" && reservoir && !deathReleaseActive
+    && !activeEffects.some(({ name, target }) => name === "Eldritch Surge spell" && target === "casterLevel");
+  const hasteReservoirBonus = reservoir?.potentMagic ? 2 : 1;
+  const hasteBoostChoice = (spell: Spell, source: "quick" | "catalogue", canCast: boolean) => hasteBoostAvailable(spell) && (
+    <label className="haste-reservoir-boost">
+      <input type="checkbox" aria-label={source === "quick" ? "Boost quick Haste caster level" : "Boost Haste caster level"}
+        checked={hasteBoostFrom === source} disabled={!canCast || !reservoir || reservoir.current < 1}
+        onChange={(event) => setHasteBoostFrom(event.target.checked ? source : undefined)} />
+      +{hasteReservoirBonus} caster level (1 reservoir point)
+    </label>
+  );
+  const spendHasteBoost = (spell: Spell, source: "quick" | "catalogue") => {
+    if (spell.id !== "haste" || !hasteBoostFrom) return 0;
+    setHasteBoostFrom(undefined);
+    if (hasteBoostFrom !== source || !hasteBoostAvailable(spell) || !reservoir || reservoir.current < 1) return 0;
+    onReservoirChange(reservoir.current - 1);
+    return hasteReservoirBonus;
+  };
   const castPreparedSpell = (spell: Spell, level: number, includeSelf = false) => {
     if (!grapple.canAttempt(spell) || !spendDeathRelease(spell, level)) return;
+    const extraCasterLevel = spendHasteBoost(spell, "quick");
     useSpellSlot(level);
-    if (!resolveSpellCasting(spell, level)) return;
-    const effect = includeSelf && selfHasteEffect(spell);
+    if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+    const effect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
     if (effect) onAddEffect?.(effect);
   };
   const spellstrikeEligible = (spell: Spell) => Boolean(
@@ -727,6 +747,7 @@ export function Spellbook({
                             </button>
                             {selfHasteEffect(spell) && <button type="button" aria-label="Quick cast Haste including self"
                               disabled={!canCast} onClick={() => castPreparedSpell(spell, level, true)}>Cast (include self)</button>}
+                            {hasteBoostChoice(spell, "quick", canCast)}
                             {shareable && (
                               <button
                                 type="button"
@@ -912,6 +933,7 @@ export function Spellbook({
                   };
                   const castSpell = (signatureTechnique?: string, includeSelf = false) => {
                     if (!grappleAllowsCasting || !spendDeathRelease(spell, level)) return;
+                    const extraCasterLevel = prepared > 0 && !signatureTechnique ? spendHasteBoost(spell, "catalogue") : 0;
                     if (signatureTechnique && reservoir)
                       onReservoirChange(reservoir.current - 1);
                     else if (prepared === 0 && onDemandCost?.resourceId && reservoir)
@@ -921,8 +943,8 @@ export function Spellbook({
                         ...slotUses,
                         [level]: (slotUses[level] ?? 0) + 1,
                       });
-                    if (!resolveSpellCasting(spell, level)) return;
-                    const selfEffect = includeSelf && selfHasteEffect(spell);
+                    if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+                    const selfEffect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
                     if (selfEffect) onAddEffect?.(selfEffect);
                     if (onDemandCost?.summonTracker && onAddEffect) {
                       const tracker = onDemandCost.summonTracker;
@@ -1032,6 +1054,7 @@ export function Spellbook({
                             {selfHasteEffect(spell) && <button type="button" aria-label="Cast Haste including self"
                               disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                               onClick={() => castSpell(undefined, true)}>Cast (include self)</button>}
+                            {prepared > 0 && hasteBoostChoice(spell, "catalogue", canCast)}
                             {signatureTechniques && signatureRounds > 0 && <button type="button" aria-label={`Dismiss ${spell.name} with Spell Specialist`} disabled={!activeSignatureEffect || !reservoir || reservoir.current < 1} onClick={() => {
                               if (!reservoir) return;
                               onReservoirChange(reservoir.current - 1);

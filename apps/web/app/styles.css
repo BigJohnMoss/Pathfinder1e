@@ -473,6 +473,15 @@ a:focus-visible,
   justify-content: flex-end;
 }
 
+.haste-reservoir-boost {
+  align-items: center;
+  display: flex;
+  flex-basis: 100%;
+  gap: 6px;
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+
 .signature-techniques {
   align-items: end;
   background: #faf6ee;
