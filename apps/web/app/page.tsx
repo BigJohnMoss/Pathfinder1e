@@ -1,6 +1,6 @@
 "use client";
 
-import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
+import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ancestries,
@@ -1428,6 +1428,9 @@ export default function Home() {
     ? [4, 9, 13, 18].filter((milestone) => (classLevelMap.brawler ?? 0) >= milestone).length : 0;
   const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
   const kiDodgeBonus = !deniedDexterityToAc && !immobilizedOrHelpless && activeEffects.some(({ id }) => id === monkKiDodgeId) ? 4 : 0;
+  // Haste's dodge bonus is lost when Dexterity to AC is denied; an armor cap does not deny it.
+  const hasteDodgeBonus = !deniedDexterityToAc && activeEffects.some(({ id, roundsRemaining }) =>
+    id === hasteAttackEffectId && roundsRemaining > 0) ? 1 : 0;
   const kiSpeedBonus = activeEffects.some(({ id }) => id === monkKiSpeedId) ? 20 : 0;
   const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
@@ -1474,7 +1477,7 @@ export default function Home() {
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
           equipmentBonuses.saves.reflex +
-          activeBonus("reflex") + tenetPenalty,
+          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
@@ -1490,7 +1493,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
-          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus +
+          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         touch:
           baseCombat.armorClass.touch +
@@ -1498,7 +1501,7 @@ export default function Home() {
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
-          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus +
+          kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
           baseCombat.armorClass.flatFooted + felineArmor +
@@ -1515,7 +1518,7 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty,
-      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus
+      combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
         - (penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
@@ -1533,6 +1536,7 @@ export default function Home() {
     brawlerArmorBonus,
     monkArmorBonus,
     kiDodgeBonus,
+    hasteDodgeBonus,
     grappleAttackPenalty,
     deniedDexterityToAc,
     penalizedWhilePinned,
@@ -4765,7 +4769,8 @@ export default function Home() {
     setChokehold(draft.chokehold);
     setJointLockFatigueRounds(draft.jointLockFatigueRounds);
     setImmobilizedOrHelpless(false);
-    setActiveEffects(draft.activeEffects);
+    setActiveEffects(draft.activeEffects.map((effect) => effect.id === hasteAttackEffectId
+      ? hasteAttackEffect(effect.roundsRemaining) : effect));
     setInventory(draft.inventory);
     setCoins(draft.coins);
     setSaveNotice(successNotice);

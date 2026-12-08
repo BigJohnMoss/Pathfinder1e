@@ -285,7 +285,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [rounds, setRounds] = useState(1);
   const [hasteRounds, setHasteRounds] = useState(1);
   const hasteAttackEffect = effects.find(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
-  const applyHasteToAttacks = () => {
+  const applyHaste = () => {
     onEffectsChange((current) => refreshHasteAttackEffect(current, hasteRounds));
   };
   const [adjustment, setAdjustment] = useState(1);
@@ -2248,11 +2248,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <div><h4 id="roll-history-heading">Roll history</h4>{rollHistory.length > 0 && <button type="button" className="secondary-button" onClick={() => { setRollHistory([]); setPendingDamage({}); setPendingStunningSaves([]); setPendingPalmMark(undefined); }}>Clear rolls</button>}</div>
       {rollHistory.length === 0 ? <p className="hint">Your latest 20 rolls will appear here.</p> : <ol aria-live="polite">{rollHistory.map(roll => <li key={roll.id}><div><strong>{roll.label}</strong><span>{roll.formula} · dice [{roll.rolls.join(", ")}]{roll.outcome === "natural-20" ? " · natural 20" : roll.outcome === "natural-1" ? " · natural 1" : ""}</span>{roll.verdict && <small>{roll.verdict}</small>}</div><output aria-label={`${roll.label} total`}>{roll.total}</output></li>)}</ol>}
     </section>
-    {monkFlurry && <div className="effect-form">
+    <div className="effect-form">
       <label>Haste remaining rounds<input type="number" min="1" max="999" step="1" value={hasteRounds}
         onChange={(event) => setHasteRounds(Math.max(1, Math.min(999, Math.trunc(Number(event.target.value)) || 1)))} /></label>
-      <button type="button" onClick={applyHasteToAttacks}>{hasteAttackEffect ? "Refresh Haste (attacks)" : "Apply Haste (attacks)"}</button>
-    </div>}
+      <button type="button" onClick={applyHaste}>{hasteAttackEffect ? "Refresh Haste" : "Apply Haste"}</button>
+    </div>
     <div className="effect-form">
       <label>Effect name<input value={name} maxLength={80} placeholder="Bless" onChange={event => setName(event.target.value)} /></label>
       <label>Affects<select value={target} onChange={event => setTarget(event.target.value as ActiveEffectTarget)}>{targets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
