@@ -3698,7 +3698,7 @@ export default function Home() {
       onPreparedSpellIdsChange={updateSelectedSpells}
       slotUses={spellSlotUses}
       onSlotUsesChange={updateSpellSlotUses}
-      reservoir={reservoir ? { current: reservoirPoints, ...reservoir } : null}
+      reservoir={reservoir ? { current: reservoirPoints, ...reservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") } : null}
       onReservoirChange={updateReservoir}
       onRefreshDay={refreshDay}
       oppositionSchoolIds={oppositionSchoolIds}
@@ -3777,7 +3777,7 @@ export default function Home() {
         onSlotUsesChange={updateSecondarySpellSlotUses}
         reservoir={
           secondaryReservoir
-            ? { current: reservoirPoints, ...secondaryReservoir }
+            ? { current: reservoirPoints, ...secondaryReservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") }
             : null
         }
         onReservoirChange={updateSecondaryReservoir}

@@ -247,7 +247,7 @@ export function ClassSpellbook({
     slots={preparedCasting?.slots ?? []} preparedLimits={preparedLimits} spellDcs={spellDcs} maximumSpellLevel={maximumSpellLevel}
     preparedSpellIds={selectedSpellIds} onPreparedSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))}
-    reservoir={reservoir ? { current: reservoirPoints, ...reservoir } : null} onReservoirChange={onReservoirPointsChange} onRefreshDay={refreshDay}
+    reservoir={reservoir ? { current: reservoirPoints, ...reservoir, potentMagic: Object.values(selectedOptions).includes("potent-magic") } : null} onReservoirChange={onReservoirPointsChange} onRefreshDay={refreshDay}
     oppositionSchoolIds={oppositionSchoolIds} oppositionSpellIds={oppositionSpellIds} restrictedBonus={restrictedBonus}
     onDemandSpellCosts={onDemandSpellCosts} requiredPreparedSchool={requiredSchool}
     spellAutomation={classSpellAutomation(characterClass, classLevel, Object.values(selectedOptions))}
