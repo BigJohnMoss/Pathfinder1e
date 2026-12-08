@@ -1,12 +1,31 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 } });
+
+function defenseStats(page: Page) {
+  const values = async (label: string) => (await page.locator(".combat-panel dl div")
+    .filter({ has: page.getByText(label, { exact: true }) }).locator("dd").innerText())
+    .split(" / ").map(Number);
+  const modifier = async (label: string) => Number((await page.getByRole("button", {
+    name: new RegExp(`^${label} roll, modifier `),
+  }).getAttribute("aria-label"))?.split(" ").at(-1));
+  return async () => ({
+    ac: await values("AC / touch / flat-footed"),
+    cmd: (await values("CMB / CMD"))[1],
+    fortitude: await modifier("Fortitude"), reflex: await modifier("Reflex"), will: await modifier("Will"),
+  });
+}
+
+function withHaste<T extends { ac: number[]; cmd: number; reflex: number }>(stats: T): T {
+  const [normal, touch, flatFooted] = stats.ac;
+  return { ...stats, ac: [normal + 1, touch + 1, flatFooted], cmd: stats.cmd + 1, reflex: stats.reflex + 1 };
+}
 
 test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast controls", async ({ page }) => {
   await page.goto("/");
   const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const effect = page.locator(".active-effect-list li").filter({ hasText: "Haste (attacks)" });
+  const effect = page.locator(".active-effect-list li").filter({ has: page.getByText("Haste", { exact: true }) });
   await page.getByLabel("Class", { exact: true }).selectOption("arcanist");
   await page.getByLabel("Intelligence base score").fill("18");
   await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("6");
@@ -21,6 +40,8 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   expect(await remaining()).toBe(start - 1);
   await tab("Actions");
   await expect(effect).toHaveCount(0);
+  const defenses = defenseStats(page);
+  const baseline = await defenses();
 
   await tab("Spells");
   await button("Quick cast Haste including self").click();
@@ -28,6 +49,10 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   await tab("Actions");
   await expect(effect).toHaveCount(1);
   await expect(effect).toContainText("6 rounds");
+  expect(await defenses()).toEqual(withHaste(baseline));
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await page.getByRole("button", { name: /^Reflex roll, modifier / }).click();
+  await expect(page.getByLabel("Reflex save total")).toHaveText(String(11 + baseline.reflex + 1));
   await button("Next round").click();
   await expect(effect).toContainText("5 rounds");
 
@@ -42,19 +67,32 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   // Persistence is separate from the phone-width casting journey above.
   await page.setViewportSize({ width: 1100, height: 900 });
   await button("Save").click();
+  // Simulate an existing save from the attacks-only version.
+  await page.evaluate(() => {
+    const key = "pf1e-character-library";
+    const library = JSON.parse(localStorage.getItem(key)!);
+    const draft = library.characters[0].draft;
+    const haste = draft.activeEffects.find((effect: { id: string }) => effect.id === "spell-haste-attacks");
+    haste.name = "Haste (attacks)";
+    haste.description = "Only tracks attacks";
+    localStorage.setItem(key, JSON.stringify(library));
+  });
   await page.reload();
   await button("Load").click();
   await tab("Actions");
   await expect(effect).toContainText("6 rounds");
+  await expect(effect).toContainText("+1 dodge to AC, CMD and Reflex");
+  expect(await defenses()).toEqual(withHaste(baseline));
   for (let round = 0; round < 6; round++) await button("Next round").click();
   await expect(effect).toHaveCount(0);
+  expect(await defenses()).toEqual(baseline);
 });
 
 test("a spontaneous Haste cast changes the sheet only on success", async ({ page }) => {
   await page.goto("/");
   const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const effect = page.locator(".active-effect-list li").filter({ hasText: "Haste (attacks)" });
+  const effect = page.locator(".active-effect-list li").filter({ has: page.getByText("Haste", { exact: true }) });
   await page.getByLabel("Class", { exact: true }).selectOption("sorcerer");
   await page.getByLabel("Charisma base score").fill("18");
   await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("6");
@@ -97,7 +135,7 @@ for (const potent of [false, true]) {
     await page.goto("/");
     const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
     const button = (name: string) => page.getByRole("button", { name, exact: true });
-    const effect = page.locator(".active-effect-list li").filter({ hasText: "Haste (attacks)" });
+    const effect = page.locator(".active-effect-list li").filter({ has: page.getByText("Haste", { exact: true }) });
     const pool = page.getByLabel("Arcane Reservoir points");
     const normalBoost = page.getByRole("checkbox", { name: "Boost Haste caster level", exact: true });
     const quickBoost = page.getByRole("checkbox", { name: "Boost quick Haste caster level", exact: true });
@@ -142,7 +180,7 @@ for (const potent of [false, true]) {
     await tab("Actions");
     await expect(effect).toHaveCount(1);
     await expect(effect).toContainText(potent ? "8 rounds" : "7 rounds");
-    await button("Remove Haste (attacks)").click();
+    await button("Remove Haste").click();
 
     if (potent) {
       await page.getByLabel("Current grapple condition").selectOption("grappled");
@@ -170,3 +208,24 @@ for (const potent of [false, true]) {
     await expect(effect).toHaveCount(0);
   });
 }
+
+test("received Haste still grants dodge when armor caps Dexterity at zero", async ({ page }) => {
+  await page.goto("/");
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Class", { exact: true }).selectOption("fighter");
+  await page.getByLabel("Dexterity base score").fill("16");
+  await tab("Storage");
+  await page.getByLabel("Equipment catalogue").selectOption("half-plate");
+  await page.locator("article").filter({ has: page.getByLabel("Half-plate quantity") })
+    .getByRole("checkbox", { name: "Equipped" }).check();
+
+  await tab("Actions");
+  await expect(page.getByLabel("Armor and load limits")).toContainText("Maximum Dexterity bonus to AC +0");
+  const defenses = defenseStats(page);
+  const baseline = await defenses();
+  await button("Apply Haste").click();
+  expect(await defenses()).toEqual(withHaste(baseline));
+  await button("Next round").click();
+  expect(await defenses()).toEqual(baseline);
+});

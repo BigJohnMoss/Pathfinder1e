@@ -3956,9 +3956,9 @@ test("active Haste adds one flurry attack, stacks with ki and expires with no ki
   const baseline = modifiers();
   assert.equal(baseline.length, 4);
 
-  await user.click(button("Apply Haste (attacks)"));
+  await user.click(button("Apply Haste"));
   assert.deepEqual(modifiers(), [baseline[0] + 1, ...baseline.map((bonus) => bonus + 1)]);
-  await user.click(button("Refresh Haste (attacks)"));
+  await user.click(button("Refresh Haste"));
   assert.equal(modifiers().length, 5);
   const extraKi = screen.getByLabelText("Spend 1 ki and a swift action for an extra flurry attack");
   await user.click(extraKi);
@@ -3968,9 +3968,53 @@ test("active Haste adds one flurry attack, stacks with ki and expires with no ki
 
   await user.click(button("Next round"));
   assert.deepEqual(modifiers(), baseline);
-  assert.ok(button("Apply Haste (attacks)"));
+  assert.ok(button("Apply Haste"));
   await tab("Features");
   assert.equal(kiRemaining(), priorKi);
+});
+
+test("received Haste stacks with ki dodge but drops its defenses when Dexterity is denied", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const stat = (name: string) => screen.getByText(name).nextElementSibling?.textContent ?? "";
+  const ac = () => stat("AC / touch / flat-footed").split(" / ").map(Number);
+  const cmd = () => Number(stat("CMB / CMD").split(" / ")[1]);
+  const maneuverCmd = () => Number(screen.getByText(/Your CMD against trip is/).textContent?.match(/trip is (\d+)/)?.[1]);
+  const reflex = () => Number(screen.getByRole("button", { name: /^Reflex roll, modifier / }).getAttribute("aria-label")?.split(" ").at(-1));
+  const stats = () => ({ ac: ac(), cmd: cmd(), reflex: reflex() });
+  await user.selectOptions(screen.getByLabelText("Class"), "monk");
+  fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+  fireEvent.change(screen.getByLabelText("Dexterity base score"), { target: { value: "16" } });
+  await user.click(screen.getByRole("tab", { name: "Actions" }));
+  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const grapple = screen.getByLabelText("Current grapple condition");
+  await user.selectOptions(grapple, "pinned");
+  const pinned = stats();
+  await user.selectOptions(grapple, "none");
+  const flatFooted = screen.getByLabelText("Use flat-footed CMD");
+  await user.click(flatFooted);
+  const flatCmd = maneuverCmd();
+  await user.click(flatFooted);
+  const base = stats();
+
+  await user.click(button("Apply Haste"));
+  const hasted = { ac: [base.ac[0] + 1, base.ac[1] + 1, base.ac[2]], cmd: base.cmd + 1, reflex: base.reflex + 1 };
+  assert.deepEqual(stats(), hasted);
+  await user.click(button("Refresh Haste"));
+  assert.deepEqual(stats(), hasted);
+  await user.click(flatFooted);
+  assert.equal(maneuverCmd(), flatCmd);
+  await user.click(flatFooted);
+  await user.selectOptions(grapple, "pinned");
+  assert.deepEqual(stats(), pinned);
+  await user.selectOptions(grapple, "none");
+  assert.deepEqual(stats(), hasted);
+
+  await user.click(button("Spend 1 ki for +4 dodge AC (swift)"));
+  assert.deepEqual(stats(), { ac: [base.ac[0] + 5, base.ac[1] + 5, base.ac[2]], cmd: base.cmd + 5, reflex: base.reflex + 1 });
+  await user.click(button("Next round"));
+  assert.deepEqual(stats(), base);
 });
 
 test("adds Pressuring Strikes only to eligible flurry hits without multiplying the dice", async () => {

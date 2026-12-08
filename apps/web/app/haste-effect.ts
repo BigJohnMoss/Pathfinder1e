@@ -5,11 +5,11 @@ export const hasteAttackEffectId = "spell-haste-attacks";
 export function hasteAttackEffect(roundsRemaining: number): ActiveEffect {
   return {
     id: hasteAttackEffectId,
-    name: "Haste (attacks)",
+    name: "Haste",
     target: "attackRolls",
     bonus: 1,
     roundsRemaining,
-    description: "+1 to attack rolls and one extra flurry attack; AC, Reflex and speed are not tracked by this effect",
+    description: "+1 on attacks and one extra flurry attack; +1 dodge to AC, CMD and Reflex when you retain Dexterity to AC. Speed is not automated.",
   };
 }
 
