@@ -3355,6 +3355,10 @@ test("Student of Stone shares timed ki defenses and applies the Stone Self capst
   edit("Level", "20");
   await tab("Actions");
   assert.equal(input("Burrow speed").textContent, "20 ft.");
+  await user.click(btn("Apply Haste"));
+  assert.equal(input("Burrow speed").textContent, "40 ft.");
+  await user.click(btn("Next round"));
+  assert.equal(input("Burrow speed").textContent, "20 ft.");
   assert.ok(screen.getByText("Outsider (native, earth)", { exact: true }));
   assert.ok(screen.getByText("DR 5/chaotic", { exact: true, selector: "strong" }));
   assert.ok(screen.getByText("Tremorsense 20 ft.", { exact: true }));
@@ -6067,6 +6071,43 @@ test("Climb speed grants Take 10 under pressure and updates with Guardian Feline
   await user.click(button("Assume feline form (2 ki, standard)"));
   assert.ok(screen.getByText("Cheetah (medium animal)", { exact: true }));
   noTake10();
+});
+
+test("Haste does not stack on a level-nine feline charge or override a grapple or pin", async () => {
+  const user = userEvent.setup();
+  render(<Home />);
+  const input = (name: string) => screen.getByLabelText(name, { exact: true }) as HTMLInputElement;
+  const button = (name: string) => screen.getByRole("button", { name, exact: true }) as HTMLButtonElement;
+  const select = (name: string, value: string) => user.selectOptions(input(name), value);
+  await select("Class", "monk");
+  await select("Ancestry", "catfolk");
+  await select("Archetype", "monk-nimble-guardian");
+  fireEvent.change(input("Level"), { target: { value: "9" } });
+  await user.click(screen.getByRole("tab", { name: "Actions", exact: true }));
+  await select("Feline form", "lion");
+  await user.click(button("Assume feline form (2 ki, standard)"));
+  await user.click(button("Next round"));
+  await user.click(input("Clear charge path to the target"));
+  const distance = input("Pounce movement in feet");
+  const pounce = () => button("Pounce with natural attacks");
+  const land = () => parseInt(screen.getByText("Land speed", { exact: true }).nextElementSibling?.textContent ?? "");
+  const baseSpeed = land();
+  assert.equal(Number(distance.max), 2 * baseSpeed);
+  fireEvent.change(distance, { target: { value: String(2 * baseSpeed) } });
+  assert.equal(pounce().disabled, false);
+  await user.click(button("Apply Haste"));
+  assert.equal(land(), baseSpeed);
+  assert.equal(Number(distance.max), 2 * land());
+  assert.equal(pounce().disabled, false);
+  await select("Current grapple condition", "grappled");
+  assert.equal(pounce().disabled, true);
+  await select("Current grapple condition", "pinned");
+  assert.equal(pounce().disabled, true);
+  await select("Current grapple condition", "none");
+  assert.equal(pounce().disabled, false);
+  await user.click(button("Next round"));
+  assert.equal(land(), baseSpeed);
+  assert.equal(pounce().disabled, false);
 });
 
 test("Guardian Feline resolves pounce, rake, and natural grab with distinct target limits", async () => {

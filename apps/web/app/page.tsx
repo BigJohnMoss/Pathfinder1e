@@ -111,6 +111,7 @@ import {
   combatManeuverAbilityModifier,
   channelEnergyPolarityOptionIdsForAlignment,
   characterLandSpeed,
+  hasteMovementBonus,
   characterPrecisionDamageRules,
   classBaseAttackBonus,
   classProgression,
@@ -1429,8 +1430,8 @@ export default function Home() {
   const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
   const kiDodgeBonus = !deniedDexterityToAc && !immobilizedOrHelpless && activeEffects.some(({ id }) => id === monkKiDodgeId) ? 4 : 0;
   // Haste's dodge bonus is lost when Dexterity to AC is denied; an armor cap does not deny it.
-  const hasteDodgeBonus = !deniedDexterityToAc && activeEffects.some(({ id, roundsRemaining }) =>
-    id === hasteAttackEffectId && roundsRemaining > 0) ? 1 : 0;
+  const hasteActive = activeEffects.some(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
+  const hasteDodgeBonus = !deniedDexterityToAc && hasteActive ? 1 : 0;
   const kiSpeedBonus = activeEffects.some(({ id }) => id === monkKiSpeedId) ? 20 : 0;
   const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
@@ -1578,27 +1579,29 @@ export default function Home() {
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
-  const climbSpeed = feline ? feline.climb
+  const normalClimbSpeed = feline ? feline.climb
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
+  const climbSpeed = normalClimbSpeed === undefined ? undefined
+    : normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0);
+  const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
-    const calculate = (sprinting: boolean) => {
-      const beforeReductionBonus = kiSpeedBonus + (sprinting ? 10 : 0);
-      return characterLandSpeed(
-        felineSpeed ?? ancestry.speed,
-        armorCategory,
-        equipmentLoad,
-        allSelectedArchetypes,
-        classLevelMap,
-        oracleCurse.lame,
-        {
-          ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
-          ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
-            || (armorCategory === "heavy" && armorTraining >= 2),
-          enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
-          beforeReductionBonus: beforeReductionBonus ? { bonus: beforeReductionBonus, source: sprinting ? "Sprinter" : "Ki speed" } : undefined,
-        },
-      );
-    };
+    const calculate = (sprinting: boolean) => characterLandSpeed(
+      felineSpeed ?? ancestry.speed,
+      armorCategory,
+      equipmentLoad,
+      allSelectedArchetypes,
+      classLevelMap,
+      oracleCurse.lame,
+      {
+        ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
+        ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
+          || (armorCategory === "heavy" && armorTraining >= 2),
+        enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
+        beforeReductionBonus: kiSpeedBonus ? { bonus: kiSpeedBonus, source: "Ki speed" } : undefined,
+        situationalBeforeReductionBonus: sprinting ? { bonus: 10, source: "Sprinter" } : undefined,
+        haste: hasteActive,
+      },
+    );
     const adjusted = calculate(false);
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
     const speed = adjusted.speed + activeSpeedBonus;
@@ -1608,7 +1611,7 @@ export default function Home() {
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -5342,7 +5345,7 @@ export default function Home() {
               <CombatPanel
                 combat={combat}
                 climbSpeed={climbSpeed}
-                burrowSpeed={stoneSelf ? 20 : undefined}
+                burrowSpeed={burrowSpeed}
                 creatureType={stoneSelf ? "Outsider (native, earth)" : undefined}
                 form={feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
                 sprintSpeed={grappled || pinned ? undefined : landSpeed.sprintSpeed}
