@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
 import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
-import type { EquipmentAttack } from "./equipment-panel";
+import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
@@ -1449,7 +1449,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (rollAttack(attack, { defenseReaction: true })) setIncomingManeuver(input);
     else resolveIncomingManeuver(input, 0);
   };
-  const fullAttackWeapons = (monkFlurry || masterFlurry) ? [] : activeAttacks.filter(({ manufacturedMelee }) => manufacturedMelee);
+  const fullAttackWeapons = (monkFlurry || masterFlurry) ? [] : activeAttacks.filter(({ id }) => isManufacturedMeleeWeapon(id));
   const fullAttackWeapon = fullAttackTurn && fullAttackTurn.weaponId
     ? fullAttackWeapons.find(({ id }) => id === fullAttackTurn.weaponId)
     : fullAttackWeapons.find(({ id }) => id === fullAttackWeaponId) ?? fullAttackWeapons[0];
@@ -1467,7 +1467,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (!fullAttackWeapons.length) return;
     // The first ordinary attack can become the first strike of a full attack.
     // Extra ad-hoc rolls are still permitted, but cannot seed a second sequence.
-    if (!fullAttackTurn && attack.manufacturedMelee) setFullAttackTurn({ weaponId: attack.id, strikeIds: ["base"] });
+    if (!fullAttackTurn && isManufacturedMeleeWeapon(attack.id)) setFullAttackTurn({ weaponId: attack.id, strikeIds: ["base"] });
     else setFullAttackTurn((current) => ({ weaponId: current?.weaponId ?? "", strikeIds: current?.strikeIds ?? [], ended: true }));
   };
   const rollFullAttackStrike = (strike: SingleWeaponStrike, number: number) => {

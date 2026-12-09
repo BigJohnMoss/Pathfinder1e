@@ -56,7 +56,6 @@ export type EquipmentAttack = {
   criticalConfirmationBonus?: number;
   automaticallyConfirmsCriticals?: boolean;
   maneuverModifier?: number;
-  manufacturedMelee?: boolean;
   cannotBeDisarmed?: boolean;
   nonlethal?: boolean;
   selectableDamageTypes?: EquipmentItem["weaponDamageTypes"];
@@ -67,6 +66,11 @@ export type EquipmentAttack = {
 export type FinesseModifiers = { attack: number; maneuver: number };
 
 export const equipmentItems = coreEquipment.items as EquipmentItem[];
+const manufacturedMeleeWeaponIds = new Set(equipmentItems
+  .filter((item) => item.category === "weapon" && item.damage && !item.ranged)
+  .map(({ id }) => id));
+export const isManufacturedMeleeWeapon = (id: string) => manufacturedMeleeWeaponIds.has(id);
+
 const finesseWeaponIds = new Set(["rapier", "whip", "spiked-chain", "elven-curve-blade"]);
 
 export function masteredWeaponAttack(attack: EquipmentAttack): EquipmentAttack {
@@ -242,7 +246,6 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     damageBonus: strengthDamageBonus(item, strengthModifier) + featBonus.damage + enhancement + brokenPenalty,
     critical: entry.broken ? "×2" : item.critical ?? "×2",
     range: item.ranged ? item.range : undefined,
-    manufacturedMelee: !item.ranged,
     enhancementBonus: enhancement,
     ...(item.wooden ? { wooden: true } : {}),
     ...(item.meleeReach ? { meleeReach: item.meleeReach } : {}),
