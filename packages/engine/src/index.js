@@ -631,12 +631,17 @@ const armorOrLoadReducesSpeed = (armorCategory, load) =>
 
 const reducedLandSpeed = (speed) => Math.ceil((speed * 2) / 3 / 5) * 5;
 
+// Haste grants no movement mode and cannot add more than that mode’s normal speed.
+export function hasteMovementBonus(normalSpeed) {
+  return Math.max(0, Math.min(30, normalSpeed));
+}
+
 export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, {
-  ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false, enhancement, beforeReductionBonus,
+  ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false, enhancement, beforeReductionBonus, situationalBeforeReductionBonus, haste = false,
 } = {}) {
   if (!Number.isInteger(baseSpeed) || baseSpeed < 0)
     throw new RangeError("Base land speed must be a non-negative integer.");
-  const adjustments = (archetypes ?? []).flatMap((archetype) => {
+  let adjustments = (archetypes ?? []).flatMap((archetype) => {
     const level = archetypeLevel(archetype, classLevels);
     return archetypeLandSpeedAdjustments(archetype)
       .filter((adjustment) => adjustmentAppliesAtLevel(adjustment, level))
@@ -662,7 +667,21 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
   const beforeTyped = new Map();
   const beforeUntyped = beforeRows.filter((adjustment) => !adjustment.bonusType).reduce((total, adjustment) => total + adjustment.bonus, 0);
   for (const adjustment of beforeRows.filter((item) => item.bonusType)) beforeTyped.set(adjustment.bonusType, Math.max(beforeTyped.get(adjustment.bonusType) ?? 0, adjustment.bonus));
-  const beforeReduction = baseSpeed + beforeUntyped + [...beforeTyped.values()].reduce((total, bonus) => total + bonus, 0);
+  if (haste) {
+    // Determine the cap from normal speed, before armor/load and action-specific bonuses.
+    const normalSpeed = baseSpeed + beforeUntyped + [...beforeTyped.values()].reduce((total, bonus) => total + bonus, 0);
+    const bonus = hasteMovementBonus(normalSpeed);
+    if (bonus > (beforeTyped.get("enhancement") ?? 0)) {
+      beforeTyped.set("enhancement", bonus);
+      adjustments = adjustments.filter((item) => item.timing !== "beforeReduction" || item.bonusType !== "enhancement");
+      adjustments.push({ timing: "beforeReduction", bonusType: "enhancement", bonus, label: `+${bonus} ft.`, source: "Haste" });
+    }
+  }
+  const situationalBonus = Math.max(0, situationalBeforeReductionBonus?.bonus ?? 0);
+  if (situationalBonus > 0) adjustments.push({
+    timing: "beforeReduction", bonus: situationalBonus, label: `+${situationalBonus} ft.`, source: situationalBeforeReductionBonus.source,
+  });
+  const beforeReduction = baseSpeed + beforeUntyped + situationalBonus + [...beforeTyped.values()].reduce((total, bonus) => total + bonus, 0);
   const armorForReduction = ignoreArmorReduction || lameCurseLevel >= 10 ? "none" : armorCategory;
   const loadForReduction = lameCurseLevel > 0 ? "light" : load;
   const afterEquipment = !ignoreArmorAndLoadReduction && armorOrLoadReducesSpeed(armorForReduction, loadForReduction)

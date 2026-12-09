@@ -40,6 +40,9 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   expect(await remaining()).toBe(start - 1);
   await tab("Actions");
   await expect(effect).toHaveCount(0);
+  const land = page.locator(".combat-panel dl div")
+    .filter({ has: page.getByText("Land speed", { exact: true }) }).locator("dd");
+  await expect(land).toHaveText("30 ft.");
   const defenses = defenseStats(page);
   const baseline = await defenses();
 
@@ -50,6 +53,7 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   await expect(effect).toHaveCount(1);
   await expect(effect).toContainText("6 rounds");
   expect(await defenses()).toEqual(withHaste(baseline));
+  await expect(land).toHaveText("60 ft.");
   await page.evaluate(() => { Math.random = () => 0.5; });
   await page.getByRole("button", { name: /^Reflex roll, modifier / }).click();
   await expect(page.getByLabel("Reflex save total")).toHaveText(String(11 + baseline.reflex + 1));
@@ -83,9 +87,11 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   await expect(effect).toContainText("6 rounds");
   await expect(effect).toContainText("+1 dodge to AC, CMD and Reflex");
   expect(await defenses()).toEqual(withHaste(baseline));
+  await expect(land).toHaveText("60 ft.");
   for (let round = 0; round < 6; round++) await button("Next round").click();
   await expect(effect).toHaveCount(0);
   expect(await defenses()).toEqual(baseline);
+  await expect(land).toHaveText("30 ft.");
 });
 
 test("a spontaneous Haste cast changes the sheet only on success", async ({ page }) => {

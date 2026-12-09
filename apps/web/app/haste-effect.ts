@@ -9,7 +9,7 @@ export function hasteAttackEffect(roundsRemaining: number): ActiveEffect {
     target: "attackRolls",
     bonus: 1,
     roundsRemaining,
-    description: "+1 on attacks and one extra flurry attack; +1 dodge to AC, CMD and Reflex when you retain Dexterity to AC. Speed is not automated.",
+    description: "+1 on attacks and one extra flurry attack; +1 dodge to AC, CMD and Reflex when you retain Dexterity to AC. Adds up to 30 ft. to existing land, climb and burrow speeds, capped at double.",
   };
 }
 
