@@ -56,6 +56,7 @@ export type EquipmentAttack = {
   criticalConfirmationBonus?: number;
   automaticallyConfirmsCriticals?: boolean;
   maneuverModifier?: number;
+  manufacturedMelee?: boolean;
   cannotBeDisarmed?: boolean;
   nonlethal?: boolean;
   selectableDamageTypes?: EquipmentItem["weaponDamageTypes"];
@@ -241,6 +242,7 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     damageBonus: strengthDamageBonus(item, strengthModifier) + featBonus.damage + enhancement + brokenPenalty,
     critical: entry.broken ? "×2" : item.critical ?? "×2",
     range: item.ranged ? item.range : undefined,
+    manufacturedMelee: !item.ranged,
     enhancementBonus: enhancement,
     ...(item.wooden ? { wooden: true } : {}),
     ...(item.meleeReach ? { meleeReach: item.meleeReach } : {}),

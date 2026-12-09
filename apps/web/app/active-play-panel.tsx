@@ -1,3 +1,5 @@
+import { singleWeaponFullAttack, type SingleWeaponStrike } from "../../../packages/engine/src/full-attack.js";
+import { SingleWeaponFullAttack } from "./single-weapon-full-attack";
 import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
@@ -51,7 +53,7 @@ type StunningFistAttempt = {
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
-type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean };
+type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; fullAttackNumber?: number };
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
@@ -299,6 +301,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const shaitanStyleActive = Boolean(shaitan?.style && effects.some(({ id }) => id === shaitanStyleId));
   const [damageBypassesRegeneration, setDamageBypassesRegeneration] = useState(false);
   const [combatRound, setCombatRound] = useState(1);
+  const [fullAttackWeaponId, setFullAttackWeaponId] = useState("");
+  const [speedWeaponIds, setSpeedWeaponIds] = useState<string[]>([]);
+  const [fullAttackTurn, setFullAttackTurn] = useState<{
+    weaponId: string; strikeIds: string[]; committed?: boolean; ended?: boolean;
+  }>();
   const [flurryTurn, setFlurryTurn] = useState(0);
   const [rollHistory, setRollHistory] = useState<RollHistory[]>([]);
   const [pendingDamage, setPendingDamage] = useState<Record<string, PendingDamage[]>>({});
@@ -485,6 +492,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     stoneBypass.magic ? 0 : magicStoneDr, stoneBypass.chaotic ? 0 : chaoticStoneDr,
     ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
+    setFullAttackTurn(undefined);
     setPreparedElementalFist(undefined);
     setEarthblastUsed(false);
     setFlurryTurn((current) => current + 1);
@@ -1228,7 +1236,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       }
     }
   };
-  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction, felineCharge }: AttackOptions = {}) => {
+  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction, felineCharge, fullAttackNumber }: AttackOptions = {}) => {
     if (!felineCharge && outOfMeleeReach(attack)) return;
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
@@ -1258,7 +1266,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         ? `Critical threat against AC ${targetArmorClass}`
         : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     recordRoll({
-      label: flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
+      label: fullAttackNumber ? `Full attack ${fullAttackNumber} · ${attack.name} attack`
+        : flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
         : palmAttempt ? `${palmAttempt.name} attack`
         : stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack`
           : defenseReaction ? "Maneuver Defense opportunity attack"
@@ -1440,6 +1449,35 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     if (rollAttack(attack, { defenseReaction: true })) setIncomingManeuver(input);
     else resolveIncomingManeuver(input, 0);
   };
+  const fullAttackWeapons = (monkFlurry || masterFlurry) ? [] : activeAttacks.filter(({ manufacturedMelee }) => manufacturedMelee);
+  const fullAttackWeapon = fullAttackTurn && fullAttackTurn.weaponId
+    ? fullAttackWeapons.find(({ id }) => id === fullAttackTurn.weaponId)
+    : fullAttackWeapons.find(({ id }) => id === fullAttackWeaponId) ?? fullAttackWeapons[0];
+  const speedWeapon = Boolean(fullAttackWeapon && speedWeaponIds.includes(fullAttackWeapon.id));
+  const fullAttackStrikes = singleWeaponFullAttack(maneuvers?.baseAttackBonus ?? 0, {
+    hasted: Boolean(hasteAttackEffect), speedWeapon,
+  });
+  const primaryAttackBlocked = (attack: EquipmentAttack) => grappleCondition === "pinned"
+    || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+  const fullAttackAllowed = Boolean(fullAttackWeapon && !primaryAttackBlocked(fullAttackWeapon)
+    && currentHitPoints > nonlethalDamage && !fullAttackTurn?.ended);
+  const rollOrdinaryAttack = (attack: EquipmentAttack) => {
+    if (fullAttackTurn?.committed || primaryAttackBlocked(attack)) return;
+    rollAttack(attack);
+    if (!fullAttackWeapons.length) return;
+    // The first ordinary attack can become the first strike of a full attack.
+    // Extra ad-hoc rolls are still permitted, but cannot seed a second sequence.
+    if (!fullAttackTurn && attack.manufacturedMelee) setFullAttackTurn({ weaponId: attack.id, strikeIds: ["base"] });
+    else setFullAttackTurn((current) => ({ weaponId: current?.weaponId ?? "", strikeIds: current?.strikeIds ?? [], ended: true }));
+  };
+  const rollFullAttackStrike = (strike: SingleWeaponStrike, number: number) => {
+    if (!fullAttackWeapon || !fullAttackAllowed || fullAttackStrikes.length < 2) return;
+    rollAttack({ ...fullAttackWeapon, attack: fullAttackWeapon.attack + strike.offset }, { fullAttackNumber: number });
+    setFullAttackTurn((current) => ({
+      weaponId: fullAttackWeapon.id, strikeIds: [...(current?.strikeIds ?? []), strike.id], committed: number > 1 || current?.committed,
+    }));
+  };
+
   const rollDamage = (attack: EquipmentAttack) => {
     const pending = pendingDamage[attack.id] ?? [];
     const { damage, nonlethal, physicalDamageType } = pending[0]?.strikeDamage ?? attack;
@@ -2032,7 +2070,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => {
         const requiresTwoHands = inGrapple && attack.requiresTwoHands;
         const blocked = grappleCondition === "pinned" || requiresTwoHands;
-        const attackBlocked = blocked || outOfMeleeReach(attack);
+        const attackBlocked = primaryAttackBlocked(attack);
         const nextDamage = pendingDamage[attack.id]?.[0];
         if (attack.rake && !nextDamage) return null;
         return <article key={attack.id}>
@@ -2054,7 +2092,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
             {ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike" && <small>Ghost touch</small>}
           </div>
           <div className="attack-roll-actions">
-            {!attack.rake && <button type="button" onClick={() => rollAttack(attack)} disabled={attackBlocked}>Roll {attack.name} attack</button>}
+            {!attack.rake && <button type="button" onClick={() => rollOrdinaryAttack(attack)} disabled={attackBlocked || fullAttackTurn?.committed}>Roll {attack.name} attack</button>}
             <button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button>
             {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={attackBlocked || quiveringPalm.used || !palmTarget.trim()}
               onClick={() => {
@@ -2074,6 +2112,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           </div>
         </article>;
       })}</div>}
+      {fullAttackWeapon && maneuvers && <SingleWeaponFullAttack
+        weapon={fullAttackWeapon} weapons={fullAttackWeapons} strikes={fullAttackStrikes}
+        rolled={fullAttackTurn?.strikeIds ?? []} speedWeapon={speedWeapon}
+        canUse={fullAttackAllowed} locked={Boolean(fullAttackTurn)} ended={Boolean(fullAttackTurn?.ended)}
+        onWeapon={setFullAttackWeaponId}
+        onSpeedWeapon={(enabled) => setSpeedWeaponIds((current) => enabled
+          ? [...new Set([...current, fullAttackWeapon.id])] : current.filter((id) => id !== fullAttackWeapon.id))}
+        onStrike={rollFullAttackStrike}
+        onEnd={() => setFullAttackTurn((current) => current && { ...current, ended: true })}
+      />}
     </section>
     {monkFlurry && <FlurryControls turn={flurryTurn}
       flurry={grappleCondition === "pinned" ? { ...monkFlurry, restriction: "Pinned creatures cannot flurry." } : monkFlurry}
