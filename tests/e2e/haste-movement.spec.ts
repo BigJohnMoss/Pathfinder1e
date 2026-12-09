@@ -10,7 +10,7 @@ test("Haste updates existing movement modes and expires without adding new ones"
     .filter({ has: page.getByText(name, { exact: true }) }).locator("dd");
   const land = stat("Land speed");
   const climb = page.getByLabel("Climb speed", { exact: true });
-  const ancestry = page.getByLabel("Ancestry", { exact: true });
+  const ancestry = page.getByRole("combobox", { name: "Ancestry", exact: true });
 
   await tab("Actions");
   await expect(land).toHaveText("30 ft.");
