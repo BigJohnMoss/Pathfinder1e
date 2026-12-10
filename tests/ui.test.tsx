@@ -4768,8 +4768,9 @@ test("tracks grappled and pinned defenses, checks, and save restoration", async 
   assert.ok(screen.getByRole("button", { name: "Reflex roll, modifier +2" }));
   await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
   const maneuver = await screen.findByLabelText("Maneuver") as HTMLSelectElement;
-  assert.equal(screen.queryByRole("option", { name: "Greatsword", exact: true }), null);
-  assert.ok(within(screen.getByLabelText("Maneuver weapon")).getByRole("option", { name: "Dagger", exact: true }));
+  const maneuverWeapons = within(screen.getByLabelText("Maneuver weapon"));
+  assert.ok(!maneuverWeapons.queryByRole("option", { name: "Greatsword", exact: true }));
+  assert.ok(maneuverWeapons.getByRole("option", { name: "Dagger", exact: true }));
   await user.selectOptions(maneuver, "grapple");
   assert.ok(screen.getByRole("button", { name: "Roll grapple (+1)" }));
 
