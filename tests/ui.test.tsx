@@ -5163,12 +5163,13 @@ test("uses equipped attacks and quick hit point controls during combat", async (
   await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "longsword");
   await user.click(screen.getByLabelText("Equipped"));
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  assert.match(screen.getByText("Longsword").closest("article")?.textContent ?? "", /Attack -4 · Damage 1d8/);
+  const rollLongsword = screen.getByRole("button", { name: "Roll Longsword attack" });
+  assert.match(rollLongsword.closest("article")?.textContent ?? "", /Attack -4 · Damage 1d8/);
   fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "15" } });
   const originalRandom = Math.random;
   Math.random = () => 0.999;
   try {
-    await user.click(screen.getByRole("button", { name: "Roll Longsword attack" }));
+    await user.click(rollLongsword);
   } finally {
     Math.random = originalRandom;
   }
