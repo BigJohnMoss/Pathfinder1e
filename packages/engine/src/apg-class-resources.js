@@ -6,6 +6,8 @@ const nonNegativeModifier = (modifier) => Math.max(0, Math.trunc(Number(modifier
 export function apgClassResourceMaximums(classId, level, abilityModifiers = {}) {
   const classLevel = boundedLevel(level);
   switch (classId) {
+    case "arcanist":
+      return { consumeSpells: Math.max(1, nonNegativeModifier(abilityModifiers.charisma)) };
     case "alchemist":
       return { bombs: Math.max(1, classLevel + nonNegativeModifier(abilityModifiers.intelligence)) };
     case "cavalier":

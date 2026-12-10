@@ -83,12 +83,12 @@
       "name": "Consume Spells",
       "level": 1,
       "type": "core",
-      "summary": "Expend prepared spell slots to restore reservoir points.",
+      "summary": "Expend an available Arcanist spell slot as a move action to gain reservoir points equal to its level. Cannot consume cantrips.",
       "choiceRequired": false,
       "optionGroupId": null,
       "progressionKey": null,
       "scaling": null,
-      "uses": "uses Charisma modifier per day"
+      "uses": "Charisma modifier per day (minimum 1)"
     },
     {
       "id": "arcanist-exploit-3",

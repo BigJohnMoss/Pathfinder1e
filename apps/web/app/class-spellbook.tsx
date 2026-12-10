@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { optionGroups } from "./character-catalogue";
 import { Spellbook } from "./spellbook";
+import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
@@ -68,6 +69,7 @@ export function ClassSpellbook({
   onSlotUsesChange,
   reservoirPoints,
   onReservoirPointsChange,
+  consumeSpells,
   criticalStrikeResource,
   bondedObjectCastResource,
   onRefreshClassResources,
@@ -96,6 +98,7 @@ export function ClassSpellbook({
   onSlotUsesChange: (uses: Record<number, number>) => void;
   reservoirPoints: number;
   onReservoirPointsChange: (points: number) => void;
+  consumeSpells?: ConsumeSpellsResource;
   criticalStrikeResource?: { maximum: number | null; used: number; onUsedChange: (used: number) => void };
   bondedObjectCastResource?: { label: string; maximum: number | null; used: number; onUsedChange: (used: number) => void };
   onRefreshClassResources?: () => void;
@@ -248,6 +251,7 @@ export function ClassSpellbook({
     preparedSpellIds={selectedSpellIds} onPreparedSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))}
     reservoir={reservoir ? { current: reservoirPoints, ...reservoir, potentMagic: Object.values(selectedOptions).includes("potent-magic") } : null} onReservoirChange={onReservoirPointsChange} onRefreshDay={refreshDay}
+    consumeSpells={consumeSpells}
     oppositionSchoolIds={oppositionSchoolIds} oppositionSpellIds={oppositionSpellIds} restrictedBonus={restrictedBonus}
     onDemandSpellCosts={onDemandSpellCosts} requiredPreparedSchool={requiredSchool}
     spellAutomation={classSpellAutomation(characterClass, classLevel, Object.values(selectedOptions))}
