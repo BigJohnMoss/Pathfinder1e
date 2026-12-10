@@ -85,7 +85,7 @@ test("Blade Adept black blade resources follow the exact table and Eldritch Blad
       { arcanist: [bladeAdept] },
       { arcanist: { selectedOptionIds: ["blade-adept-eldritch-blade"], casterLevel: 9 } },
     ),
-    { arcanist: { bladeAdeptSwordBondSpell: 0, blackBladeArcanePool: 3 } },
+    { arcanist: { consumeSpells: 0, bladeAdeptSwordBondSpell: 0, blackBladeArcanePool: 3 } },
   );
 });
 

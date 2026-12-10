@@ -1,3 +1,4 @@
+import { ArcanistConsumeSpells, type ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { hasteSelfCastEffect } from "./haste-effect";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -80,6 +81,7 @@ export function Spellbook({
   onSlotUsesChange,
   reservoir,
   onReservoirChange,
+  consumeSpells,
   onRefreshDay,
   oppositionSchoolIds = [],
   oppositionSpellIds = [],
@@ -124,6 +126,7 @@ export function Spellbook({
   onSlotUsesChange: (uses: Record<number, number>) => void;
   reservoir: { current: number; maximum: number; dailyRefresh: number; potentMagic?: boolean } | null;
   onReservoirChange: (value: number) => void;
+  consumeSpells?: ConsumeSpellsResource;
   onRefreshDay: () => void;
   oppositionSchoolIds?: string[];
   oppositionSpellIds?: string[];
@@ -610,6 +613,13 @@ export function Spellbook({
           </div>
         )}
       </div>
+      {consumeSpells && reservoir && <ArcanistConsumeSpells
+        resource={consumeSpells}
+        reservoir={reservoir}
+        availableSlots={slots.filter(({ level }) => level > 0).map(({ level }) => ({ level, remaining: remainingSlots(level) }))}
+        onConsumeSlot={useSpellSlot}
+        onReservoirChange={onReservoirChange}
+      />}
       {sourceBook && (
         <details className="prepared-source-book" open>
           <summary>

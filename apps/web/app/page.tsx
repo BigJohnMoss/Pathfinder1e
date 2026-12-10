@@ -3343,7 +3343,7 @@ export default function Home() {
           unit: adjustment?.unit ?? resourceLabels[resourceId]?.[1] ?? "use",
           maximum: atWill ? null : resourceMaximum,
           refreshCadence: adjustment?.refreshCadence ?? "day",
-          hidden: adjustment?.hidden ?? false,
+          hidden: resourceId === "consumeSpells" || (adjustment?.hidden ?? false),
           used: classResourceUsesByClass[resourceClassId]?.[resourceId] ?? 0,
           onUsedChange: (used: number) => atWill ? undefined :
             setClassResourceUsesByClass((current) => ({
@@ -3472,6 +3472,17 @@ export default function Home() {
     setSecondarySpellSlotUses(
       normalizeSpellSlotUses(uses, secondarySpellSlots),
     );
+  const arcanistConsumeResource = apgDailyResources.find(({ classId, id }) => classId === "arcanist" && id === "consumeSpells");
+  const consumeSpellsFor = (caster: CharacterClass) => {
+    if (caster.id !== "arcanist" || !caster.features.some(({ id }) => id === "consume-spells-1")
+      || arcanistConsumeResource?.maximum == null) return undefined;
+    return {
+      maximum: arcanistConsumeResource.maximum,
+      used: arcanistConsumeResource.used,
+      onUsedChange: arcanistConsumeResource.onUsedChange,
+      canUseSwift: effectiveSelectedOptionIds.includes("swift-consume"),
+    };
+  };
   const updateReservoir = (points: number) =>
     setReservoirPoints(Math.max(0, Math.min(reservoir?.maximum ?? 0, points)));
   const updateSecondaryReservoir = (points: number) =>
@@ -3717,6 +3728,7 @@ export default function Home() {
       onSlotUsesChange={updateSpellSlotUses}
       reservoir={reservoir ? { current: reservoirPoints, ...reservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") } : null}
       onReservoirChange={updateReservoir}
+      consumeSpells={consumeSpellsFor(characterClass)}
       onRefreshDay={refreshDay}
       oppositionSchoolIds={oppositionSchoolIds}
       oppositionSpellIds={elementalMasterPreparation?.oppositionSpellIds}
@@ -3798,6 +3810,7 @@ export default function Home() {
             : null
         }
         onReservoirChange={updateSecondaryReservoir}
+        consumeSpells={consumeSpellsFor(secondaryCharacterClass)}
         onRefreshDay={refreshSecondaryDay}
         oppositionSchoolIds={secondaryOppositionSchoolIds}
         oppositionSpellIds={secondaryElementalMasterPreparation?.oppositionSpellIds}
@@ -3855,6 +3868,7 @@ export default function Home() {
         }
         reservoirPoints={reservoirPoints}
         onReservoirPointsChange={setReservoirPoints}
+        consumeSpells={consumeSpellsFor(extraActiveClass)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={extraActiveClass.features.some((feature) => feature.id === "arcanist-blade-adept-sword-bond-su-1") ? classDailyResources.find((resource) => resource.id === "bladeAdeptSwordBondSpell") : undefined}
         onRefreshClassResources={() => refreshTrackedClassResources(extraActiveClass.id)}
