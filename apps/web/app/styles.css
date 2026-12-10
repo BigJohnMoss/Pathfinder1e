@@ -2082,3 +2082,7 @@ main#character-builder-main {
 .maneuver-weapon-defenses {
   padding-inline-start: 20px;
 }
+
+.actions-workspace[hidden] {
+  display: none;
+}

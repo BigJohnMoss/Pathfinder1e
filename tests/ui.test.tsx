@@ -24,6 +24,12 @@ test.before(async () => {
 });
 test.afterEach(() => { cleanup(); localStorage.clear(); });
 
+const openDisclosure = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  const panel = within(screen.getByRole("tabpanel"));
+  const summary = panel.getByText(name, { selector: "summary", exact: true });
+  if (!summary.closest("details")?.open) await user.click(summary);
+};
+
 const chooseFeat = async (user: ReturnType<typeof userEvent.setup>, slotName: string, featName: string) => {
   await user.click(screen.getByRole("button", { name: new RegExp(`^(Choose|Replace) ${slotName}$`) }));
   const search = screen.getByRole("searchbox", { name: "Search feats" });
@@ -819,7 +825,7 @@ test("applies weapon proficiency to equipped rolls with feats, ancestry, and mul
   render(<Home />);
   await user.selectOptions(screen.getByLabelText("Class"), "wizard");
   await user.click(screen.getByRole("tab", { name: "Storage" }));
-  const gear = (name: string) => screen.getByText(name, { exact: true }).closest("article")!;
+  const gear = (name: string) => screen.getByLabelText(name + " quantity").closest("article")!;
   for (const id of ["longsword", "greatsword", "dagger", "sling", "rapier"]) {
     await user.selectOptions(screen.getByLabelText("Equipment catalogue"), id);
     await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
@@ -1335,7 +1341,7 @@ test("scales Fighter Weapon Training by the chosen group and uses the highest ov
     await user.click(screen.getAllByLabelText("Equipped").at(-1)!);
   }
   const attacks = (name: string) => {
-    const row = screen.getByText(name, { exact: true }).closest("article")?.textContent ?? "";
+    const row = screen.getByLabelText(name + " quantity").closest("article")?.textContent ?? "";
     const parts = /Attack ([+-]\d+) · Damage \d+d\d+(?: ([+-]\d+))?/.exec(row);
     assert.ok(parts, row);
     return [Number(parts[1]), Number(parts[2] ?? 0)];
@@ -1428,7 +1434,7 @@ test("rolls combat maneuvers against CMD with weapon training and protects a mas
   await user.selectOptions(screen.getByLabelText("Club enhancement"), "1");
   await user.click(screen.getByLabelText("Equipped"));
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await openDisclosure(user, "Combat maneuvers");
   const [baseCmb, baseCmd] = (screen.getByText("CMB / CMD").nextElementSibling?.textContent ?? "").split(" / ").map(Number);
   const target = await screen.findByLabelText("Opponent CMD");
   const control = screen.getByLabelText("Maneuver");
@@ -1474,7 +1480,7 @@ test("rolls combat maneuvers against CMD with weapon training and protects a mas
   await user.click(screen.getByRole("tab", { name: "Features" }));
   await user.selectOptions(screen.getByLabelText("Weapon Mastery level 20"), "fighter-mastery-club");
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await openDisclosure(user, "Combat maneuvers");
   assert.match((await screen.findByRole("list", { name: "Equipped weapon defenses" })).textContent ?? "", /Club \+1 · Immune to disarm · Sunder CMD/);
 });
 
@@ -1573,7 +1579,7 @@ test("uses Weapon Finesse for eligible attacks and maneuvers with the applicable
   assert.match(gear("Longsword").textContent ?? "", /Attack \+1 · Damage 1d8 ·/);
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   assert.match(screen.getByRole("button", { name: "Roll Rapier attack" }).closest("article")?.textContent ?? "", /Attack \+4/);
-  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await openDisclosure(user, "Combat maneuvers");
   await user.selectOptions(await screen.findByLabelText("Maneuver weapon"), "rapier");
   assert.ok(screen.getByRole("button", { name: "Roll trip (+4)" }));
   await user.selectOptions(screen.getByLabelText("Maneuver weapon"), "longsword");
@@ -1582,7 +1588,7 @@ test("uses Weapon Finesse for eligible attacks and maneuvers with the applicable
   await user.click(screen.getByRole("tab", { name: "Feats" }));
   await chooseFeat(user, "Feat 1", "Agile Maneuvers");
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  await openDisclosure(user, "Combat maneuvers");
   await user.selectOptions(await screen.findByLabelText("Maneuver weapon"), "rapier");
   assert.ok(screen.getByRole("button", { name: "Roll trip (+5)" }));
 
@@ -1679,7 +1685,7 @@ test("applies dwarven maneuver traits only against their listed conditions and o
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   const baseCmd = Number(screen.getByText("CMB / CMD").nextElementSibling?.textContent?.split(" / ")[1]);
   const open = async () => {
-    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await openDisclosure(user, "Combat maneuvers");
     return screen.findByLabelText("Maneuver");
   };
   const defense = (name: string, value: number) => assert.ok(screen.getByText(new RegExp("Your CMD against " + name + " is " + value + "\\.")));
@@ -1700,6 +1706,7 @@ test("applies dwarven maneuver traits only against their listed conditions and o
   await user.click(screen.getByRole("checkbox", { name: "Deep Warrior" }));
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   maneuver = await open();
+  await user.selectOptions(maneuver, "trip");
   defense("trip", baseCmd);
   await user.selectOptions(maneuver, "overrun");
   assert.ok(screen.getByRole("button", { name: "Roll overrun (+3)" }));
@@ -1728,7 +1735,7 @@ test("calculates flat-footed CMD while retaining deflection and honoring Uncanny
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   const baseCmd = () => Number(screen.getByText("CMB / CMD").nextElementSibling?.textContent?.split(" / ")[1]);
   const open = async () => {
-    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await openDisclosure(user, "Combat maneuvers");
     await screen.findByLabelText("Maneuver");
   };
   const defense = (value: number) => assert.ok(screen.getByText(new RegExp("Your CMD against trip is " + value + "\\.")));
@@ -1782,7 +1789,7 @@ test("scales each Brawler maneuver choice and removes replaced training", async 
   await user.selectOptions(second, "brawler-grapple");
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   const open = async () => {
-    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await openDisclosure(user, "Combat maneuvers");
     return screen.findByLabelText("Maneuver");
   };
   const maneuver = await open();
@@ -1797,7 +1804,7 @@ test("scales each Brawler maneuver choice and removes replaced training", async 
   await user.click(screen.getByRole("tab", { name: "Basic info" }));
   await user.selectOptions(screen.getByLabelText("Archetype"), "brawler-exemplar");
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  await open();
+  await user.selectOptions(await open(), "trip");
   assert.ok(screen.getByRole("button", { name: "Roll trip (+7)" }));
   assert.ok(screen.getByText(/Your CMD against trip is 17\./));
 });
@@ -2439,7 +2446,7 @@ test("Underfoot Trip grants Improved Trip and scales standard and flurry trip ma
   const user = userEvent.setup();
   render(<Home />);
   const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
-  const open = (name: string) => user.click(screen.getByText(name, { selector: "summary" }));
+  const open = (name: string) => openDisclosure(user, name);
   const edit = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
   const rollTrip = () => screen.getByRole("button", { name: /^Roll trip \(/ }) as HTMLButtonElement;
   const cmb = () => Number(rollTrip().textContent?.match(/\(([+−]\d+)\)/)?.[1]?.replace("−", "-"));
@@ -2481,7 +2488,7 @@ test("Underfoot Trip grants Improved Trip and scales standard and flurry trip ma
   edit("Level", "20");
   await tab("Actions");
   await open("Combat maneuvers");
-  assert.ok(screen.getByText(/Count as colossal for trip. Largest trippable size is colossal/));
+  assert.ok(within(screen.getByLabelText("Maneuver").closest("details")!).getByText(/Count as colossal for trip. Largest trippable size is colossal/));
 });
 
 test("Core Monk Fast Movement applies by monk level while unarmored and unencumbered", async () => {
@@ -2690,7 +2697,7 @@ test("Flurry of Maneuvers rolls the three bonus penalties and separate replaceme
   fireEvent.change(screen.getByLabelText("Level"), { target: { value: "15" } });
   await tab("Actions");
   assert.equal(screen.queryByText("Flurry of Blows", { selector: "summary" }), null);
-  const open = () => user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+  const open = () => openDisclosure(user, "Combat maneuvers");
   await open();
   await option("Maneuver", "dirty-trick");
   const dirtyTrick = () => button(/^Roll dirty trick/);
@@ -2722,6 +2729,7 @@ test("Flurry of Maneuvers rolls the three bonus penalties and separate replaceme
   await user.click(within(screen.getByLabelText("Chainmail quantity").closest("article")!).getByLabelText("Equipped"));
   await tab("Actions");
   await open();
+  await option("Maneuver", "trip");
   await option("Maneuver action", "flurry-bonus");
   assert.equal(button(/^Roll trip/).disabled, true);
 });
@@ -2925,6 +2933,7 @@ test("Disciple Healing Ki heals self or a touched creature with the correct ki o
     await tab("Basic info");
     edit("Level", "7");
     await tab("Actions");
+    await user.click(btn("Next round"));
     await user.selectOptions(screen.getByLabelText("Healing Ki recipient"), "other");
     edit("Healing Ki recipient name", "Iria");
     await user.click(btn("Heal 1d8 + 7 HP (2 ki, swift)"));
@@ -3258,7 +3267,7 @@ test("Treetop Monk uses wooden Lunge reach and escapes grapples with one-round F
   assert.equal(button("Roll Spear attack").disabled, false);
   assert.equal(button("Roll Rapier attack").disabled, true);
   await user.click(button("Roll Spear attack"));
-  assert.ok(input("Spear attack total"));
+  assert.equal(screen.getAllByLabelText("Spear attack total", { exact: true }).length, 2);
   await user.click(button("End Lunge reach for this turn"));
   assert.equal(button("Roll Spear attack").disabled, true);
   assert.equal(defense(), normalAc - 2);
@@ -3520,7 +3529,8 @@ test("queues Monk of the Mantis follow-up conditions after a Stunning Fist stun"
     await user.click(button("Next round"));
 
     Math.random = () => 0.5;
-    await user.click(screen.getByLabelText("Spend 1 ki on the unarmed attack for 4 rounds of Debilitating Blows"));
+    const boost = screen.getByLabelText("Spend 1 ki on the unarmed attack for 4 rounds of Debilitating Blows") as HTMLInputElement;
+    if (!boost.checked) await user.click(boost);
     await attempt();
     assert.match(effect("Debilitating Blows entangled"), /4 rounds · Starts in 1 round/);
     assert.match(effect("Debilitating Blows exhausted"), /4 rounds · Starts in 1 round/);
@@ -4388,7 +4398,7 @@ test("tracks Inescapable Grasp and suppresses Freedom of Movement for one round"
   const tab = (name: string) => user.click(screen.getByRole("tab", { name }));
   const condition = () => screen.getByLabelText("Current grapple condition") as HTMLSelectElement;
   const open = async () => {
-    await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
+    await openDisclosure(user, "Combat maneuvers");
     await user.selectOptions(await screen.findByLabelText("Maneuver"), "grapple");
     await user.click(screen.getByLabelText("Opponent has Freedom of Movement"));
   };
@@ -4411,7 +4421,7 @@ test("tracks Inescapable Grasp and suppresses Freedom of Movement for one round"
     assert.equal(maximum - available, 1);
     await tab("Actions");
     assert.ok(screen.getByText("Inescapable Grasp dimensional anchor", { exact: true }));
-    await open();
+    assert.ok((screen.getByLabelText("Opponent has Freedom of Movement") as HTMLInputElement).checked);
     assert.ok(screen.getByText(/Inescapable Grasp suppresses the opponent’s Freedom of Movement/));
     await roll();
     assert.match(latest(), /Success against CMD/);
@@ -4786,7 +4796,7 @@ test("tracks grappled and pinned defenses, checks, and save restoration", async 
   assert.match(lightCrossbow.closest("article")?.textContent ?? "", /Attack \+5/);
   assert.equal(stat("AC / touch / flat-footed"), "15 / 15 / 10");
   await user.click(screen.getByRole("button", { name: "Load" }));
-  await waitFor(() => assert.equal(condition.value, "pinned"));
+  await waitFor(() => assert.equal((screen.getByLabelText("Current grapple condition") as HTMLSelectElement).value, "pinned"));
   assert.equal(stat("CMB / CMD"), "+1 / 7");
 });
 
@@ -5286,7 +5296,7 @@ test("lists conditional trait modifiers without applying them as permanent saves
   assert.match(modifiers?.textContent ?? "", /\+2 Saving throwsagainst fear effects · Courageous/);
   assert.match(modifiers?.textContent ?? "", /Divine focusthe birthmark can serve as a divine focus · Birthmark/);
   await userEvent.click(screen.getByRole("tab", { name: "Basic info" }));
-  assert.equal(screen.getByText("Fortitude").closest("article")?.querySelector("strong")?.textContent, "+0");
+  assert.equal(within(screen.getByRole("tabpanel", { name: "Basic info" }).querySelector(".sheet-grid")!).getByText("Fortitude").closest("article")?.querySelector("strong")?.textContent, "+0");
 });
 
 test("selects and persists a trait-specific granted class skill", async () => {
@@ -5376,9 +5386,10 @@ test("applies, prices, and restores magic equipment without stacking like bonuse
   await user.click(screen.getByRole("tab", { name: "Actions" }));
   assert.match(screen.getByText("AC / touch / flat-footed").closest("div")?.textContent ?? "", /18 \/ 12 \/ 18/);
   await user.click(screen.getByRole("tab", { name: "Basic info" }));
-  assert.equal(screen.getByText("Fortitude").closest("article")?.querySelector("strong")?.textContent, "+3");
-  assert.equal(screen.getByText("Reflex").closest("article")?.querySelector("strong")?.textContent, "+3");
-  assert.equal(screen.getByText("Will").closest("article")?.querySelector("strong")?.textContent, "+5");
+  const overview = within(screen.getByRole("tabpanel", { name: "Basic info" }).querySelector(".sheet-grid")!);
+  assert.equal(overview.getByText("Fortitude").closest("article")?.querySelector("strong")?.textContent, "+3");
+  assert.equal(overview.getByText("Reflex").closest("article")?.querySelector("strong")?.textContent, "+3");
+  assert.equal(overview.getByText("Will").closest("article")?.querySelector("strong")?.textContent, "+5");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await user.click(screen.getByRole("tab", { name: "Storage" }));
   await user.selectOptions(screen.getByLabelText("Longsword enhancement"), "0");
@@ -6037,7 +6048,7 @@ test("Climb speed grants Take 10 under pressure and updates with Guardian Feline
   const noTake10 = () => assert.equal(screen.queryByRole("button", { name: "Take 10", exact: true }), null);
   const take10 = async () => {
     await user.click(button("Take 10"));
-    const total = label("Climb — Climb Speed total");
+    const total = screen.getAllByLabelText("Climb — Climb Speed total", { exact: true })[0];
     assert.equal(total.textContent, "18");
     assert.match(total.closest("li")?.textContent ?? "", /Take 10 \+ 8.*Core Rulebook.*Usable while distracted or endangered/);
   };

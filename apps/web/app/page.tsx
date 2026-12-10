@@ -596,6 +596,16 @@ export default function Home() {
     .map(({ id }) => id.slice(woodAffinityItemPrefix.length))), [activeEffects]);
   const [coins, setCoins] = useState<CoinPurse>({ cp: 0, sp: 0, gp: 0, pp: 0 });
   const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
+  // The encounter is local to this draft, not to whichever sheet tab is visible.
+  const [actionsVisited, setActionsVisited] = useState(false);
+  const [actionsSession, setActionsSession] = useState(0);
+  useEffect(() => {
+    if (activeTab === "actions") setActionsVisited(true);
+  }, [activeTab, actionsSession]);
+  const resetActionsSession = () => {
+    setActionsVisited(false);
+    setActionsSession((session) => session + 1);
+  };
   const { feats: displayFeats, loading: featCatalogueLoading } =
     useFeatCatalogue(activeTab === "feats");
   const { spells: spellCatalogue, loading: spellCatalogueLoading } = useSpellCatalogue(
@@ -4185,6 +4195,7 @@ export default function Home() {
       setSaveNotice("Character file is invalid");
       return null;
     }
+    resetActionsSession();
     const draftAncestry =
       ancestries.find((item) => item.id === draft.ancestryId) ?? ancestries[0];
     const spells = spellCatalogue.filter((spell) =>
@@ -4871,6 +4882,7 @@ export default function Home() {
     }
   };
   const resetCharacter = () => {
+    resetActionsSession();
     localStorage.removeItem(legacyCharacterKey);
     setName("");
     setClassId("arcanist");
@@ -5340,8 +5352,8 @@ export default function Home() {
               />
             </section>
           )}
-          {activeTab === "actions" && (
-            <div className="actions-workspace">
+          {(activeTab === "actions" || actionsVisited) && (
+            <div key={actionsSession} className="actions-workspace" hidden={activeTab !== "actions"}>
               <CombatPanel
                 combat={combat}
                 climbSpeed={climbSpeed}
