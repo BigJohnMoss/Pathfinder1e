@@ -59,8 +59,10 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   await expect(page.getByLabel("Reflex save total")).toHaveText(String(11 + baseline.reflex + 1));
   await button("Next round").click();
   await expect(effect).toContainText("5 rounds");
+  await page.getByLabel("Target Armor Class").fill("19");
 
   await tab("Spells");
+  await expect(button("Next round")).toHaveCount(0);
   await page.getByLabel("Search spells").fill("Haste");
   await button("Cast Haste including self").click();
   expect(await remaining()).toBe(start - 3);
@@ -68,6 +70,9 @@ test("tracks a level-six Arcanist's self-targeted Haste from both prepared cast 
   await tab("Actions");
   await expect(effect).toHaveCount(1);
   await expect(effect).toContainText("6 rounds");
+  await expect(page.getByLabel("Combat round 2")).toBeVisible();
+  await expect(page.getByLabel("Reflex save total")).toHaveText(String(11 + baseline.reflex + 1));
+  await expect(page.getByLabel("Target Armor Class")).toHaveValue("19");
   // Persistence is separate from the phone-width casting journey above.
   await page.setViewportSize({ width: 1100, height: 900 });
   await button("Save").click();
