@@ -21,7 +21,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Check
-        run: npm run check > check.log 2>&1
+        shell: bash
+        run: npm run check 2>&1 | tee check.log
       - name: Upload check failure log
         if: failure()
         uses: actions/upload-artifact@v7
