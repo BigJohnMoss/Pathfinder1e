@@ -4768,8 +4768,9 @@ test("tracks grappled and pinned defenses, checks, and save restoration", async 
   assert.ok(screen.getByRole("button", { name: "Reflex roll, modifier +2" }));
   await user.click(screen.getByText("Combat maneuvers", { selector: "summary" }));
   const maneuver = await screen.findByLabelText("Maneuver") as HTMLSelectElement;
-  assert.equal(screen.queryByRole("option", { name: "Greatsword", exact: true }), null);
-  assert.ok(within(screen.getByLabelText("Maneuver weapon")).getByRole("option", { name: "Dagger", exact: true }));
+  const maneuverWeapons = within(screen.getByLabelText("Maneuver weapon"));
+  assert.ok(!maneuverWeapons.queryByRole("option", { name: "Greatsword", exact: true }));
+  assert.ok(maneuverWeapons.getByRole("option", { name: "Dagger", exact: true }));
   await user.selectOptions(maneuver, "grapple");
   assert.ok(screen.getByRole("button", { name: "Roll grapple (+1)" }));
 
@@ -5162,12 +5163,13 @@ test("uses equipped attacks and quick hit point controls during combat", async (
   await user.selectOptions(screen.getByLabelText("Equipment catalogue"), "longsword");
   await user.click(screen.getByLabelText("Equipped"));
   await user.click(screen.getByRole("tab", { name: "Actions" }));
-  assert.match(screen.getByText("Longsword").closest("article")?.textContent ?? "", /Attack -4 · Damage 1d8/);
+  const rollLongsword = screen.getByRole("button", { name: "Roll Longsword attack" });
+  assert.match(rollLongsword.closest("article")?.textContent ?? "", /Attack -4 · Damage 1d8/);
   fireEvent.change(screen.getByLabelText("Target Armor Class"), { target: { value: "15" } });
   const originalRandom = Math.random;
   Math.random = () => 0.999;
   try {
-    await user.click(screen.getByRole("button", { name: "Roll Longsword attack" }));
+    await user.click(rollLongsword);
   } finally {
     Math.random = originalRandom;
   }
