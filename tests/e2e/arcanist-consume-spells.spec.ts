@@ -20,11 +20,11 @@ test("consumes Arcanist slots without casting, preserves uses on load, and refre
   await page.getByLabel("Search spells").fill("Haste");
   await button("Add Haste").click();
   const start = await remaining("3rd-level");
-  expect(start).toBeGreaterThan(1);
+  expect(start).toBe(3);
   const toggle = page.getByText("Consume Spells", { exact: true }).filter({ visible: true });
   await toggle.click();
   const select = page.getByLabel("Arcanist spell slot to consume");
-  await expect(select.getByRole("option", { name: /cantrip|level 0/i })).toHaveCount(0);
+  await expect(select.getByRole("option", { name: /cantrip|level 0|level 4/i })).toHaveCount(0);
   await select.selectOption("3");
   const consume = button("Consume slot (move action)");
   await consume.click();
@@ -104,4 +104,17 @@ test("uses the Arcanist class pool and respects Swift Consume and replacement ar
   await tab("Spells");
   await arcanistSpells();
   await expect(toggle).toBeVisible();
+});
+
+test("does not offer an Arcanist bonus slot before its spell level unlocks", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Class", { exact: true }).selectOption("arcanist");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("5");
+  await page.getByRole("tab", { name: "Spells", exact: true }).click();
+  await page.getByText("Consume Spells", { exact: true }).filter({ visible: true }).click();
+  const select = page.getByLabel("Arcanist spell slot to consume");
+  await expect(select.getByRole("option")).toHaveCount(2);
+  await expect(select.getByRole("option", { name: /Level 2/ })).toHaveText("Level 2 (4 left)");
+  await expect(select.getByRole("option", { name: /Level [34]/ })).toHaveCount(0);
 });
