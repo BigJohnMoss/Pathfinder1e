@@ -9,7 +9,7 @@
       "minimum": 1
     }
   ],
-  "benefit": "Gain extra spell slots",
+  "benefit": "At selection, add one preparation at your highest castable Arcanist spell level, or add two preparations each at least one spell level lower. These levels stay fixed as you advance. You can take this feat up to three times. It grants no additional casting slots. Track the extra preparations manually.",
   "source": {
     "title": "Advanced Class Guide",
     "page": 146,
