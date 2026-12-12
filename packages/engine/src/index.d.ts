@@ -161,7 +161,9 @@ export function spellHasSchool(spell: Pick<CharacterSpell, "school" | "schools">
 export function spellHasDescriptor(spell: Pick<CharacterSpell, "descriptors">, descriptor: string): boolean;
 export function isPersonalRangeSpell(spell: Pick<CharacterSpell, "range">): boolean;
 export function extendedSpellDuration(duration?: string | null): string | null;
-export function arcaneReservoir(level: number): { maximum: number; dailyRefresh: number };
+export const arcanistReservoirFavoredRewards: { capacity: { id: string; divisor: number }; daily: { id: string; divisor: number } };
+export function arcanistReservoirRewardFor(ancestryId: string, favoredClassId: string): { id: string; divisor: number } | undefined;
+export function arcaneReservoir(level: number, options?: { ancestryId: string; favoredClassId: string; allocations: Record<string, number> }): { maximum: number; dailyRefresh: number };
 export { bardicPerformanceRounds } from "./bardic-performance.js";
 export { channelEnergyPolarityOptionIdsForAlignment } from "./channel-energy.js";
 export { druidWildShapeUses } from "./druid-wild-shape.js";
