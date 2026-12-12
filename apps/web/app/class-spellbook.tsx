@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ComponentProps } from "react";
 import { optionGroups } from "./character-catalogue";
 import { Spellbook } from "./spellbook";
 import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
-import { abilityModifiers as calculateAbilityModifiers, arcaneReservoir, archetypeSpellModifiers, normalizeSpellSlotUses, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
+import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers, normalizeSpellSlotUses, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
 import { normalizePreparedSpellsWithOpposition } from "../../../packages/engine/src/wizard-opposition-preparation.js";
 import { normalizeKnownSpells, spontaneousSpellcastingProgression } from "../../../packages/engine/src/spontaneous-spellcasting.js";
 import { bloodlineBonusSpells } from "../../../packages/engine/src/sorcerer-bloodlines.js";
@@ -67,7 +67,7 @@ export function ClassSpellbook({
   onSelectedSpellIdsChange,
   slotUses,
   onSlotUsesChange,
-  reservoirPoints,
+  reservoir,
   onReservoirPointsChange,
   consumeSpells,
   criticalStrikeResource,
@@ -96,7 +96,7 @@ export function ClassSpellbook({
   onSelectedSpellIdsChange: (spellIds: string[]) => void;
   slotUses: Record<number, number>;
   onSlotUsesChange: (uses: Record<number, number>) => void;
-  reservoirPoints: number;
+  reservoir: ComponentProps<typeof Spellbook>["reservoir"];
   onReservoirPointsChange: (points: number) => void;
   consumeSpells?: ConsumeSpellsResource;
   criticalStrikeResource?: { maximum: number | null; used: number; onUsedChange: (used: number) => void };
@@ -205,7 +205,6 @@ export function ClassSpellbook({
   const limits = spontaneousCasting?.known ?? preparedLimits;
   const slots = casting?.slots ?? [];
   const spellDcs = casting ? Object.fromEntries(Array.from({ length: Math.max(maximumSpellLevel, ...spellOptions.map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [spellLevel, spellSaveDC(abilityScore, spellLevel)])) : {};
-  const reservoir = characterClass.id === "arcanist" ? arcaneReservoir(classLevel) : null;
   const requiredSchool = characterClass.features.some((feature) => feature.id === "arcanist-twilight-sage-necromantic-focus-ex-1") ? "necromancy" : undefined;
   const normalizeSelections = (spellIds: string[]) => spontaneous
     ? normalizeKnownSpells(spellIds, availableSpells, spellListClassId, limits, grantedSpellIds)
@@ -220,17 +219,13 @@ export function ClassSpellbook({
     if (Object.keys(next).length !== Object.keys(slotUses).length || Object.entries(next).some(([level, used]) => slotUses[Number(level)] !== used)) onSlotUsesChange(next);
   }, [slotUses, slots]);
   useEffect(() => {
-    if (reservoir && reservoirPoints > reservoir.maximum) onReservoirPointsChange(reservoir.maximum);
-  }, [reservoir?.maximum, reservoirPoints]);
-  useEffect(() => {
     const deathRelease = activeEffects.find((effect) => effect.deathRelease);
-    if (deathRelease && reservoirPoints <= 0) onRemoveEffectByName?.(deathRelease.name);
-  }, [activeEffects, onRemoveEffectByName, reservoirPoints]);
+    if (deathRelease && reservoir?.current === 0) onRemoveEffectByName?.(deathRelease.name);
+  }, [activeEffects, onRemoveEffectByName, reservoir?.current]);
 
   if (!casting) return null;
   const refreshDay = () => {
     onSlotUsesChange({});
-    if (reservoir) onReservoirPointsChange(reservoir.dailyRefresh);
     onRefreshClassResources?.();
   };
   if (spontaneousCasting) return <SpontaneousSpellbook
@@ -250,7 +245,7 @@ export function ClassSpellbook({
     slots={preparedCasting?.slots ?? []} preparedLimits={preparedLimits} spellDcs={spellDcs} maximumSpellLevel={maximumSpellLevel}
     preparedSpellIds={selectedSpellIds} onPreparedSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))}
-    reservoir={reservoir ? { current: reservoirPoints, ...reservoir, potentMagic: Object.values(selectedOptions).includes("potent-magic") } : null} onReservoirChange={onReservoirPointsChange} onRefreshDay={refreshDay}
+    reservoir={reservoir} onReservoirChange={onReservoirPointsChange} onRefreshDay={refreshDay}
     consumeSpells={consumeSpells}
     oppositionSchoolIds={oppositionSchoolIds} oppositionSpellIds={oppositionSpellIds} restrictedBonus={restrictedBonus}
     onDemandSpellCosts={onDemandSpellCosts} requiredPreparedSchool={requiredSchool}
