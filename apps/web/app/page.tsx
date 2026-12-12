@@ -3125,11 +3125,12 @@ export default function Home() {
           secondarySourceBook.automaticSpellIds,
         )
       : secondaryAvailableSpells;
-  const reservoir =
-    classId === "arcanist" ? arcaneReservoir(primaryClassLevel) : null;
-  const secondaryReservoir =
-    secondaryCharacterClass?.id === "arcanist"
-      ? arcaneReservoir(secondaryClassLevel)
+  // Prestige spellcasting advances spells, not the Arcane Reservoir class feature.
+  const arcanistLevel = classLevelMap.arcanist ?? 0;
+  const reservoir = arcanistLevel ? arcaneReservoir(arcanistLevel) : null;
+  const spellReservoirFor = (casterClassId: string) =>
+    casterClassId === "arcanist" && reservoir
+      ? { current: Math.min(reservoirPoints, reservoir.maximum), ...reservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") }
       : null;
   const bardClassLevel = classLevelMap.bard ?? 0;
   const hasBardicPerformance = bardClassLevel > 0 && !allSelectedArchetypes.some(
@@ -3485,10 +3486,10 @@ export default function Home() {
   };
   const updateReservoir = (points: number) =>
     setReservoirPoints(Math.max(0, Math.min(reservoir?.maximum ?? 0, points)));
-  const updateSecondaryReservoir = (points: number) =>
-    setReservoirPoints(
-      Math.max(0, Math.min(secondaryReservoir?.maximum ?? 0, points)),
-    );
+  const refreshReservoirFor = (casterClassId: string) => {
+    if (casterClassId === "arcanist" && reservoir)
+      setReservoirPoints(reservoir.dailyRefresh);
+  };
   const refreshTrackedClassResources = (resourceClassId: string) =>
     setClassResourceUsesByClass((current) => ({
       ...current,
@@ -3504,7 +3505,7 @@ export default function Home() {
     setStunningFistUsed(0);
     setElementalFistUsed(0);
     refreshTrackedClassResources(classId);
-    if (reservoir) setReservoirPoints(reservoir.dailyRefresh);
+    refreshReservoirFor(classId);
     if (classId === "bard" && hasBardicPerformance) setBardicPerformanceUsed(0);
     if (classId === "druid") setWildShapeUsed(0);
     setActiveEffects((current) => current.filter((effect) => !["Eldritch Surge fatigue", "Eldritch Surge exhaustion", "Eldritch Surge spell", "Eldritch Surge exploit"].includes(effect.name)));
@@ -3516,7 +3517,7 @@ export default function Home() {
     setElementalFistUsed(0);
     if (secondaryCharacterClass)
       refreshTrackedClassResources(secondaryCharacterClass.id);
-    if (secondaryReservoir) setReservoirPoints(secondaryReservoir.dailyRefresh);
+    if (secondaryCharacterClass) refreshReservoirFor(secondaryCharacterClass.id);
     if (secondaryCharacterClass?.id === "bard") setBardicPerformanceUsed(0);
     if (secondaryCharacterClass?.id === "druid") setWildShapeUsed(0);
     setActiveEffects((current) => current.filter((effect) => !["Eldritch Surge fatigue", "Eldritch Surge exhaustion", "Eldritch Surge spell", "Eldritch Surge exploit"].includes(effect.name)));
@@ -3726,7 +3727,7 @@ export default function Home() {
       onPreparedSpellIdsChange={updateSelectedSpells}
       slotUses={spellSlotUses}
       onSlotUsesChange={updateSpellSlotUses}
-      reservoir={reservoir ? { current: reservoirPoints, ...reservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") } : null}
+      reservoir={spellReservoirFor(characterClass.id)}
       onReservoirChange={updateReservoir}
       consumeSpells={consumeSpellsFor(characterClass)}
       onRefreshDay={refreshDay}
@@ -3804,12 +3805,8 @@ export default function Home() {
         onPreparedSpellIdsChange={updateSecondarySelectedSpells}
         slotUses={secondarySpellSlotUses}
         onSlotUsesChange={updateSecondarySpellSlotUses}
-        reservoir={
-          secondaryReservoir
-            ? { current: reservoirPoints, ...secondaryReservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") }
-            : null
-        }
-        onReservoirChange={updateSecondaryReservoir}
+        reservoir={spellReservoirFor(secondaryCharacterClass.id)}
+        onReservoirChange={updateReservoir}
         consumeSpells={consumeSpellsFor(secondaryCharacterClass)}
         onRefreshDay={refreshSecondaryDay}
         oppositionSchoolIds={secondaryOppositionSchoolIds}
@@ -3866,12 +3863,15 @@ export default function Home() {
             [extraActiveClass.id]: uses,
           }))
         }
-        reservoirPoints={reservoirPoints}
-        onReservoirPointsChange={setReservoirPoints}
+        reservoir={spellReservoirFor(extraActiveClass.id)}
+        onReservoirPointsChange={updateReservoir}
         consumeSpells={consumeSpellsFor(extraActiveClass)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={extraActiveClass.features.some((feature) => feature.id === "arcanist-blade-adept-sword-bond-su-1") ? classDailyResources.find((resource) => resource.id === "bladeAdeptSwordBondSpell") : undefined}
-        onRefreshClassResources={() => refreshTrackedClassResources(extraActiveClass.id)}
+        onRefreshClassResources={() => {
+          refreshTrackedClassResources(extraActiveClass.id);
+          refreshReservoirFor(extraActiveClass.id);
+        }}
         activeEffects={activeEffects}
         onAddEffect={addActiveEffect}
         onRemoveEffectByName={(effectName) => setActiveEffects((current) => current.filter((effect) => effect.name !== effectName))}
@@ -4334,8 +4334,6 @@ export default function Home() {
           draftClass.spellListExclusions,
         )
       : [];
-    const draftReservoir =
-      draft.classId === "arcanist" ? arcaneReservoir(draftPrimaryLevel) : null;
     const draftBardLevel =
       draft.classLevels.find((entry) => entry.classId === "bard")?.level ?? 0;
     const draftHasBardicPerformance = draftBardLevel > 0 && !draftArchetypes("bard").some(
@@ -4631,10 +4629,6 @@ export default function Home() {
       draft.selectedTraitIds,
       traits,
     );
-    const draftSecondaryReservoir =
-      draftSecondaryClass?.id === "arcanist"
-        ? arcaneReservoir(draftSecondaryLevel?.level ?? 1)
-        : null;
     const draftArcanistLevel = draft.classLevels.find(
       (entry) => entry.classId === "arcanist",
     )?.level;
