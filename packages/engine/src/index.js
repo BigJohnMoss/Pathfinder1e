@@ -783,9 +783,29 @@ export function normalizeSpellSlotUses(slotUses, slots) {
   );
 }
 
-export function arcaneReservoir(level) {
+export const arcanistReservoirFavoredRewards = {
+  capacity: { id: "elf-arcanist-reservoir-capacity", divisor: 1 },
+  daily: { id: "gnome-arcanist-reservoir-refresh", divisor: 6 },
+};
+
+export function arcanistReservoirRewardFor(ancestryId, favoredClassId) {
+  if (favoredClassId !== "arcanist") return undefined;
+  if (ancestryId === "elf" || ancestryId === "half-elf")
+    return arcanistReservoirFavoredRewards.capacity;
+  if (ancestryId === "gnome") return arcanistReservoirFavoredRewards.daily;
+  return undefined;
+}
+
+export function arcaneReservoir(level, { ancestryId, favoredClassId, allocations = {} } = {}) {
   assertLevel(level);
-  return { maximum: 3 + level, dailyRefresh: 3 + Math.floor(level / 2) };
+  const reward = arcanistReservoirRewardFor(ancestryId, favoredClassId);
+  const allocated = reward ? allocations[reward.id] : undefined;
+  const bonus = Number.isInteger(allocated) && allocated > 0
+    ? Math.floor(Math.min(level, allocated) / reward.divisor)
+    : 0;
+  const maximum = 3 + level + (reward === arcanistReservoirFavoredRewards.capacity ? bonus : 0);
+  const dailyRefresh = 3 + Math.floor(level / 2) + (reward === arcanistReservoirFavoredRewards.daily ? bonus : 0);
+  return { maximum, dailyRefresh: Math.min(maximum, dailyRefresh) };
 }
 
 export { bardicPerformanceRounds } from "./bardic-performance.js";
@@ -1047,6 +1067,12 @@ export function normalizeCharacterDraft(
           draft.favoredClassSkillRanks,
         )
       : 0;
+  const ancestryId =
+    typeof draft.ancestryId === "string" &&
+    (!ancestryIds || ancestryIds.includes(draft.ancestryId))
+      ? draft.ancestryId
+      : "human";
+  const reservoirReward = arcanistReservoirRewardFor(ancestryId, draft.classId);
   let favoredClassRemaining =
     favoredClassLevel - favoredClassHitPoints - favoredClassSkillRanks;
   const favoredClassAlternateBonuses = {};
@@ -1060,6 +1086,7 @@ export function normalizeCharacterDraft(
     )) {
       if (
         !id ||
+        ((id === arcanistReservoirFavoredRewards.capacity.id || id === arcanistReservoirFavoredRewards.daily.id) && id !== reservoirReward?.id) ||
         !Number.isInteger(value) ||
         value <= 0 ||
         favoredClassRemaining <= 0
@@ -1102,11 +1129,7 @@ export function normalizeCharacterDraft(
     archetypeIdsByClass: normalizedArchetypeIdsByClass,
     archetypeStacksByClass: normalizedArchetypeStacksByClass,
     prestigeSpellcastingTargets,
-    ancestryId:
-      typeof draft.ancestryId === "string" &&
-      (!ancestryIds || ancestryIds.includes(draft.ancestryId))
-        ? draft.ancestryId
-        : "human",
+    ancestryId,
     alignment: characterAlignments.includes(draft.alignment) ? draft.alignment : "neutral",
     ...(typeof draft.worshippedDeityId === "string" && /^deity-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.worshippedDeityId)
       ? { worshippedDeityId: draft.worshippedDeityId } : {}),

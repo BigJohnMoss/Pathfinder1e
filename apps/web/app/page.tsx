@@ -65,6 +65,7 @@ import {
   alternateRewardValue,
   FavoredClassBonus,
   FavoredClassBenefits,
+  favoredClassRewardsFor,
 } from "./favored-class-bonus";
 import { AncestryTraits } from "./ancestry-traits";
 import {
@@ -966,12 +967,7 @@ export default function Home() {
   useEffect(() => setSelectedProgressionLevel(level), [level]);
   useEffect(() => {
     const validRewardIds = new Set(
-      alternateFavoredClassRewards
-        .filter(
-          (reward) =>
-            reward.ancestryId === ancestryId && reward.classId === classId,
-        )
-        .map((reward) => reward.id),
+      favoredClassRewardsFor(ancestryId, classId).map((reward) => reward.id),
     );
     let remaining = primaryClassLevel;
     setFavoredClassHitPoints((current) => {
@@ -3127,7 +3123,9 @@ export default function Home() {
       : secondaryAvailableSpells;
   // Prestige spellcasting advances spells, not the Arcane Reservoir class feature.
   const arcanistLevel = classLevelMap.arcanist ?? 0;
-  const reservoir = arcanistLevel ? arcaneReservoir(arcanistLevel) : null;
+  const reservoir = arcanistLevel
+    ? arcaneReservoir(arcanistLevel, { ancestryId, favoredClassId: classId, allocations: favoredClassAlternateBonuses })
+    : null;
   const spellReservoirFor = (casterClassId: string) =>
     casterClassId === "arcanist" && reservoir
       ? { current: Math.min(reservoirPoints, reservoir.maximum), ...reservoir, potentMagic: effectiveSelectedOptionIds.includes("potent-magic") }
@@ -4633,7 +4631,9 @@ export default function Home() {
       (entry) => entry.classId === "arcanist",
     )?.level;
     const draftAnyReservoir = draftArcanistLevel
-      ? arcaneReservoir(draftArcanistLevel)
+      ? arcaneReservoir(draftArcanistLevel, {
+          ancestryId: draft.ancestryId, favoredClassId: draft.classId, allocations: draft.favoredClassAlternateBonuses,
+        })
       : null;
     setClassResourceUsesByClass(
       normalizeClassResourcesByClass(

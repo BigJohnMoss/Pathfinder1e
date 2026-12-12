@@ -1,3 +1,5 @@
+import { arcanistReservoirFavoredRewards, arcanistReservoirRewardFor } from "../../../packages/engine/src/index.js";
+
 export interface AlternateFavoredClassReward {
   id: string;
   ancestryId: string;
@@ -18,6 +20,7 @@ export const alternateFavoredClassRewards: AlternateFavoredClassReward[] = [
   { id: "dwarf-paladin-concentration", ancestryId: "dwarf", classId: "paladin", label: "Concentration", description: "+1 on concentration checks." },
   { id: "dwarf-ranger-wild-empathy", ancestryId: "dwarf", classId: "ranger", label: "Underground empathy", description: "+1/2 on wild empathy checks with underground animals.", divisor: 2 },
   { id: "dwarf-rogue-stone-traps", ancestryId: "dwarf", classId: "rogue", label: "Stone traps", description: "+1/2 on Disable Device and trap sense against stone traps.", divisor: 2 },
+  { ...arcanistReservoirFavoredRewards.capacity, ancestryId: "elf", classId: "arcanist", label: "Arcane Reservoir capacity", description: "+1 maximum point per selection. Daily recovery is unchanged." },
   { id: "elf-barbarian-speed", ancestryId: "elf", classId: "barbarian", label: "Speed", description: "+1 foot to the speed bonus gained while raging (effective in increments of 5).", divisor: 5, increment: 5 },
   { id: "elf-bard-magic", ancestryId: "elf", classId: "bard", label: "Elven magic", description: "+1 to CMD against disarm and sunder." },
   { id: "elf-cavalier-mount", ancestryId: "elf", classId: "cavalier", label: "Mount vitality", description: "+1 hit point to the cavalier's class mount." },
@@ -25,6 +28,7 @@ export const alternateFavoredClassRewards: AlternateFavoredClassReward[] = [
   { id: "elf-ranger-critical", ancestryId: "elf", classId: "ranger", label: "Elven weapon criticals", description: "+1/2 on critical confirmation rolls with one elven weapon (maximum +4).", divisor: 2, maximum: 4 },
   { id: "elf-sorcerer-power", ancestryId: "elf", classId: "sorcerer", label: "Bloodline power", description: "+1/2 use of a 1st-level bloodline power.", divisor: 2 },
   { id: "elf-wizard-school", ancestryId: "elf", classId: "wizard", label: "Arcane school", description: "+1/2 use of a 1st-level arcane school power.", divisor: 2 },
+  { ...arcanistReservoirFavoredRewards.daily, ancestryId: "gnome", classId: "arcanist", label: "Arcane Reservoir daily recovery", description: "+1 point on daily refresh per six selections. Capacity is unchanged." },
   { id: "gnome-bard-performance", ancestryId: "gnome", classId: "bard", label: "Bardic performance", description: "+1 round of bardic performance per day.", resource: "bardic-performance" },
   { id: "gnome-alchemist-bombs", ancestryId: "gnome", classId: "alchemist", label: "Bombs", description: "+1/2 bomb per day.", divisor: 2 },
   { id: "gnome-summoner-eidolon-hp", ancestryId: "gnome", classId: "summoner", label: "Eidolon vitality", description: "+1 hit point to the summoner's eidolon." },
@@ -73,6 +77,12 @@ export const alternateFavoredClassRewards: AlternateFavoredClassReward[] = [
   { id: "human-sorcerer-spell", ancestryId: "human", classId: "sorcerer", label: "Spell known", description: "Add one sorcerer spell known below the highest spell level available." },
   { id: "human-wizard-spell", ancestryId: "human", classId: "wizard", label: "Spellbook spell", description: "Add one wizard spell below the highest spell level available to the spellbook." }
 ];
+
+export function favoredClassRewardsFor(ancestryId: string, classId: string) {
+  const reservoirRewardId = arcanistReservoirRewardFor(ancestryId, classId)?.id;
+  return alternateFavoredClassRewards.filter((reward) =>
+    reward.id === reservoirRewardId || (reward.ancestryId === ancestryId && reward.classId === classId));
+}
 
 export function alternateRewardValue(reward: AlternateFavoredClassReward, levels: number) {
   const value = Math.floor(levels / (reward.divisor ?? 1)) * (reward.increment ?? 1);
@@ -129,7 +139,7 @@ export function FavoredClassBonus({ ancestryId, ancestryName, classId, className
   alternateBonuses: Record<string, number>;
   onChange: (hitPoints: number, skillRanks: number, alternateBonuses: Record<string, number>) => void;
 }) {
-  const rewards = alternateFavoredClassRewards.filter((reward) => reward.ancestryId === ancestryId && reward.classId === classId);
+  const rewards = favoredClassRewardsFor(ancestryId, classId);
   const rewardIds = new Set(rewards.map((reward) => reward.id));
   const alternateAllocated = Object.values(alternateBonuses).reduce((total, value) => total + value, 0);
   const allocated = hitPoints + skillRanks + alternateAllocated;
