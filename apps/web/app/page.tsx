@@ -51,7 +51,7 @@ import {
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
 import { activeGuardianFeline, guardianFelineFeatureId, guardianFelinePrefix } from "./guardian-feline";
-import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId } from "./active-play-panel";
+import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId, type IncomingEnergyResistances } from "./active-play-panel";
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
 import { treetopFreedomFeatureId, woodAffinityItemPrefix } from "./treetop-monk-controls";
@@ -1585,6 +1585,13 @@ export default function Home() {
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
+  const incomingEnergyResistances: IncomingEnergyResistances = { ...resilienceEnergy };
+  for (const { qualifier, value } of ancestryDefenses) {
+    incomingEnergyResistances[qualifier] = Math.max(incomingEnergyResistances[qualifier] ?? 0, value);
+  }
+  if (isStudentOfStone) {
+    incomingEnergyResistances.acid = Math.max(incomingEnergyResistances.acid ?? 0, shaitanAcidResistance);
+  }
   const normalClimbSpeed = feline ? feline.climb
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
@@ -5444,9 +5451,7 @@ export default function Home() {
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
-                energyResistances={isStudentOfStone
-                  ? { ...resilienceEnergy, acid: Math.max(racialAcidResistance, shaitanAcidResistance) }
-                  : resilienceEnergy}
+                energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
                 guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
                   cannotTransform: immobilizedOrHelpless || pinned, strength: combat.abilityModifiers.strength,
