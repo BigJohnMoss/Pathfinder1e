@@ -23,6 +23,10 @@ import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, 
 import { EarthblastControls, ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type PreparedElementalFist, type ShaitanTarget, type StoneBypass } from "./student-of-stone-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
+type IncomingEnergy = FistEnergy | "sonic";
+type IncomingDamageType = "physical" | "other" | IncomingEnergy;
+export type IncomingEnergyResistances = Partial<Record<IncomingEnergy, number>>;
+
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
 type CraftingOppositionSchool = { id: string; name: string };
@@ -154,7 +158,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
-  energyResistances?: Partial<Record<FistEnergy, number>>;
+  energyResistances?: IncomingEnergyResistances;
   ironBodyActive?: boolean;
   phantomPresence?: boolean;
   trapSaboteur?: { hasTools: boolean; trapfindingBonus: number };
@@ -292,7 +296,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   };
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
-  const [incomingDamageType, setIncomingDamageType] = useState("physical");
+  const [incomingDamageType, setIncomingDamageType] = useState<IncomingDamageType>("physical");
+  const hasTypedDamage = Boolean(ironBodyActive || energyResistances);
+  const damageType = hasTypedDamage ? incomingDamageType : "physical";
+  useEffect(() => {
+    if (!hasTypedDamage) setIncomingDamageType("physical");
+  }, [hasTypedDamage]);
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [stoneBypass, setStoneBypass] = useState<Record<StoneBypass, boolean>>({ magic: false, chaotic: false });
   const [fortificationExtra, setFortificationExtra] = useState(0);
@@ -637,10 +646,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         verdict: negated ? `Fortification negates ${extra} extra damage.` : "The extra damage applies." });
       setFortificationExtra(0);
     }
-    const energyDamage = Boolean(ironBodyActive || energyResistances) && incomingDamageType !== "physical";
-    const resistance = energyResistances?.[incomingDamageType as FistEnergy] ?? 0;
-    const damage = ironBodyActive && incomingDamageType === "electricity" ? 0
-      : ironBodyActive && (incomingDamageType === "fire" || incomingDamageType === "acid") ? Math.floor(amount / 2)
+    const energyDamage = damageType !== "physical";
+    const resistance = damageType === "physical" || damageType === "other" ? 0 : (energyResistances?.[damageType] ?? 0);
+    const damage = ironBodyActive && damageType === "electricity" ? 0
+      : ironBodyActive && (damageType === "fire" || damageType === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
     const reducedDamage = Math.max(0, damage - (bypassPhysicalDr || damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
@@ -1752,11 +1761,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
       <small>Damage reduction and energy resistance apply before temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}.` : ""}</small>
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
-      {(ironBodyActive || energyResistances) && <label>Incoming damage type
-        <select value={incomingDamageType} onChange={(event) => setIncomingDamageType(event.target.value)}>
+      {hasTypedDamage && <label>Incoming damage type
+        <select value={damageType} onChange={(event) => setIncomingDamageType(event.target.value as IncomingDamageType)}>
           <option value="physical">Physical</option><option value="acid">Acid</option><option value="fire">Fire</option>
-          <option value="cold">Cold</option>
-          <option value="electricity">Electricity</option><option value="other">Other energy or damage that bypasses DR</option>
+          <option value="cold">Cold</option><option value="electricity">Electricity</option><option value="sonic">Sonic</option>
+          <option value="other">Other energy or damage that bypasses DR</option>
         </select>
       </label>}
       {ironBodyActive && <p className="hint">Iron Body prevents drinking and playing wind instruments. You weigh ten times as much, sink in water, and are vulnerable to special attacks against iron golems.</p>}
