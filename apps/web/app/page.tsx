@@ -3695,7 +3695,7 @@ export default function Home() {
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
       classId={characterClass.spellListClassId ?? characterClass.id}
       className={characterClass.name}
-      casterLevel={primarySpellcastingLevel + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+      casterLevel={concentrationCasterLevel(characterClass.id, primarySpellcastingLevel) + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
       castingAbilityName={
         castingAbility ? labels[castingAbility] : "casting ability"
       }
@@ -3726,7 +3726,7 @@ export default function Home() {
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
       classId={characterClass.spellListClassId ?? characterClass.id}
       className={characterClass.name}
-      casterLevel={primarySpellcastingLevel + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+      casterLevel={concentrationCasterLevel(characterClass.id, primarySpellcastingLevel) + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
       castingAbilityName={
         castingAbility ? labels[castingAbility] : "casting ability"
       }
@@ -3769,7 +3769,7 @@ export default function Home() {
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
         classId={secondaryCharacterClass.spellListClassId ?? secondaryCharacterClass.id}
         className={secondaryCharacterClass.name}
-        casterLevel={secondarySpellcastingLevel + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+        casterLevel={concentrationCasterLevel(secondaryCharacterClass.id, secondarySpellcastingLevel) + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
         castingAbilityName={
           secondaryCastingAbility
             ? labels[secondaryCastingAbility]
@@ -3802,7 +3802,7 @@ export default function Home() {
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
         classId={secondaryCharacterClass.spellListClassId ?? secondaryCharacterClass.id}
         className={secondaryCharacterClass.name}
-        casterLevel={secondarySpellcastingLevel + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+        casterLevel={concentrationCasterLevel(secondaryCharacterClass.id, secondarySpellcastingLevel) + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
         castingAbilityName={
           secondaryCastingAbility
             ? labels[secondaryCastingAbility]

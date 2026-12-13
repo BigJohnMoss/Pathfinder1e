@@ -101,8 +101,8 @@ test("a spontaneous Resist Energy cast only grants resistance when the cast succ
   const slots = page.getByText(/^Sorcerer slots:/);
   const uses = async () => Number((await slots.textContent())?.match(/(\d+)\/\d+ 2nd-level/)?.[1]);
   const start = await uses();
-  await page.getByLabel("Resist Energy type", { exact: true }).selectOption("sonic");
   await page.getByLabel("Grappler CMB").fill("20");
+  await page.getByLabel("Resist Energy type", { exact: true }).selectOption("sonic");
   await page.evaluate(() => { Math.random = () => 0; });
   await cast.click();
   await expect(page.getByLabel("Grapple concentration result")).toContainText("Spell lost");
@@ -126,4 +126,21 @@ test("a spontaneous Resist Energy cast only grants resistance when the cast succ
   await page.getByLabel("Hit point adjustment").fill("25");
   await button("Take 25 damage").click();
   await expect(page.getByLabel("Current HP", { exact: true })).toHaveValue("20");
+});
+
+test("a Ranger's resistance uses spell caster level, not class level", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await page.getByLabel("Class", { exact: true }).selectOption("ranger");
+  await page.getByLabel("Wisdom base score").fill("14");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("7");
+  await tab("Spells");
+  await page.getByLabel("Search spells").fill("Resist Energy");
+  await button("Add Resist Energy").click();
+  await button("Cast Resist Energy on self").click();
+  await tab("Actions");
+  const effect = page.locator(".active-effect-list li").filter({ hasText: "Resist Energy (acid)" });
+  await expect(effect).toContainText("10 acid resistance");
+  await expect(effect).toContainText("400 rounds");
 });

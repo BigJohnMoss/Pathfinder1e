@@ -327,6 +327,8 @@ export function Spellbook({
       `Shared ${spell.name} with ${shareTarget.trim()} ${shareRules.range === "touch" ? "by touch" : `within ${shareRules.range}`}.`,
     );
   };
+  // Extract delivery (including the Infusion discovery) is not a spell cast.
+  const canTrackResistEnergy = (spell: Spell) => onAddEffect && classId !== "alchemist" && classId !== "investigator" && isResistEnergy(spell);
   const effectiveCasterLevel = (spell: Spell, extraCasterLevel = 0) =>
     (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel;
   const selfHasteEffect = (spell: Spell, extraCasterLevel = 0) =>
@@ -755,7 +757,7 @@ export function Spellbook({
                             </small>
                           </span>
                           <div>
-                            {onAddEffect && isResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell)}
+                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell)}
                               disabled={!canCast} title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                               onCast={(energy) => castPreparedSpell(spell, level, false, energy)} /> : <>
                             <button
@@ -1065,7 +1067,7 @@ export function Spellbook({
                         </small>
                       </div>
                       <div className="spell-actions">
-                        {onAddEffect && isResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell)}
+                        {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell)}
                           disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                           onCast={(energy) => castSpell(undefined, false, energy)} /> : <>
