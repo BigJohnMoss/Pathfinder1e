@@ -1,3 +1,4 @@
+import { normalizeResistEnergy } from "./resist-energy.js";
 import { normalizeCompanionState } from "./companions.js";
 import { archetypeCompanionEffectiveLevel, inferArchetypeCompanionGrants, inferredArchetypeCompanionGrantDetails, resolvedArchetypeCompanionGrants } from "./archetype-companions.js";
 import { inferArchetypeResourceAdjustments, resolvedArchetypeResourceAdjustments } from "./archetype-resources.js";
@@ -1321,6 +1322,8 @@ export function normalizeCharacterDraft(
             target: effect.target,
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
+            ...(effect.target === "self" && normalizeResistEnergy(effect.resistEnergy)
+              ? { resistEnergy: normalizeResistEnergy(effect.resistEnergy) } : {}),
             ...(Number.isInteger(effect.daysRemaining) && effect.daysRemaining > 0
               ? { daysRemaining: Math.min(9999, effect.daysRemaining) } : {}),
             ...(effect.target === "enemy" && Number.isInteger(effect.startsAfterRounds) && effect.startsAfterRounds > 0

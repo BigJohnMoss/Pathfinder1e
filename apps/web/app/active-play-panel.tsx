@@ -1,8 +1,9 @@
+import { activeResistEnergy } from "../../../packages/engine/src/resist-energy.js";
 import { singleWeaponFullAttack, type SingleWeaponStrike } from "../../../packages/engine/src/full-attack.js";
 import { SingleWeaponFullAttack } from "./single-weapon-full-attack";
 import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { AbilityName, ActiveEffect, ActiveEffectTarget, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
+import type { AbilityName, ActiveEffect, ActiveEffectTarget, EnergyType, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
 import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
@@ -23,7 +24,7 @@ import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, 
 import { EarthblastControls, ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type PreparedElementalFist, type ShaitanTarget, type StoneBypass } from "./student-of-stone-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
-type IncomingEnergy = FistEnergy | "sonic";
+type IncomingEnergy = EnergyType;
 type IncomingDamageType = "physical" | "other" | IncomingEnergy;
 export type IncomingEnergyResistances = Partial<Record<IncomingEnergy, number>>;
 
@@ -289,6 +290,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [target, setTarget] = useState<ActiveEffectTarget>("armorClass");
   const [bonus, setBonus] = useState(1);
   const [rounds, setRounds] = useState(1);
+  const currentResistEnergy = activeResistEnergy(effects);
   const [hasteRounds, setHasteRounds] = useState(1);
   const hasteAttackEffect = effects.find(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
   const applyHaste = () => {
@@ -2321,6 +2323,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
+        {effect.resistEnergy && effect.resistEnergy.value < (currentResistEnergy[effect.resistEnergy.energy] ?? 0)
+          ? " · Overlapped by another Resist Energy cast" : ""}
         {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>
       {effect.id.startsWith(calmingHauntEffectPrefix) && effect.roundsRemaining > 1 && <button type="button" className="secondary-button"
         onClick={() => onEffectsChange((current) => current.map((item) => item.id === effect.id ? { ...item, roundsRemaining: 1 } : item))}>

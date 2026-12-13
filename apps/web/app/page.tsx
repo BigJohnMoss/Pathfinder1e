@@ -1,5 +1,6 @@
 "use client";
 
+import { activeResistEnergy, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
 import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -587,7 +588,7 @@ export default function Home() {
     setActiveEffects((current) => effect.id === hasteAttackEffectId
       ? refreshHasteAttackEffect(current, effect.roundsRemaining)
       : [
-          ...current.filter((item) => item.name !== effect.name || item.target !== effect.target),
+          ...current.filter((item) => effect.resistEnergy || item.name !== effect.name || item.target !== effect.target),
           effect,
         ].slice(-20));
   }, []);
@@ -1591,6 +1592,11 @@ export default function Home() {
   }
   if (isStudentOfStone) {
     incomingEnergyResistances.acid = Math.max(incomingEnergyResistances.acid ?? 0, shaitanAcidResistance);
+  }
+  const resistEnergy = activeResistEnergy(activeEffects);
+  for (const energy of resistEnergyTypes) {
+    const value = resistEnergy[energy];
+    if (value) incomingEnergyResistances[energy] = Math.max(incomingEnergyResistances[energy] ?? 0, value);
   }
   const normalClimbSpeed = feline ? feline.climb
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
