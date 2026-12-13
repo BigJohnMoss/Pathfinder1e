@@ -144,12 +144,15 @@ export type ActiveEffectTarget =
   | "landSpeed" | "concealment"
   | "strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma"
   | "allies" | "self" | "area" | "enemy";
+export type EnergyType = "acid" | "cold" | "electricity" | "fire" | "sonic";
+
 export interface ActiveEffect {
   id: string;
   name: string;
   target: ActiveEffectTarget;
   bonus: number;
   roundsRemaining: number;
+  resistEnergy?: { energy: EnergyType; value: number };
   daysRemaining?: number;
   startsAfterRounds?: number;
   description?: string;
@@ -1178,7 +1181,7 @@ export interface CharacterAncestry {
     skillBonuses?: Record<string, number>;
     conditionalSkillBonus?: { skill: string; bonus: number; condition: string };
     sense?: { kind: "darkvision" | "low-light-vision"; range?: number };
-    energyResistance?: { energy: "acid" | "cold" | "electricity" | "fire" | "sonic"; value: number };
+    energyResistance?: { energy: EnergyType; value: number };
     ignoresArmorAndLoadReduction?: boolean;
   }>;
   alternateTraits?: Array<{

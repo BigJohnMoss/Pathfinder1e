@@ -1,3 +1,4 @@
+import { isResistEnergy, ResistEnergyCast, resistEnergySelfEffect } from "./resist-energy-cast";
 import { ArcanistConsumeSpells, type ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { hasteSelfCastEffect } from "./haste-effect";
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +12,7 @@ import {
   spellHasDescriptor,
   spellHasSchool,
 } from "../../../packages/engine/src/index.js";
-import type { AbilityName, ActiveEffect, CharacterSpell } from "../../../packages/types/src/index.js";
+import type { AbilityName, ActiveEffect, CharacterSpell, EnergyType } from "../../../packages/types/src/index.js";
 import type { PreparedSpellAutomation } from "./archetype-spell-automation";
 import { SpellDetails } from "./spell-details";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
@@ -326,10 +327,19 @@ export function Spellbook({
       `Shared ${spell.name} with ${shareTarget.trim()} ${shareRules.range === "touch" ? "by touch" : `within ${shareRules.range}`}.`,
     );
   };
-  const selfHasteEffect = (spell: Spell, extraCasterLevel = 0) => onAddEffect && hasteSelfCastEffect(
-    spell,
-    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel,
-  );
+  // Extract delivery (including the Infusion discovery) is not a spell cast.
+  const canTrackResistEnergy = (spell: Spell) => onAddEffect && classId !== "alchemist" && classId !== "investigator" && isResistEnergy(spell);
+  const effectiveCasterLevel = (spell: Spell, extraCasterLevel = 0) =>
+    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel;
+  const selfHasteEffect = (spell: Spell, extraCasterLevel = 0) =>
+    onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel(spell, extraCasterLevel));
+  const addResistEnergyEffect = (spell: Spell, energy: EnergyType) => {
+    const effect = resistEnergySelfEffect(energy, effectiveCasterLevel(spell), Boolean(derivedDuration(spell)));
+    if (effect) onAddEffect?.(effect);
+  };
+  const deathReleaseBlockReason = (spell: Spell, level: number) => !deathReleaseActive ? undefined
+    : deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells."
+    : reservoir && reservoir.current < deathReleaseCost(level) ? `Death's Release requires ${deathReleaseCost(level)} reservoir points.` : undefined;
   const hasteBoostAvailable = (spell: Spell) => spell.id === "haste" && reservoir && !deathReleaseActive
     && !activeEffects.some(({ name, target }) => name === "Eldritch Surge spell" && target === "casterLevel");
   const hasteReservoirBonus = reservoir?.potentMagic ? 2 : 1;
@@ -348,13 +358,14 @@ export function Spellbook({
     onReservoirChange(reservoir.current - 1);
     return hasteReservoirBonus;
   };
-  const castPreparedSpell = (spell: Spell, level: number, includeSelf = false) => {
+  const castPreparedSpell = (spell: Spell, level: number, includeSelf = false, selfEnergy?: EnergyType) => {
     if (!grapple.canAttempt(spell) || !spendDeathRelease(spell, level)) return;
     const extraCasterLevel = spendHasteBoost(spell, "quick");
     useSpellSlot(level);
     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
     const effect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
     if (effect) onAddEffect?.(effect);
+    if (selfEnergy) addResistEnergyEffect(spell, selfEnergy);
   };
   const spellstrikeEligible = (spell: Spell) => Boolean(
     spellAutomation?.spellstrike && (
@@ -746,17 +757,21 @@ export function Spellbook({
                             </small>
                           </span>
                           <div>
+                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell)}
+                              disabled={!canCast} title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
+                              onCast={(energy) => castPreparedSpell(spell, level, false, energy)} /> : <>
                             <button
                               type="button"
                               aria-label={selfHasteEffect(spell) ? "Quick cast Haste on others only" : `Quick cast ${spell.name}`}
                               disabled={!canCast}
-                              title={deathReleaseActive && deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells." : deathReleaseActive && reservoir && reservoir.current < deathReleaseCost(level) ? `Death's Release requires ${deathReleaseCost(level)} reservoir points.` : undefined}
+                              title={deathReleaseBlockReason(spell, level)}
                               onClick={() => castPreparedSpell(spell, level)}
                             >
                               {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}
                             </button>
                             {selfHasteEffect(spell) && <button type="button" aria-label="Quick cast Haste including self"
                               disabled={!canCast} onClick={() => castPreparedSpell(spell, level, true)}>Cast (include self)</button>}
+                            </>}
                             {hasteBoostChoice(spell, "quick", canCast)}
                             {shareable && (
                               <button
@@ -941,7 +956,7 @@ export function Spellbook({
                       roundsRemaining: signatureRounds,
                     });
                   };
-                  const castSpell = (signatureTechnique?: string, includeSelf = false) => {
+                  const castSpell = (signatureTechnique?: string, includeSelf = false, selfEnergy?: EnergyType) => {
                     if (!grappleAllowsCasting || !spendDeathRelease(spell, level)) return;
                     const extraCasterLevel = prepared > 0 && !signatureTechnique ? spendHasteBoost(spell, "catalogue") : 0;
                     if (signatureTechnique && reservoir)
@@ -956,6 +971,7 @@ export function Spellbook({
                     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
                     const selfEffect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
                     if (selfEffect) onAddEffect?.(selfEffect);
+                    if (selfEnergy) addResistEnergyEffect(spell, selfEnergy);
                     if (onDemandCost?.summonTracker && onAddEffect) {
                       const tracker = onDemandCost.summonTracker;
                       if (tracker.replaceExisting) onRemoveEffectByName?.(tracker.name);
@@ -1051,12 +1067,16 @@ export function Spellbook({
                         </small>
                       </div>
                       <div className="spell-actions">
+                        {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell)}
+                          disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
+                          title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
+                          onCast={(energy) => castSpell(undefined, false, energy)} /> : <>
                         <button
                           type="button"
                           className="cast-spell-button"
                           aria-label={selfHasteEffect(spell) ? "Cast Haste on others only" : `Cast ${spell.name}`}
                           disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
-                          title={deathReleaseActive && deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells." : deathReleaseActive && reservoir && reservoir.current < deathReleaseCost(level) ? `Death's Release requires ${deathReleaseCost(level)} reservoir points.` : undefined}
+                          title={deathReleaseBlockReason(spell, level)}
                           onClick={() => castSpell()}
                         >
                               {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}
@@ -1064,6 +1084,7 @@ export function Spellbook({
                             {selfHasteEffect(spell) && <button type="button" aria-label="Cast Haste including self"
                               disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                               onClick={() => castSpell(undefined, true)}>Cast (include self)</button>}
+                        </>}
                             {prepared > 0 && hasteBoostChoice(spell, "catalogue", canCast)}
                             {signatureTechniques && signatureRounds > 0 && <button type="button" aria-label={`Dismiss ${spell.name} with Spell Specialist`} disabled={!activeSignatureEffect || !reservoir || reservoir.current < 1} onClick={() => {
                               if (!reservoir) return;
