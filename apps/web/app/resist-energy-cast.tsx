@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { resistEnergyAtCasterLevel, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
+import { resistEnergyAtCasterLevel, resistEnergyTypes, roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import type { ActiveEffect, CharacterSpell, EnergyType } from "../../../packages/types/src/index.js";
 
 export function isResistEnergy(spell: CharacterSpell) {
@@ -37,7 +37,7 @@ export function ResistEnergyCast({ quick = false, casterLevel, disabled, title, 
         {resistEnergyTypes.map((type) => <option key={type} value={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
       </select>
     </label>
-    {stats && <small>{stats.resistEnergy.value} resistance · {stats.roundsRemaining / 10} min</small>}
+    {stats && <small>{stats.resistEnergy.value} resistance · {stats.roundsRemaining / roundsPerMinute} min</small>}
     <button type="button" className="cast-spell-button" aria-label={`${prefix} Resist Energy on another creature`}
       disabled={disabled} title={title} onClick={() => onCast()}>Cast on another creature</button>
     <button type="button" aria-label={`${prefix} Resist Energy on self`}

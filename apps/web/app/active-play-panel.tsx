@@ -1,4 +1,4 @@
-import { activeResistEnergy } from "../../../packages/engine/src/resist-energy.js";
+import { activeResistEnergy, deductResistEnergyMinutes, roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import { singleWeaponFullAttack, type SingleWeaponStrike } from "../../../packages/engine/src/full-attack.js";
 import { SingleWeaponFullAttack } from "./single-weapon-full-attack";
 import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
@@ -23,6 +23,12 @@ import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, 
 import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
 import { EarthblastControls, ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type PreparedElementalFist, type ShaitanTarget, type StoneBypass } from "./student-of-stone-controls";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
+
+const resistEnergyTimeLabel = (rounds: number) => {
+  const minutes = Math.floor(rounds / roundsPerMinute);
+  const seconds = (rounds % roundsPerMinute) * (60 / roundsPerMinute);
+  return [minutes ? `${minutes} min` : "", seconds ? `${seconds} sec` : ""].filter(Boolean).join(" ");
+};
 
 type IncomingEnergy = EnergyType;
 type IncomingDamageType = "physical" | "other" | IncomingEnergy;
@@ -291,6 +297,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const [bonus, setBonus] = useState(1);
   const [rounds, setRounds] = useState(1);
   const currentResistEnergy = activeResistEnergy(effects);
+  const [resistEnergyMinutes, setResistEnergyMinutes] = useState("");
+  const minutesToDeduct = Number(resistEnergyMinutes);
+  const canDeductResistEnergy = Number.isSafeInteger(minutesToDeduct) && minutesToDeduct >= 1 && minutesToDeduct <= 10000;
+
   const [hasteRounds, setHasteRounds] = useState(1);
   const hasteAttackEffect = effects.find(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
   const applyHaste = () => {
@@ -2319,10 +2329,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <label>Rounds<input type="number" min="1" max="999" value={rounds} onChange={event => setRounds(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label>
       <button type="button" onClick={addEffect} disabled={!name.trim()}>Add effect</button>
     </div>
+    {Object.keys(currentResistEnergy).length > 0 && <div>
+      <div className="effect-form resist-energy-clock">
+        <label>Minutes elapsed for Resist Energy only
+          <input type="number" min="1" max="10000" step="1" placeholder="20" value={resistEnergyMinutes}
+            onChange={(event) => setResistEnergyMinutes(event.currentTarget.value)} />
+        </label>
+        <button type="button" disabled={!canDeductResistEnergy} onClick={() => {
+          onEffectsChange((current) => deductResistEnergyMinutes(current, minutesToDeduct));
+          setResistEnergyMinutes("");
+        }}>Deduct from Resist Energy</button>
+      </div>
+      <p className="hint">Enter whole minutes. Other effects and the combat round are unchanged.</p>
+    </div>}
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
       <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
+        {effect.resistEnergy && effect.roundsRemaining > 0 ? ` (${resistEnergyTimeLabel(effect.roundsRemaining)})` : ""}
         {effect.resistEnergy && effect.resistEnergy.value < (currentResistEnergy[effect.resistEnergy.energy] ?? 0)
           ? " · Overlapped by another Resist Energy cast" : ""}
         {effect.startsAfterRounds ? ` · Starts in ${effect.startsAfterRounds} round${effect.startsAfterRounds === 1 ? "" : "s"}` : ""}</span></div>
