@@ -18,6 +18,7 @@ import { SpellDetails } from "./spell-details";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 
 type Spell = CharacterSpell;
+type CastSource = "quick" | "catalogue";
 type Slot = { level: number; base: number; bonus: number; count: number };
 type PreparedLimit = { level: number; count: number };
 type SpellTraitBonuses = Record<
@@ -146,7 +147,7 @@ export function Spellbook({
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
 }) {
-  const [hasteBoostFrom, setHasteBoostFrom] = useState<"quick" | "catalogue">();
+  const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
   const [sourceQuery, setSourceQuery] = useState("");
   const [sourceLevel, setSourceLevel] = useState("all");
@@ -333,39 +334,43 @@ export function Spellbook({
     (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel;
   const selfHasteEffect = (spell: Spell, extraCasterLevel = 0) =>
     onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel(spell, extraCasterLevel));
-  const addResistEnergyEffect = (spell: Spell, energy: EnergyType) => {
-    const effect = resistEnergySelfEffect(energy, effectiveCasterLevel(spell), Boolean(derivedDuration(spell)));
+  const addResistEnergyEffect = (spell: Spell, energy: EnergyType, extraCasterLevel: number) => {
+    const effect = resistEnergySelfEffect(energy, effectiveCasterLevel(spell, extraCasterLevel), Boolean(derivedDuration(spell)));
     if (effect) onAddEffect?.(effect);
   };
   const deathReleaseBlockReason = (spell: Spell, level: number) => !deathReleaseActive ? undefined
     : deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells."
     : reservoir && reservoir.current < deathReleaseCost(level) ? `Death's Release requires ${deathReleaseCost(level)} reservoir points.` : undefined;
-  const hasteBoostAvailable = (spell: Spell) => spell.id === "haste" && reservoir && !deathReleaseActive
+  const supportsCasterLevelBoost = (spell: Spell) => (spell.id === "haste" || canTrackResistEnergy(spell))
+    && reservoir && !deathReleaseActive
     && !activeEffects.some(({ name, target }) => name === "Eldritch Surge spell" && target === "casterLevel");
-  const hasteReservoirBonus = reservoir?.potentMagic ? 2 : 1;
-  const hasteBoostChoice = (spell: Spell, source: "quick" | "catalogue", canCast: boolean) => hasteBoostAvailable(spell) && (
-    <label className="haste-reservoir-boost">
-      <input type="checkbox" aria-label={source === "quick" ? "Boost quick Haste caster level" : "Boost Haste caster level"}
-        checked={hasteBoostFrom === source} disabled={!canCast || !reservoir || reservoir.current < 1}
-        onChange={(event) => setHasteBoostFrom(event.target.checked ? source : undefined)} />
-      +{hasteReservoirBonus} caster level (1 reservoir point)
+  const reservoirCasterLevelBonus = reservoir?.potentMagic ? 2 : 1;
+  const boostSelected = (spell: Spell, source: CastSource) => castBoost?.spellId === spell.id && castBoost.source === source;
+  const selectedCasterLevelBoost = (spell: Spell, source: CastSource, canCast: boolean) =>
+    canCast && boostSelected(spell, source) && supportsCasterLevelBoost(spell) && reservoir && reservoir.current >= 1
+      ? reservoirCasterLevelBonus : 0;
+  const casterLevelBoostChoice = (spell: Spell, source: CastSource, canCast: boolean) => supportsCasterLevelBoost(spell) && (
+    <label className="spell-reservoir-boost">
+      <input type="checkbox" aria-label={`Boost ${source === "quick" ? "quick " : ""}${spell.name} caster level`}
+        checked={selectedCasterLevelBoost(spell, source, canCast) > 0} disabled={!canCast || !reservoir || reservoir.current < 1}
+        onChange={(event) => setCastBoost(event.target.checked ? { spellId: spell.id, source } : undefined)} />
+      +{reservoirCasterLevelBonus} caster level (1 reservoir point)
     </label>
   );
-  const spendHasteBoost = (spell: Spell, source: "quick" | "catalogue") => {
-    if (spell.id !== "haste" || !hasteBoostFrom) return 0;
-    setHasteBoostFrom(undefined);
-    if (hasteBoostFrom !== source || !hasteBoostAvailable(spell) || !reservoir || reservoir.current < 1) return 0;
-    onReservoirChange(reservoir.current - 1);
-    return hasteReservoirBonus;
+  const spendCasterLevelBoost = (spell: Spell, source: CastSource, eligible: boolean) => {
+    const bonus = selectedCasterLevelBoost(spell, source, eligible);
+    if (castBoost) setCastBoost(undefined);
+    if (bonus && reservoir) onReservoirChange(reservoir.current - 1);
+    return bonus;
   };
   const castPreparedSpell = (spell: Spell, level: number, includeSelf = false, selfEnergy?: EnergyType) => {
     if (!grapple.canAttempt(spell) || !spendDeathRelease(spell, level)) return;
-    const extraCasterLevel = spendHasteBoost(spell, "quick");
+    const extraCasterLevel = spendCasterLevelBoost(spell, "quick", true);
     useSpellSlot(level);
     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
     const effect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
     if (effect) onAddEffect?.(effect);
-    if (selfEnergy) addResistEnergyEffect(spell, selfEnergy);
+    if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
   };
   const spellstrikeEligible = (spell: Spell) => Boolean(
     spellAutomation?.spellstrike && (
@@ -757,7 +762,7 @@ export function Spellbook({
                             </small>
                           </span>
                           <div>
-                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell)}
+                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "quick", canCast))}
                               disabled={!canCast} title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                               onCast={(energy) => castPreparedSpell(spell, level, false, energy)} /> : <>
                             <button
@@ -772,7 +777,7 @@ export function Spellbook({
                             {selfHasteEffect(spell) && <button type="button" aria-label="Quick cast Haste including self"
                               disabled={!canCast} onClick={() => castPreparedSpell(spell, level, true)}>Cast (include self)</button>}
                             </>}
-                            {hasteBoostChoice(spell, "quick", canCast)}
+                            {casterLevelBoostChoice(spell, "quick", canCast)}
                             {shareable && (
                               <button
                                 type="button"
@@ -958,7 +963,7 @@ export function Spellbook({
                   };
                   const castSpell = (signatureTechnique?: string, includeSelf = false, selfEnergy?: EnergyType) => {
                     if (!grappleAllowsCasting || !spendDeathRelease(spell, level)) return;
-                    const extraCasterLevel = prepared > 0 && !signatureTechnique ? spendHasteBoost(spell, "catalogue") : 0;
+                    const extraCasterLevel = spendCasterLevelBoost(spell, "catalogue", prepared > 0 && !signatureTechnique);
                     if (signatureTechnique && reservoir)
                       onReservoirChange(reservoir.current - 1);
                     else if (prepared === 0 && onDemandCost?.resourceId && reservoir)
@@ -971,7 +976,7 @@ export function Spellbook({
                     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
                     const selfEffect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
                     if (selfEffect) onAddEffect?.(selfEffect);
-                    if (selfEnergy) addResistEnergyEffect(spell, selfEnergy);
+                    if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
                     if (onDemandCost?.summonTracker && onAddEffect) {
                       const tracker = onDemandCost.summonTracker;
                       if (tracker.replaceExisting) onRemoveEffectByName?.(tracker.name);
@@ -1067,7 +1072,7 @@ export function Spellbook({
                         </small>
                       </div>
                       <div className="spell-actions">
-                        {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell)}
+                        {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast))}
                           disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                           onCast={(energy) => castSpell(undefined, false, energy)} /> : <>
@@ -1085,7 +1090,7 @@ export function Spellbook({
                               disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                               onClick={() => castSpell(undefined, true)}>Cast (include self)</button>}
                         </>}
-                            {prepared > 0 && hasteBoostChoice(spell, "catalogue", canCast)}
+                            {prepared > 0 && casterLevelBoostChoice(spell, "catalogue", canCast)}
                             {signatureTechniques && signatureRounds > 0 && <button type="button" aria-label={`Dismiss ${spell.name} with Spell Specialist`} disabled={!activeSignatureEffect || !reservoir || reservoir.current < 1} onClick={() => {
                               if (!reservoir) return;
                               onReservoirChange(reservoir.current - 1);

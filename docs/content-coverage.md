@@ -61,7 +61,7 @@ The catalogue contains 3,447 selectable records and covers every one of the 3,44
 | Feat eligibility and choices | Playable |
 | Class option groups | Playable for all supported base classes |
 | Prepared and spontaneous spellcasting | Playable for supported spellcasters |
-| [Resist Energy](https://legacy.aonprd.com/coreRulebook/spells/resistEnergy.html) | Standard self-casts apply the chosen resistance to typed damage in Actions. Different energies can coexist, as in the [NPC Codex](https://legacy.aonprd.com/npcCodex/core/ranger.html); only the strongest resistance per energy applies. Timers and slot use are saved. Casting on another creature does not modify the caster's defenses. This does not automate ally sheets, equipment damage, extracts, the communal spell, or Protection from Energy. |
+| [Resist Energy](https://legacy.aonprd.com/coreRulebook/spells/resistEnergy.html) | Standard self-casts apply the chosen resistance to typed damage in Actions. Different energies can coexist, as in the [NPC Codex](https://legacy.aonprd.com/npcCodex/core/ranger.html); only the strongest resistance per energy applies. Timers and slot use are saved. Prepared Arcanist casts can spend one Arcane Reservoir point for +1 caster level (+2 with Potent Magic), affecting strength and duration. Casting on another creature does not modify the caster's defenses. This does not automate ally sheets, equipment damage, extracts, the communal spell, or Protection from Energy. |
 | Combat statistics | Playable |
 | Save, load, import, export and print | Playable |
 | Equipment and inventory | Playable with persistent currency, carrying capacity, encumbrance, armour, shields, weapons, damage, critical and range statistics |
