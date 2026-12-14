@@ -132,9 +132,13 @@ test("a multiclass Arcanist cannot boost another class's Resist Energy", async (
   const arcanist = panel("Arcanist");
   const cleric = panel("Cleric");
   const pool = page.getByLabel("Arcane Reservoir points");
+  const classSelect = page.getByLabel("Spellcasting class", { exact: true });
+  await classSelect.selectOption("arcanist");
   await arcanist.getByRole("checkbox", { name: "Boost quick Resist Energy caster level", exact: true }).check();
+  await classSelect.selectOption("cleric");
   await expect(cleric.getByRole("checkbox", { name: /Boost.*Resist Energy caster level/ })).toHaveCount(0);
   await cleric.getByRole("button", { name: "Quick cast Resist Energy on self", exact: true }).click();
+  await classSelect.selectOption("arcanist");
   await expect(pool).toHaveText("3/9 reservoir");
   await page.getByRole("tab", { name: "Actions", exact: true }).click();
   await expect(page.locator(".active-effect-list li").filter({ hasText: "Resist Energy (acid)" })).toContainText("300 rounds");
