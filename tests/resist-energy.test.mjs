@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeCharacterDraft } from "../packages/engine/src/index.js";
-import { activeResistEnergy, resistEnergyAtCasterLevel, resistEnergyTypes } from "../packages/engine/src/resist-energy.js";
+import { activeResistEnergy, deductResistEnergyMinutes, resistEnergyAtCasterLevel, resistEnergyTypes } from "../packages/engine/src/resist-energy.js";
 
 test("Resist Energy scales at caster levels 7 and 11 and lasts 100 rounds per caster level", () => {
   for (const energy of resistEnergyTypes) {
@@ -47,4 +47,20 @@ test("draft normalization keeps typed values and separate timers and rejects mal
   const saved = normalizeCharacterDraft(JSON.parse(JSON.stringify(draft))).activeEffects;
   assert.deepEqual(saved.slice(0, 2), effects.slice(0, 2));
   assert.ok(saved.slice(2).every(({ resistEnergy }) => !resistEnergy));
+});
+
+test("deducting minutes ages only Resist Energy and keeps each cast's timer", () => {
+  const stronger = { ...resistEnergyAtCasterLevel(7, "fire"), roundsRemaining: 200 };
+  const weaker = { ...resistEnergyAtCasterLevel(3, "fire"), roundsRemaining: 210 };
+  const haste = { name: "Haste", roundsRemaining: 5 };
+  const effects = [stronger, weaker, haste];
+  for (const invalid of [-1, 0, 1.5, Infinity, NaN, 10001]) {
+    assert.equal(deductResistEnergyMinutes(effects, invalid), effects);
+  }
+  const elapsed = deductResistEnergyMinutes(effects, 20);
+  assert.deepEqual(elapsed, [{ ...weaker, roundsRemaining: 10 }, haste]);
+  assert.equal(elapsed[1], haste);
+  assert.deepEqual(activeResistEnergy(elapsed), { fire: 10 });
+  assert.deepEqual(deductResistEnergyMinutes(elapsed, 2), [haste]);
+  assert.equal(stronger.roundsRemaining, 200);
 });

@@ -473,6 +473,16 @@ a:focus-visible,
   justify-content: flex-end;
 }
 
+.effect-form.resist-energy-clock {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (max-width: 540px) {
+  .effect-form.resist-energy-clock {
+    grid-template-columns: 1fr;
+  }
+}
+
 .spell-reservoir-boost {
   align-items: center;
   display: flex;

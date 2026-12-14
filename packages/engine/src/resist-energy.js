@@ -1,4 +1,5 @@
 // Pathfinder RPG Core Rulebook: Resist Energy, Combining Magic Effects.
+export const roundsPerMinute = 10;
 export const resistEnergyTypes = ["acid", "cold", "electricity", "fire", "sonic"];
 
 export function normalizeResistEnergy(resistance) {
@@ -10,7 +11,7 @@ export function resistEnergyAtCasterLevel(casterLevel, energy, extended = false)
   if (!Number.isInteger(casterLevel) || casterLevel < 1 || !resistEnergyTypes.includes(energy)) return;
   return {
     resistEnergy: { energy, value: casterLevel >= 11 ? 30 : casterLevel >= 7 ? 20 : 10 },
-    roundsRemaining: casterLevel * (extended ? 200 : 100),
+    roundsRemaining: casterLevel * (extended ? 20 : 10) * roundsPerMinute,
   };
 }
 
@@ -24,4 +25,15 @@ export function activeResistEnergy(effects) {
     resistanceByType[energy] = Math.max(resistanceByType[energy] ?? 0, value);
   }
   return resistanceByType;
+}
+
+// This is a timer adjustment, not simulation of skipped combat rounds.
+export function deductResistEnergyMinutes(effects, minutes) {
+  if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > 10000) return effects;
+  const elapsedRounds = minutes * roundsPerMinute;
+  return effects.flatMap((effect) => {
+    if (!effect.resistEnergy) return [effect];
+    const roundsRemaining = effect.roundsRemaining - elapsedRounds;
+    return roundsRemaining > 0 ? [{ ...effect, roundsRemaining }] : [];
+  });
 }
