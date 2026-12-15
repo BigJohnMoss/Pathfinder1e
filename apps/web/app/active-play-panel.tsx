@@ -1,3 +1,4 @@
+import { ReceiveResistEnergy } from "./resist-energy-cast";
 import { activeResistEnergy, deductResistEnergyMinutes, roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import { singleWeaponFullAttack, type SingleWeaponStrike } from "../../../packages/engine/src/full-attack.js";
 import { SingleWeaponFullAttack } from "./single-weapon-full-attack";
@@ -2322,6 +2323,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         onChange={(event) => setHasteRounds(Math.max(1, Math.min(999, Math.trunc(Number(event.target.value)) || 1)))} /></label>
       <button type="button" onClick={applyHaste}>{hasteAttackEffect ? "Refresh Haste" : "Apply Haste"}</button>
     </div>
+    <ReceiveResistEnergy onReceive={(effect) => onEffectsChange((current) => [...current, effect].slice(-20))} />
     <div className="effect-form">
       <label>Effect name<input value={name} maxLength={80} placeholder="Bless" onChange={event => setName(event.target.value)} /></label>
       <label>Affects<select value={target} onChange={event => setTarget(event.target.value as ActiveEffectTarget)}>{targets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
