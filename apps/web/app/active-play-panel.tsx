@@ -307,6 +307,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   const applyHaste = () => {
     onEffectsChange((current) => refreshHasteAttackEffect(current, hasteRounds));
   };
+  const [hitPointEntry, setHitPointEntry] = useState<string>();
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
   const [incomingDamageType, setIncomingDamageType] = useState<IncomingDamageType>("physical");
@@ -675,7 +676,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const convertedDamage = currentRegeneration > 0 && !damageBypassesRegeneration ? remainingDamage
       : resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
     if (convertedDamage) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + convertedDamage));
-    if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(0, currentHitPoints - remainingDamage + convertedDamage));
+    if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - remainingDamage + convertedDamage));
     setIncomingPrecision(0);
     if (expiringEffects.length) {
       if (fromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
@@ -1740,13 +1741,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
     <div className="hit-point-controls">
-      <label>Current HP<input aria-label="Current HP" type="number" min="0" max="9999" value={currentHitPoints} onChange={event => onCurrentHitPointsChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
+      <label>Current HP<input aria-label="Current HP" type="number" min="-9999" max="9999" step="1"
+        value={hitPointEntry ?? currentHitPoints} onBlur={() => setHitPointEntry(undefined)} onChange={(event) => {
+          // A blank number input can be an incomplete minus sign, not 0 HP.
+          const { value, valueAsNumber } = event.currentTarget;
+          setHitPointEntry(value);
+          if (Number.isSafeInteger(valueAsNumber)) {
+            onCurrentHitPointsChange(Math.max(-9999, Math.min(9999, valueAsNumber)));
+          }
+        }} /></label>
       <p>of <strong>{maximumHitPoints}</strong> maximum</p>
       <label>Temporary HP<input aria-label="Temporary HP" type="number" min="0" max="9999" value={temporaryHitPoints} onChange={event => onTemporaryHitPointsChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
       <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
-    {nonlethalDamage >= currentHitPoints && nonlethalDamage > 0 && <p className="nonlethal-warning" role="alert">
+    {currentHitPoints < 0 && <p className="hint" role="status">Below 0 HP. Apply your character’s stabilization and death rules separately.</p>}
+    {currentHitPoints >= 0 && nonlethalDamage >= currentHitPoints && nonlethalDamage > 0 && <p className="nonlethal-warning" role="alert">
       {nonlethalDamage > currentHitPoints ? "Nonlethal damage exceeds current HP: unconscious." : "Nonlethal damage equals current HP: staggered."}
     </p>}
     <div className="quick-hp-controls">

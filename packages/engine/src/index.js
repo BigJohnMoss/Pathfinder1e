@@ -1216,8 +1216,8 @@ export function normalizeCharacterDraft(
       } }
       : {}),
     currentHitPoints:
-      Number.isInteger(draft.currentHitPoints) && draft.currentHitPoints >= 0
-        ? Math.min(9999, draft.currentHitPoints)
+      Number.isSafeInteger(draft.currentHitPoints)
+        ? Math.max(-9999, Math.min(9999, draft.currentHitPoints))
         : null,
     temporaryHitPoints:
       Number.isInteger(draft.temporaryHitPoints) &&
