@@ -1745,9 +1745,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
         value={hitPointEntry ?? currentHitPoints} onBlur={() => setHitPointEntry(undefined)} onChange={(event) => {
           // A blank number input can be an incomplete minus sign, not 0 HP.
           const { value, valueAsNumber } = event.currentTarget;
-          setHitPointEntry(value);
           if (Number.isSafeInteger(valueAsNumber)) {
+            setHitPointEntry(undefined);
             onCurrentHitPointsChange(Math.max(-9999, Math.min(9999, valueAsNumber)));
+          } else {
+            setHitPointEntry(value);
           }
         }} /></label>
       <p>of <strong>{maximumHitPoints}</strong> maximum</p>
