@@ -473,6 +473,24 @@ a:focus-visible,
   justify-content: flex-end;
 }
 
+.receive-resist-energy {
+  margin: 12px 0;
+}
+
+.receive-resist-energy > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.receive-resist-energy .effect-form {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+}
+
+.receive-resist-energy .effect-form button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 .effect-form.resist-energy-clock {
   grid-template-columns: minmax(0, 1fr) auto;
 }
