@@ -567,6 +567,7 @@ export default function Home() {
   const [eidolonSize, setEidolonSize] = useState<"Small" | "Medium">("Medium");
   const [eidolonEvolutionIds, setEidolonEvolutionIds] = useState<string[]>([]);
   const [{ hp: currentHitPoints, stable: stabilizedBelowZero }, setHitPointState] = useState<{ hp: number | null; stable: boolean }>({ hp: null, stable: false });
+  const [regenerationSuppression, setRegenerationSuppression] = useState<CharacterDraftV1["regenerationSuppression"]>();
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [hasAbilityDamage, setHasAbilityDamage] = useState(false);
@@ -3982,6 +3983,7 @@ export default function Home() {
     wildShapeUsed: druidClassLevel > 0 ? wildShapeUsed : 0,
     currentHitPoints,
     ...(stabilizedBelowZero && currentHitPoints !== null && currentHitPoints < 0 ? { stabilizedBelowZero: true as const } : {}),
+    ...(regenerationSuppression ? { regenerationSuppression } : {}),
     temporaryHitPoints,
     nonlethalDamage,
     ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
@@ -4801,6 +4803,7 @@ export default function Home() {
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
     setHitPointState({ hp: draft.currentHitPoints, stable: draft.stabilizedBelowZero === true });
+    setRegenerationSuppression(draft.regenerationSuppression);
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
     setHasAbilityDamage(draft.hasAbilityDamage === true);
@@ -4964,6 +4967,7 @@ export default function Home() {
     setEidolonSize("Medium");
     setEidolonEvolutionIds([]);
     setHitPointState({ hp: null, stable: false });
+    setRegenerationSuppression(undefined);
     setHasAbilityDamage(false);
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
@@ -5696,6 +5700,8 @@ export default function Home() {
                 }}
                 effects={activeEffects}
                 conditionalSkillModifiers={[...ancestryConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
+                regenerationSuppression={regenerationSuppression}
+                onRegenerationSuppressionChange={setRegenerationSuppression}
                 recurringHealing={selectedArchetypeDefenses.filter((defense) => defense.kind === "fastHealing" || defense.kind === "regeneration").map((defense, index) => ({
                   id: defense.sourceFeatureId ?? `${defense.source}-${defense.kind}-${index}`,
                   kind: defense.kind as "fastHealing" | "regeneration",

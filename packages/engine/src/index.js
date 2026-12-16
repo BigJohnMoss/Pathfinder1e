@@ -1221,6 +1221,11 @@ export function normalizeCharacterDraft(
         : null,
     ...(Number.isSafeInteger(draft.currentHitPoints) && draft.currentHitPoints < 0 && draft.stabilizedBelowZero === true
       ? { stabilizedBelowZero: true } : {}),
+    ...(draft.regenerationSuppression?.currentRound === true || draft.regenerationSuppression?.nextRound === true
+      ? { regenerationSuppression: {
+        ...(draft.regenerationSuppression?.currentRound === true ? { currentRound: true } : {}),
+        ...(draft.regenerationSuppression?.nextRound === true ? { nextRound: true } : {}),
+      } } : {}),
     temporaryHitPoints:
       Number.isInteger(draft.temporaryHitPoints) &&
       draft.temporaryHitPoints >= 0

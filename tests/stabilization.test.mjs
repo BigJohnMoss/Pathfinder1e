@@ -49,3 +49,13 @@ test("only explicit stabilization below zero is persisted; old negative saves re
   assert.equal(normalizeCharacterDraft({ ...draft, stabilizedBelowZero: "true" }).stabilizedBelowZero, undefined);
   assert.equal(normalizeCharacterDraft({ ...draft, currentHitPoints: 0, stabilizedBelowZero: true }).stabilizedBelowZero, undefined);
 });
+
+test("save normalization retains only explicit regeneration suppression flags", () => {
+  const draft = { classId: "paladin", ancestryId: "human", level: 20, currentHitPoints: -3, nonlethalDamage: 7,
+    baseAbilities: { strength: 10, dexterity: 12, constitution: 14, intelligence: 10, wisdom: 10, charisma: 10 } };
+  assert.equal(normalizeCharacterDraft(draft).regenerationSuppression, undefined);
+  const loaded = normalizeCharacterDraft({ ...draft, regenerationSuppression: { currentRound: true, nextRound: true } });
+  assert.deepEqual(loaded.regenerationSuppression, { currentRound: true, nextRound: true });
+  assert.equal(loaded.nonlethalDamage, 7);
+  assert.deepEqual(normalizeCharacterDraft({ ...draft, regenerationSuppression: { currentRound: "true", nextRound: true, unrelated: true } }).regenerationSuppression, { nextRound: true });
+});
