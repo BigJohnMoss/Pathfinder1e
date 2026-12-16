@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React, { useState } from "react";
 import { JSDOM } from "jsdom";
-import type { ActiveEffect } from "../packages/types/src/index.js";
+import type { ActiveEffect, CharacterDraftV1 } from "../packages/types/src/index.js";
 
 let render: typeof import("@testing-library/react").render;
 let screen: typeof import("@testing-library/react").screen;
@@ -100,6 +100,7 @@ function RegenerationHarness() {
   const [hitPoints, setHitPoints] = useState(10);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [effects, setEffects] = useState<ActiveEffect[]>([]);
+  const [suppression, setSuppression] = useState<CharacterDraftV1["regenerationSuppression"]>();
   return <ActivePlayPanel
     maximumHitPoints={10}
     currentHitPoints={hitPoints}
@@ -109,6 +110,8 @@ function RegenerationHarness() {
     checks={[]}
     skills={[]}
     effects={effects}
+    regenerationSuppression={suppression}
+    onRegenerationSuppressionChange={setSuppression}
     recurringHealing={[{
       id: "perfect-bastion",
       kind: "regeneration",
@@ -124,23 +127,35 @@ function RegenerationHarness() {
   />;
 }
 
-test("regeneration converts damage, removes nonlethal damage, and respects bypass damage", async () => {
+test("regeneration heals signed HP on eligible rounds without converting damage", async () => {
   const user = userEvent.setup();
   render(<RegenerationHarness />);
+  const hp = screen.getByLabelText("Current HP") as HTMLInputElement;
+  const nonlethal = screen.getByLabelText("Nonlethal damage") as HTMLInputElement;
   await user.click(screen.getByRole("button", { name: "Activate Perfect Bastion" }));
-  fireEvent.change(screen.getByLabelText("Hit point adjustment"), { target: { value: "10" } });
-  await user.click(screen.getByRole("button", { name: "Take 10 damage" }));
-  assert.equal((screen.getByLabelText("Current HP") as HTMLInputElement).value, "10");
-  assert.equal((screen.getByLabelText("Nonlethal damage") as HTMLInputElement).value, "10");
-  assert.match(screen.getByRole("alert").textContent ?? "", /equals current HP: staggered/);
+  fireEvent.change(hp, { target: { value: "4" } });
+  fireEvent.change(screen.getByLabelText("Hit point adjustment"), { target: { value: "7" } });
+  await user.click(screen.getByRole("button", { name: "Take 7 damage" }));
+  assert.equal(hp.value, "-3");
+  assert.equal(nonlethal.value, "0");
+  assert.ok(screen.getByText(/active regeneration prevents death/));
   await user.click(screen.getByRole("button", { name: "Next round" }));
-  assert.equal((screen.getByLabelText("Nonlethal damage") as HTMLInputElement).value, "0");
-  assert.equal(screen.getByRole("status").textContent, "Regeneration removed 10 nonlethal damage.");
-  await user.click(screen.getByLabelText("Damage bypasses regeneration"));
+  assert.equal(hp.value, "7");
+  assert.ok(screen.getByText("Regeneration restored 10 hit points."));
+
+  const outsideSource = screen.getByLabelText("Damage is not from the active Bastion of Good target") as HTMLInputElement;
+  await user.click(outsideSource);
   fireEvent.change(screen.getByLabelText("Hit point adjustment"), { target: { value: "4" } });
   await user.click(screen.getByRole("button", { name: "Take 4 damage" }));
-  assert.equal((screen.getByLabelText("Current HP") as HTMLInputElement).value, "6");
-  assert.equal((screen.getByLabelText("Nonlethal damage") as HTMLInputElement).value, "0");
+  assert.equal(hp.value, "3");
+  assert.equal(outsideSource.checked, false);
+  assert.ok(screen.getByText("Regeneration will be suppressed next round."));
+  await user.click(screen.getByRole("button", { name: "Next round" }));
+  assert.equal(hp.value, "3");
+  assert.ok(screen.getByText("Regeneration is suppressed this round."));
+  await user.click(screen.getByRole("button", { name: "Next round" }));
+  assert.equal(hp.value, "10");
+  assert.equal(screen.queryByText("Regeneration is suppressed this round."), null);
 });
 
 test("Sacred Shield exposes Perfect Bastion regeneration in the live character path", async () => {

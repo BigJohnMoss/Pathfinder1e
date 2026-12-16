@@ -5,7 +5,7 @@ import { singleWeaponFullAttack, type SingleWeaponStrike } from "../../../packag
 import { SingleWeaponFullAttack } from "./single-weapon-full-attack";
 import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { AbilityName, ActiveEffect, ActiveEffectTarget, EnergyType, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
+import type { AbilityName, ActiveEffect, ActiveEffectTarget, CharacterDraftV1, EnergyType, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
 import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
@@ -152,7 +152,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -232,6 +232,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   movementAcrobatics?: { fullSpeedPenalty: number; speedRestricted: boolean };
   effects: ActiveEffect[];
   recurringHealing?: RecurringHealingRule[];
+  regenerationSuppression?: CharacterDraftV1["regenerationSuppression"];
+  onRegenerationSuppressionChange?: Dispatch<SetStateAction<CharacterDraftV1["regenerationSuppression"]>>;
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   precisionDamageRules?: PrecisionDamageRule[];
@@ -447,7 +449,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
   };
   const rollStabilization = () => {
-    if (!stabilization || stabilization.stable || stabilization.diehard || currentRegeneration > 0) return;
+    if (!stabilization || stabilization.stable || stabilization.diehard || regenerationWorking) return;
     const { constitution, modifier } = stabilization;
     const result = resolveStabilizationCheck({ hp: currentHitPoints, constitution, modifier, continuousDamage: continuousStabilizationDamage });
     if (!result) return;
@@ -529,6 +531,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     ...recurringHealing.filter((rule) => rule.kind === "regeneration" && recurringRuleIsActive(rule)).map((rule) => rule.value),
     ...effects.filter((effect) => ["self", "allies"].includes(effect.target)).map((effect) => effect.regeneration ?? 0),
   );
+  const regenerationWorking = currentRegeneration > 0 && !regenerationSuppression?.currentRound;
+  const perfectBastionActive = recurringHealing.some((rule) => rule.kind === "regeneration" && rule.label === "Perfect Bastion" && recurringRuleIsActive(rule));
   const magicStoneDr = effects.find(({ id }) => id === bonesOfStoneMagicId)?.bonus ?? 0;
   const chaoticStoneDr = Math.max(studentOfStone?.stoneSelf ? 5 : 0, effects.find(({ id }) => id === bonesOfStoneChaoticId)?.bonus ?? 0);
   const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction,
@@ -571,13 +575,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (windStepSustainRounds <= 1) recordRoll({ label: "Wind Step fall", formula: "Turn end or Swift Ki expiry",
         rolls: [], total: 0, verdict: "You fall from your current elevation." });
     }
-    const healed = Math.min(currentFastHealing, Math.max(0, maximumHitPoints - currentHitPoints));
-    const regenerated = Math.min(currentRegeneration, nonlethalDamage);
-    if (healed > 0) onCurrentHitPointsChange(currentHitPoints + healed, "healing");
-    if (regenerated > 0) onNonlethalDamageChange(nonlethalDamage - regenerated);
+    const atDeathThresholdWhileSuppressed = Boolean(regenerationSuppression && stabilization
+      && currentHitPoints <= -stabilization.constitution);
+    const suppressRegeneration = Boolean(regenerationSuppression?.nextRound || atDeathThresholdWhileSuppressed);
+    if (regenerationSuppression) {
+      onRegenerationSuppressionChange?.(suppressRegeneration ? { currentRound: true } : undefined);
+    }
+    const missingHp = Math.max(0, maximumHitPoints - currentHitPoints);
+    const healed = atDeathThresholdWhileSuppressed ? 0 : Math.min(currentFastHealing, missingHp);
+    const regenerated = suppressRegeneration ? 0 : Math.min(currentRegeneration, missingHp - healed);
+    if (healed + regenerated > 0) onCurrentHitPointsChange(currentHitPoints + healed + regenerated, "healing");
+    if (regenerated > 0 && nonlethalDamage > 0) onNonlethalDamageChange(Math.max(0, nonlethalDamage - regenerated));
     setRoundHealingResult([
-      currentFastHealing > 0 ? `Fast healing restored ${healed} hit point${healed === 1 ? "" : "s"}.` : "",
-      currentRegeneration > 0 ? `Regeneration removed ${regenerated} nonlethal damage.` : "",
+      atDeathThresholdWhileSuppressed ? "Resolve the normal death threshold at the table before resuming automatic healing." : "",
+      !atDeathThresholdWhileSuppressed && currentFastHealing > 0 ? `Fast healing restored ${healed} hit point${healed === 1 ? "" : "s"}.` : "",
+      currentRegeneration > 0 && !suppressRegeneration ? `Regeneration restored ${regenerated} hit point${regenerated === 1 ? "" : "s"}.` : "",
     ].filter(Boolean).join(" "));
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
@@ -693,8 +705,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       : [];
     onTemporaryHitPointsChange(temporaryHitPoints - absorbed);
     const remainingDamage = reducedDamage - absorbed;
-    const convertedDamage = currentRegeneration > 0 && !damageBypassesRegeneration ? remainingDamage
-      : resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
+    // Regeneration heals HP on the next eligible round; it does not convert the hit.
+    if (currentRegeneration > 0 && damageBypassesRegeneration && reducedDamage > 0) {
+      onRegenerationSuppressionChange?.((current) => ({ ...current, nextRound: true }));
+    }
+    setDamageBypassesRegeneration(false);
+    const convertedDamage = resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
     if (convertedDamage) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + convertedDamage));
     if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - remainingDamage + convertedDamage), "damage");
     setIncomingPrecision(0);
@@ -1777,8 +1793,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
       <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
-    {currentHitPoints < 0 && (!stabilization || stabilization.diehard || currentRegeneration > 0
-      ? <p className="hint" role="status">Below 0 HP. Apply your character’s stabilization and death rules separately{stabilization?.diehard ? " (Diehard)" : currentRegeneration > 0 ? " (regeneration)" : ""}.</p>
+    {currentHitPoints < 0 && (regenerationWorking
+      ? <p className="hint" role="status">Below 0 HP. Unconscious under the normal rules; active regeneration prevents death.</p>
+      : !stabilization || stabilization.diehard
+        ? <p className="hint" role="status">Below 0 HP. Apply your character’s stabilization and death rules separately{stabilization?.diehard ? " (Diehard)" : ""}.</p>
       : currentHitPoints <= -stabilization.constitution
         ? <p className="hint" role="status">Below 0 HP. At or past the normal death threshold ({-stabilization.constitution} HP).</p>
         : stabilization.stable
@@ -1831,8 +1849,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {([["magic", magicStoneDr], ["chaotic", chaoticStoneDr]] as const).filter(([, value]) => value > 0)
         .map(([bypass]) => <label key={bypass} className="attack-damage-toggle"><input type="checkbox" checked={stoneBypass[bypass]}
           onChange={(event) => setStoneBypass((current) => ({ ...current, [bypass]: event.target.checked }))} /> Incoming attack is {bypass === "magic" ? "magical" : "chaotic"}</label>)}
-      {currentRegeneration > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses regeneration" type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />Damage bypasses regeneration</label>}
+      {currentRegeneration > 0 && <label className="attack-damage-toggle"><input type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />
+        {perfectBastionActive ? "Damage is not from the active Bastion of Good target" : "This damage suppresses regeneration"}
+      </label>}
     </div>
+    {currentRegeneration > 0 && regenerationSuppression?.currentRound && <p className="hint" role="status">Regeneration is suppressed this round.</p>}
+    {currentRegeneration > 0 && regenerationSuppression?.nextRound && <p className="hint" role="status">Regeneration will be suppressed next round.</p>}
     {roundHealingResult && <p role="status">{roundHealingResult}</p>}
     {monkKiActions && <fieldset className="precision-damage-controls">
       <legend>Monk ki actions</legend>
@@ -1914,7 +1936,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         return effect.daysRemaining > 1 ? [{ ...effect, daysRemaining: effect.daysRemaining - 1 }] : [];
       }))}>Advance day for active effects</button>}
     {recurringHealing.length > 0 && <section className="recurring-healing" aria-labelledby="recurring-healing-heading">
-      <div><h4 id="recurring-healing-heading">Recurring healing</h4><p>Activate conditional abilities when their requirement is currently true. Fast healing restores HP; regeneration removes converted nonlethal damage when you advance the round.</p></div>
+      <div><h4 id="recurring-healing-heading">Recurring healing</h4><p>Activate conditional abilities when their requirement is currently true. Fast healing and regeneration restore HP when you advance the round. Qualifying damage stops regeneration on the following round.</p></div>
       <ul>{recurringHealing.map((rule) => {
         const active = !rule.condition || effects.some((effect) => effect.id === healingEffectId(rule));
         return <li key={rule.id}><div><strong>{rule.kind === "fastHealing" ? "Fast healing" : "Regeneration"} {rule.value}</strong><span>{rule.source} · {rule.condition ?? "Always active"}</span></div>{rule.condition && <button type="button" aria-pressed={active} onClick={() => toggleRecurringHealing(rule)}>{active ? `Deactivate ${rule.label}` : `Activate ${rule.label}`}</button>}</li>;
