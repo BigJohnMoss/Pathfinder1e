@@ -1219,6 +1219,8 @@ export function normalizeCharacterDraft(
       Number.isSafeInteger(draft.currentHitPoints)
         ? Math.max(-9999, Math.min(9999, draft.currentHitPoints))
         : null,
+    ...(Number.isSafeInteger(draft.currentHitPoints) && draft.currentHitPoints < 0 && draft.stabilizedBelowZero === true
+      ? { stabilizedBelowZero: true } : {}),
     temporaryHitPoints:
       Number.isInteger(draft.temporaryHitPoints) &&
       draft.temporaryHitPoints >= 0

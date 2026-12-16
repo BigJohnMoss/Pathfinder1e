@@ -107,6 +107,7 @@ export interface CharacterDraftV1 {
   quiveringPalmUsed?: boolean;
   quiveringPalmMark?: QuiveringPalmMark;
   currentHitPoints: number | null;
+  stabilizedBelowZero?: true;
   temporaryHitPoints: number;
   nonlethalDamage?: number;
   hasAbilityDamage?: boolean;

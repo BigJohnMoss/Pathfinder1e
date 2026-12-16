@@ -1,5 +1,6 @@
 "use client";
 
+import { updateStabilization, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { activeResistEnergy, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
 import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -565,7 +566,7 @@ export default function Home() {
   >({});
   const [eidolonSize, setEidolonSize] = useState<"Small" | "Medium">("Medium");
   const [eidolonEvolutionIds, setEidolonEvolutionIds] = useState<string[]>([]);
-  const [currentHitPoints, setCurrentHitPoints] = useState<number | null>(null);
+  const [{ hp: currentHitPoints, stable: stabilizedBelowZero }, setHitPointState] = useState<{ hp: number | null; stable: boolean }>({ hp: null, stable: false });
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [hasAbilityDamage, setHasAbilityDamage] = useState(false);
@@ -955,6 +956,18 @@ export default function Home() {
     strength: Math.max(1, abilities.strength + felineStrength),
     dexterity: Math.max(1, abilities.dexterity + felineDexterity - grappleDexterityPenalty),
   }), [abilities, felineDexterity, felineStrength, grappleDexterityPenalty]);
+  const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
+    setHitPointState((current) => {
+      const previousHp = current.hp ?? combat.averageHitPoints;
+      const nextHp = typeof next === "number" ? next : next(previousHp);
+      return {
+        hp: nextHp,
+        stable: updateStabilization({
+          previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
+        }),
+      };
+    });
+  };
   const pointBuy = pointBuySummary(baseAbilities, pointBuyBudget);
   useEffect(
     () =>
@@ -3968,6 +3981,7 @@ export default function Home() {
     bardicPerformanceUsed: hasBardicPerformance ? bardicPerformanceUsed : 0,
     wildShapeUsed: druidClassLevel > 0 ? wildShapeUsed : 0,
     currentHitPoints,
+    ...(stabilizedBelowZero && currentHitPoints !== null && currentHitPoints < 0 ? { stabilizedBelowZero: true as const } : {}),
     temporaryHitPoints,
     nonlethalDamage,
     ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
@@ -4786,7 +4800,7 @@ export default function Home() {
         ? 0
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
-    setCurrentHitPoints(draft.currentHitPoints);
+    setHitPointState({ hp: draft.currentHitPoints, stable: draft.stabilizedBelowZero === true });
     setTemporaryHitPoints(draft.temporaryHitPoints);
     setNonlethalDamage(draft.nonlethalDamage ?? 0);
     setHasAbilityDamage(draft.hasAbilityDamage === true);
@@ -4949,7 +4963,7 @@ export default function Home() {
     setCompanions({});
     setEidolonSize("Medium");
     setEidolonEvolutionIds([]);
-    setCurrentHitPoints(null);
+    setHitPointState({ hp: null, stable: false });
     setHasAbilityDamage(false);
     setTemporaryHitPoints(0);
     setNonlethalDamage(0);
@@ -5435,6 +5449,14 @@ export default function Home() {
               <ActivePlayPanel
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
+                stabilization={{
+                  constitution: combatAbilities.constitution,
+                  modifier: combat.abilityModifiers.constitution,
+                  stable: stabilizedBelowZero,
+                  diehard: maneuverFeatIds.has("diehard"),
+                  onRecordStable: () => setHitPointState((current) => current.hp !== null
+                    && current.hp < 0 && current.hp > -combatAbilities.constitution ? { ...current, stable: true } : current),
+                }}
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
                 grappleCondition={grappleCondition}
@@ -5705,7 +5727,7 @@ export default function Home() {
                 ]}
                 precisionDamageRules={precisionDamageRules}
                 craftingOppositionSchools={craftingOppositionSchools}
-                onCurrentHitPointsChange={setCurrentHitPoints}
+                onCurrentHitPointsChange={updateCurrentHitPoints}
                 onTemporaryHitPointsChange={setTemporaryHitPoints}
                 onNonlethalDamageChange={setNonlethalDamage}
                 onEffectsChange={setActiveEffects}
@@ -5857,7 +5879,7 @@ export default function Home() {
                 onHealSelf={(rolledAmount) => {
                   const modifiers = activeEffects.filter((effect) => effect.consumeOnUse && effect.target === "healingReceived");
                   const amount = Math.max(0, rolledAmount + modifiers.reduce((total, effect) => total + effect.bonus, 0));
-                  setCurrentHitPoints((current) => Math.min(combat.averageHitPoints, (current ?? combat.averageHitPoints) + amount));
+                  updateCurrentHitPoints((current) => Math.min(combat.averageHitPoints, current + amount), "healing");
                   setNonlethalDamage((current) => Math.max(0, current - amount));
                   if (modifiers.length) setActiveEffects((current) => current.filter((effect) => !modifiers.includes(effect)));
                 }}
