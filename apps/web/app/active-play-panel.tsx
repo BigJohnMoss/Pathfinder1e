@@ -1,3 +1,4 @@
+import { resolveStabilizationCheck, stabilizationDC, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { ReceiveResistEnergy } from "./resist-energy-cast";
 import { activeResistEnergy, deductResistEnergyMinutes, roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import { singleWeaponFullAttack, type SingleWeaponStrike } from "../../../packages/engine/src/full-attack.js";
@@ -151,9 +152,10 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, energyResistances, ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
+  stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
   temporaryHitPoints: number;
   nonlethalDamage?: number;
   grappleCondition?: GrappleCondition;
@@ -234,7 +236,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   precisionDamageRules?: PrecisionDamageRule[];
   craftingOppositionSchools?: CraftingOppositionSchool[];
-  onCurrentHitPointsChange: (value: number) => void;
+  onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
   onTemporaryHitPointsChange: (value: number) => void;
   onNonlethalDamageChange?: (value: number) => void;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
@@ -308,6 +310,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     onEffectsChange((current) => refreshHasteAttackEffect(current, hasteRounds));
   };
   const [hitPointEntry, setHitPointEntry] = useState<string>();
+  const [continuousStabilizationDamage, setContinuousStabilizationDamage] = useState(false);
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
   const [incomingDamageType, setIncomingDamageType] = useState<IncomingDamageType>("physical");
@@ -443,6 +446,23 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const id = `roll-${++rollSequence.current}`;
     setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
   };
+  const rollStabilization = () => {
+    if (!stabilization || stabilization.stable || stabilization.diehard || currentRegeneration > 0) return;
+    const { constitution, modifier } = stabilization;
+    const result = resolveStabilizationCheck({ hp: currentHitPoints, constitution, modifier, continuousDamage: continuousStabilizationDamage });
+    if (!result) return;
+    if (result.stable) stabilization.onRecordStable();
+    else onCurrentHitPointsChange(result.hp, "damage");
+    recordRoll({
+      label: "Stabilization check",
+      formula: result.roll ? `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)} Con − ${-currentHitPoints} HP · DC ${stabilizationDC}` : "Automatic failure · continuous damage",
+      rolls: result.roll?.rolls ?? [],
+      total: result.roll?.total ?? 0,
+      outcome: result.roll?.outcome === "natural-20" ? result.roll.outcome : undefined,
+      verdict: result.stable ? "Stable. HP unchanged." : result.reachedDeathThreshold
+        ? "Lost 1 HP and reached the normal death threshold." : "Failed. Lost 1 HP.",
+    });
+  };
   const startStunningFist = ({ neckbreaker, viaPin = false }: { neckbreaker?: NeckbreakerTarget; viaPin?: boolean } = {}): StunningFistAttempt | undefined => {
     if (!stunningFist || !canUseStunningFist) return;
     stunningFist.spend();
@@ -553,7 +573,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     }
     const healed = Math.min(currentFastHealing, Math.max(0, maximumHitPoints - currentHitPoints));
     const regenerated = Math.min(currentRegeneration, nonlethalDamage);
-    if (healed > 0) onCurrentHitPointsChange(currentHitPoints + healed);
+    if (healed > 0) onCurrentHitPointsChange(currentHitPoints + healed, "healing");
     if (regenerated > 0) onNonlethalDamageChange(nonlethalDamage - regenerated);
     setRoundHealingResult([
       currentFastHealing > 0 ? `Fast healing restored ${healed} hit point${healed === 1 ? "" : "s"}.` : "",
@@ -676,7 +696,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const convertedDamage = currentRegeneration > 0 && !damageBypassesRegeneration ? remainingDamage
       : resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
     if (convertedDamage) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + convertedDamage));
-    if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - remainingDamage + convertedDamage));
+    if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - remainingDamage + convertedDamage), "damage");
     setIncomingPrecision(0);
     if (expiringEffects.length) {
       if (fromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
@@ -689,12 +709,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       onEffectsChange(effects.filter((effect) => !expiringEffects.some((expired) => expired.id === effect.id)));
     }
   };
-  const heal = () => onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + adjustment));
+  const heal = () => onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + adjustment), "healing");
   const magicalHealingBonus = oneShotEffects("healingReceived").reduce((total, effect) => total + effect.bonus, 0);
   const applyMagicalHealing = (baseAmount: number) => {
     const amount = baseAmount + magicalHealingBonus;
     const nextHitPoints = Math.min(maximumHitPoints, currentHitPoints + amount);
-    onCurrentHitPointsChange(nextHitPoints);
+    onCurrentHitPointsChange(nextHitPoints, "healing");
     onNonlethalDamageChange(Math.max(0, nonlethalDamage - amount));
     consumeOneShotEffects("healingReceived");
     return { hitPoints: Math.max(0, nextHitPoints - currentHitPoints), nonlethal: Math.min(nonlethalDamage, amount) };
@@ -761,7 +781,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
     const removesNonlethal = Math.min(monkLevel, recipient?.nonlethalDamage ?? nonlethalDamage);
     const restoresHp = spirit ? 0 : Math.min(monkLevel, Math.max(0, maximumHitPoints - currentHitPoints));
     if (!recipient) {
-      if (restoresHp) onCurrentHitPointsChange(currentHitPoints + restoresHp);
+      if (restoresHp) onCurrentHitPointsChange(currentHitPoints + restoresHp, "healing");
       if (removesNonlethal) onNonlethalDamageChange(nonlethalDamage - removesNonlethal);
     }
     recordRoll({ label: title, formula: `${cost} ki · standard action`, rolls: [], total: spirit ? removesNonlethal : restoresHp,
@@ -1747,7 +1767,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
           const { value, valueAsNumber } = event.currentTarget;
           if (Number.isSafeInteger(valueAsNumber)) {
             setHitPointEntry(undefined);
-            onCurrentHitPointsChange(Math.max(-9999, Math.min(9999, valueAsNumber)));
+            onCurrentHitPointsChange(Math.max(-9999, Math.min(9999, valueAsNumber)), "manual");
           } else {
             setHitPointEntry(value);
           }
@@ -1755,9 +1775,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, temporaryH
       <p>of <strong>{maximumHitPoints}</strong> maximum</p>
       <label>Temporary HP<input aria-label="Temporary HP" type="number" min="0" max="9999" value={temporaryHitPoints} onChange={event => onTemporaryHitPointsChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
-      <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
+      <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
-    {currentHitPoints < 0 && <p className="hint" role="status">Below 0 HP. Apply your character’s stabilization and death rules separately.</p>}
+    {currentHitPoints < 0 && (!stabilization || stabilization.diehard || currentRegeneration > 0
+      ? <p className="hint" role="status">Below 0 HP. Apply your character’s stabilization and death rules separately{stabilization?.diehard ? " (Diehard)" : currentRegeneration > 0 ? " (regeneration)" : ""}.</p>
+      : currentHitPoints <= -stabilization.constitution
+        ? <p className="hint" role="status">Below 0 HP. At or past the normal death threshold ({-stabilization.constitution} HP).</p>
+        : stabilization.stable
+          ? <p className="hint" role="status">Below 0 HP. Stable. No in-combat stabilization check needed.</p>
+          : <div className="effect-form" role="group" aria-label="Stabilization">
+            <p className="hint">Below 0 HP. If dying, make a DC 10 Constitution check on your turn. The penalty is {-currentHitPoints}.</p>
+            <label className="attack-damage-toggle"><input type="checkbox" checked={continuousStabilizationDamage}
+              onChange={event => setContinuousStabilizationDamage(event.target.checked)} />Taking continuous damage</label>
+            <button type="button" onClick={rollStabilization}>{continuousStabilizationDamage ? "Apply automatic stabilization failure" : "Roll to stabilize"}</button>
+            <button type="button" onClick={stabilization.onRecordStable}>Record stabilization from aid</button>
+            <p className="hint">Record aid only after successful first aid or a Stabilize spell.</p>
+          </div>)}
     {currentHitPoints >= 0 && nonlethalDamage >= currentHitPoints && nonlethalDamage > 0 && <p className="nonlethal-warning" role="alert">
       {nonlethalDamage > currentHitPoints ? "Nonlethal damage exceeds current HP: unconscious." : "Nonlethal damage equals current HP: staggered."}
     </p>}
