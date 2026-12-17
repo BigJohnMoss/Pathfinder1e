@@ -575,20 +575,23 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (windStepSustainRounds <= 1) recordRoll({ label: "Wind Step fall", formula: "Turn end or Swift Ki expiry",
         rolls: [], total: 0, verdict: "You fall from your current elevation." });
     }
-    const atDeathThresholdWhileSuppressed = Boolean(regenerationSuppression && stabilization
-      && currentHitPoints <= -stabilization.constitution);
+    const atNormalDeathThreshold = Boolean(stabilization && currentHitPoints <= -stabilization.constitution);
+    const atDeathThresholdWhileSuppressed = atNormalDeathThreshold && Boolean(regenerationSuppression);
     const suppressRegeneration = Boolean(regenerationSuppression?.nextRound || atDeathThresholdWhileSuppressed);
+    // Fast healing works below 0, but not after death. Keep death adjudication at
+    // the table, and preserve the exception for functioning regeneration.
+    const pauseAutomaticHealing = atNormalDeathThreshold && (currentRegeneration === 0 || suppressRegeneration);
     if (regenerationSuppression) {
       onRegenerationSuppressionChange?.(suppressRegeneration ? { currentRound: true } : undefined);
     }
     const missingHp = Math.max(0, maximumHitPoints - currentHitPoints);
-    const healed = atDeathThresholdWhileSuppressed ? 0 : Math.min(currentFastHealing, missingHp);
+    const healed = pauseAutomaticHealing ? 0 : Math.min(currentFastHealing, missingHp);
     const regenerated = suppressRegeneration ? 0 : Math.min(currentRegeneration, missingHp - healed);
     if (healed + regenerated > 0) onCurrentHitPointsChange(currentHitPoints + healed + regenerated, "healing");
     if (regenerated > 0 && nonlethalDamage > 0) onNonlethalDamageChange(Math.max(0, nonlethalDamage - regenerated));
     setRoundHealingResult([
-      atDeathThresholdWhileSuppressed ? "Resolve the normal death threshold at the table before resuming automatic healing." : "",
-      !atDeathThresholdWhileSuppressed && currentFastHealing > 0 ? `Fast healing restored ${healed} hit point${healed === 1 ? "" : "s"}.` : "",
+      pauseAutomaticHealing && (currentFastHealing > 0 || atDeathThresholdWhileSuppressed) ? "Resolve the normal death threshold at the table before resuming automatic healing." : "",
+      !pauseAutomaticHealing && currentFastHealing > 0 ? `Fast healing restored ${healed} hit point${healed === 1 ? "" : "s"}.` : "",
       currentRegeneration > 0 && !suppressRegeneration ? `Regeneration restored ${regenerated} hit point${regenerated === 1 ? "" : "s"}.` : "",
     ].filter(Boolean).join(" "));
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
@@ -1835,7 +1838,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </>}
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
-      <small>Damage reduction and energy resistance apply before temporary HP. Active regeneration converts non-bypassing damage to nonlethal damage.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}.` : ""}</small>
+      <small>Damage reduction and energy resistance apply before temporary HP.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}.` : ""}
+        {currentRegeneration > 0 && " Regeneration restores HP on eligible rounds; it does not convert damage to nonlethal. Mark qualifying damage below to suppress it next round."}
+      </small>
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
       {hasTypedDamage && <label>Incoming damage type
         <select value={damageType} onChange={(event) => setIncomingDamageType(event.target.value as IncomingDamageType)}>

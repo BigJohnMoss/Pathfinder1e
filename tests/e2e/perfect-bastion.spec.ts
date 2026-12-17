@@ -23,6 +23,11 @@ test("Perfect Bastion takes signed damage and skips only the round after damage 
   await expect(outsideSource).toHaveCount(0);
 
   await button("Activate Perfect Bastion").click();
+  await expect(page.getByText(/Regeneration restores HP on eligible rounds/)).toBeVisible();
+  await hp.fill("-14");
+  await next.click();
+  await expect(hp).toHaveValue("-4");
+  await hp.fill("4");
   await amount.fill("7");
   await button("Take 7 damage").click();
   await expect(hp).toHaveValue("-3");
