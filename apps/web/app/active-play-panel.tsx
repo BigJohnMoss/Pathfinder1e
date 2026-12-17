@@ -1,3 +1,4 @@
+import { splitNonlethalDamage } from "../../../packages/engine/src/nonlethal-damage.js";
 import { resolveStabilizationCheck, stabilizationDC, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { ReceiveResistEnergy } from "./resist-energy-cast";
 import { activeResistEnergy, deductResistEnergyMinutes, roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
@@ -714,8 +715,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     setDamageBypassesRegeneration(false);
     const convertedDamage = resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
-    if (convertedDamage) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + convertedDamage));
-    if (remainingDamage > convertedDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - remainingDamage + convertedDamage), "damage");
+    const { nonlethalAdded, lethalOverflow } = splitNonlethalDamage({
+      incoming: convertedDamage, existing: nonlethalDamage, maximumHp: maximumHitPoints,
+      regenerating: regenerationWorking,
+    });
+    const lethalDamage = remainingDamage - convertedDamage + lethalOverflow;
+    if (nonlethalAdded) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + nonlethalAdded));
+    if (lethalDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - lethalDamage), "damage");
     setIncomingPrecision(0);
     if (expiringEffects.length) {
       if (fromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
@@ -1820,7 +1826,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {resilientBody && <label>Incoming precision damage<input aria-label="Incoming precision damage" type="number" min="0" max={adjustment}
         value={Math.min(adjustment, incomingPrecision)} onChange={(event) => {
           setIncomingPrecision(Math.max(0, Math.min(adjustment, Math.trunc(Number(event.target.value)) || 0)));
-        }} /><small>Resilient Body converts the precision portion of the damage to nonlethal.</small></label>}
+        }} /><small>Resilient Body converts surviving precision damage to nonlethal. Above maximum HP, excess nonlethal becomes lethal unless regeneration is working.</small></label>}
       {Boolean(studentOfStone?.fortification) && damageFromAttack && <label>Extra damage from critical or sneak attack
         <input type="number" min={0} max={adjustment} value={Math.min(adjustment, fortificationExtra)}
           onChange={(event) => setFortificationExtra(Math.min(adjustment, Math.max(0, Math.trunc(Number(event.target.value)) || 0)))} />
