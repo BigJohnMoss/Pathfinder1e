@@ -117,7 +117,7 @@ export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: stri
 export const maneuverUnarmedDisarmPenalty = (maneuverId: string, weapon?: EquipmentAttack) =>
   maneuverId === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, turn = 0, hasteAttack = false, defenseReaction, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, fullRoundHpRestriction, turn = 0, hasteAttack = false, defenseReaction, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
@@ -129,6 +129,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   jointLockActive?: boolean;
   whirlingHoldActive?: boolean;
   masterFlurry?: ManeuverMasterFlurry;
+  fullRoundHpRestriction?: string;
   turn?: number;
   hasteAttack?: boolean;
   defenseReaction?: { remaining: number; pending: boolean; onIncoming: (input: IncomingManeuver, attack?: EquipmentAttack) => void };
@@ -320,6 +321,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const names = whirlwindTargets.map(({ name }) => name.trim().toLowerCase());
   const whirlwindRestriction = whirlwind ? [
     pinned && "A pinned character cannot use Whirlwind Maneuver.",
+    fullRoundHpRestriction,
     (whirlwindTurn === turn || flurry.bonus > 0 || flurry.replacement > 0 || sweep.checks > 0) && "You already started a maneuver action this turn.",
     !masterFlurry?.whirlwind?.remaining && "The daily use of Whirlwind Maneuver is spent.",
     requiresMovement(maneuver.id) && "Choose a maneuver that keeps you in your square.",
@@ -425,6 +427,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           || Boolean(trip && !whirlwind && !tripTarget.legal)
           || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
           || (swiftMaintenance && !rapidGrapplerReady) || Boolean(actionRestriction)} onClick={() => {
+          if (actionRestriction) return;
           if (flurryBonus) setFlurrySequence({ ...flurry, bonus: flurry.bonus + 1 });
           if (flurryReplacement) setFlurrySequence({ ...flurry, replacement: flurry.replacement + 1 });
           if (sweeping) setSweepSequence({ turn, checks: sweep.checks + 1, firstManeuver: sweep.firstManeuver || maneuver.id });

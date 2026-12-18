@@ -1527,13 +1527,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const primaryAttackBlocked = (attack: EquipmentAttack) => grappleCondition === "pinned"
     || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
-  const fullAttackHpRestriction = currentHitPoints > nonlethalDamage ? undefined
-    : currentHitPoints < 0 ? "You cannot full-attack below 0 HP."
-      : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot full-attack."
-        : currentHitPoints === 0 ? "You are disabled at 0 HP and cannot full-attack."
-          : "You are staggered from nonlethal damage and cannot full-attack.";
+  const fullRoundHpRestriction = currentHitPoints > nonlethalDamage ? undefined
+    : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
+      : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot take a full-round action."
+        : currentHitPoints === 0 ? "You are disabled at 0 HP and cannot take a full-round action."
+          : "You are staggered from nonlethal damage and cannot take a full-round action.";
   const fullAttackAllowed = Boolean(fullAttackWeapon && !primaryAttackBlocked(fullAttackWeapon)
-    && !fullAttackHpRestriction && !fullAttackTurn?.ended);
+    && !fullRoundHpRestriction && !fullAttackTurn?.ended);
   const rollOrdinaryAttack = (attack: EquipmentAttack) => {
     if (fullAttackTurn?.committed || primaryAttackBlocked(attack)) return;
     rollAttack(attack);
@@ -2230,7 +2230,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </section>
     {monkFlurry && <FlurryControls turn={flurryTurn}
       flurry={{ ...monkFlurry, restriction: grappleCondition === "pinned" ? "Pinned creatures cannot flurry."
-        : monkFlurry.restriction ?? fullAttackHpRestriction }}
+        : monkFlurry.restriction ?? fullRoundHpRestriction }}
       attacks={activeAttacks.filter((attack) => (!inGrapple || !attack.requiresTwoHands) && !outOfMeleeReach(attack))}
       maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
@@ -2266,8 +2266,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       pending={activeManeuverFocus} onPrepare={prepareManeuverFocus} />}
     {incomingManeuver && <IncomingManeuverDamage maneuver={incomingManeuver} onResolve={resolveIncomingManeuver} />}
     {maneuvers && <CombatManeuverControls
-      masterFlurry={masterFlurry && { ...masterFlurry, restriction: masterFlurry.restriction ?? fullAttackHpRestriction }}
-      turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)}
+      masterFlurry={masterFlurry && { ...masterFlurry, restriction: masterFlurry.restriction ?? fullRoundHpRestriction }}
+      turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)} fullRoundHpRestriction={fullRoundHpRestriction}
       defenseReaction={maneuvers.maneuverDefense ? {
         remaining: Math.max(0, maneuvers.maneuverDefense.attacksPerRound - opportunityAttacksSpent),
         pending: Boolean(incomingManeuver), onIncoming: runManeuverDefense,
