@@ -1527,8 +1527,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const primaryAttackBlocked = (attack: EquipmentAttack) => grappleCondition === "pinned"
     || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+  const fullAttackHpRestriction = currentHitPoints > nonlethalDamage ? undefined
+    : currentHitPoints < 0 ? "You cannot full-attack below 0 HP."
+      : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot full-attack."
+        : currentHitPoints === 0 ? "You are disabled at 0 HP and cannot full-attack."
+          : "You are staggered from nonlethal damage and cannot full-attack.";
   const fullAttackAllowed = Boolean(fullAttackWeapon && !primaryAttackBlocked(fullAttackWeapon)
-    && currentHitPoints > nonlethalDamage && !fullAttackTurn?.ended);
+    && !fullAttackHpRestriction && !fullAttackTurn?.ended);
   const rollOrdinaryAttack = (attack: EquipmentAttack) => {
     if (fullAttackTurn?.committed || primaryAttackBlocked(attack)) return;
     rollAttack(attack);
@@ -2224,7 +2229,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       />}
     </section>
     {monkFlurry && <FlurryControls turn={flurryTurn}
-      flurry={grappleCondition === "pinned" ? { ...monkFlurry, restriction: "Pinned creatures cannot flurry." } : monkFlurry}
+      flurry={{ ...monkFlurry, restriction: grappleCondition === "pinned" ? "Pinned creatures cannot flurry."
+        : monkFlurry.restriction ?? fullAttackHpRestriction }}
       attacks={activeAttacks.filter((attack) => (!inGrapple || !attack.requiresTwoHands) && !outOfMeleeReach(attack))}
       maneuvers={maneuvers}
       swiftUsed={swiftMaintenanceSpent}
@@ -2260,7 +2266,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       pending={activeManeuverFocus} onPrepare={prepareManeuverFocus} />}
     {incomingManeuver && <IncomingManeuverDamage maneuver={incomingManeuver} onResolve={resolveIncomingManeuver} />}
     {maneuvers && <CombatManeuverControls
-      masterFlurry={masterFlurry} turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)}
+      masterFlurry={masterFlurry && { ...masterFlurry, restriction: masterFlurry.restriction ?? fullAttackHpRestriction }}
+      turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)}
       defenseReaction={maneuvers.maneuverDefense ? {
         remaining: Math.max(0, maneuvers.maneuverDefense.attacksPerRound - opportunityAttacksSpent),
         pending: Boolean(incomingManeuver), onIncoming: runManeuverDefense,
