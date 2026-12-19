@@ -1525,7 +1525,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const fullAttackStrikes = singleWeaponFullAttack(maneuvers?.baseAttackBonus ?? 0, {
     hasted: Boolean(hasteAttackEffect), speedWeapon,
   });
-  const primaryAttackBlocked = (attack: EquipmentAttack) => grappleCondition === "pinned"
+  const unconsciousFromNonlethal = currentHitPoints >= 0 && nonlethalDamage > currentHitPoints;
+  const primaryAttackBlocked = (attack: EquipmentAttack) => unconsciousFromNonlethal || grappleCondition === "pinned"
     || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
@@ -1823,8 +1824,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
             <button type="button" onClick={stabilization.onRecordStable}>Record stabilization from aid</button>
             <p className="hint">Record aid only after successful first aid or a Stabilize spell.</p>
           </div>)}
-    {currentHitPoints >= 0 && nonlethalDamage >= currentHitPoints && nonlethalDamage > 0 && <p className="nonlethal-warning" role="alert">
-      {nonlethalDamage > currentHitPoints ? "Nonlethal damage exceeds current HP: unconscious." : "Nonlethal damage equals current HP: staggered."}
+    {(unconsciousFromNonlethal || (currentHitPoints > 0 && nonlethalDamage === currentHitPoints)) && <p className="nonlethal-warning" role="alert">
+      {unconsciousFromNonlethal ? "Nonlethal damage exceeds current HP: unconscious." : "Nonlethal damage equals current HP: staggered."}
     </p>}
     <div className="quick-hp-controls">
       <label>Amount<input aria-label="Hit point adjustment" type="number" min="1" max="9999" value={adjustment} onChange={(event) => setAdjustment(Math.max(1, Math.min(9999, Number(event.target.value) || 1)))} /></label>
@@ -2172,6 +2173,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         <div>{precisionDamageRules.map((rule) => <label key={rule.id}><input type="checkbox" aria-label={`Apply ${rule.label} from ${rule.source}`} checked={enabledPrecisionDamageIds.includes(rule.id)} onChange={event => setEnabledPrecisionDamageIds((current) => event.target.checked ? [...new Set([...current, rule.id])] : current.filter((id) => id !== rule.id))} /><span><strong>{rule.label} +{rule.dice}d6</strong><small>{rule.source} · {rule.condition}{rule.maximumRange ? ` · within ${rule.maximumRange} ft.` : ""}{rule.attackMode === "ranged" ? " · ranged attacks only" : ""}</small></span></label>)}</div>
         <p className="hint">Select a rule only when its listed condition is true. Eligible dice are added automatically to weapon damage rolls.</p>
       </fieldset>}
+      {unconsciousFromNonlethal && activeAttacks.length > 0 && <p className="hint">You are unconscious from nonlethal damage and cannot start a weapon attack.</p>}
       {activeAttacks.length === 0 ? <p className="hint">Equip a weapon in Inventory to add it here.</p> : <div>{activeAttacks.map((attack) => {
         const requiresTwoHands = inGrapple && attack.requiresTwoHands;
         const blocked = grappleCondition === "pinned" || requiresTwoHands;
@@ -2201,16 +2203,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
             <button type="button" className="secondary-button" onClick={() => rollDamage(attack)} disabled={blocked}>Roll {attack.name} damage</button>
             {quiveringPalm && attack.id === "unarmed-strike" && <button type="button" disabled={attackBlocked || quiveringPalm.used || !palmTarget.trim()}
               onClick={() => {
+                if (attackBlocked) return;
                 const palmAttempt = declarePalm();
                 if (palmAttempt) rollAttack(attack, { palmAttempt });
               }}>Roll {quiveringPalm.name} attack</button>}
             {stunningFist && (attack.id === "unarmed-strike" || (softstrikeDamage && attack.nonlethal)) && <button type="button" disabled={attackBlocked || !canUseStunningFist}
               onClick={() => {
+                if (attackBlocked) return;
                 const attempt = startStunningFist();
                 if (attempt) rollAttack(attack, { stunningAttempt: attempt });
               }}>{attack.id === "unarmed-strike" ? "Roll Stunning Fist attack" : `Roll Stunning Fist with ${attack.name}`}</button>}
             {stunningFist?.canNeckbreaker && attack.id === "unarmed-strike" && <button type="button" disabled={attackBlocked || !canTryNeckbreaker}
               onClick={() => {
+                if (attackBlocked) return;
                 const attempt = startStunningFist({ neckbreaker: neckbreakerTarget });
                 if (attempt) rollAttack({ ...attack, attack: attack.attack - 5 }, { stunningAttempt: attempt });
               }}>Roll Neckbreaker attack</button>}
