@@ -78,6 +78,7 @@ export function ClassSpellbook({
   onRemoveEffectByName,
   inventory = [],
   grappleCasting,
+  castingBlocked,
   arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
     spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
     classLevel,
@@ -107,6 +108,7 @@ export function ClassSpellbook({
   onRemoveEffectByName?: (name: string) => void;
   inventory?: InventoryEntry[];
   grappleCasting?: { condition: GrappleCondition; bonus: number };
+  castingBlocked?: boolean;
   arcaneSpellFailureChance?: number;
 }) {
   const spellcasting = characterClass.spellcasting;
@@ -238,6 +240,7 @@ export function ClassSpellbook({
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
+    castingBlocked={castingBlocked}
   />;
   return <Spellbook
     key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
@@ -255,5 +258,6 @@ export function ClassSpellbook({
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
+    castingBlocked={castingBlocked}
   />;
 }

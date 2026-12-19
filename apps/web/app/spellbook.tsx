@@ -101,6 +101,7 @@ export function Spellbook({
   arcaneSpellFailureChance = 0,
   silentCasting = false,
   grappleCasting,
+  castingBlocked = false,
 }: {
   spells: Spell[];
   sourceBook?: {
@@ -146,6 +147,7 @@ export function Spellbook({
   arcaneSpellFailureChance?: number;
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
+  castingBlocked?: boolean;
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
@@ -168,6 +170,7 @@ export function Spellbook({
   const [spellwarpSizes, setSpellwarpSizes] = useState<Record<string, number>>({});
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
+  const canAttemptCast = (spell: Spell) => !castingBlocked && grapple.canAttempt(spell);
   useEffect(
     () => setLevelFilter(String(maximumSpellLevel)),
     [maximumSpellLevel],
@@ -281,7 +284,7 @@ export function Spellbook({
   const qualifyingDescriptor = (spell: Spell) => descriptorBoostRules?.descriptors.find(
     (descriptor) => spellHasDescriptor(spell, descriptor),
   );
-  const canUseDescriptorBoost = (spell: Spell, level: number) => grapple.canAttempt(spell) && Boolean(
+  const canUseDescriptorBoost = (spell: Spell, level: number) => canAttemptCast(spell) && Boolean(
     descriptorBoostRules &&
       qualifyingDescriptor(spell) &&
       reservoir &&
@@ -320,7 +323,7 @@ export function Spellbook({
     return succeeds;
   };
   const shareSpell = (spell: Spell, level: number) => {
-    if (!shareRules || !reservoir || !shareTarget.trim() || !grapple.canAttempt(spell)) return;
+    if (!shareRules || !reservoir || !shareTarget.trim() || !canAttemptCast(spell)) return;
     onReservoirChange(reservoir.current - shareRules.reservoirCost);
     useSpellSlot(level);
     if (!resolveSpellCasting(spell, level)) return;
@@ -364,7 +367,7 @@ export function Spellbook({
     return bonus;
   };
   const castPreparedSpell = (spell: Spell, level: number, includeSelf = false, selfEnergy?: EnergyType) => {
-    if (!grapple.canAttempt(spell) || !spendDeathRelease(spell, level)) return;
+    if (!canAttemptCast(spell) || !spendDeathRelease(spell, level)) return;
     const extraCasterLevel = spendCasterLevelBoost(spell, "quick", true);
     useSpellSlot(level);
     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
@@ -379,7 +382,7 @@ export function Spellbook({
     ),
   );
   const useSpellstrike = (spell: Spell, level: number) => {
-    if (!spellstrikeEligible(spell) || !grapple.canAttempt(spell) || (level > 0 && remainingSlots(level) <= 0)) return;
+    if (!spellstrikeEligible(spell) || !canAttemptCast(spell) || (level > 0 && remainingSlots(level) <= 0)) return;
     useSpellSlot(level);
     if (!resolveSpellCasting(spell, level)) return;
     const closeRange = spell.range?.toLowerCase() !== "touch";
@@ -391,7 +394,7 @@ export function Spellbook({
   };
   const criticalStrikeEligible = (spell: Spell) => Boolean(spellAutomation?.criticalStrike && spell.range?.toLowerCase() === "touch");
   const useCriticalStrike = (spell: Spell, level: number) => {
-    if (!criticalStrikeEligible(spell) || !grapple.canAttempt(spell) || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum) || (level > 0 && remainingSlots(level) <= 0)) return;
+    if (!criticalStrikeEligible(spell) || !canAttemptCast(spell) || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum) || (level > 0 && remainingSlots(level) <= 0)) return;
     useSpellSlot(level);
     criticalStrikeResource.onUsedChange(criticalStrikeResource.used + 1);
     if (!resolveSpellCasting(spell, level)) return;
@@ -400,7 +403,7 @@ export function Spellbook({
     setSpellstrikeResult(description);
   };
   const useBondedObjectCast = (spell: Spell, level: number) => {
-    if (!grapple.canAttempt(spell) || !bondedObjectCastResource || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
+    if (!canAttemptCast(spell) || !bondedObjectCastResource || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
     bondedObjectCastResource.onUsedChange(bondedObjectCastResource.used + 1);
     if (!resolveSpellCasting(spell, level)) return;
     setBondedObjectCastResult(`Cast ${spell.name} from the bonded blade without preparing it or consuming a spell slot.`);
@@ -738,7 +741,7 @@ export function Spellbook({
                   </h4>
                   <ul>
                     {selections.map(({ spell, count }) => {
-                      const canCast = (level === 0 || remainingSlots(level) > 0) && canCastWithDeathRelease(spell, level) && grapple.canAttempt(spell);
+                      const canCast = (level === 0 || remainingSlots(level) > 0) && canCastWithDeathRelease(spell, level) && canAttemptCast(spell);
                       const shareable = shareEligible(spell);
                       const boostDescriptor = qualifyingDescriptor(spell);
                       const automaticDuration = derivedDuration(spell);
@@ -883,8 +886,8 @@ export function Spellbook({
                     && (restrictedIneligibleUsage[level] ?? 0) + preparationCost >= baseLimit;
                   const full =
                     preparedCount(level) + preparationCost > limitFor(level) || restrictedIneligibleFull || reservesRequiredSchoolSlot;
-                  const grappleAllowsCasting = grapple.canAttempt(spell);
-                  const canCast = (level === 0 || remainingSlots(level) > 0) && requiredSchoolPrepared(level) && canCastWithDeathRelease(spell, level) && grappleAllowsCasting;
+                  const castingAllowed = canAttemptCast(spell);
+                  const canCast = (level === 0 || remainingSlots(level) > 0) && requiredSchoolPrepared(level) && canCastWithDeathRelease(spell, level) && castingAllowed;
                   const onDemandCost = onDemandSpellCosts[spell.id];
                   const canCastOnDemand = Boolean(onDemandCost && (!onDemandCost.resourceId || (reservoir && reservoir.current >= onDemandCost.cost)));
                   const consumesSpellSlot = onDemandCost?.consumesSpellSlot ?? true;
@@ -962,7 +965,7 @@ export function Spellbook({
                     });
                   };
                   const castSpell = (signatureTechnique?: string, includeSelf = false, selfEnergy?: EnergyType) => {
-                    if (!grappleAllowsCasting || !spendDeathRelease(spell, level)) return;
+                    if (!castingAllowed || !spendDeathRelease(spell, level)) return;
                     const extraCasterLevel = spendCasterLevelBoost(spell, "catalogue", prepared > 0 && !signatureTechnique);
                     if (signatureTechnique && reservoir)
                       onReservoirChange(reservoir.current - 1);
@@ -994,7 +997,7 @@ export function Spellbook({
                       setSignatureTechniqueResults((current) => ({ ...current, [spell.id]: signatureTechnique }));
                   };
                   const castPreparedConversion = () => {
-                    if (!grappleAllowsCasting || !preparedConversion || conversionSourceLevel === undefined) return;
+                    if (!castingAllowed || !preparedConversion || conversionSourceLevel === undefined) return;
                     onSlotUsesChange({
                       ...slotUses,
                       [conversionSourceLevel]: (slotUses[conversionSourceLevel] ?? 0) + 1,
@@ -1006,7 +1009,7 @@ export function Spellbook({
                     }));
                   };
                   const castArmamentConversion = () => {
-                    if (!grappleAllowsCasting || !armamentConversion || !armamentRules || armamentSourceLevel === undefined) return;
+                    if (!castingAllowed || !armamentConversion || !armamentRules || armamentSourceLevel === undefined) return;
                     onSlotUsesChange({
                       ...slotUses,
                       [armamentSourceLevel]: (slotUses[armamentSourceLevel] ?? 0) + 1,
@@ -1073,21 +1076,21 @@ export function Spellbook({
                       </div>
                       <div className="spell-actions">
                         {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast))}
-                          disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
+                          disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                           onCast={(energy) => castSpell(undefined, false, energy)} /> : <>
                         <button
                           type="button"
                           className="cast-spell-button"
                           aria-label={selfHasteEffect(spell) ? "Cast Haste on others only" : `Cast ${spell.name}`}
-                          disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
+                          disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={deathReleaseBlockReason(spell, level)}
                           onClick={() => castSpell()}
                         >
                               {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}
                             </button>
                             {selfHasteEffect(spell) && <button type="button" aria-label="Cast Haste including self"
-                              disabled={!grappleAllowsCasting || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
+                              disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                               onClick={() => castSpell(undefined, true)}>Cast (include self)</button>}
                         </>}
                             {prepared > 0 && casterLevelBoostChoice(spell, "catalogue", canCast)}
@@ -1100,13 +1103,13 @@ export function Spellbook({
                             {lineSpell && <button type="button" aria-label={`Cast ${spell.name} with Spell Bender`} disabled={!canUseSignatureTechnique} onClick={() => castSpell(`${spell.name}'s line bends up to 90 degrees at one chosen point. 1 arcane reservoir point spent.`)}>Bend line</button>}
                             {spellstrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Spellstrike`} disabled={!canCast} onClick={() => useSpellstrike(spell, level)}>Spellstrike</button>}
                             {criticalStrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Critical Strike`} disabled={!canCast || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum)} onClick={() => useCriticalStrike(spell, level)}>Critical Strike</button>}
-                            {bondedObjectCastResource && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!grappleAllowsCasting || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
-                            {conversionEligible && <button type="button" aria-label={`Cast ${spell.name} with ${preparedConversion!.label}`} title={conversionBlocked ? `Blocked while ${preparedConversion!.blockedByActiveEffectName} is active.` : preparedConversion!.restriction} disabled={!grappleAllowsCasting || conversionSourceLevel === undefined || conversionBlocked} onClick={castPreparedConversion}>{preparedConversion!.label}</button>}
+                            {bondedObjectCastResource && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!castingAllowed || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
+                            {conversionEligible && <button type="button" aria-label={`Cast ${spell.name} with ${preparedConversion!.label}`} title={conversionBlocked ? `Blocked while ${preparedConversion!.blockedByActiveEffectName} is active.` : preparedConversion!.restriction} disabled={!castingAllowed || conversionSourceLevel === undefined || conversionBlocked} onClick={castPreparedConversion}>{preparedConversion!.label}</button>}
                             {armamentRules && <div className="signature-techniques">
                               {maximumEnhancementBonus > baseEnhancementBonus && <label>Enhancement<select aria-label={`${spell.name} enhancement bonus`} value={armamentEnhancementBonus} onChange={(event) => setArmamentEnhancementBonuses((current) => ({ ...current, [spell.id]: Number(event.target.value) }))}>{Array.from({ length: maximumEnhancementBonus - baseEnhancementBonus + 1 }, (_, index) => baseEnhancementBonus + index).map((bonus) => <option key={bonus} value={bonus}>+{bonus}</option>)}</select></label>}
                               <fieldset><legend>Weapon properties</legend>{armamentRules.properties.map((property) => <label key={property.id} title={property.description}><input type="checkbox" checked={selectedArmamentPropertyIds.includes(property.id)} onChange={(event) => toggleArmamentProperty(property.id, event.target.checked)} />{property.label} (+{property.priceModifier})</label>)}</fieldset>
                               <small>{armamentConfigurationLegal ? `Requires a prepared ${levelLabel(armamentRequiredLevel!)} or higher spell.` : "Selected properties do not form a legal combination."}</small>
-                              <button type="button" aria-label={`Cast ${spell.name} with ${armamentConversion!.label}`} disabled={!grappleAllowsCasting || armamentSourceLevel === undefined} onClick={castArmamentConversion}>{armamentConversion!.label}</button>
+                              <button type="button" aria-label={`Cast ${spell.name} with ${armamentConversion!.label}`} disabled={!castingAllowed || armamentSourceLevel === undefined} onClick={castArmamentConversion}>{armamentConversion!.label}</button>
                             </div>}
                         {shareable && (
                           <button
