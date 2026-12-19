@@ -1,5 +1,7 @@
 "use client";
 
+import { isUnconsciousFromNonlethal } from "./hp-conditions";
+
 import { updateStabilization, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { activeResistEnergy, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
 import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
@@ -3699,10 +3701,12 @@ export default function Home() {
     modifier: concentrationCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
     divine: spellcastingTradition(castingClass) === "divine",
   });
+  const castingBlocked = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
+      castingBlocked={castingBlocked}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -3733,6 +3737,7 @@ export default function Home() {
     <Spellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
+      castingBlocked={castingBlocked}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -3777,6 +3782,7 @@ export default function Home() {
       <SpontaneousSpellbook
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
+        castingBlocked={castingBlocked}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -3809,6 +3815,7 @@ export default function Home() {
       <Spellbook
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
+        castingBlocked={castingBlocked}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -3866,6 +3873,7 @@ export default function Home() {
         earnedClassLevel={extraActiveClassLevel.level}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
+        castingBlocked={castingBlocked}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
@@ -5804,6 +5812,7 @@ export default function Home() {
                     </select>
                   </label>
                 )}
+                {castingBlocked && <p className="nonlethal-warning" role="alert">You are unconscious from nonlethal damage and cannot cast spells.</p>}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id

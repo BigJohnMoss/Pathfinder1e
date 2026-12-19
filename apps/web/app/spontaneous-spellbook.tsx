@@ -13,7 +13,7 @@ type SpellArchetypeBonuses = Record<string, { casterLevel: number; saveDc: numbe
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, onAddEffect }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, castingBlocked = false, onAddEffect }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -35,6 +35,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   arcaneSpellFailureChance?: number;
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
+  castingBlocked?: boolean;
   onAddEffect?: (effect: ActiveEffect) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -42,6 +43,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   const [visibleLimit, setVisibleLimit] = useState(250);
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
+  const canAttemptCast = (spell: Spell) => !castingBlocked && grapple.canAttempt(spell);
   useEffect(() => setLevelFilter(String(maximumSpellLevel)), [maximumSpellLevel]);
 
   const granted = useMemo(() => new Set(grantedSpellIds), [grantedSpellIds]);
@@ -68,7 +70,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   useEffect(() => setVisibleLimit(250), [query, levelFilter, classId]);
 
   const castSpell = (spell: Spell, level: number, effect?: ActiveEffect) => {
-    if (!grapple.canAttempt(spell)) return;
+    if (!canAttemptCast(spell)) return;
     if (level > 0) onSlotUsesChange({ ...slotUses, [level]: (slotUses[level] ?? 0) + 1 });
     const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = spellArchetypeBonuses[spell.id];
@@ -108,7 +110,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           const isGranted = granted.has(spell.id);
           const known = learned || isGranted;
           const full = knownCount(level) >= limitFor(level);
-          const canCast = (level === 0 || remainingSlots(level) > 0) && grapple.canAttempt(spell);
+          const canCast = (level === 0 || remainingSlots(level) > 0) && canAttemptCast(spell);
           const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id];
           const effectiveCasterLevel = (casterLevel ?? 0) + (traitBonus?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0);
           const effect = onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel);

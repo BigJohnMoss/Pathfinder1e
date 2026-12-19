@@ -1,3 +1,4 @@
+import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { splitNonlethalDamage } from "../../../packages/engine/src/nonlethal-damage.js";
 import { resolveStabilizationCheck, stabilizationDC, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { ReceiveResistEnergy } from "./resist-energy-cast";
@@ -1525,7 +1526,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const fullAttackStrikes = singleWeaponFullAttack(maneuvers?.baseAttackBonus ?? 0, {
     hasted: Boolean(hasteAttackEffect), speedWeapon,
   });
-  const unconsciousFromNonlethal = currentHitPoints >= 0 && nonlethalDamage > currentHitPoints;
+  const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => unconsciousFromNonlethal || grappleCondition === "pinned"
     || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = currentHitPoints > nonlethalDamage ? undefined
