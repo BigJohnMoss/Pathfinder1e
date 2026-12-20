@@ -101,7 +101,7 @@ export function Spellbook({
   arcaneSpellFailureChance = 0,
   silentCasting = false,
   grappleCasting,
-  castingBlocked = false,
+  unconsciousFromNonlethal = false,
 }: {
   spells: Spell[];
   sourceBook?: {
@@ -147,7 +147,7 @@ export function Spellbook({
   arcaneSpellFailureChance?: number;
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
-  castingBlocked?: boolean;
+  unconsciousFromNonlethal?: boolean;
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
@@ -170,7 +170,7 @@ export function Spellbook({
   const [spellwarpSizes, setSpellwarpSizes] = useState<Record<string, number>>({});
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
-  const canAttemptCast = (spell: Spell) => !castingBlocked && grapple.canAttempt(spell);
+  const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell);
   useEffect(
     () => setLevelFilter(String(maximumSpellLevel)),
     [maximumSpellLevel],
@@ -633,6 +633,7 @@ export function Spellbook({
         )}
       </div>
       {consumeSpells && reservoir && <ArcanistConsumeSpells
+        unconsciousFromNonlethal={unconsciousFromNonlethal}
         resource={consumeSpells}
         reservoir={reservoir}
         availableSlots={slots.filter(({ level }) => level > 0).map(({ level }) => ({ level, remaining: remainingSlots(level) }))}

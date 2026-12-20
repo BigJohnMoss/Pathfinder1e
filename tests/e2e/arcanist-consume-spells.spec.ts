@@ -118,3 +118,67 @@ test("does not offer an Arcanist bonus slot before its spell level unlocks", asy
   await expect(select.getByRole("option", { name: /Level 2/ })).toHaveText("Level 2 (4 left)");
   await expect(select.getByRole("option", { name: /Level [34]/ })).toHaveCount(0);
 });
+
+test("nonlethal knockout blocks both Consume Spells actions without spending resources", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await page.getByLabel("Class", { exact: true }).selectOption("arcanist");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByLabel("Charisma base score").fill("14");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("6");
+  await tab("Features");
+  await page.getByLabel("Arcanist Exploit level 1").selectOption("swift-consume");
+  await tab("Spells");
+  await button("Refresh day").click();
+
+  const reservoir = page.getByLabel("Arcane Reservoir points");
+  const slots = page.getByText(/^Arcanist slots:/);
+  const uses = (remaining: number) => page.getByText(`${remaining}/2 uses left`, { exact: true });
+  const select = page.getByLabel("Arcanist spell slot to consume");
+  const toggle = page.getByText("Consume Spells", { exact: true }).filter({ visible: true });
+  const swift = page.getByRole("checkbox", { name: "Use Swift Consume", exact: true });
+  const moveConsume = button("Consume slot (move action)");
+  const swiftConsume = button("Consume slot (swift action)");
+  const nonlethal = page.getByLabel("Nonlethal damage", { exact: true });
+  const activeEffects = page.locator(".active-effect-list li");
+
+  await tab("Actions");
+  await page.getByLabel("Current HP", { exact: true }).fill("12");
+  await nonlethal.fill("13");
+  await expect(page.getByText("Nonlethal damage exceeds current HP: unconscious.")).toBeVisible();
+  await tab("Spells");
+  await toggle.click();
+  await select.selectOption("3");
+  await expect(moveConsume).toBeDisabled();
+  await swift.check();
+  await expect(swiftConsume).toBeDisabled();
+  await expect(page.getByText("You are unconscious from nonlethal damage and cannot use Consume Spells.")).toBeVisible();
+  await expect(reservoir).toHaveText("6/9 reservoir");
+  await expect(slots).toContainText("3/3 3rd-level");
+  await expect(uses(2)).toBeVisible();
+
+  await tab("Actions");
+  await expect(activeEffects).toHaveCount(0);
+  await nonlethal.fill("12");
+  await button("Next round").click();
+  await tab("Spells");
+  await toggle.click();
+  await select.selectOption("3");
+  await moveConsume.click();
+  await expect(reservoir).toHaveText("9/9 reservoir");
+  await expect(slots).toContainText("2/3 3rd-level");
+  await expect(uses(1)).toBeVisible();
+
+  await tab("Actions");
+  await button("Next round").click();
+  await tab("Spells");
+  await toggle.click();
+  await select.selectOption("3");
+  await swift.check();
+  await swiftConsume.click();
+  await expect(reservoir).toHaveText("9/9 reservoir");
+  await expect(slots).toContainText("1/3 3rd-level");
+  await expect(uses(0)).toBeVisible();
+});
