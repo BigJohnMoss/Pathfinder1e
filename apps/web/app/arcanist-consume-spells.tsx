@@ -8,12 +8,13 @@ export type ConsumeSpellsResource = {
   canUseSwift: boolean;
 };
 
-export function ArcanistConsumeSpells({ resource, reservoir, availableSlots, onConsumeSlot, onReservoirChange }: {
+export function ArcanistConsumeSpells({ resource, reservoir, availableSlots, onConsumeSlot, onReservoirChange, unconsciousFromNonlethal }: {
   resource: ConsumeSpellsResource;
   reservoir: { current: number; maximum: number };
   availableSlots: { level: number; remaining: number }[];
   onConsumeSlot: (level: number) => void;
   onReservoirChange: (value: number) => void;
+  unconsciousFromNonlethal: boolean;
 }) {
   const [pickedLevel, setPickedLevel] = useState<number>();
   const [useSwift, setUseSwift] = useState(false);
@@ -34,6 +35,7 @@ export function ArcanistConsumeSpells({ resource, reservoir, availableSlots, onC
     <details className="prepared-source-book">
       <summary><strong>Consume Spells</strong>{" "}<span>{Math.max(0, resource.maximum - resource.used)}/{resource.maximum} uses left</span></summary>
       <p className="hint">Expend an Arcanist spell slot for reservoir points. This does not cast a spell or change which spells are prepared.</p>
+      {unconsciousFromNonlethal && <p className="hint">You are unconscious from nonlethal damage and cannot use Consume Spells.</p>}
       <div className="prepared-source-filters">
         <label>Slot to consume<select aria-label="Arcanist spell slot to consume" value={selected?.level ?? ""} onChange={(event) => {
           setPickedLevel(Number(event.target.value));
@@ -45,8 +47,8 @@ export function ArcanistConsumeSpells({ resource, reservoir, availableSlots, onC
       </div>
       {resource.canUseSwift && <p><label><input type="checkbox" checked={useSwift} onChange={(event) => setUseSwift(event.target.checked)} /> Use Swift Consume</label></p>}
       {selected && result && result.pointsGained < selected.level && <p className="hint">Only {points(result.pointsGained)} fit in the reservoir. The rest will be lost.</p>}
-      <button type="button" disabled={!result} onClick={() => {
-        if (!selected || !result) return;
+      <button type="button" disabled={unconsciousFromNonlethal || !result} onClick={() => {
+        if (unconsciousFromNonlethal || !selected || !result) return;
         onConsumeSlot(selected.level);
         onReservoirChange(result.reservoirPoints);
         resource.onUsedChange(result.usesSpent);
