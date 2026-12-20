@@ -27,7 +27,10 @@ for (const maneuverMaster of [false, true]) {
 
     for (const [damage, condition] of [["12", "staggered"], ["13", "unconscious"]]) {
       await nonlethal.fill(damage);
-      await expect(panel.getByText(new RegExp(`\\b${condition}\\b`, "i"))).toBeVisible();
+      const restriction = maneuverMaster && condition === "unconscious"
+        ? "You are unconscious from nonlethal damage and cannot take a full-round action."
+        : new RegExp(`\\b${condition}\\b`, "i");
+      await expect(panel.getByText(restriction, { exact: typeof restriction === "string" })).toBeVisible();
       if (maneuverMaster) {
         await expect(roll).toBeDisabled();
         await action.selectOption("flurry-replacement");
