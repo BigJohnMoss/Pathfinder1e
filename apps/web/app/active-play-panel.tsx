@@ -2274,6 +2274,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {maneuvers && <CombatManeuverControls
       masterFlurry={masterFlurry && { ...masterFlurry, restriction: masterFlurry.restriction ?? fullRoundHpRestriction }}
       turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)} fullRoundHpRestriction={fullRoundHpRestriction}
+      unconsciousFromNonlethal={unconsciousFromNonlethal}
       defenseReaction={maneuvers.maneuverDefense ? {
         remaining: Math.max(0, maneuvers.maneuverDefense.attacksPerRound - opportunityAttacksSpent),
         pending: Boolean(incomingManeuver), onIncoming: runManeuverDefense,
@@ -2312,6 +2313,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         if (success) releaseGrapple();
       }}
       onRoll={(input) => {
+        if (unconsciousFromNonlethal) return;
         rollManeuver(input);
         if (input.escapeArtist && !(input.grappleAction === "escape" && treetopFreedomActive)) {
           const used = new Set(escapeArtistEffects.filter((effect) => effect.consumeOnUse).map(({ id }) => id));
