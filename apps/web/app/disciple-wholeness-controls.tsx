@@ -12,19 +12,21 @@ export type HoneSoulEffect = {
   automatic: boolean;
 };
 
-export function HealingKiControls({ monkLevel, enhanced, remaining, swiftUsed, onHeal }: {
+export function HealingKiControls({ monkLevel, enhanced, remaining, swiftUsed, unconsciousFromNonlethal, onHeal }: {
   monkLevel: number;
   enhanced: boolean;
   remaining: number;
   swiftUsed: boolean;
+  unconsciousFromNonlethal: boolean;
   onHeal: (cost: 1 | 2, recipient?: string) => void;
 }) {
   const [self, setSelf] = useState(true);
   const [name, setName] = useState("");
   const recipient = self ? undefined : name.trim();
-  const blocked = swiftUsed || (!self && !recipient);
+  const blocked = unconsciousFromNonlethal || swiftUsed || (!self && !recipient);
   return <fieldset className="precision-damage-controls">
     <legend>Healing Ki</legend>
+    {unconsciousFromNonlethal && <p className="hint">You are unconscious from nonlethal damage and cannot use Healing Ki.</p>}
     <label>Healing Ki recipient<select value={self ? "self" : "other"} onChange={(event) => setSelf(event.target.value === "self")}>
       <option value="self">Self</option><option value="other">Touched creature</option>
     </select></label>

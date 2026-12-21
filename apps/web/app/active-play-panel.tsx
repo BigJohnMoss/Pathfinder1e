@@ -746,7 +746,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     return { hitPoints: Math.max(0, nextHitPoints - currentHitPoints), nonlethal: Math.min(nonlethalDamage, amount) };
   };
   const useHealingKi = (cost: 1 | 2, recipient?: string) => {
-    if (!healingKi || healingKi.ki.remaining < cost || swiftMaintenanceSpent || (cost === 2 && !healingKi.enhanced)) return;
+    if (unconsciousFromNonlethal || !healingKi || healingKi.ki.remaining < cost || swiftMaintenanceSpent || (cost === 2 && !healingKi.enhanced)) return;
     healingKi.ki.spend(cost);
     setSwiftMaintenanceSpent(true);
     const sides = cost === 2 ? 8 : 4;
@@ -1898,7 +1898,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       selfCanHeal={nonlethalDamage > 0 || (!wholenessOfBody.spirit && currentHitPoints < maximumHitPoints)}
       onHeal={applyWholenessOfBody} />}
     {healingKi && <HealingKiControls monkLevel={healingKi.monkLevel} enhanced={healingKi.enhanced}
-      remaining={healingKi.ki.remaining} swiftUsed={swiftMaintenanceSpent} onHeal={useHealingKi} />}
+      remaining={healingKi.ki.remaining} swiftUsed={swiftMaintenanceSpent}
+      unconsciousFromNonlethal={unconsciousFromNonlethal} onHeal={useHealingKi} />}
     {honeBody && <HoneBodyControls greater={honeBody.greater} remaining={honeBody.ki.remaining}
       hasAbilityDamage={honeBody.hasAbilityDamage} wounded={currentHitPoints < maximumHitPoints}
       swiftUsed={swiftMaintenanceSpent} onAbilityDamageChange={honeBody.onAbilityDamageChange} onWard={grantHoneBodyWard} />}
