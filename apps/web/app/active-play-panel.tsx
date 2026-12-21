@@ -797,7 +797,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     return dispelled;
   };
   const applyWholenessOfBody = (recipient?: WholenessRecipient) => {
-    if (!wholenessOfBody) return;
+    if (unconsciousFromNonlethal || !wholenessOfBody) return;
     const { monkLevel, spirit, dc, ki } = wholenessOfBody;
     const willBonus = recipient?.willBonus;
     const cost = willBonus === undefined ? 2 : 3;
@@ -1896,7 +1896,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       spirit={wholenessOfBody.spirit} kiRemaining={wholenessOfBody.ki.remaining}
       monkLevel={wholenessOfBody.monkLevel} dc={wholenessOfBody.dc}
       selfCanHeal={nonlethalDamage > 0 || (!wholenessOfBody.spirit && currentHitPoints < maximumHitPoints)}
-      onHeal={applyWholenessOfBody} />}
+      unconsciousFromNonlethal={unconsciousFromNonlethal} onHeal={applyWholenessOfBody} />}
     {healingKi && <HealingKiControls monkLevel={healingKi.monkLevel} enhanced={healingKi.enhanced}
       remaining={healingKi.ki.remaining} swiftUsed={swiftMaintenanceSpent}
       unconsciousFromNonlethal={unconsciousFromNonlethal} onHeal={useHealingKi} />}

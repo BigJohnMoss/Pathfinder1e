@@ -35,12 +35,13 @@ export function LifeGivingBlowsDamage({ target, rounds, onDestroy }: {
 
 export type WholenessRecipient = { name: string; nonlethalDamage: number; willBonus?: number };
 
-export function WholenessOfBodyControls({ spirit, kiRemaining, monkLevel, dc, selfCanHeal, onHeal }: {
+export function WholenessOfBodyControls({ spirit, kiRemaining, monkLevel, dc, selfCanHeal, unconsciousFromNonlethal, onHeal }: {
   spirit: boolean;
   kiRemaining: number;
   monkLevel: number;
   dc: number;
   selfCanHeal: boolean;
+  unconsciousFromNonlethal: boolean;
   onHeal: (recipient?: WholenessRecipient) => void;
 }) {
   const [recipient, setRecipient] = useState<"self" | "other" | "foe">("self");
@@ -51,10 +52,11 @@ export function WholenessOfBodyControls({ spirit, kiRemaining, monkLevel, dc, se
   const self = !spirit || recipient === "self";
   const attemptsPact = !self && recipient === "foe" && pact;
   const cost = attemptsPact ? 3 : 2;
-  const canHeal = kiRemaining >= cost && (self ? selfCanHeal : Boolean(name.trim()) && (damage > 0 || attemptsPact));
+  const canHeal = !unconsciousFromNonlethal && kiRemaining >= cost && (self ? selfCanHeal : Boolean(name.trim()) && (damage > 0 || attemptsPact));
   const title = spirit ? "Wholeness of Body and Spirit" : "Wholeness of Body";
   return <fieldset className="precision-damage-controls">
     <legend>{title}</legend>
+    {unconsciousFromNonlethal && <p className="hint">You are unconscious from nonlethal damage and cannot use {title}.</p>}
     <p>{kiRemaining} ki available · Heal up to {monkLevel} {spirit ? "nonlethal damage" : "HP"}.</p>
     {spirit && <label>Wholeness recipient<select value={recipient} onChange={(event) => {
       setRecipient(event.target.value as typeof recipient);
