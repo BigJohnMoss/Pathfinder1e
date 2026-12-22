@@ -22,8 +22,8 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "worshiper of Sarenrae"
+      "type": "deity",
+      "id": "deity-sarenrae"
     }
   ],
   "benefit": "Critical hits against undead bypass DR and gain additional properties",

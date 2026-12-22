@@ -8,8 +8,8 @@
       "id": "iron-will"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Asmodeus"
+      "type": "deity",
+      "id": "deity-asmodeus"
     }
   ],
   "benefit": "Roll twice and take the better result on saves against the compulsions and charms of non-Asmodeans",

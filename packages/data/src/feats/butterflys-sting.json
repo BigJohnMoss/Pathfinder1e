@@ -8,8 +8,8 @@
       "id": "combat-expertise"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Desna"
+      "type": "deity",
+      "id": "deity-desna"
     }
   ],
   "benefit": "Grant confirmed critical hit to an ally instead",

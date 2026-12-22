@@ -6,7 +6,7 @@ This document distinguishes records present in the data bundle from systems that
 
 - 46 selectable classes
 - 7 selectable core ancestries
-- 3,447 selectable feats
+- 3,447 feat records
 - all 40 APG basic traits and both 2016 Framed campaign variants
 - 1,195 selectable archetype records across all supported base classes
 - 2,758 spells with complete rules details and source links
@@ -48,7 +48,7 @@ All eleven Core Rulebook classes are playable. Arcanist and Oracle are the addit
 
 ## Feat coverage
 
-The catalogue contains 3,447 selectable records and covers every one of the 3,442 distinct feat names in the Archives of Nethys all-source catalogue. The five additional records preserve legacy names or source-qualified variants already used by saved characters. Structured prerequisites include abilities, base attack bonus, class and caster levels, spell access, skills, ancestry, size, features, other feats and matching choices. Requirements that depend on rules the builder cannot yet evaluate remain visibly locked as manual requirements instead of being treated as satisfied. The independent all-source inventory reports zero missing feats.
+The catalogue contains 3,447 feat records and covers every one of the 3,442 distinct feat names in the Archives of Nethys all-source catalogue. The five additional records preserve legacy names or source-qualified variants already used by saved characters. Structured prerequisites include abilities, base attack bonus, class and caster levels, spell access, skills, ancestry, size, named deity, features, other feats and matching choices. Requirements that depend on rules the builder cannot yet evaluate remain visibly locked as manual requirements instead of being treated as satisfied. The independent all-source inventory reports zero missing feats.
 
 ## Current product systems
 
@@ -58,7 +58,7 @@ The catalogue contains 3,447 selectable records and covers every one of the 3,44
 | Class and ancestry selection | Playable |
 | Guided level progression | Playable |
 | Skills and rank budget | Playable |
-| Feat eligibility and choices | Playable |
+| Feat eligibility and choices | Structured prerequisites are checked in the picker. Twelve named-deity feat requirements, including Butterfly’s Sting and Disciple of the Sword, now use the character’s selected worship; class, weapon, ability, BAB and other feat requirements still apply where specified. Entries with manual requirements remain locked; catalogue presence does not imply automated benefits. See [generated coverage](generated-content-coverage.md#feat-prerequisites) for current counts. The [Core rules](https://legacy.aonprd.com/coreRulebook/feats.html#prerequisites) suspend feat use when a prerequisite is lost; preserving ownership separately from eligibility in draft normalization remains future work. |
 | Class option groups | Playable for all supported base classes |
 | Prepared and spontaneous spellcasting | Playable for supported spellcasters |
 | [Resist Energy](https://legacy.aonprd.com/coreRulebook/spells/resistEnergy.html) | Standard self-casts apply the chosen resistance to typed damage in Actions. Different energies can coexist, as in the [NPC Codex](https://legacy.aonprd.com/npcCodex/core/ranger.html); only the strongest resistance per energy applies. Timers and slot use are saved. Between encounters, deduct whole minutes from Resist Energy alone without advancing the combat round or other effects. Prepared Arcanist casts can spend one Arcane Reservoir point for +1 caster level (+2 with Potent Magic), affecting strength and duration. Casting on another creature does not modify the caster's defenses. Recipients can enter the final strength, energy and time in Actions without spending character resources. This does not automate ally sheets, equipment damage, extracts, the communal spell, or Protection from Energy. |

@@ -9,8 +9,8 @@
       "minimum": 17
     },
     {
-      "type": "rule",
-      "description": "worshiper of Rovagug"
+      "type": "deity",
+      "id": "deity-rovagug"
     }
   ],
   "benefit": "+2 bonus on checks to break barriers, bull rush, and overrun",

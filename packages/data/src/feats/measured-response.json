@@ -8,8 +8,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "worshiper of Abadar"
+      "type": "deity",
+      "id": "deity-abadar"
     }
   ],
   "benefit": "When you hit with a melee or ranged weapon attack, you can choose to deal the average amount of damage",

@@ -12,8 +12,8 @@
       "id": "merciless-rush"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Rovagug"
+      "type": "deity",
+      "id": "deity-rovagug"
     }
   ],
   "benefit": "Whenever you exceed a bull rush attempt by 5 or more, trip the target as a free action",
