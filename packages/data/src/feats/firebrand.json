@@ -4,8 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Asmodeus"
+      "type": "deity",
+      "id": "deity-asmodeus"
     }
   ],
   "benefit": "Use a torch as a deadly weapon.",

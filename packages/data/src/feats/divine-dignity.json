@@ -12,8 +12,8 @@
       "id": "divine-spells"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Abadar"
+      "type": "deity",
+      "id": "deity-abadar"
     }
   ],
   "benefit": "Cast harmless spells without provoking attacks of opportunity",

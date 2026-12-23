@@ -8,8 +8,8 @@
       "description": "Chaotic neutral alignment"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Calistria"
+      "type": "deity",
+      "id": "deity-calistria"
     }
   ],
   "benefit": "Gain a wasp familiar loyal to Calistria",

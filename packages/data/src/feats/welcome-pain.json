@@ -8,8 +8,8 @@
       "id": "iron-will"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Zon-Kuthon"
+      "type": "deity",
+      "id": "deity-zon-kuthon"
     }
   ],
   "benefit": "Shed conditions before they would bring you unconscious.",

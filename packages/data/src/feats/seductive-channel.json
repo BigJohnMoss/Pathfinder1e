@@ -8,8 +8,8 @@
       "id": "channel-positive-energy"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Calistria"
+      "type": "deity",
+      "id": "deity-calistria"
     }
   ],
   "benefit": "Creatures healed by your channeled energy may accept extra healing in exchange for susceptibility to your charms",

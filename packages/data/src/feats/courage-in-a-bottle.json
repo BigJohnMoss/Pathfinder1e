@@ -8,8 +8,8 @@
       "id": "bravery"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Cayden Cailean"
+      "type": "deity",
+      "id": "deity-cayden-cailean"
     }
   ],
   "benefit": "Alcohol increases effects of your bravery class feature",

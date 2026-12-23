@@ -8,8 +8,8 @@
       "description": "Channel energy 6d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Urgathoa"
+      "type": "deity",
+      "id": "deity-urgathoa"
     }
   ],
   "benefit": "Channel negative energy to heal undead and grant +1 channel resistance",

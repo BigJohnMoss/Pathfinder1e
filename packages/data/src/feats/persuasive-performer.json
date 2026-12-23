@@ -8,8 +8,8 @@
       "id": "versatile-performance"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Shelyn"
+      "type": "deity",
+      "id": "deity-shelyn"
     }
   ],
   "benefit": "Use any Perform skill in place of Diplomacy",

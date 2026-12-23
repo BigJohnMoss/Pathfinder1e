@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Cayden Cailean"
+      "type": "deity",
+      "id": "deity-cayden-cailean"
     }
   ],
   "benefit": "Gain Cayden Cailean's blessing after getting drunk in a tavern",

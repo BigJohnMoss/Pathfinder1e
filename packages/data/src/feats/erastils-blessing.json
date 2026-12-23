@@ -14,8 +14,8 @@
       "value": "longbow"
     },
     {
-      "type": "rule",
-      "description": "must be a worshiper of Erastil"
+      "type": "deity",
+      "id": "deity-erastil"
     }
   ],
   "benefit": "Use Wisdom on ranged attack rolls when using a bow",

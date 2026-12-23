@@ -9,8 +9,8 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "worshiper of Gorum"
+      "type": "deity",
+      "id": "deity-gorum"
     }
   ],
   "benefit": "Gain armor training as a fighter",

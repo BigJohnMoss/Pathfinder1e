@@ -12,8 +12,8 @@
       "description": "Stone racial trait"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Torag"
+      "type": "deity",
+      "id": "deity-torag"
     }
   ],
   "benefit": "Move freely through nonmagical rocky terrain",

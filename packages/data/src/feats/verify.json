@@ -12,8 +12,8 @@
       "description": "lawful evil alignment"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Asmodeus"
+      "type": "deity",
+      "id": "deity-asmodeus"
     }
   ],
   "benefit": "Better tell when a creature lies as it relates to contracts or deals",

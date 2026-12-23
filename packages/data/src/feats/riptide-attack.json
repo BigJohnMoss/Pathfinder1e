@@ -12,8 +12,8 @@
       "id": "improved-trip"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Gozreh"
+      "type": "deity",
+      "id": "deity-gozreh"
     }
   ],
   "benefit": "Drag tripped foes as a swift action",

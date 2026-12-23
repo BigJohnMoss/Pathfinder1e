@@ -8,8 +8,8 @@
       "id": "bravery"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Cayden Cailean"
+      "type": "deity",
+      "id": "deity-cayden-cailean"
     }
   ],
   "benefit": "You can add the bonus from bravery to Escape Artist checks and combat maneuver checks to escape a grapple.",

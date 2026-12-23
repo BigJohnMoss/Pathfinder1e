@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Lamashtu"
+      "type": "deity",
+      "id": "deity-lamashtu"
     }
   ],
   "benefit": "+2 bonus on Intimidate checks and to affect attitudes of magical beasts, monstrous humanoids, and worshipers of Lamashtu",

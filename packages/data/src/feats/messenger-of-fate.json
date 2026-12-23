@@ -8,8 +8,8 @@
       "id": "augury"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Pharasma"
+      "type": "deity",
+      "id": "deity-pharasma"
     }
   ],
   "benefit": "Cast divination spells at +1 caster level, and increase your chance for correct divination",

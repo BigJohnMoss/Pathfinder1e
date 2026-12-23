@@ -8,8 +8,8 @@
       "id": "channel-positive-energy"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Irori"
+      "type": "deity",
+      "id": "deity-irori"
     }
   ],
   "benefit": "Channel positive energy to either heal creatures or replenish their ki points",

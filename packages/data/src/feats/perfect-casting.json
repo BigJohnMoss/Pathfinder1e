@@ -16,8 +16,8 @@
       "id": "divine-spells"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Abadar"
+      "type": "deity",
+      "id": "deity-abadar"
     }
   ],
   "benefit": "Benefits of Divine Dignity extend to all divine spells",

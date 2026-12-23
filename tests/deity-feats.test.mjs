@@ -76,3 +76,67 @@ for (const [id, deity, otherPrerequisites, context, incompleteContexts] of worsh
     }
   });
 }
+
+const additionalWorshipCases = [
+  ["deity-abadar", ["divine-dignity", "perfect-casting"]],
+  ["deity-asmodeus", ["conversion-channel", "diabolical-negotiator", "firebrand-feat", "verify"]],
+  ["deity-calistria", ["bloody-vengeance", "curse-of-vengeance", "seductive-channel", "trick-spell", "wasp-familiar"]],
+  ["deity-cayden-cailean", ["bravery-in-action", "courage-in-a-bottle", "drunken-brawler", "drunken-gods-blessings", "liberation-channel", "unbound-bravery", "undaunted-bravery"]],
+  ["deity-desna", ["guided-star", "trailblazing-channel"]],
+  ["deity-erastil", ["erastils-blessing", "nimble-natural-summons", "saviors-arrow", "thicket-channel"]],
+  ["deity-gorum", ["channel-viciousness", "ironbound-master"]],
+  ["deity-gozreh", ["channel-endurance", "riptide-attack"]],
+  ["deity-iomedae", ["hands-of-valor", "protective-channel"]],
+  ["deity-irori", ["ki-channel", "master-of-knowledge"]],
+  ["deity-lamashtu", ["destroy-identity", "fearsome-finish", "nightmare-scars"]],
+  ["deity-nethys", ["arcane-insight", "forceful-channel", "magical-epiphany"]],
+  ["deity-norgorber", ["poisoners-channel", "reject-poison", "shadow-dodge"]],
+  ["deity-pharasma", ["eerie-sense", "fateful-channel", "messenger-of-fate"]],
+  ["deity-rovagug", ["oath-of-the-unbound"]],
+  ["deity-sarenrae", ["bestow-hope", "dawns-blessing", "glorious-heat"]],
+  ["deity-shelyn", ["bladed-brush", "clarifying-channel", "divine-expression", "persuasive-performer"]],
+  ["deity-torag", ["blessed-hammer", "steelskin-channel", "stone-strider"]],
+  ["deity-urgathoa", ["bolster-undead", "shatter-resolve"]],
+  ["deity-zon-kuthon", ["bloodletting", "cruelty", "flagellant", "welcome-pain"]],
+];
+
+test("all exact named worship clauses for the selectable deities use structured prerequisites", () => {
+  for (const [deityId, featIds] of additionalWorshipCases) {
+    for (const id of featIds) {
+      const entry = data.feats.find((feat) => feat.id === id);
+      assert.ok(entry, id);
+      const gate = entry.prerequisites.find((prerequisite) => prerequisite.type === "deity");
+      assert.deepEqual(gate, { type: "deity", id: deityId }, id);
+      assert.deepEqual(validatePrerequisites(entry.prerequisites), [], id);
+      assert.equal(prerequisitesMet([gate], {}), false, id);
+      assert.equal(prerequisitesMet([gate], { deityId: "deity-invalid" }), false, id);
+      assert.equal(prerequisitesMet([gate], { deityId, classId: "fighter" }), true, id);
+      assert.equal(prerequisitesMet(entry.prerequisites, { deityId: "deity-invalid" }), false, id);
+    }
+  }
+});
+
+test("representative additional worship feats retain their other eligibility rules", () => {
+  const check = (id, context) => prerequisitesMet(data.feats.find((feat) => feat.id === id).prerequisites, context);
+
+  assert.equal(check("bloodletting", { deityId: "deity-zon-kuthon" }), true);
+  assert.equal(check("bloodletting", { deityId: "deity-abadar" }), false);
+  assert.equal(check("bladed-brush", {
+    deityId: "deity-shelyn", selectedIds: ["weapon-focus"], selectedFeatChoices: { "weapon-focus": "Glaive" },
+  }), true);
+  assert.equal(check("bladed-brush", {
+    deityId: "deity-shelyn", selectedIds: ["weapon-focus"], selectedFeatChoices: { "weapon-focus": "Longsword" },
+  }), false);
+  assert.equal(check("flagellant", { deityId: "deity-zon-kuthon", classLevel: 6, selectedIds: ["endurance"] }), false);
+  assert.equal(check("flagellant", { deityId: "deity-zon-kuthon", classLevel: 7, selectedIds: ["endurance"] }), true);
+
+  const channel = data.feats.find(({ id }) => id === "channel-endurance");
+  assert.deepEqual(channel.prerequisites, [
+    { type: "rule", description: "Channel positive energy 3d6" },
+    { type: "deity", id: "deity-gozreh" },
+  ]);
+  assert.equal(check("channel-endurance", { deityId: "deity-gozreh" }), false);
+  assert.ok(data.feats.find(({ id }) => id === "beacon-of-hope").prerequisites.some(
+    ({ type, description }) => type === "rule" && description === "worshiper of Milani",
+  ));
+});

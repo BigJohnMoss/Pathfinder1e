@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Zon-Kuthon"
+      "type": "deity",
+      "id": "deity-zon-kuthon"
     }
   ],
   "benefit": "+2 bonus on attacks and damage when you cause others to suffer",

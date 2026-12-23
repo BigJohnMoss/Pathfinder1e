@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Rovagug"
+      "type": "deity",
+      "id": "deity-rovagug"
     }
   ],
   "benefit": "+2 bonus on combat maneuver checks, Strength checks, and saving throws to break free of bonds and restraints",

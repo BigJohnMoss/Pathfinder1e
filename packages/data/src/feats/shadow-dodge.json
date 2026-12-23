@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "worshiper of Norgorber"
+      "type": "deity",
+      "id": "deity-norgorber"
     }
   ],
   "benefit": "+3 dodge bonus to AC when you move through normal or dim light",

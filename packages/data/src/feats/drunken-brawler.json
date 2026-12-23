@@ -8,8 +8,8 @@
       "id": "endurance"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Cayden Cailean"
+      "type": "deity",
+      "id": "deity-cayden-cailean"
     }
   ],
   "benefit": "Alcohol bestows a –2 penalty on Reflex saves, but grants temporary hit points and more",

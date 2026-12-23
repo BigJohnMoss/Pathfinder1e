@@ -12,8 +12,8 @@
       "description": "proficient with longbow"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Erastil"
+      "type": "deity",
+      "id": "deity-erastil"
     }
   ],
   "benefit": "Once per day, shoot an arrow that heals the target",

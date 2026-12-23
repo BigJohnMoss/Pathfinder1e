@@ -12,8 +12,8 @@
       "description": "chaotic neutral alignment"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Calistria"
+      "type": "deity",
+      "id": "deity-calistria"
     }
   ],
   "benefit": "Spells carry with them a dirty trick",

@@ -24,6 +24,8 @@ const ancestryIds = new Map([
   ["human", "human"],
   ["orc", "orc"],
 ]);
+const clericDeities = JSON.parse(await readFile(new URL("../../packages/data/src/options/cleric-deities.json", import.meta.url), "utf8"));
+const deityIdByName = new Map(clericDeities.options.map(({ name, id }) => [name.toLocaleLowerCase(), id]));
 const sizeIds = new Map([
   ["fine", "fine"],
   ["diminutive", "diminutive"],
@@ -87,6 +89,11 @@ const parseAtomicRule = (description) => {
   if (!text || /^or\b/i.test(text)) return null;
   let match = text.match(/^base (?:attack )?bonus\s*\+?(\d+)\s+or\s+monk level\s*(\d+)(?:st|nd|rd|th)?$/i);
   if (match) return { type: "any", prerequisites: [{ type: "bab", minimum: Number(match[1]) }, { type: "class-level", classId: "monk", minimum: Number(match[2]) }] };
+  match = text.match(/^(?:must be a )?worshiper of (.+)$/i);
+  if (match) {
+    const deityId = deityIdByName.get(match[1].toLocaleLowerCase());
+    if (deityId) return { type: "deity", id: deityId };
+  }
   match = text.match(/^base attack bonus\s*\+?(\d+)$/i);
   if (match) return { type: "bab", minimum: Number(match[1]) };
   match = text.match(/^caster level\s*(\d+)(?:st|nd|rd|th)?$/i);

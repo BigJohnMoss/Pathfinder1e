@@ -8,8 +8,8 @@
       "description": "Channel positive energy 3d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Pharasma"
+      "type": "deity",
+      "id": "deity-pharasma"
     }
   ],
   "benefit": "Channel positive energy to heal and grant creatures a second roll on an attack, skill check, or save",

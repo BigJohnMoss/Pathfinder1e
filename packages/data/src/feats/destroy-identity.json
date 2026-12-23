@@ -12,8 +12,8 @@
       "minimum": 11
     },
     {
-      "type": "rule",
-      "description": "worshiper of Lamashtu"
+      "type": "deity",
+      "id": "deity-lamashtu"
     }
   ],
   "benefit": "Deal Charisma damage and stagger target on a critical hit",
