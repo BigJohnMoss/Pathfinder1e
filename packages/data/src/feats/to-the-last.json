@@ -12,8 +12,8 @@
       "id": "endurance"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Gorum"
+      "type": "deity",
+      "id": "deity-gorum"
     }
   ],
   "benefit": "You are no longer staggered when disabled",

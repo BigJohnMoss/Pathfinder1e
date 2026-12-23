@@ -29,8 +29,8 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "worshiper of Iomedae"
+      "type": "deity",
+      "id": "deity-iomedae"
     }
   ],
   "benefit": "Gain benefits of Weapon Specialization (longsword)",

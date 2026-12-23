@@ -8,8 +8,8 @@
       "id": "improved-bull-rush"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Rovagug"
+      "type": "deity",
+      "id": "deity-rovagug"
     }
   ],
   "benefit": "When your bull rush exceeds your target’s CMD by 5 or more, deal damage equal to your Strength modifier",

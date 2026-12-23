@@ -12,8 +12,8 @@
       "id": "stand-still"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Irori"
+      "type": "deity",
+      "id": "deity-irori"
     }
   ],
   "benefit": "When you use Stand Still, you can attempt to disarm or trip as an immediate action",
