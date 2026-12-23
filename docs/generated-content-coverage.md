@@ -19,7 +19,7 @@ This report is generated from the application's source data by `npm run coverage
 
 | Coverage | Count |
 |---|---:|
-| Structured prerequisite rules | 7170 |
+| Structured prerequisite rules | 7171 |
 | Manual-review prerequisite rules | 1518 |
 | Feats containing a manual-review rule | 1136 |
 

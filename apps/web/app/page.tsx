@@ -1915,6 +1915,7 @@ export default function Home() {
       acquisitionLevel: slot.level,
       candidateId: selected?.id,
       selectedIds: [...selectedClassFeatIds, ...otherFeatIds],
+      priorSelectedIds: [...selectedClassFeatIds, ...selectedFeatIds.slice(0, slot.index)].filter(Boolean),
     };
     const checks = selected ? featPrerequisiteResults(selected, context) : [];
     return {
@@ -5118,6 +5119,8 @@ export default function Home() {
               archetypeId={archetypeId}
               ancestryId={ancestryId}
               alignment={alignment}
+              selectedFeatIds={selectedFeatIds}
+              selectedFeatChoices={selectedFeatChoices}
               worshippedDeityId={featDeityId ?? ""}
               worshipChoices={worshipChoices}
               classDeityLabel={hasClassDeityChoice ? (chosenClassDeities.length > 1 ? "Resolve conflicting deity choices in Features." : classDeity?.name ?? "Choose a deity in Features.") : undefined}

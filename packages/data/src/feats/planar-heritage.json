@@ -6,6 +6,10 @@
     {
       "type": "ancestry",
       "id": "human"
+    },
+    {
+      "type": "no-prior-feat",
+      "id": "racial-heritage"
     }
   ],
   "benefit": "Gain access to options available to a type of native outsider",
@@ -13,5 +17,31 @@
     "title": "Planar Adventures",
     "page": 31,
     "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Planar%20Heritage"
+  },
+  "choice": {
+    "key": "ancestry",
+    "label": "Heritage ancestry",
+    "options": [
+      {
+        "id": "aasimar",
+        "name": "Aasimar"
+      },
+      {
+        "id": "ifrit",
+        "name": "Ifrit"
+      },
+      {
+        "id": "oread",
+        "name": "Oread"
+      },
+      {
+        "id": "sylph",
+        "name": "Sylph"
+      },
+      {
+        "id": "undine",
+        "name": "Undine"
+      }
+    ]
   }
 }
