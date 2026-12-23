@@ -3113,8 +3113,13 @@ function prerequisiteMet(prerequisite, context) {
         (context.classId === prerequisite.classId ? context.classLevel : 0)) >=
       prerequisite.minimum
     );
-  if (prerequisite.type === "ancestry")
-    return context.ancestryId === prerequisite.id;
+  if (prerequisite.type === "ancestry") {
+    const ancestry = context.ancestryId;
+    if (ancestry === prerequisite.id) return true;
+    if (ancestry === "half-elf") return ["elf", "human"].includes(prerequisite.id);
+    if (ancestry === "half-orc") return ["orc", "human"].includes(prerequisite.id);
+    return false;
+  }
   if (prerequisite.type === "deity")
     return context.deityId === prerequisite.id;
   if (prerequisite.type === "worship") {

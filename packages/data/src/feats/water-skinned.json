@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Undine"
+      "type": "ancestry",
+      "id": "undine"
     }
   ],
   "benefit": "Extinguish small flames with a touch",

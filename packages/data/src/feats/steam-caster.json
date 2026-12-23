@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Undine"
+      "type": "ancestry",
+      "id": "undine"
     }
   ],
   "benefit": "Cast fire spells underwater as superheated steam",

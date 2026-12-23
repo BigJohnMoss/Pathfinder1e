@@ -12,8 +12,8 @@
       "description": "hydraulic push spell-like ability"
     },
     {
-      "type": "rule",
-      "description": "undine"
+      "type": "ancestry",
+      "id": "undine"
     }
   ],
   "benefit": "Summon allies with your spell-like abilities",

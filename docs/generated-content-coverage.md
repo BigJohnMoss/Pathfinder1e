@@ -8,7 +8,7 @@ This report is generated from the application's source data by `npm run coverage
 |---|---:|
 | Classes | 46 |
 | Archetypes | 1195 |
-| Ancestries | 19 |
+| Ancestries | 21 |
 | Option groups | 189 |
 | Feats | 3447 |
 | Traits | 42 |
@@ -19,9 +19,9 @@ This report is generated from the application's source data by `npm run coverage
 
 | Coverage | Count |
 |---|---:|
-| Structured prerequisite rules | 7161 |
-| Manual-review prerequisite rules | 1527 |
-| Feats containing a manual-review rule | 1143 |
+| Structured prerequisite rules | 7170 |
+| Manual-review prerequisite rules | 1518 |
+| Feats containing a manual-review rule | 1136 |
 
 Manual-review rules remain visibly locked in the builder. They are not silently treated as satisfied.
 

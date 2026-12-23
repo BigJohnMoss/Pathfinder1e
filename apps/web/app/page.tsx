@@ -901,12 +901,14 @@ export default function Home() {
           ...additionalCharacterClasses.flatMap((item) => item.classSkills),
           ...selectedTraitBonuses.classSkills,
           ...selectedOptionClassSkills,
+          ...effectiveRacialTraits.flatMap((trait) => trait.classSkills ?? []),
         ]),
       ],
     };
   }, [
     additionalCharacterClasses,
     characterClass,
+    effectiveRacialTraits,
     selectedBloodline,
     selectedBloodlineClassSkill,
     selectedOptionClassSkills,
@@ -1619,6 +1621,9 @@ export default function Home() {
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
     : normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0);
+  const normalSwimSpeed = feline ? undefined : ancestry.swimSpeed;
+  const swimSpeed = normalSwimSpeed === undefined ? undefined
+    : normalSwimSpeed + (hasteActive ? hasteMovementBonus(normalSwimSpeed) : 0);
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => characterLandSpeed(
@@ -5414,6 +5419,7 @@ export default function Home() {
               <CombatPanel
                 combat={combat}
                 climbSpeed={climbSpeed}
+                swimSpeed={swimSpeed}
                 burrowSpeed={burrowSpeed}
                 creatureType={stoneSelf ? "Outsider (native, earth)" : undefined}
                 form={feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
@@ -5747,6 +5753,15 @@ export default function Home() {
                     allowsStress: true,
                     condition: "While climbing",
                     source: "Core Rulebook: Climb",
+                  }] : []),
+                  ...((swimSpeed ?? 0) > 0 ? [{
+                    id: "swim-speed",
+                    label: "Swim Speed",
+                    skills: ["Swim"],
+                    result: 10 as const,
+                    allowsStress: true,
+                    condition: "While swimming",
+                    source: "Core Rulebook: Swim",
                   }] : []),
                 ]}
                 precisionDamageRules={precisionDamageRules}

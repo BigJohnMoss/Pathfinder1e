@@ -1171,6 +1171,7 @@ export interface CharacterAncestry {
   size: string;
   speed: number;
   climbSpeed?: number;
+  swimSpeed?: number;
   type: string;
   subtypes: string[];
   abilityModifiers: {
@@ -1184,6 +1185,7 @@ export interface CharacterAncestry {
     summary: string;
     skillBonuses?: Record<string, number>;
     conditionalSkillBonus?: { skill: string; bonus: number; condition: string };
+    classSkills?: string[];
     sense?: { kind: "darkvision" | "low-light-vision"; range?: number };
     energyResistance?: { energy: EnergyType; value: number };
     ignoresArmorAndLoadReduction?: boolean;

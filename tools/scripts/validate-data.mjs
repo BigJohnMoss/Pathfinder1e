@@ -742,6 +742,15 @@ for (const [index, url] of archetypeUrls.entries()) {
 }
 for (const url of await jsonFiles("races/")) {
   const ancestry = await load(url);
+  if (ancestry.swimSpeed !== undefined && (!Number.isInteger(ancestry.swimSpeed) || ancestry.swimSpeed <= 0)) {
+    errors.push(`${ancestry.id}: swimSpeed must be a positive integer`);
+  }
+  for (const trait of ancestry.traits ?? []) {
+    if (trait.classSkills !== undefined && (!Array.isArray(trait.classSkills) || !trait.classSkills.length
+      || new Set(trait.classSkills).size !== trait.classSkills.length || trait.classSkills.some((name) => typeof name !== "string" || !name.trim()))) {
+      errors.push(`${trait.id}: classSkills must list distinct skill names`);
+    }
+  }
   for (const trait of ancestry.alternateTraits ?? []) {
     const categories = trait.weaponProficiencyChoice;
     if (categories !== undefined && (!Array.isArray(categories) || !categories.length

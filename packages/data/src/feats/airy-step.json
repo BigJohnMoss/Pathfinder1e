@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Sylph"
+      "type": "ancestry",
+      "id": "sylph"
     }
   ],
   "benefit": "+2 save vs. air/electricity effects, ignore 30 ft. when falling",
