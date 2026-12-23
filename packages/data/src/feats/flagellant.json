@@ -12,8 +12,8 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "worshiper of Zon-Kuthon"
+      "type": "deity",
+      "id": "deity-zon-kuthon"
     }
   ],
   "benefit": "Gain a +4 bonus on saving throws against pain effects and nonlethal damage has a lesser effect on you",

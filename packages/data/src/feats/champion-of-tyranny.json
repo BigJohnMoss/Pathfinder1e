@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "lawful evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil"
+      ]
     }
   ],
   "benefit": "You must beat down the masses to have true order.",

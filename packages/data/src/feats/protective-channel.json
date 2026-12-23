@@ -8,8 +8,8 @@
       "description": "Channel energy 7d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Iomedae"
+      "type": "deity",
+      "id": "deity-iomedae"
     }
   ],
   "benefit": "Affect those healed by your channeled energy with protection from evil",

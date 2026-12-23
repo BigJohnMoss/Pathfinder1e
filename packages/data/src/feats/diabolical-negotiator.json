@@ -14,8 +14,8 @@
       "value": "diplomacy"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Asmodeus"
+      "type": "deity",
+      "id": "deity-asmodeus"
     }
   ],
   "benefit": "Diplomacy checks are based on Intelligence or Wisdom",

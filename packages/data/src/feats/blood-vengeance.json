@@ -17,8 +17,15 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "nonlawful"
+      "type": "alignment",
+      "allowed": [
+        "neutral-good",
+        "chaotic-good",
+        "neutral",
+        "chaotic-neutral",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Enter a rage-like state when an ally is critically wounded or killed",

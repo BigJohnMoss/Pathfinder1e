@@ -8,8 +8,12 @@
       "id": "bardic-performance"
     },
     {
-      "type": "rule",
-      "description": "good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good"
+      ]
     },
     {
       "type": "rule",

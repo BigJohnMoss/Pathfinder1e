@@ -1074,6 +1074,7 @@ export type Prerequisite =
   | { type: "save"; key: "fortitude" | "reflex" | "will"; minimum: number }
   | { type: "feat" | "feature" | "spell-access"; id: string }
   | { type: "deity"; id: string }
+  | { type: "alignment"; allowed: Alignment[] }
   | { type: "rule"; description: string }
   | { type: "ancestry"; id: string }
   | {

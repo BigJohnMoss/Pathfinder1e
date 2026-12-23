@@ -16,8 +16,8 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "worshiper of Nethys"
+      "type": "deity",
+      "id": "deity-nethys"
     }
   ],
   "benefit": "+1 bonus to AC when using Arcane Shield",

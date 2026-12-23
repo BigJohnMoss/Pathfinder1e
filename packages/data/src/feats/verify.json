@@ -8,12 +8,14 @@
       "id": "1st-level-spells"
     },
     {
-      "type": "rule",
-      "description": "lawful evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil"
+      ]
     },
     {
-      "type": "rule",
-      "description": "worshiper of Asmodeus"
+      "type": "deity",
+      "id": "deity-asmodeus"
     }
   ],
   "benefit": "Better tell when a creature lies as it relates to contracts or deals",

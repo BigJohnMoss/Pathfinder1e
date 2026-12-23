@@ -17,8 +17,12 @@
       "minimum": 3
     },
     {
-      "type": "rule",
-      "description": "any evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Grant a female ally a +2 bonus on an attack roll with a DC 10 Perform (oratory) check",

@@ -17,8 +17,8 @@
       "description": "(Knowledge [any])"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Irori"
+      "type": "deity",
+      "id": "deity-irori"
     }
   ],
   "benefit": "Once per day, treat a roll on your selected Knowledge skill check as a natural 20",

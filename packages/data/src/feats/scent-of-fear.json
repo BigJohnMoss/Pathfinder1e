@@ -8,8 +8,12 @@
       "description": "Scent"
     },
     {
-      "type": "rule",
-      "description": "any evil"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Smell frightened creatures from farther away and gain a bonus to attack them",

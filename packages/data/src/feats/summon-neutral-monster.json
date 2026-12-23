@@ -4,16 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Chaotic neutral"
-    },
-    {
-      "type": "rule",
-      "description": "lawful neutral"
-    },
-    {
-      "type": "rule",
-      "description": "or neutral alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral"
+      ]
     }
   ],
   "benefit": "Summon creatures that embody the forces of balance",

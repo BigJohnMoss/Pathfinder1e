@@ -4,12 +4,14 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Chaotic neutral alignment"
+      "type": "alignment",
+      "allowed": [
+        "chaotic-neutral"
+      ]
     },
     {
-      "type": "rule",
-      "description": "worshiper of Calistria"
+      "type": "deity",
+      "id": "deity-calistria"
     }
   ],
   "benefit": "Gain a wasp familiar loyal to Calistria",

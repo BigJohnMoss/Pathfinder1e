@@ -8,8 +8,8 @@
       "id": "intimidating-prowess"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Lamashtu"
+      "type": "deity",
+      "id": "deity-lamashtu"
     }
   ],
   "benefit": "+4 bonus on Intimidate checks to demoralize when you reduce an enemy to 0 or fewer hit points",

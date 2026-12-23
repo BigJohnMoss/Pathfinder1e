@@ -8,8 +8,8 @@
       "description": "Channel negative energy 4d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Gorum"
+      "type": "deity",
+      "id": "deity-gorum"
     }
   ],
   "benefit": "Expend a use of channel energy to grant vicious special ability to allies’ weapons",

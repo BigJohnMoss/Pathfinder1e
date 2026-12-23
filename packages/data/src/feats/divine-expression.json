@@ -24,8 +24,8 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "worshiper of Shelyn"
+      "type": "deity",
+      "id": "deity-shelyn"
     }
   ],
   "benefit": "Add cleric or oracle levels to bard levels to determine rounds and actions for bardic performance",

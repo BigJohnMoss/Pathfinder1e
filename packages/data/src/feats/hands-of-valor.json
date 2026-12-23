@@ -8,8 +8,8 @@
       "id": "lay-on-hands"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Iomedae"
+      "type": "deity",
+      "id": "deity-iomedae"
     }
   ],
   "benefit": "Lay on hands to grant bonus on attacks and saves against fear",

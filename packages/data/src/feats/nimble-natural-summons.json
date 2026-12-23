@@ -26,8 +26,8 @@
       "minimum": 6
     },
     {
-      "type": "rule",
-      "description": "worshiper of Erastil"
+      "type": "deity",
+      "id": "deity-erastil"
     }
   ],
   "benefit": "Summoned creatures may move freely through nonmagical undergrowth",

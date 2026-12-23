@@ -14,8 +14,8 @@
       "value": "glaive"
     },
     {
-      "type": "rule",
-      "description": "must be a worshiper of Shelyn"
+      "type": "deity",
+      "id": "deity-shelyn"
     }
   ],
   "benefit": "Use Dexterity for attack rolls with a glaive, counts as a swashbuckler weapon",

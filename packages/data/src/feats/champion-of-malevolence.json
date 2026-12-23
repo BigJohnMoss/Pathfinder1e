@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "neutral evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "neutral-evil"
+      ]
     }
   ],
   "benefit": "Things would be better if everyone just did as you wished.",

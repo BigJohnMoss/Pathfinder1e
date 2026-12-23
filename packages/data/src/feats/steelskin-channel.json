@@ -8,8 +8,8 @@
       "description": "Channel energy 7d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Torag"
+      "type": "deity",
+      "id": "deity-torag"
     }
   ],
   "benefit": "Grant DR to creatures healed by your channeled positive energy",

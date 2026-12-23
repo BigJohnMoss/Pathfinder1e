@@ -44,7 +44,18 @@
     },
     {
       "type": "rule",
-      "description": "or Totemic Initiate; nonlawful alignment"
+      "description": "or Totemic Initiate"
+    },
+    {
+      "type": "alignment",
+      "allowed": [
+        "neutral-good",
+        "chaotic-good",
+        "neutral",
+        "chaotic-neutral",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Gain benefits of a greater rage power linked to your chosen totem",

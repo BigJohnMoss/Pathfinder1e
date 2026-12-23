@@ -8,8 +8,8 @@
       "description": "Ability to cast at least one spell or spell-like ability with the curse descriptor"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Calistria"
+      "type": "deity",
+      "id": "deity-calistria"
     }
   ],
   "benefit": "Cast an immediate curse when you become helpless or are killed",

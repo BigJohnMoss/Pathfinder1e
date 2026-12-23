@@ -8,8 +8,20 @@
       "minimum": 6
     },
     {
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
+    },
+    {
       "type": "rule",
-      "description": "evil alignment; swallow whole universal monster ability; must be of the magical beast"
+      "description": "swallow whole universal monster ability"
+    },
+    {
+      "type": "rule",
+      "description": "must be of the magical beast"
     },
     {
       "type": "rule",

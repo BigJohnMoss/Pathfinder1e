@@ -12,8 +12,8 @@
       "description": "proficient with warhammer"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Torag"
+      "type": "deity",
+      "id": "deity-torag"
     }
   ],
   "benefit": "Use warhammer as holy symbol and cast touch spells through it",

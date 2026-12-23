@@ -9,8 +9,12 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "any chaotic alignment"
+      "type": "alignment",
+      "allowed": [
+        "chaotic-good",
+        "chaotic-neutral",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "+2 bonus on saves vs. mind-affecting and on escape attempts",

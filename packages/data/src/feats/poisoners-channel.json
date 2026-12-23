@@ -8,8 +8,8 @@
       "description": "Channel energy 3d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Norgorber"
+      "type": "deity",
+      "id": "deity-norgorber"
     }
   ],
   "benefit": "Channel negative energy to deal damage and impose a –4 penalty on saving throws to resist poison",

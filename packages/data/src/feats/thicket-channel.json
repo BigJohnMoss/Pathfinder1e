@@ -8,8 +8,8 @@
       "description": "Channel energy 7d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Erastil"
+      "type": "deity",
+      "id": "deity-erastil"
     }
   ],
   "benefit": "Make plants in the area grow when you channel positive energy",

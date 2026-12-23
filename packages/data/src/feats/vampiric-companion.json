@@ -8,8 +8,15 @@
       "description": "Dhampir or vampire"
     },
     {
-      "type": "rule",
-      "description": "nongood alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral",
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     },
     {
       "type": "rule",

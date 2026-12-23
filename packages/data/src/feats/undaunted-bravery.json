@@ -8,8 +8,8 @@
       "id": "bravery"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Cayden Cailean"
+      "type": "deity",
+      "id": "deity-cayden-cailean"
     }
   ],
   "benefit": "You can add your bonus from bravery to Intimidate checks and to the DC to intimidate you.",

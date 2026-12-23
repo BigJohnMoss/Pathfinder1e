@@ -3116,6 +3116,9 @@ function prerequisiteMet(prerequisite, context) {
     return context.ancestryId === prerequisite.id;
   if (prerequisite.type === "deity")
     return context.deityId === prerequisite.id;
+  if (prerequisite.type === "alignment")
+    return characterAlignments.includes(context.alignment) && Array.isArray(prerequisite.allowed)
+      && prerequisite.allowed.includes(context.alignment);
   if (prerequisite.type === "size") {
     const sizes = [
       "fine",

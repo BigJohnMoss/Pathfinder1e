@@ -8,8 +8,8 @@
       "id": "channel-energy"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Urgathoa"
+      "type": "deity",
+      "id": "deity-urgathoa"
     }
   ],
   "benefit": "Creatures damaged by your channeled negative energy become shaken",

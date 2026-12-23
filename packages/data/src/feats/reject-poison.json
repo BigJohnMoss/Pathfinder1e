@@ -13,8 +13,8 @@
       "id": "poison-use"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Norgorber"
+      "type": "deity",
+      "id": "deity-norgorber"
     }
   ],
   "benefit": "You have a 20% chance of not being affected by poisons",

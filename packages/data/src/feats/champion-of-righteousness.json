@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "lawful good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good"
+      ]
     }
   ],
   "benefit": "You know that good must be tempered with order if it’s going to prevail in the long term.",

@@ -8,8 +8,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "worshiper of Calistria"
+      "type": "deity",
+      "id": "deity-calistria"
     }
   ],
   "benefit": "Study those who have damaged you to deal bleed damage",

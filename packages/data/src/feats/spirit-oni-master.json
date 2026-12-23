@@ -9,16 +9,12 @@
       "minimum": 3
     },
     {
-      "type": "rule",
-      "description": "Lawful neutral"
-    },
-    {
-      "type": "rule",
-      "description": "lawful evil"
-    },
-    {
-      "type": "rule",
-      "description": "or neutral evil"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "lawful-evil",
+        "neutral-evil"
+      ]
     }
   ],
   "benefit": "Gain a gore attack while wearing a special mask",

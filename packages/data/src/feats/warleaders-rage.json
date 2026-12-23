@@ -22,8 +22,15 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "non-lawful"
+      "type": "alignment",
+      "allowed": [
+        "neutral-good",
+        "chaotic-good",
+        "neutral",
+        "chaotic-neutral",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Allow allies with lesser rage powers to remain raging at greater distances",

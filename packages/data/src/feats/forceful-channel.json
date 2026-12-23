@@ -8,8 +8,8 @@
       "description": "Channel negative energy 7d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Nethys"
+      "type": "deity",
+      "id": "deity-nethys"
     }
   ],
   "benefit": "Channel negative energy to deal force damage and knock foes prone",

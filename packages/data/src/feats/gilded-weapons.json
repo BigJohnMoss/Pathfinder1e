@@ -12,8 +12,15 @@
       "description": "crystalline dust racial trait"
     },
     {
-      "type": "rule",
-      "description": "nonchaotic alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "lawful-neutral",
+        "neutral",
+        "lawful-evil",
+        "neutral-evil"
+      ]
     }
   ],
   "benefit": "Expend uses of crystalline dust to deal extra damage to chaotic creatures",

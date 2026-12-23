@@ -9,8 +9,12 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good"
+      ]
     }
   ],
   "benefit": "Increase the save DC of spells that calm others",

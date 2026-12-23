@@ -12,8 +12,8 @@
       "description": "sandkin half-orc"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Sarenrae"
+      "type": "deity",
+      "id": "deity-sarenrae"
     }
   ],
   "benefit": "Improve your caster level when in bright light",

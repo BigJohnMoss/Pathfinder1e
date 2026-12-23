@@ -8,8 +8,8 @@
       "description": "Channel energy 7d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Asmodeus"
+      "type": "deity",
+      "id": "deity-asmodeus"
     }
   ],
   "benefit": "Channel negative energy to heal undead, Asmodeans, and creatures who convert",

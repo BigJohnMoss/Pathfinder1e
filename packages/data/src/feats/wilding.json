@@ -4,8 +4,14 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Any neutral alignment"
+      "type": "alignment",
+      "allowed": [
+        "neutral-good",
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral",
+        "neutral-evil"
+      ]
     },
     {
       "type": "level",

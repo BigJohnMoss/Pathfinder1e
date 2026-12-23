@@ -8,8 +8,8 @@
       "description": "Channel positive energy 3d6"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Gozreh"
+      "type": "deity",
+      "id": "deity-gozreh"
     }
   ],
   "benefit": "Affect those healed by your channeled energy with endure elements",

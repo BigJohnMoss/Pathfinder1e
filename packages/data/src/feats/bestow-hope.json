@@ -12,8 +12,8 @@
       "id": "channel-energy"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Sarenrae"
+      "type": "deity",
+      "id": "deity-sarenrae"
     }
   ],
   "benefit": "Channel positive energy to heal creatures and alleviate fear conditions",

@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "neutral good alignment"
+      "type": "alignment",
+      "allowed": [
+        "neutral-good"
+      ]
     }
   ],
   "benefit": "It is your mission to do as much good as possible.",

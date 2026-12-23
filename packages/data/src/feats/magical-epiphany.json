@@ -8,8 +8,8 @@
       "description": "Ability to prepare spells"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Nethys"
+      "type": "deity",
+      "id": "deity-nethys"
     }
   ],
   "benefit": "Once per day, prepare a spell in an open spell slot as a standard action",

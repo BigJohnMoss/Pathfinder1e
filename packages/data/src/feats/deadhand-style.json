@@ -22,8 +22,15 @@
       "id": "ki-pool"
     },
     {
-      "type": "rule",
-      "description": "nongood alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral",
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "You are hard to scare and your unarmed strikes can make foes shaken",

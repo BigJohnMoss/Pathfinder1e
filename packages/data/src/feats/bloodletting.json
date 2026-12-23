@@ -4,8 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Worshiper of Zon-Kuthon"
+      "type": "deity",
+      "id": "deity-zon-kuthon"
     }
   ],
   "benefit": "Deal 1 bleed damage when you threaten a critical hit with a piercing or slashing weapon",

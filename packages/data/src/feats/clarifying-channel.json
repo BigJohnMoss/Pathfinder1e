@@ -8,8 +8,8 @@
       "id": "channel-energy"
     },
     {
-      "type": "rule",
-      "description": "worshiper of Shelyn"
+      "type": "deity",
+      "id": "deity-shelyn"
     }
   ],
   "benefit": "Channel positive energy to heal and grant extra save against charms and compulsions",

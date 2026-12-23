@@ -13,8 +13,12 @@
       "description": "base Will save +10"
     },
     {
-      "type": "rule",
-      "description": "any lawful alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "lawful-neutral",
+        "lawful-evil"
+      ]
     },
     {
       "type": "rule",

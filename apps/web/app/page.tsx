@@ -1837,6 +1837,7 @@ export default function Home() {
       classId: characterClass.id,
       classLevels: featClassLevelMap,
       deityId: featDeityId,
+      alignment,
       ancestryId,
       size: ancestry.size,
       classLevel: level,
@@ -1868,6 +1869,7 @@ export default function Home() {
     },
     [
       abilities,
+      alignment,
       ancestry.size,
       ancestryId,
       casterLevel,
