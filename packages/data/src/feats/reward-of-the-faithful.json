@@ -9,8 +9,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "alignment must match that of your worshiped deity"
+      "type": "worship",
+      "requirement": "matching-alignment"
     }
   ],
   "benefit": "Gain an increased effect from magic and healing from fellow worshipers of your deity.",

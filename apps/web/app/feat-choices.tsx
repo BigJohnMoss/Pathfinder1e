@@ -41,6 +41,12 @@ const prerequisiteLabel = (prerequisite: Prerequisite, featNames: Map<string, st
   if (prerequisite.type === "feature") return `Feature: ${prerequisite.id}`;
   if (prerequisite.type === "spell-access") return `Able to cast: ${prerequisite.id.replaceAll("-", " ")}`;
   if (prerequisite.type === "deity") return `Worships ${prerequisite.id.replace(/^deity-/, "").split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")}`;
+  if (prerequisite.type === "worship") return {
+    any: "Worships a deity",
+    "good-deity": "Worships a good deity",
+    "matching-alignment": "Alignment matches worshipped deity",
+    "within-one-step": "Alignment within one step of worshipped deity",
+  }[prerequisite.requirement];
   if (prerequisite.type === "alignment") return "Alignment " + prerequisite.allowed.map(characterAlignmentLabel).join(" or ");
   if (prerequisite.type === "rule") return `Manual requirement: ${prerequisite.description}`;
   return "id" in prerequisite ? `Ancestry: ${prerequisite.id}` : prerequisite.type;

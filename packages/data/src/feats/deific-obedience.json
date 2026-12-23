@@ -9,8 +9,8 @@
       "minimum": 3
     },
     {
-      "type": "rule",
-      "description": "must worship a deity"
+      "type": "worship",
+      "requirement": "any"
     }
   ],
   "benefit": "Gain spell-like and other abilities in exchange for performing a daily obedience",

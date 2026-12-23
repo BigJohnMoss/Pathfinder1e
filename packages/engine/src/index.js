@@ -1,3 +1,4 @@
+import { alignmentsWithinOneStep } from "./cleric-alignment.js";
 import { normalizeResistEnergy } from "./resist-energy.js";
 import { normalizeCompanionState } from "./companions.js";
 import { archetypeCompanionEffectiveLevel, inferArchetypeCompanionGrants, inferredArchetypeCompanionGrantDetails, resolvedArchetypeCompanionGrants } from "./archetype-companions.js";
@@ -3116,6 +3117,17 @@ function prerequisiteMet(prerequisite, context) {
     return context.ancestryId === prerequisite.id;
   if (prerequisite.type === "deity")
     return context.deityId === prerequisite.id;
+  if (prerequisite.type === "worship") {
+    const deityAlignment = context.deityAlignment;
+    if (!characterAlignments.includes(deityAlignment)) return false;
+    if (prerequisite.requirement === "any") return true;
+    if (prerequisite.requirement === "good-deity") return deityAlignment.endsWith("-good");
+    if (!characterAlignments.includes(context.alignment)) return false;
+    if (prerequisite.requirement === "matching-alignment") return context.alignment === deityAlignment;
+    if (prerequisite.requirement === "within-one-step")
+      return alignmentsWithinOneStep([{ alignment: context.alignment }], deityAlignment).length > 0;
+    return false;
+  }
   if (prerequisite.type === "alignment")
     return characterAlignments.includes(context.alignment) && Array.isArray(prerequisite.allowed)
       && prerequisite.allowed.includes(context.alignment);

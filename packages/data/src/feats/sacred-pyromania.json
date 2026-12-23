@@ -8,8 +8,8 @@
       "description": "Goblin"
     },
     {
-      "type": "rule",
-      "description": "worshipper of Sarenrae"
+      "type": "deity",
+      "id": "deity-sarenrae"
     }
   ],
   "benefit": "Fire damage you deal always affects incorporeal creatures",

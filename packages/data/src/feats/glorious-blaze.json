@@ -8,8 +8,8 @@
       "description": "Goblin"
     },
     {
-      "type": "rule",
-      "description": "worshipper of Sarenrae"
+      "type": "deity",
+      "id": "deity-sarenrae"
     }
   ],
   "benefit": "Preform a wild dance in honor of Sarenrae to aid your allies",

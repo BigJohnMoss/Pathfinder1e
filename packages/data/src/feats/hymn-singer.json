@@ -16,8 +16,8 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "worshiper of a good deity"
+      "type": "worship",
+      "requirement": "good-deity"
     }
   ],
   "benefit": "Weave holy scripture into your performance to keep vampires at bay",

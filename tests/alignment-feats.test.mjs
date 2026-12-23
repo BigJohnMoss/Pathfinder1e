@@ -42,7 +42,7 @@ test("alignment validation rejects empty, duplicate, or invalid choices", () => 
 
 test("all migrated alignment gates are valid and preserve other prerequisites", () => {
   const withAlignment = data.feats.filter((feat) => feat.prerequisites.some(({ type }) => type === "alignment"));
-  assert.equal(withAlignment.length, 64);
+  assert.equal(withAlignment.length, 66);
   for (const feat of withAlignment) {
     assert.deepEqual(validatePrerequisites(feat.prerequisites), [], feat.id);
   }

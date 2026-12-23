@@ -22,8 +22,8 @@
       "description": "BAB +4"
     },
     {
-      "type": "rule",
-      "description": "worships Iomedae"
+      "type": "deity",
+      "id": "deity-iomedae"
     }
   ],
   "benefit": "Unlock fighter-only feats for longswords",

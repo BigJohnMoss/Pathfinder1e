@@ -5,7 +5,7 @@ const hasComponent = (alignment, component) => alignment.split("-").includes(com
 const matchingComponent = (component) => characterAlignments.filter((alignment) => hasComponent(alignment, component));
 
 export function parseAlignmentClause(description) {
-  const clause = description.trim().toLowerCase().replace(/\.$/, "");
+  const clause = description.trim().toLowerCase().replace(/^must be /, "").replace(/\.$/, "");
   const names = clause.replace(/(?:\s+alignment)$/, "").split(/\s+or\s+/);
   const choices = names.map((value) => {
     const name = value.replace(/^any\s+/, "");
