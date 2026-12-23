@@ -8,8 +8,8 @@
       "minimum": 11
     },
     {
-      "type": "rule",
-      "description": "sylph"
+      "type": "ancestry",
+      "id": "sylph"
     }
   ],
   "benefit": "You no longer need to breathe",

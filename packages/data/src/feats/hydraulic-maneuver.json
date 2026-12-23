@@ -8,8 +8,8 @@
       "description": "Hydraulic push spell-like ability"
     },
     {
-      "type": "rule",
-      "description": "undine"
+      "type": "ancestry",
+      "id": "undine"
     }
   ],
   "benefit": "Use hydraulic push with more combat maneuvers",

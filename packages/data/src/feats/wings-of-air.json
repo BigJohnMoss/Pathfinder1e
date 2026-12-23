@@ -12,8 +12,8 @@
       "minimum": 9
     },
     {
-      "type": "rule",
-      "description": "sylph"
+      "type": "ancestry",
+      "id": "sylph"
     }
   ],
   "benefit": "Increased save against air/electricity effects, gain a supernatural fly speed",

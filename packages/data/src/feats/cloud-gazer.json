@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Sylph"
+      "type": "ancestry",
+      "id": "sylph"
     }
   ],
   "benefit": "See through fog, mist, and clouds",

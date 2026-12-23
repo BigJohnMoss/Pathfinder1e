@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Undine"
+      "type": "ancestry",
+      "id": "undine"
     }
   ],
   "benefit": "Gain the amphibious quality and increase your swim speed",
