@@ -8,8 +8,8 @@
       "id": "sharptooth"
     },
     {
-      "type": "rule",
-      "description": "ratfolk"
+      "type": "ancestry",
+      "id": "ratfolk"
     }
   ],
   "benefit": "Ignore hardness with your powerful bite",

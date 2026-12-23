@@ -8,8 +8,8 @@
       "id": "favored-enemy"
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Improve your resistance against spells from your hated foe",

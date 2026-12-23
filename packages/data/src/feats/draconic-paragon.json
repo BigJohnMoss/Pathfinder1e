@@ -20,8 +20,8 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "+2 save vs. sleep/paralysis, breath weapon increases in potential",

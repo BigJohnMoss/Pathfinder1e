@@ -12,8 +12,8 @@
       "id": "tunnel-rat"
     },
     {
-      "type": "rule",
-      "description": "ratfolk"
+      "type": "ancestry",
+      "id": "ratfolk"
     }
   ],
   "benefit": "Gain a limited burrow speed",

@@ -9,8 +9,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     },
     {
       "type": "rule",

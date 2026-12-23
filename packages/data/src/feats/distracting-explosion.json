@@ -8,8 +8,8 @@
       "id": "bomb"
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Reduce your bomb’s damage for an opportunity at distraction",

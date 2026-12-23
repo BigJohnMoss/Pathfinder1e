@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     }
   ],
   "benefit": "+2 save vs. evil effects and Con checks to stabilize, nearby evil creatures take damage when you bleed",

@@ -16,8 +16,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "oread"
+      "type": "ancestry",
+      "id": "oread"
     }
   ],
   "benefit": "Gain the earth glide ability",

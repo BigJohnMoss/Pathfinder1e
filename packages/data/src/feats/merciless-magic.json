@@ -8,8 +8,8 @@
       "id": "spells"
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Enemies under a negative condition find it harder to resist your spells",

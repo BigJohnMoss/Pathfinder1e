@@ -4,8 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Ifrit"
+      "type": "ancestry",
+      "id": "ifrit"
     }
   ],
   "benefit": "+2 save vs. fire/light spells, deal fire damage with weapons you wield",

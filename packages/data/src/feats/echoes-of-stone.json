@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Oread"
+      "type": "ancestry",
+      "id": "oread"
     }
   ],
   "benefit": "+4 Perception when underground, +4 Survival to avoid becoming lost in caverns/rocky areas",

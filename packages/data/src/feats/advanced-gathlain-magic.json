@@ -13,8 +13,8 @@
       "minimum": 3
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Gain additional spell-like abilities",

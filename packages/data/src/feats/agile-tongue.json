@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Grippli"
+      "type": "ancestry",
+      "id": "grippli"
     }
   ],
   "benefit": "Your tongue becomes capable of manipulating small items or stealing objects",

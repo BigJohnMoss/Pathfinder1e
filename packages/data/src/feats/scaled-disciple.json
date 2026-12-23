@@ -8,8 +8,8 @@
       "description": "Ability to spontaneously cast divine spells"
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Increased effectiveness with the dragon domain/subdomains",

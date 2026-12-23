@@ -8,8 +8,8 @@
       "id": "draconic-aspect"
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "+2 save vs. sleep/paralysis, grow a pair of wings for gliding",

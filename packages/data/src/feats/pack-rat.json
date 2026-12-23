@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Ratfolk"
+      "type": "ancestry",
+      "id": "ratfolk"
     }
   ],
   "benefit": "Locate random items on your person when needed",

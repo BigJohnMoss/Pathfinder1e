@@ -8,8 +8,8 @@
       "id": "angelic-blood"
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     }
   ],
   "benefit": "-2 Disguise and Stealth, but gain a benefit based on metallic affinity of your flesh",

@@ -12,8 +12,8 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "ifrit"
+      "type": "ancestry",
+      "id": "ifrit"
     }
   ],
   "benefit": "+4 save vs. fire/light spells, deal extra damage with Scorching Weapons",

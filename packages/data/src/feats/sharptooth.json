@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Ratfolk"
+      "type": "ancestry",
+      "id": "ratfolk"
     }
   ],
   "benefit": "Gain a bite attack",

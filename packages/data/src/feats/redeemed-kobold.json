@@ -12,8 +12,8 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Bonus to Diplomacy and channel energy",

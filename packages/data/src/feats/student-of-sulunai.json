@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     }
   ],
   "benefit": "Give creatures rerolling a check a +2 insight bonus",

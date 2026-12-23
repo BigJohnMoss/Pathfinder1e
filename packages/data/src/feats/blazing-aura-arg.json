@@ -16,8 +16,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "ifrit"
+      "type": "ancestry",
+      "id": "ifrit"
     }
   ],
   "benefit": "Create an aura of heat around you after using Scorching Weapons",

@@ -12,8 +12,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Gain fire resistance 5, +1 caster/alchemist level with fire spells or fire bombs",

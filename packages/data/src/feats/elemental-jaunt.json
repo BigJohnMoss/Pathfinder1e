@@ -8,20 +8,25 @@
       "minimum": 15
     },
     {
-      "type": "rule",
-      "description": "ifrit"
-    },
-    {
-      "type": "rule",
-      "description": "oread"
-    },
-    {
-      "type": "rule",
-      "description": "sylph"
-    },
-    {
-      "type": "rule",
-      "description": "or undine"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "ancestry",
+          "id": "ifrit"
+        },
+        {
+          "type": "ancestry",
+          "id": "oread"
+        },
+        {
+          "type": "ancestry",
+          "id": "sylph"
+        },
+        {
+          "type": "ancestry",
+          "id": "undine"
+        }
+      ]
     }
   ],
   "benefit": "Cast plane shift 1/day to return to the plane of your ancestors",

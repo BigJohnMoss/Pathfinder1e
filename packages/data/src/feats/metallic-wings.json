@@ -16,8 +16,8 @@
       "id": "angel-wings"
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     },
     {
       "type": "level",

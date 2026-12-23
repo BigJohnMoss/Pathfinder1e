@@ -4,20 +4,25 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Ifrit"
-    },
-    {
-      "type": "rule",
-      "description": "oread"
-    },
-    {
-      "type": "rule",
-      "description": "sylph"
-    },
-    {
-      "type": "rule",
-      "description": "or undine"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "ancestry",
+          "id": "ifrit"
+        },
+        {
+          "type": "ancestry",
+          "id": "oread"
+        },
+        {
+          "type": "ancestry",
+          "id": "sylph"
+        },
+        {
+          "type": "ancestry",
+          "id": "undine"
+        }
+      ]
     }
   ],
   "benefit": "Deal +1 damage of an energy type linked to your race",

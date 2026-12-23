@@ -21,8 +21,8 @@
       "minimum": 15
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Dramatically enhance your spell-like abilities",

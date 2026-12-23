@@ -17,8 +17,8 @@
       "minimum": 9
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "You can meld with trees and serve as a bonded tree of a dryad",

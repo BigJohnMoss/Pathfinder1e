@@ -8,8 +8,8 @@
       "id": "hobgoblin-discipline"
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Cause damage to break an ally from an ongoing mind-affecting effect",

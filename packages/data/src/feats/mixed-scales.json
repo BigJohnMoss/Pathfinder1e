@@ -8,8 +8,8 @@
       "description": "Draconic Aspect ARG or dragon-scaled racial trait ARG"
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Gain the powers of two scale colors",

@@ -8,8 +8,8 @@
       "id": "angelic-blood"
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     },
     {
       "type": "level",

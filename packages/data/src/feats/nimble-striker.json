@@ -13,8 +13,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "catfolk"
+      "type": "ancestry",
+      "id": "catfolk"
     },
     {
       "type": "rule",

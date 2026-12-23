@@ -8,8 +8,8 @@
       "minimum": 9
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Reroll a failed Will save against a mind-affecting ability",

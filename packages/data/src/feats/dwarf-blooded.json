@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Oread"
+      "type": "ancestry",
+      "id": "oread"
     }
   ],
   "benefit": "Learn the dwarven racial traits \"slow and steady\" and \"stonecunning\"",

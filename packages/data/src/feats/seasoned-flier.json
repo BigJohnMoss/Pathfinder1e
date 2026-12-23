@@ -18,8 +18,8 @@
       "description": "fly speed"
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Improve your flying maneuverability",

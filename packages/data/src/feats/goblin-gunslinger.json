@@ -4,8 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Wield Medium firearms without penalty",
