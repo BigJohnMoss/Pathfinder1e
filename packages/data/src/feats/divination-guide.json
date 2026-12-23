@@ -12,8 +12,8 @@
       "description": "ability to cast augury or divination"
     },
     {
-      "type": "rule",
-      "description": "must worship a deity"
+      "type": "worship",
+      "requirement": "any"
     }
   ],
   "benefit": "Your divinations steer you from danger and grant a +1 bonus on saving throws",

@@ -16,8 +16,8 @@
       "id": "domain"
     },
     {
-      "type": "rule",
-      "description": "same alignment as patron deity"
+      "type": "worship",
+      "requirement": "matching-alignment"
     }
   ],
   "benefit": "Expend a use of channel energy to gain a boon associated with your deity",

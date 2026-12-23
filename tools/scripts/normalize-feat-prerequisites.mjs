@@ -85,6 +85,14 @@ const supportedFeatureAliases = new Map([
   ["ki-pool", "ki-pool"],
 ]);
 
+const worshipRequirements = new Map([
+  ["must worship a deity", "any"],
+  ["worshiper of a good deity", "good-deity"],
+  ["alignment must match that of your worshiped deity", "matching-alignment"],
+  ["same alignment as patron deity", "matching-alignment"],
+  ["alignment must be within one step of your deity's", "within-one-step"],
+]);
+
 const parseAtomicRule = (description) => {
   const text = description.trim().replace(/\.$/, "");
   if (!text || /^or\b/i.test(text)) return null;
@@ -92,7 +100,14 @@ const parseAtomicRule = (description) => {
   if (match) return { type: "any", prerequisites: [{ type: "bab", minimum: Number(match[1]) }, { type: "class-level", classId: "monk", minimum: Number(match[2]) }] };
   const alignment = parseAlignmentClause(text);
   if (alignment) return alignment;
-  match = text.match(/^(?:must be a )?worshiper of (.+)$/i);
+  const worshipRequirement = worshipRequirements.get(text.toLowerCase().replaceAll("\u2019", "'"));
+  if (worshipRequirement) return { type: "worship", requirement: worshipRequirement };
+  match = text.match(/^(?:(?:must be a )?worshipp?er of |worships |patron deity )(.+)$/i);
+  if (match) {
+    const deityId = deityIdByName.get(match[1].toLocaleLowerCase());
+    if (deityId) return { type: "deity", id: deityId };
+  }
+  match = text.match(/^(.+) as patron deity$/i);
   if (match) {
     const deityId = deityIdByName.get(match[1].toLocaleLowerCase());
     if (deityId) return { type: "deity", id: deityId };
@@ -186,7 +201,7 @@ const parseAtomicRule = (description) => {
   const withoutCitation = text
     .replace(/\s+(?:ACG|APG|ARG|ISG|ISM|ISWG|OA|TG|UC|UI|UM)(?:\s+feat)?$/i, "")
     .replace(/\s+feat$/i, "");
-  const featId = featIdByName.get(withoutCitation.toLocaleLowerCase());
+  const featId = featIdByName.get(withoutCitation.toLocaleLowerCase()) ?? featIdByName.get(withoutCitation.toLocaleLowerCase().replaceAll("\u2019", "'"));
   if (featId) return { type: "feat", id: featId };
   const alternatives = text.split(/\s+or\s+/i);
   if (alternatives.length > 1) {

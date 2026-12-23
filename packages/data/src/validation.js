@@ -1,5 +1,5 @@
 const abilityNames = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
-const prerequisiteTypes = ["level", "class-level", "caster-level", "spell-level", "ability", "bab", "skill", "save", "feat", "feature", "spell-access", "deity", "alignment", "rule", "ancestry", "size", "matching-choice", "choice-value", "any"];
+const prerequisiteTypes = ["level", "class-level", "caster-level", "spell-level", "ability", "bab", "skill", "save", "feat", "feature", "spell-access", "deity", "worship", "alignment", "rule", "ancestry", "size", "matching-choice", "choice-value", "any"];
 const alignments = ["lawful-good", "neutral-good", "chaotic-good", "lawful-neutral", "neutral", "chaotic-neutral", "lawful-evil", "neutral-evil", "chaotic-evil"];
 const sizes = ["fine", "diminutive", "tiny", "small", "medium", "large", "huge", "gargantuan", "colossal"];
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -24,6 +24,7 @@ export function validatePrerequisites(prerequisites, { nested = false } = {}) {
     if (prerequisite.type === "save" && !["fortitude", "reflex", "will"].includes(prerequisite.key)) errors.push("save prerequisite has an invalid save key");
     if (["feat", "feature", "spell-access"].includes(prerequisite.type) && (!prerequisite.id || !idPattern.test(prerequisite.id))) errors.push(`${prerequisite.type} prerequisite needs a valid id`);
     if (prerequisite.type === "deity" && (typeof prerequisite.id !== "string" || !/^deity-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(prerequisite.id))) errors.push("deity prerequisite needs a valid deity id");
+    if (prerequisite.type === "worship" && !["any", "good-deity", "matching-alignment", "within-one-step"].includes(prerequisite.requirement)) errors.push("worship prerequisite needs a valid requirement");
     if (prerequisite.type === "alignment" && (
       !Array.isArray(prerequisite.allowed) || !prerequisite.allowed.length
       || new Set(prerequisite.allowed).size !== prerequisite.allowed.length

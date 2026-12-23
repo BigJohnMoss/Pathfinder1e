@@ -9,16 +9,18 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "Believer’s Boon"
+      "type": "feat",
+      "id": "believers-boon"
     },
     {
-      "type": "rule",
-      "description": "must be lawful good"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good"
+      ]
     },
     {
-      "type": "rule",
-      "description": "alignment must be within one step of your deity’s"
+      "type": "worship",
+      "requirement": "within-one-step"
     }
   ],
   "benefit": "Use lay on hands once per day",

@@ -13,8 +13,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "alignment must match that of your worshiped deity"
+      "type": "worship",
+      "requirement": "matching-alignment"
     }
   ],
   "benefit": "Plus 2 HD to qualify for boons, choose from among evangelist, exalted or sentinal boons",

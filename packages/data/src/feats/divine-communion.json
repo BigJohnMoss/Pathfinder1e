@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "alignment must match that of your worshiped deity"
+      "type": "worship",
+      "requirement": "matching-alignment"
     }
   ],
   "benefit": "Learn whether or not your deity would approve or disapprove of a particular course of action.",

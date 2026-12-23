@@ -14,8 +14,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "alignment must match that of your worshiped deity"
+      "type": "worship",
+      "requirement": "matching-alignment"
     }
   ],
   "benefit": "Gain a spell-like ability from one of your deities domains",

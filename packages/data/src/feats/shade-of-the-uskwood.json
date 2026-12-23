@@ -10,8 +10,8 @@
       ]
     },
     {
-      "type": "rule",
-      "description": "patron deity Zon-Kuthon"
+      "type": "deity",
+      "id": "deity-zon-kuthon"
     }
   ],
   "benefit": "Add sinister spells to druid spell list",

@@ -111,6 +111,7 @@ import {
   availableOptions,
   bardicPerformanceRounds,
   characterCombatStats,
+  characterAlignments,
   combatSizeModifier,
   combatManeuverSize,
   combatManeuverAbilityModifier,
@@ -1808,10 +1809,12 @@ export default function Home() {
         .filter((id): id is string => Boolean(id)),
     [effectiveSelectedOptionIds],
   );
+  const deityChoiceFeatures = useMemo(() => selectableProgressionFeatures.filter((feature) =>
+    feature.choiceRequired && (feature.id.endsWith("-deity-1") || /-deit(?:y|ies)$/.test(feature.optionGroupId ?? "")),
+  ), [selectableProgressionFeatures]);
   const selectedDeitiesByClass = useMemo(() => {
     const deities = new Map<string, CharacterOption>();
-    for (const feature of selectableProgressionFeatures) {
-      if (!feature.choiceRequired || !feature.id.endsWith("-deity-1")) continue;
+    for (const feature of deityChoiceFeatures) {
       const selectedId = selectedOptions[feature.id];
       if (!selectedId || (feature.optionChoiceIds?.length && !feature.optionChoiceIds.includes(selectedId))) continue;
       const deity = optionGroups.find(({ id }) => id === feature.optionGroupId)?.options.find(({ id }) => id === selectedId);
@@ -1820,14 +1823,17 @@ export default function Home() {
       deities.set(owner, deity);
     }
     return deities;
-  }, [characterClass.id, optionGroups, selectableProgressionFeatures, selectedOptions]);
+  }, [characterClass.id, optionGroups, deityChoiceFeatures, selectedOptions]);
   const worshipChoices = optionGroups.find(({ id }) => id === "cleric-deities")?.options ?? [];
-  const hasClassDeityChoice = selectableProgressionFeatures.some(({ id, choiceRequired }) => choiceRequired && id.endsWith("-deity-1"));
+  const hasClassDeityChoice = deityChoiceFeatures.length > 0;
   const chosenClassDeities = [...new Map([...selectedDeitiesByClass.values()].map((deity) => [deity.name.toLowerCase(), deity])).values()];
   const classDeity = chosenClassDeities.length === 1 ? chosenClassDeities[0] : undefined;
   const featDeityId = hasClassDeityChoice
     ? worshipChoices.find(({ name }) => name.toLowerCase() === classDeity?.name.toLowerCase())?.id
     : worshipChoices.find(({ id }) => id === worshippedDeityId)?.id;
+  const selectedDeityAlignment = worshipChoices.find(({ id }) => id === featDeityId)?.alignment
+    ?? (hasClassDeityChoice ? classDeity?.alignment : undefined);
+  const featDeityAlignment = characterAlignments.find((entry) => entry === selectedDeityAlignment);
   const featContext = useMemo(
     () => {
       const bardLevelAsBab = selectedArchetypes.some((archetype) => archetype.featPrerequisiteBabUsesClassLevel)
@@ -1837,6 +1843,7 @@ export default function Home() {
       classId: characterClass.id,
       classLevels: featClassLevelMap,
       deityId: featDeityId,
+      deityAlignment: featDeityAlignment,
       alignment,
       ancestryId,
       size: ancestry.size,
@@ -1875,6 +1882,7 @@ export default function Home() {
       casterLevel,
       characterClass.id,
       featClassLevelMap,
+      featDeityAlignment,
       featDeityId,
       featSpellIds,
       featSpellLevels,

@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "Lamashtu as patron deity"
+      "type": "deity",
+      "id": "deity-lamashtu"
     }
   ],
   "benefit": "Identify yourself as favored of Lamashtu, invoke her name to deform your enemies",
