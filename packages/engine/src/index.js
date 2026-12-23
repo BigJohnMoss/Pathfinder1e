@@ -3099,7 +3099,7 @@ export function prerequisitesMet(prerequisites, context) {
 
 const heritageAncestryOptions = new Map([
   ["racial-heritage", new Set(["catfolk", "dwarf", "elf", "gnome", "goblin", "grippli", "half-elf", "half-orc", "halfling", "hobgoblin", "kobold", "orc", "ratfolk", "triaxian", "vanara"])],
-  ["planar-heritage", new Set(["aasimar", "ifrit", "oread", "sylph", "undine"])],
+  ["planar-heritage", new Set(["aasimar", "ifrit", "oread", "sylph", "tiefling", "undine"])],
 ]);
 
 function ancestryMatches(id, context) {
@@ -3197,6 +3197,8 @@ function prerequisiteMet(prerequisite, context) {
     return context.skillRanks?.[prerequisite.key] >= prerequisite.minimum;
   if (prerequisite.type === "feature")
     return context.featureIds?.includes(prerequisite.id);
+  if (prerequisite.type === "racial-trait")
+    return context.racialTraitIds?.includes(prerequisite.id) ?? false;
   if (prerequisite.type === "spell-access")
     return context.spellIds?.includes(prerequisite.id);
   if (prerequisite.type === "rule") return false;

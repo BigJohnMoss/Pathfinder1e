@@ -16,12 +16,8 @@
       "minimum": 6
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "1/day when fighting defensively or using Desperate Swing, negate the attack penalty",

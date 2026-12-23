@@ -8,12 +8,8 @@
       "description": "Arcane spellcaster"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal Jinx trait"
+      "type": "racial-trait",
+      "id": "halfling-jinx"
     }
   ],
   "benefit": "Sacrifice arcane spells to make your jinxes harder to resist",

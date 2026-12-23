@@ -4,20 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fleet"
+      "type": "racial-trait",
+      "id": "halfling-fleet-of-foot"
     },
     {
-      "type": "rule",
-      "description": "of foot racial trait"
-    },
-    {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "+2 Acrobatics and Climb",
@@ -25,5 +17,11 @@
     "title": "Advanced Race Guide",
     "page": 67,
     "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Sure%20and%20Fleet"
+  },
+  "effects": {
+    "skillBonuses": {
+      "Acrobatics": 2,
+      "Climb": 2
+    }
   }
 }

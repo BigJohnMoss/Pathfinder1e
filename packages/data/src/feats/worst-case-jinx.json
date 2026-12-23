@@ -9,12 +9,8 @@
       "minimum": 5
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal Jinx trait"
+      "type": "racial-trait",
+      "id": "halfling-jinx"
     }
   ],
   "benefit": "Hinder the effects of beneficial spells with your jinx",

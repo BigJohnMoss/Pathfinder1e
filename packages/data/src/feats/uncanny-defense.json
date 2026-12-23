@@ -12,12 +12,8 @@
       "minimum": 3
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "Gain bonus to Reflex saves and CMD when fighting defensively or taking total defense",

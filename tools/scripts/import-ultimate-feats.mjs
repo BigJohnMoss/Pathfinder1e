@@ -1,4 +1,5 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { featNameMatch } from "./feat-name-match.mjs";
 
 const books = [
   {
@@ -104,10 +105,10 @@ function parseSingleRequirement(segment, currentName) {
 
   for (const [lowerName, id] of featNamesLongestFirst) {
     if (lowerName === currentName.toLowerCase()) continue;
-    const index = remainder.toLowerCase().indexOf(lowerName);
-    if (index < 0) continue;
+    const match = featNameMatch(remainder, lowerName);
+    if (!match) continue;
     prerequisites.push({ type: "feat", id });
-    remainder = `${remainder.slice(0, index)} ${remainder.slice(index + lowerName.length)}`;
+    remainder = `${remainder.slice(0, match.index)} ${remainder.slice(match.index + match[0].length)}`;
   }
 
   remainder = remainder.replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s+/g, " ");

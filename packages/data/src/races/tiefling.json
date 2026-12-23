@@ -1,0 +1,29 @@
+{
+  "id": "tiefling",
+  "name": "Tiefling",
+  "size": "medium",
+  "speed": 30,
+  "type": "outsider",
+  "subtypes": ["native"],
+  "abilityModifiers": {
+    "fixed": {"dexterity": 2, "intelligence": 2, "charisma": -2}
+  },
+  "languages": {
+    "automatic": ["Common", "Abyssal or Infernal (choose one)"],
+    "bonus": ["Abyssal", "Draconic", "Dwarven", "Elven", "Gnome", "Goblin", "Halfling", "Infernal", "Orc"]
+  },
+  "traits": [
+    {"id": "tiefling-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
+    {"id": "tiefling-skilled", "name": "Skilled", "summary": "Gain +2 racial bonuses on Bluff and Stealth.", "skillBonuses": {"Bluff": 2, "Stealth": 2}},
+    {"id": "tiefling-darkness", "name": "Spell-Like Ability", "summary": "Use darkness once per day as a spell-like ability at your character level."},
+    {"id": "tiefling-cold-resistance", "name": "Fiendish Resistance (Cold)", "summary": "Gain cold resistance 5.", "energyResistance": {"energy": "cold", "value": 5}},
+    {"id": "tiefling-electricity-resistance", "name": "Fiendish Resistance (Electricity)", "summary": "Gain electricity resistance 5.", "energyResistance": {"energy": "electricity", "value": 5}},
+    {"id": "tiefling-fire-resistance", "name": "Fiendish Resistance (Fire)", "summary": "Gain fire resistance 5.", "energyResistance": {"energy": "fire", "value": 5}},
+    {"id": "tiefling-fiendish-sorcery", "name": "Fiendish Sorcery", "summary": "A sorcerer with the abyssal or infernal bloodline treats Charisma as 2 points higher for sorcerer class abilities."}
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 168,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Tiefling"
+  }
+}

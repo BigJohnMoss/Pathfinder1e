@@ -4,12 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "Retrieve a specific mundane item from your person",

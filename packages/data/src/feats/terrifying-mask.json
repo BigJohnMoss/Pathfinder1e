@@ -13,12 +13,8 @@
       "id": "monstrous-mask"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Use Intimidate in place of Sense Motive.",

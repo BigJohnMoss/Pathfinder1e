@@ -1,19 +1,15 @@
 {
   "id": "eclipse-strike",
   "name": "Eclipse Strike",
-  "type": "general",
+  "type": "teamwork",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fling"
+      "type": "ancestry",
+      "id": "tiefling"
     },
     {
-      "type": "rule",
-      "description": "Tie"
-    },
-    {
-      "type": "rule",
-      "description": "darkness racial spell-like ability"
+      "type": "racial-trait",
+      "id": "tiefling-darkness"
     }
   ],
   "benefit": "When flanking with another ally who has this feat, make an eclipse strike to blind a target",

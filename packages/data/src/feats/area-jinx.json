@@ -8,12 +8,8 @@
       "id": "widen-spell"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal Jinx trait"
+      "type": "racial-trait",
+      "id": "halfling-jinx"
     }
   ],
   "benefit": "Jinx multiple creatures at once",

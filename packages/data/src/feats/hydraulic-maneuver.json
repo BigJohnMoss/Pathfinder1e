@@ -4,8 +4,17 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Hydraulic push spell-like ability"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "undine-hydraulic-push"
+        },
+        {
+          "type": "rule",
+          "description": "Hydraulic push spell-like ability from another source"
+        }
+      ]
     },
     {
       "type": "ancestry",

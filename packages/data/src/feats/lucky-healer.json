@@ -4,16 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Adaptive luck racial trait"
+      "type": "racial-trait",
+      "id": "halfling-adaptable-luck"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "Use Adaptive Luck to reroll damage healed",

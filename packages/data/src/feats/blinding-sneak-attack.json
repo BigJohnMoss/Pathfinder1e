@@ -8,20 +8,25 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "darkness spell-like ability"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "tiefling-darkness"
+        },
+        {
+          "type": "rule",
+          "description": "Darkness spell-like ability from another source"
+        }
+      ]
     },
     {
       "type": "feature",
       "id": "sneak-attack"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Use your sneak attack to blind while in darkness.",

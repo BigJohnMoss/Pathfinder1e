@@ -13,12 +13,8 @@
       "id": "rage"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "+4 save vs. good spells and effects while raging.",

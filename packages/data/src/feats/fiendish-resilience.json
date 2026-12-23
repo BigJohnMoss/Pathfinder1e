@@ -13,12 +13,8 @@
       "id": "evasion"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Gain +4 bonus to Reflex save against a specific energy type.",

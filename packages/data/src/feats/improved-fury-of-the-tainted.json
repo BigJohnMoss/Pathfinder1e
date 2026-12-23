@@ -21,12 +21,8 @@
       "id": "rage"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Gain SR 10+levels against good spells while raging.",

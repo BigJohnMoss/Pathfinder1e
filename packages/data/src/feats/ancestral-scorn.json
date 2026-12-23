@@ -9,12 +9,8 @@
       "minimum": 5
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Sicken enemies when you demoralize them.",

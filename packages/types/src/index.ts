@@ -1075,6 +1075,7 @@ export type Prerequisite =
   | { type: "feat" | "feature" | "spell-access"; id: string }
   | { type: "deity"; id: string }
   | { type: "no-prior-feat"; id: string }
+  | { type: "racial-trait"; id: string }
   | { type: "worship"; requirement: "any" | "good-deity" | "matching-alignment" | "within-one-step" }
   | { type: "alignment"; allowed: Alignment[] }
   | { type: "rule"; description: string }
@@ -1196,6 +1197,7 @@ export interface CharacterAncestry {
     name: string;
     summary: string;
     replaces: string[];
+    baseSpeed?: number;
     weaponProficiencyChoice?: Array<"martial" | "exotic">;
     source?: SourceRef;
   }>;

@@ -8,16 +8,12 @@
       "minimum": 4
     },
     {
-      "type": "feat",
-      "id": "fling"
+      "type": "ancestry",
+      "id": "halfling"
     },
     {
-      "type": "rule",
-      "description": "hal"
-    },
-    {
-      "type": "rule",
-      "description": "low-blow racial trait"
+      "type": "racial-trait",
+      "id": "halfling-low-blow"
     }
   ],
   "benefit": "+2 critical confirmation against larger opponents, 1/day reroll a confirmation roll",

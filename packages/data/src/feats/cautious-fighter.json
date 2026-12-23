@@ -4,12 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "Increase your bonus when fighting defensively or using total defense",

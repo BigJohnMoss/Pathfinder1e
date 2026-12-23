@@ -8,20 +8,25 @@
       "id": "fiendish-darkness"
     },
     {
-      "type": "rule",
-      "description": "darkness spell-like ability"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "tiefling-darkness"
+        },
+        {
+          "type": "rule",
+          "description": "Darkness spell-like ability from another source"
+        }
+      ]
     },
     {
       "type": "caster-level",
       "minimum": 3
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "+2 CL when casting darkness ; use darkness as swift action with an evil spell.",

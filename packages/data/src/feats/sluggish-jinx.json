@@ -4,12 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal Jinx trait"
+      "type": "racial-trait",
+      "id": "halfling-jinx"
     }
   ],
   "benefit": "Apply the penalty of your jinx to the target's initiative and attack rolls",

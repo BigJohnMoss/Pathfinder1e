@@ -3,10 +3,11 @@
   "abilityModifiers":{"fixed":{"dexterity":2,"charisma":2,"strength":-2}},
   "languages":{"automatic":["Common","Halfling"],"bonus":"Dwarven, Elven, Gnome, Goblin"},
   "traits":[
+    {"id":"halfling-slow-speed","name":"Slow Speed","summary":"Base land speed is 20 feet."},
     {"id":"halfling-fearless","name":"Fearless","summary":"Gain +2 on saving throws against fear."},
     {"id":"halfling-luck","name":"Halfling Luck","summary":"Gain +1 on all saving throws."},
-    {"id":"halfling-keen-senses","name":"Keen Senses","summary":"Gain +2 Perception."},
-    {"id":"halfling-sure-footed","name":"Sure-Footed","summary":"Gain +2 Acrobatics and Climb."},
+    {"id":"halfling-keen-senses","name":"Keen Senses","summary":"Gain +2 Perception.","skillBonuses":{"Perception":2}},
+    {"id":"halfling-sure-footed","name":"Sure-Footed","summary":"Gain +2 Acrobatics and Climb.","skillBonuses":{"Acrobatics":2,"Climb":2}},
     {"id":"halfling-weapon-familiarity","name":"Weapon Familiarity","summary":"Gain sling proficiency and treat halfling weapons as martial."}
   ],
   "alternateTraits":[
@@ -17,7 +18,10 @@
     {"id":"halfling-swift-as-shadows","name":"Swift as Shadows","summary":"Reduce the Stealth penalty while moving by 5 and the sniping penalty by 10.","replaces":["halfling-sure-footed"]},
     {"id":"halfling-underfoot","name":"Underfoot","summary":"Gain +1 dodge AC against larger foes and +1 Reflex against trample.","replaces":["halfling-luck"]},
     {"id":"halfling-wanderlust","name":"Wanderlust","summary":"Gain +2 Knowledge (geography) and Survival and count caster level as one higher for movement effects.","replaces":["halfling-fearless","halfling-luck"]},
-    {"id":"halfling-warslinger","name":"Warslinger","summary":"Reload a sling as a free action while using two hands and provoking normally.","replaces":["halfling-sure-footed"]}
+    {"id":"halfling-warslinger","name":"Warslinger","summary":"Reload a sling as a free action while using two hands and provoking normally.","replaces":["halfling-sure-footed"]},
+    {"id":"halfling-adaptable-luck","name":"Adaptable Luck","summary":"Three uses per day grant a luck bonus to a check, attack, or save: +2 before the roll or +1 afterward.","replaces":["halfling-luck"],"source":{"title":"Advanced Race Guide","page":62,"url":"https://www.aonprd.com/RacesDisplay.aspx?ItemName=Halfling"}},
+    {"id":"halfling-jinx","name":"Halfling Jinx","summary":"At will, curse a visible creature within 30 feet as a standard action. Will DC 10 + half character level + Charisma modifier. On failure it takes -1 on saves for 24 hours or until another jinx attempt. A successful save grants 24 hours of immunity.","replaces":["halfling-luck"],"source":{"title":"Halflings of Golarion","page":27,"url":"https://www.aonprd.com/RacesDisplay.aspx?ItemName=Halfling"}},
+    {"id":"halfling-fleet-of-foot","name":"Fleet of Foot","summary":"Base land speed increases to 30 feet.","baseSpeed":30,"replaces":["halfling-slow-speed","halfling-sure-footed"],"source":{"title":"Advanced Race Guide","page":62,"url":"https://www.aonprd.com/RacesDisplay.aspx?ItemName=Halfling"}}
   ],
   "alternateTraitSource":{"title":"Advanced Player's Guide","page":null,"url":"https://legacy.aonprd.com/advancedPlayersGuide/advancedRaces.html#halflings"},
   "source":{"title":"Core Rulebook","page":null,"url":"https://aonprd.com/RacesDisplay.aspx?ItemName=Halfling"}
