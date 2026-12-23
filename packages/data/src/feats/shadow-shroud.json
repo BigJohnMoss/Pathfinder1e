@@ -8,8 +8,17 @@
       "id": "combat-reflexes"
     },
     {
-      "type": "rule",
-      "description": "darkness racial spell-like ability"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "tiefling-darkness"
+        },
+        {
+          "type": "rule",
+          "description": "Darkness racial spell-like ability from another source"
+        }
+      ]
     }
   ],
   "benefit": "Create a haze of darkness around you to grant concealment",

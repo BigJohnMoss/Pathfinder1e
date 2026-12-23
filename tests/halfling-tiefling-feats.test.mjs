@@ -28,7 +28,7 @@ test("the imported Halfling, Tiefling, and Jinx prerequisites no longer require 
   }
   assert.equal(counts.halfling,19);
   assert.equal(counts.tiefling,19);
-  assert.equal(counts.jinx,10);
+  assert.equal(counts.jinx,11);
   assert.deepEqual(feat("cautious-fighter").prerequisites,[{type:"ancestry",id:"halfling"}]);
   assert.deepEqual(feat("armor-of-the-pit").prerequisites,[{type:"ancestry",id:"tiefling"}]);
   assert.deepEqual(validatePrerequisites(feat("relentless-cheer").prerequisites), []);
@@ -43,6 +43,11 @@ test("base and alternate racial-trait gates enforce actual choices and other pre
   assert.equal(can("distant-jinx",base),false);
   assert.equal(can("relentless-cheer",{...base,racialTraitIds:["halfling-fearless","halfling-jinx"]}),false);
   assert.equal(can("distant-jinx",{...base,racialTraitIds:["halfling-jinx"]}),true);
+  for (const id of ["great-fortitude", "iron-will", "lightning-reflexes"]) {
+    assert.equal(can("bolster-jinx",{...base,racialTraitIds:["halfling-jinx"],selectedIds:[id]}),true);
+    assert.equal(can("bolster-jinx",{...base,selectedIds:[id]}),false);
+  }
+  assert.equal(can("bolster-jinx",{...base,racialTraitIds:["halfling-jinx"]}),false);
   assert.equal(can("fortunate-one",{...base,racialTraitIds:["halfling-adaptable-luck"]}),true);
   assert.equal(can("adaptive-fortune",{...base,racialTraitIds:["halfling-adaptable-luck"],selectedIds:["fortunate-one"],classLevel:9}),false);
   assert.equal(can("adaptive-fortune",{...base,racialTraitIds:["halfling-adaptable-luck"],selectedIds:["fortunate-one"],classLevel:10}),true);
@@ -61,6 +66,8 @@ test("Tiefling has base resistances and physical trait eligibility with Planar H
   assert.deepEqual(tiefling.traits.flatMap(t=>t.energyResistance?[t.energyResistance]:[]),[{energy:"cold",value:5},{energy:"electricity",value:5},{energy:"fire",value:5}]);
   const base={ancestryId:"tiefling",racialTraitIds:tiefling.traits.map(({id})=>id)};
   assert.equal(can("fiendish-darkness",base),true);
+  assert.equal(can("shadow-shroud",{...base,selectedIds:["combat-reflexes"]}),true);
+  assert.equal(can("shadow-shroud",base),false);
   assert.equal(can("improved-fiendish-sorcery",base),true);
   assert.equal(can("blinding-sneak-attack",{...base,baseAttackBonus:5,featureIds:["sneak-attack"]}),true);
   assert.equal(can("blinding-sneak-attack",{...base,baseAttackBonus:4,featureIds:["sneak-attack"]}),false);
