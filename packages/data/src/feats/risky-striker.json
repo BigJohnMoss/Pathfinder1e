@@ -8,12 +8,8 @@
       "minimum": 1
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "-1 AC to gain +2 damage vs. larger enemies, scales with BAB",

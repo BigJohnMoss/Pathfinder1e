@@ -825,12 +825,15 @@ export default function Home() {
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
-  const effectiveRacialTraits = useMemo(() => {
-    const replacedIds = new Set((ancestry.alternateTraits ?? [])
-      .filter((trait) => selectedAlternateRacialTraitIds.includes(trait.id))
-      .flatMap((trait) => trait.replaces));
-    return ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
+  const effectiveAlternateRacialTraits = useMemo(() => {
+    const selectedIds = normalizeSelectedAlternateRacialTraits(selectedAlternateRacialTraitIds, ancestry.alternateTraits ?? []);
+    return (ancestry.alternateTraits ?? []).filter((trait) => selectedIds.includes(trait.id));
   }, [ancestry, selectedAlternateRacialTraitIds]);
+  const effectiveRacialTraits = useMemo(() => {
+    const replacedIds = new Set(effectiveAlternateRacialTraits.flatMap((trait) => trait.replaces));
+    return ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
+  }, [ancestry, effectiveAlternateRacialTraits]);
+  const racialBaseSpeed = effectiveAlternateRacialTraits.find((trait) => trait.baseSpeed !== undefined)?.baseSpeed ?? ancestry.speed;
   const racialWeaponGrants = useMemo(() => (ancestry.alternateTraits ?? []).flatMap((trait) => {
     if (!trait.weaponProficiencyChoice || !selectedAlternateRacialTraitIds.includes(trait.id)) return [];
     const grant = racialWeaponGrant(trait.weaponProficiencyChoice, selectedRacialTraitChoices[trait.id], selectedRacialTraitChoices[trait.id + "-weapon-name"]);
@@ -1627,7 +1630,7 @@ export default function Home() {
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => characterLandSpeed(
-      felineSpeed ?? ancestry.speed,
+      felineSpeed ?? racialBaseSpeed,
       armorCategory,
       equipmentLoad,
       allSelectedArchetypes,
@@ -1652,7 +1655,7 @@ export default function Home() {
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, ancestry.speed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -1874,6 +1877,7 @@ export default function Home() {
         ]),
       ],
       spellIds: featSpellIds,
+      racialTraitIds: [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ id }) => id),
       selectedIds: selectedClassFeatIds,
       grantedFeatIds: grantedArmorFeatIds,
       selectedFeatChoices,
@@ -1889,6 +1893,8 @@ export default function Home() {
       featClassLevelMap,
       featDeityAlignment,
       featDeityId,
+      effectiveRacialTraits,
+      effectiveAlternateRacialTraits,
       featSpellIds,
       featSpellLevels,
       grantedArmorFeatIds,

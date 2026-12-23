@@ -8,12 +8,8 @@
       "description": "Darkvision 60 ft"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Gain low-light vision, improve darkvision to 120 ft.",

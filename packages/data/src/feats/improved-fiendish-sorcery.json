@@ -4,16 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Fiendish sorcery racial trait"
+      "type": "racial-trait",
+      "id": "tiefling-fiendish-sorcery"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Treat your Charisma as 2 higher with the Rakshasa or Shadow bloodlines.",

@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+
+test("Halfling feat eligibility follows the selected alternate racial traits and movement", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const open = () => button("Character & levels").click(); const close = () => button("Close").click();
+  await open(); await combo("Class").selectOption("fighter"); await combo("Ancestry").selectOption("halfling"); await close();
+  await tab("Actions");
+  const landSpeed = page.locator(".combat-panel dl div").filter({ has: page.getByText("Land speed", { exact: true }) }).locator("dd");
+  await expect(landSpeed).toHaveText("20 ft.");
+  await tab("Feats");
+  const search = page.getByRole("searchbox", { name: "Search feats" });
+  const status = (name: string) => page.locator("details.feat-card").filter({ has: page.locator("summary strong").filter({ hasText: new RegExp(`^${name}$`) }) }).locator(".feat-status");
+  const show = async (name: string) => { await combo("Availability").selectOption("all"); await search.fill(name); };
+  await show("Cautious Fighter"); await expect(status("Cautious Fighter")).toHaveText("Eligible");
+  await show("Distant Jinx"); await expect(status("Distant Jinx")).toHaveText("Locked");
+  await show("Relentless Cheer"); await expect(status("Relentless Cheer")).toHaveText("Eligible");
+  await tab("Basic info");
+  await page.getByRole("checkbox", { name: "Halfling Jinx", exact: true }).check();
+  await expect(page.getByRole("checkbox", { name: "Adaptable Luck", exact: true })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Fleet of Foot", exact: true }).check();
+  await tab("Actions"); await expect(landSpeed).toHaveText("30 ft.");
+  await tab("Feats"); await show("Distant Jinx"); await expect(status("Distant Jinx")).toHaveText("Eligible");
+  await show("Relentless Cheer"); await expect(status("Relentless Cheer")).toHaveText("Locked");
+  await show("Sure and Fleet"); await expect(status("Sure and Fleet")).toHaveText("Eligible");
+  await open(); await button("Save").click(); await close(); await page.reload(); await open(); await button("Load").click(); await close();
+  await tab("Feats"); await show("Distant Jinx"); await expect(status("Distant Jinx")).toHaveText("Eligible");
+  await tab("Basic info"); await page.getByRole("checkbox", { name: "Halfling Jinx", exact: true }).uncheck();
+  await page.getByRole("checkbox", { name: "Adaptable Luck", exact: true }).check();
+  await tab("Feats"); await show("Fortunate One"); await expect(status("Fortunate One")).toHaveText("Eligible");
+  await show("Distant Jinx"); await expect(status("Distant Jinx")).toHaveText("Locked");
+});
+
+test("Tiefling defenses and feats are available through the normal character builder", async ({ page }) => {
+  await page.goto("/");
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  await combo("Class").selectOption("fighter"); await combo("Ancestry").selectOption("tiefling");
+  await tab("Actions");
+  for (const damage of ["Cold", "Electricity", "Fire"]) await expect(page.getByText(`${damage} resistance 5`, { exact: true })).toBeVisible();
+  await expect(page.getByText("Darkvision 60 ft.", { exact: true })).toBeVisible();
+  await tab("Feats"); await combo("Availability").selectOption("all");
+  const search=page.getByRole("searchbox",{name:"Search feats"});
+  const status=(name:string)=>page.locator("details.feat-card").filter({has:page.locator("summary strong").filter({hasText:new RegExp(`^${name}$`)})}).locator(".feat-status");
+  await search.fill("Armor of the Pit"); await expect(status("Armor of the Pit")).toHaveText("Eligible");
+  await search.fill("Fiendish Darkness"); await expect(status("Fiendish Darkness")).toHaveText("Eligible");
+  await combo("Ancestry").selectOption("undine");
+  await expect(status("Fiendish Darkness")).toHaveText("Locked");
+  await search.fill("Hydraulic Maneuver"); await expect(status("Hydraulic Maneuver")).toHaveText("Eligible");
+});

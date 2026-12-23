@@ -4,12 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "+2 natural armor bonus or resistance 5 to two energy types",

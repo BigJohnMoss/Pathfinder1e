@@ -4,16 +4,21 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Craven racial trait or fearless racial trait"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "halfling-craven"
+        },
+        {
+          "type": "racial-trait",
+          "id": "halfling-fearless"
+        }
+      ]
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "Increase your resistance to fear",

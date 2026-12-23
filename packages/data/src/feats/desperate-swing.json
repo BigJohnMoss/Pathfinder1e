@@ -12,12 +12,8 @@
       "minimum": 1
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "hal"
+      "type": "ancestry",
+      "id": "halfling"
     }
   ],
   "benefit": "+4 critical confirmation when fighting defensively, make an attack with total defense 1/day",

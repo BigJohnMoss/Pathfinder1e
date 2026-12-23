@@ -752,6 +752,9 @@ for (const url of await jsonFiles("races/")) {
     }
   }
   for (const trait of ancestry.alternateTraits ?? []) {
+    if (trait.baseSpeed !== undefined && (!Number.isInteger(trait.baseSpeed) || trait.baseSpeed <= 0)) {
+      errors.push(`${trait.id}: baseSpeed must be a positive integer`);
+    }
     const categories = trait.weaponProficiencyChoice;
     if (categories !== undefined && (!Array.isArray(categories) || !categories.length
       || new Set(categories).size !== categories.length || categories.some(category => !["martial", "exotic"].includes(category)))) {

@@ -1,23 +1,19 @@
 {
   "id": "relentless-cheer",
   "name": "Relentless Cheer",
-  "type": "general",
+  "type": "teamwork",
   "prerequisites": [
     {
-      "type": "feat",
-      "id": "fling"
+      "type": "ancestry",
+      "id": "halfling"
     },
     {
-      "type": "rule",
-      "description": "Hal"
+      "type": "racial-trait",
+      "id": "halfling-fearless"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "fearless and hal luck racial traits"
+      "type": "racial-trait",
+      "id": "halfling-luck"
     }
   ],
   "benefit": "+1 on all saves, increasing to +3 vs. fear, when adjacent to allies who have this feat",

@@ -1,4 +1,5 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { featNameMatch } from "./feat-name-match.mjs";
 
 const arguments_ = process.argv.slice(2);
 const importAll = arguments_.includes("--all");
@@ -53,10 +54,10 @@ function parseSegment(segment, currentName) {
   consume(/\b(.+?)\s+class feature\b/i, (match) => ({ type: "feature", id: slug(match[1]) }));
   for (const [name, id] of namesLongestFirst) {
     if (name === currentName.toLowerCase()) continue;
-    const index = remainder.toLowerCase().indexOf(name);
-    if (index < 0) continue;
+    const match = featNameMatch(remainder, name);
+    if (!match) continue;
     prerequisites.push({ type: "feat", id });
-    remainder = `${remainder.slice(0, index)} ${remainder.slice(index + name.length)}`;
+    remainder = `${remainder.slice(0, match.index)} ${remainder.slice(match.index + match[0].length)}`;
   }
   remainder = remainder.replace(/^[,;\s]+|[,;\s]+$/g, "").replace(/\s+/g, " ");
   if (remainder && remainder !== "and") prerequisites.push({ type: "rule", description: remainder });

@@ -17,12 +17,8 @@
       "id": "endurance"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Heal twice as much while resting.",

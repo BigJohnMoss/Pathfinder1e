@@ -8,12 +8,8 @@
       "description": "Any two metamagic feats"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "Hal Jinx trait"
+      "type": "racial-trait",
+      "id": "halfling-jinx"
     }
   ],
   "benefit": "Combine your jinxes with spells",

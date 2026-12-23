@@ -39,6 +39,10 @@
         "name": "Sylph"
       },
       {
+        "id": "tiefling",
+        "name": "Tiefling"
+      },
+      {
         "id": "undine",
         "name": "Undine"
       }

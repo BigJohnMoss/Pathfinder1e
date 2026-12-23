@@ -12,12 +12,8 @@
       "id": "banner"
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Penalize enemies' saving throws with fear when your banner is in sight.",

@@ -4,16 +4,21 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Darkness spell-like ability"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "tiefling-darkness"
+        },
+        {
+          "type": "rule",
+          "description": "Darkness spell-like ability from another source"
+        }
+      ]
     },
     {
-      "type": "feat",
-      "id": "fling"
-    },
-    {
-      "type": "rule",
-      "description": "tie"
+      "type": "ancestry",
+      "id": "tiefling"
     }
   ],
   "benefit": "Use darkness 3/day.",
