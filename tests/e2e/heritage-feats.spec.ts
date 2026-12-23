@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+test("Racial Heritage changes eligible feats and archetypes and survives save and load", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const card = (name: string) => page.locator("details.feat-card").filter({ has: page.locator("summary strong").filter({ hasText: new RegExp(`^${name}$`) }) });
+  const status = (name: string) => card(name).locator(".feat-status");
+  const search = page.getByRole("searchbox", { name: "Search feats" });
+  const choose = async (slot: string, name: string) => {
+    await button(`Choose ${slot}`).click(); await search.fill(name);
+    await card(name).locator("summary").click(); await card(name).getByRole("button", { name: `Choose for ${slot}`, exact: true }).click();
+  };
+  const show = async (name: string) => { await combo("Availability").selectOption("all"); await search.fill(name); };
+  await combo("Ancestry").selectOption("human");
+  await combo("Class").selectOption("magus");
+  await tab("Feats");
+  await choose("Human bonus feat", "Racial Heritage");
+  const heritage = combo("Racial Heritage Heritage ancestry");
+  await heritage.selectOption("catfolk");
+  await show("Black Cat"); await expect(status("Black Cat")).toHaveText("Eligible");
+  await heritage.selectOption("elf");
+  await expect(status("Black Cat")).toHaveText("Locked");
+  await show("Elven Accuracy"); await expect(status("Elven Accuracy")).toHaveText("Eligible");
+  await button("Choose Feat 1").click(); await show("Planar Heritage");
+  await expect(status("Planar Heritage")).toHaveText("Locked");
+  await combo("Archetype").selectOption("magus-spell-dancer");
+  await expect(combo("Archetype")).toHaveValue("magus-spell-dancer");
+  await button("Save").click(); await page.reload(); await button("Load").click();
+  await expect(combo("Archetype")).toHaveValue("magus-spell-dancer");
+  await expect(combo("Ancestry")).toHaveValue("human");
+  await tab("Feats"); await expect(heritage).toHaveValue("elf");
+  await heritage.selectOption("orc");
+  await expect(combo("Archetype")).toHaveValue("");
+  await show("Grudge Fighter"); await expect(status("Grudge Fighter")).toHaveText("Eligible");
+});
+
+test("Planar Heritage on a human grants the ancestry gate without physical racial traits", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const card = (name: string) => page.locator("details.feat-card").filter({ has: page.locator("summary strong").filter({ hasText: new RegExp(`^${name}$`) }) });
+  const status = (name: string) => card(name).locator(".feat-status");
+  const search = page.getByRole("searchbox", { name: "Search feats" });
+  await combo("Class").selectOption("fighter"); await combo("Ancestry").selectOption("human");
+  await tab("Feats"); await button("Choose Human bonus feat").click(); await search.fill("Planar Heritage");
+  await card("Planar Heritage").locator("summary").click();
+  await card("Planar Heritage").getByRole("button", { name: "Choose for Human bonus feat", exact: true }).click();
+  await combo("Planar Heritage Heritage ancestry").selectOption("undine");
+  await combo("Availability").selectOption("all"); await search.fill("Water Skinned");
+  await expect(status("Water Skinned")).toHaveText("Eligible");
+  await tab("Actions");
+  await expect(page.getByLabel("Swim speed", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Cold resistance 5", { exact: true })).toHaveCount(0);
+  await tab("Feats"); await button("Remove Human bonus feat").click();
+  await combo("Availability").selectOption("all"); await search.fill("Water Skinned");
+  await expect(status("Water Skinned")).toHaveText("Locked");
+});

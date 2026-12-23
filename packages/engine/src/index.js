@@ -3010,6 +3010,7 @@ export function normalizeSelectedFeats(
         acquisitionLevel: slotLevels[index],
         candidateId: id,
         selectedIds: [...granted, ...result].filter((otherId) => otherId && otherId !== id),
+        priorSelectedIds: [...granted, ...result.slice(0, index)].filter(Boolean),
       });
       if (!eligible) changed = true;
       return eligible ? id : "";
@@ -3096,6 +3097,24 @@ export function prerequisitesMet(prerequisites, context) {
   );
 }
 
+const heritageAncestryOptions = new Map([
+  ["racial-heritage", new Set(["catfolk", "dwarf", "elf", "gnome", "goblin", "grippli", "half-elf", "half-orc", "halfling", "hobgoblin", "kobold", "orc", "ratfolk", "triaxian", "vanara"])],
+  ["planar-heritage", new Set(["aasimar", "ifrit", "oread", "sylph", "undine"])],
+]);
+
+function ancestryMatches(id, context) {
+  const ancestry = context.ancestryId;
+  if (ancestry === id) return true;
+  if (ancestry === "half-elf" && ["elf", "human"].includes(id)) return true;
+  if (ancestry === "half-orc" && ["orc", "human"].includes(id)) return true;
+  if (!["human", "half-elf", "half-orc"].includes(ancestry)) return false;
+  for (const [featId, options] of heritageAncestryOptions) {
+    if (!(context.selectedIds?.includes(featId) || context.grantedFeatIds?.includes(featId))) continue;
+    if (context.selectedFeatChoices?.[featId] === id && options.has(id)) return true;
+  }
+  return false;
+}
+
 function prerequisiteMet(prerequisite, context) {
   if (prerequisite.type === "level") {
     const level = context.classLevel;
@@ -3113,13 +3132,10 @@ function prerequisiteMet(prerequisite, context) {
         (context.classId === prerequisite.classId ? context.classLevel : 0)) >=
       prerequisite.minimum
     );
-  if (prerequisite.type === "ancestry") {
-    const ancestry = context.ancestryId;
-    if (ancestry === prerequisite.id) return true;
-    if (ancestry === "half-elf") return ["elf", "human"].includes(prerequisite.id);
-    if (ancestry === "half-orc") return ["orc", "human"].includes(prerequisite.id);
-    return false;
-  }
+  if (prerequisite.type === "ancestry") return ancestryMatches(prerequisite.id, context);
+  if (prerequisite.type === "no-prior-feat")
+    return !(context.priorSelectedIds ?? context.selectedIds ?? []).includes(prerequisite.id)
+      && !context.grantedFeatIds?.includes(prerequisite.id);
   if (prerequisite.type === "deity")
     return context.deityId === prerequisite.id;
   if (prerequisite.type === "worship") {

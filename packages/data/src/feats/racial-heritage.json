@@ -1,1 +1,83 @@
-{"id":"racial-heritage","name":"Racial Heritage","type":"general","prerequisites":[{"type":"ancestry","id":"human"}],"benefit":"Choose a humanoid race and count as both human and that race for effects related to race.","source":{"title":"Advanced Player's Guide","page":null,"url":"https://legacy.aonprd.com/advancedplayersguide/advancedFeats.html"}}
+{
+  "id": "racial-heritage",
+  "name": "Racial Heritage",
+  "type": "general",
+  "prerequisites": [
+    {
+      "type": "ancestry",
+      "id": "human"
+    }
+  ],
+  "benefit": "Choose a humanoid race and count as both human and that race for effects related to race.",
+  "source": {
+    "title": "Advanced Player's Guide",
+    "page": null,
+    "url": "https://legacy.aonprd.com/advancedplayersguide/advancedFeats.html"
+  },
+  "choice": {
+    "key": "ancestry",
+    "label": "Heritage ancestry",
+    "options": [
+      {
+        "id": "catfolk",
+        "name": "Catfolk"
+      },
+      {
+        "id": "dwarf",
+        "name": "Dwarf"
+      },
+      {
+        "id": "elf",
+        "name": "Elf"
+      },
+      {
+        "id": "gnome",
+        "name": "Gnome"
+      },
+      {
+        "id": "goblin",
+        "name": "Goblin"
+      },
+      {
+        "id": "grippli",
+        "name": "Grippli"
+      },
+      {
+        "id": "half-elf",
+        "name": "Half-Elf"
+      },
+      {
+        "id": "half-orc",
+        "name": "Half-Orc"
+      },
+      {
+        "id": "halfling",
+        "name": "Halfling"
+      },
+      {
+        "id": "hobgoblin",
+        "name": "Hobgoblin"
+      },
+      {
+        "id": "kobold",
+        "name": "Kobold"
+      },
+      {
+        "id": "orc",
+        "name": "Orc"
+      },
+      {
+        "id": "ratfolk",
+        "name": "Ratfolk"
+      },
+      {
+        "id": "triaxian",
+        "name": "Triaxian"
+      },
+      {
+        "id": "vanara",
+        "name": "Vanara"
+      }
+    ]
+  }
+}
