@@ -16,8 +16,8 @@
       "id": "underfoot"
     },
     {
-      "type": "rule",
-      "description": "goblin"
+      "type": "ancestry",
+      "id": "goblin"
     },
     {
       "type": "size",

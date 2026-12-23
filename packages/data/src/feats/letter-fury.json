@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Goblin"
+      "type": "ancestry",
+      "id": "goblin"
     },
     {
       "type": "feature",

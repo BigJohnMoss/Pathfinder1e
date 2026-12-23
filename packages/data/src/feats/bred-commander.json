@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Add class level to Morale checks when in mass combat",

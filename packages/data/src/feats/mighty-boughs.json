@@ -13,8 +13,8 @@
       "minimum": 11
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Gain two wing attacks",

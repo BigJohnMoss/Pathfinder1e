@@ -13,8 +13,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Strike a demoralized foe with a whip to increase the demoralized duration",

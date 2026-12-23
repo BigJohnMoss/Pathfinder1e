@@ -8,8 +8,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Nearby allies with this feat grant a cumulative +1 bonus (max +4) on damage with certain fire attacks",

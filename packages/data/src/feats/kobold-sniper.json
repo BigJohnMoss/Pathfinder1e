@@ -9,8 +9,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Take half penalty on Stealth checks when sniping",

@@ -15,16 +15,10 @@ const classes = await Promise.all((await readdir(classDirectory))
 const classIds = new Set([...classes.map((characterClass) => characterClass.id), "brawler", "inquisitor", "ninja"]);
 const abilityKeys = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
 const fullAbilityKeys = Object.fromEntries(Object.values(abilityKeys).map((key) => [key, key]));
-const ancestryIds = new Map([
-  ["dwarf", "dwarf"],
-  ["elf", "elf"],
-  ["gnome", "gnome"],
-  ["half-elf", "half-elf"],
-  ["half-orc", "half-orc"],
-  ["halfling", "halfling"],
-  ["human", "human"],
-  ["orc", "orc"],
-]);
+const raceDirectory = new URL("../../packages/data/src/races/", import.meta.url);
+const races = await Promise.all((await readdir(raceDirectory)).filter((file) => file.endsWith(".json"))
+  .map(async (file) => JSON.parse(await readFile(new URL(file, raceDirectory), "utf8"))));
+const ancestryIds = new Map([...races.map(({ name, id }) => [name.toLowerCase(), id]), ["orc", "orc"]]);
 const clericDeities = JSON.parse(await readFile(new URL("../../packages/data/src/options/cleric-deities.json", import.meta.url), "utf8"));
 const deityIdByName = new Map(clericDeities.options.map(({ name, id }) => [name.toLocaleLowerCase(), id]));
 const sizeIds = new Map([
@@ -315,13 +309,26 @@ const repairChosenWeapon = (feat, prerequisites) => {
     : prerequisite);
 };
 
+// Preserve the four alternatives listed together in the published elemental-feat prerequisites.
+const elementalAncestryIds = ["ifrit", "oread", "sylph", "undine"];
+const elementalAncestryRule = { type: "any", prerequisites: elementalAncestryIds.map((id) => ({ type: "ancestry", id })) };
+function mergeElementalAncestryAlternatives(prerequisites) {
+  const terms = ["ifrit", "oread", "sylph", "or undine"];
+  const start = prerequisites.findIndex((_, index) => terms.every((term, offset) => {
+    const rule = prerequisites[index + offset];
+    return rule?.type === "rule" && rule.description.trim().toLowerCase() === term;
+  }));
+  if (start < 0) return prerequisites;
+  return [...prerequisites.slice(0, start), elementalAncestryRule, ...prerequisites.slice(start + terms.length)];
+}
+
 let convertedRules = 0;
 let changedFeats = 0;
 const remainingRules = [];
 for (const feat of feats) {
   const prerequisites = [];
   const originalPrerequisites = feat.value.prerequisites ?? [];
-  const alignmentPrerequisites = mergeAlignmentAlternatives(originalPrerequisites);
+  const alignmentPrerequisites = mergeAlignmentAlternatives(mergeElementalAncestryAlternatives(originalPrerequisites));
   let changed = JSON.stringify(alignmentPrerequisites) !== JSON.stringify(originalPrerequisites);
   for (const prerequisite of alignmentPrerequisites) {
     if (prerequisite.type !== "rule") {

@@ -9,8 +9,8 @@
       "minimum": 4
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Use stealth at full speed with no penalty, run or charge while stealthed with reduced penalty",

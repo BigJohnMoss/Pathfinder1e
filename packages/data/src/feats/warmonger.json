@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Gain Bluff and Diplomacy as class skills, +4 bonus when using them to convince creatures to fight",

@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Gain energy resistance 5, or +1 natural armor if already possessing the dragon-scaled trait",

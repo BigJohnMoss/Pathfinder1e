@@ -21,8 +21,8 @@
       "minimum": 6
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Gain a +2 on checks to grapple and use your wings as a free hand",

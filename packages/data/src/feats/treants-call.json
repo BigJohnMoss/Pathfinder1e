@@ -17,8 +17,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Gain liveoak as a spell-like ability",

@@ -22,8 +22,8 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "catfolk"
+      "type": "ancestry",
+      "id": "catfolk"
     },
     {
       "type": "rule",

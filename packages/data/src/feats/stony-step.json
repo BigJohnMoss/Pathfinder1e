@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Oread"
+      "type": "ancestry",
+      "id": "oread"
     }
   ],
   "benefit": "Move through earth/stone difficult terrain as if it were normal",

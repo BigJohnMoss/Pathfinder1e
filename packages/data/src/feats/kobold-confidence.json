@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Use your Cha, Int, or Wis in place of Con for Fort saves and max negative HP before death",

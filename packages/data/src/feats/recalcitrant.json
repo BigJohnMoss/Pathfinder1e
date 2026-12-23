@@ -8,8 +8,8 @@
       "id": "iron-will"
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "You better resist attempts to control or manipulate you",

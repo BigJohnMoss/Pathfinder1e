@@ -9,8 +9,8 @@
       "minimum": 15
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     }
   ],
   "benefit": "Feast on your ancestors to gain their power.",

@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Sing a painful song to daze creatures within 15 ft.",

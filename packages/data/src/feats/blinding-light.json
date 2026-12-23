@@ -8,8 +8,8 @@
       "description": "Inner Light"
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     },
     {
       "type": "rule",

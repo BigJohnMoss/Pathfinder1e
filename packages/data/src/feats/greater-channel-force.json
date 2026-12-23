@@ -12,8 +12,8 @@
       "id": "improved-channel-force"
     },
     {
-      "type": "rule",
-      "description": "aasimar"
+      "type": "ancestry",
+      "id": "aasimar"
     },
     {
       "type": "rule",

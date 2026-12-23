@@ -12,8 +12,8 @@
       "id": "improved-feint"
     },
     {
-      "type": "rule",
-      "description": "ifrit"
+      "type": "ancestry",
+      "id": "ifrit"
     }
   ],
   "benefit": "+2 on feint checks when wielding a fire weapon",

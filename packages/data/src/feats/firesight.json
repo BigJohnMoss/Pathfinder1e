@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Ifrit"
+      "type": "ancestry",
+      "id": "ifrit"
     }
   ],
   "benefit": "See through fire and smoke without penalty",

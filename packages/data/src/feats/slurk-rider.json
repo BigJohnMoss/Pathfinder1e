@@ -4,8 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "You are skilled at riding slurks into battle",

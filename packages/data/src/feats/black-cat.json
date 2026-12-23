@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Catfolk"
+      "type": "ancestry",
+      "id": "catfolk"
     }
   ],
   "benefit": "1/day, force opponent to reroll a successful attack with a penalty",

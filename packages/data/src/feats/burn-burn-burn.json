@@ -9,8 +9,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Deal extra fire damage with non-magical fire attacks, +4 Reflex vs. catching on fire",

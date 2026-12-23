@@ -8,8 +8,8 @@
       "id": "draconic-aspect"
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Gain additional spell-like abilities from your draconic heritage",

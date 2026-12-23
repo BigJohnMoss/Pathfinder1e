@@ -4,20 +4,29 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "spell-access",
-      "id": "spells-ifrit"
+      "type": "caster-level",
+      "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "oread"
-    },
-    {
-      "type": "rule",
-      "description": "sylph"
-    },
-    {
-      "type": "rule",
-      "description": "or undine"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "ancestry",
+          "id": "ifrit"
+        },
+        {
+          "type": "ancestry",
+          "id": "oread"
+        },
+        {
+          "type": "ancestry",
+          "id": "sylph"
+        },
+        {
+          "type": "ancestry",
+          "id": "undine"
+        }
+      ]
     }
   ],
   "benefit": "Change all or part of a spell’s damage to the energy type associated with the race of an adjacent ally who has this feat",

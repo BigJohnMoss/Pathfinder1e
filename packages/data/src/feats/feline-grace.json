@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "catfolk"
+      "type": "ancestry",
+      "id": "catfolk"
     }
   ],
   "benefit": "+2 CMD vs. bull rush, grapple, overrun, reposition, and trip",

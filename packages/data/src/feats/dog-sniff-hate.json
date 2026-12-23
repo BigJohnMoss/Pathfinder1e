@@ -14,8 +14,8 @@
       "value": "perception"
     },
     {
-      "type": "rule",
-      "description": "goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Gain scent, +1 attack, and +2 damage vs. canines",

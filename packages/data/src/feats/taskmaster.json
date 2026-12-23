@@ -13,8 +13,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "hobgoblin"
+      "type": "ancestry",
+      "id": "hobgoblin"
     }
   ],
   "benefit": "Spur an ally into combat to increase their offense at the cost of defense",

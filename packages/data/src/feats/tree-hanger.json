@@ -9,8 +9,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "vanara"
+      "type": "ancestry",
+      "id": "vanara"
     }
   ],
   "benefit": "Use your tail to defend against trips and hang from nearby objects",

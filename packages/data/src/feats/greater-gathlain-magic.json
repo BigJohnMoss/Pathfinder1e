@@ -17,8 +17,8 @@
       "minimum": 9
     },
     {
-      "type": "rule",
-      "description": "gathlain"
+      "type": "ancestry",
+      "id": "gathlain"
     }
   ],
   "benefit": "Gain even more spell-like abilities",

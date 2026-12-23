@@ -12,8 +12,8 @@
       "minimum": 9
     },
     {
-      "type": "rule",
-      "description": "oread"
+      "type": "ancestry",
+      "id": "oread"
     }
   ],
   "benefit": "Gain a burrow speed",

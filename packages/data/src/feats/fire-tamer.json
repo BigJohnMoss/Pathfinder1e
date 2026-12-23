@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "+2 save vs. fire, +2 Diplomacy/Intimidate with goblins",

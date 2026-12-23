@@ -4,8 +4,8 @@
   "type": "combat",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Goblin"
+      "type": "ancestry",
+      "id": "goblin"
     }
   ],
   "benefit": "Wield torches as weapons, +1 attack with fire in melee",

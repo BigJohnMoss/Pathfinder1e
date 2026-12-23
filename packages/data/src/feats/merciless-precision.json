@@ -8,8 +8,8 @@
       "id": "sneak-attack"
     },
     {
-      "type": "rule",
-      "description": "kobold"
+      "type": "ancestry",
+      "id": "kobold"
     }
   ],
   "benefit": "Enemies with negative conditions take more sneak attack damage",

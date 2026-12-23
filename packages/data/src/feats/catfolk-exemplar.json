@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Catfolk"
+      "type": "ancestry",
+      "id": "catfolk"
     }
   ],
   "benefit": "Gain a unique manifestation of your catlike nature",
