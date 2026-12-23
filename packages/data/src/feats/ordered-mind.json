@@ -8,8 +8,12 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "any lawful alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "lawful-neutral",
+        "lawful-evil"
+      ]
     }
   ],
   "benefit": "Counterspell with spells of the same school",

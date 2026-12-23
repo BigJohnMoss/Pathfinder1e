@@ -8,8 +8,10 @@
       "id": "1st-level-spells"
     },
     {
-      "type": "rule",
-      "description": "chaotic neutral alignment"
+      "type": "alignment",
+      "allowed": [
+        "chaotic-neutral"
+      ]
     },
     {
       "type": "deity",

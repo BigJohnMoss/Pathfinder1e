@@ -31,8 +31,15 @@
       "id": "ki-pool"
     },
     {
-      "type": "rule",
-      "description": "nongood alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral",
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "ain additional use of Stunning Fist, increase DC of madness effects, and deal Wisdom/sanity damage with Stunning Fist",

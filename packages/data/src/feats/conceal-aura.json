@@ -4,20 +4,17 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Chaotic"
-    },
-    {
-      "type": "rule",
-      "description": "evil"
-    },
-    {
-      "type": "rule",
-      "description": "good"
-    },
-    {
-      "type": "rule",
-      "description": "or lawful alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good",
+        "lawful-neutral",
+        "chaotic-neutral",
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "You can weaken you alignment aura to avoid detection",

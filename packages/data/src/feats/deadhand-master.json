@@ -30,8 +30,15 @@
       "id": "ki-pool"
     },
     {
-      "type": "rule",
-      "description": "nongood alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral",
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Your unarmed strikes inflict negative levels",

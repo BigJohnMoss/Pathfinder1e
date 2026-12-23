@@ -12,8 +12,12 @@
       "id": "unimpeachable-honor"
     },
     {
-      "type": "rule",
-      "description": "lawful alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "lawful-neutral",
+        "lawful-evil"
+      ]
     }
   ],
   "benefit": "Gain additional bonuses against enchantments",

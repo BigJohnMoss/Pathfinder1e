@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "chaotic evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "You would destroy the world if it were within your power.",

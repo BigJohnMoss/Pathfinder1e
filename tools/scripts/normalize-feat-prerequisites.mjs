@@ -1,4 +1,5 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { mergeAlignmentAlternatives, parseAlignmentClause } from "./feat-alignment-prerequisites.mjs";
 
 const writeChanges = process.argv.includes("--write");
 const featDirectory = new URL("../../packages/data/src/feats/", import.meta.url);
@@ -89,6 +90,8 @@ const parseAtomicRule = (description) => {
   if (!text || /^or\b/i.test(text)) return null;
   let match = text.match(/^base (?:attack )?bonus\s*\+?(\d+)\s+or\s+monk level\s*(\d+)(?:st|nd|rd|th)?$/i);
   if (match) return { type: "any", prerequisites: [{ type: "bab", minimum: Number(match[1]) }, { type: "class-level", classId: "monk", minimum: Number(match[2]) }] };
+  const alignment = parseAlignmentClause(text);
+  if (alignment) return alignment;
   match = text.match(/^(?:must be a )?worshiper of (.+)$/i);
   if (match) {
     const deityId = deityIdByName.get(match[1].toLocaleLowerCase());
@@ -302,8 +305,10 @@ let changedFeats = 0;
 const remainingRules = [];
 for (const feat of feats) {
   const prerequisites = [];
-  let changed = false;
-  for (const prerequisite of feat.value.prerequisites ?? []) {
+  const originalPrerequisites = feat.value.prerequisites ?? [];
+  const alignmentPrerequisites = mergeAlignmentAlternatives(originalPrerequisites);
+  let changed = JSON.stringify(alignmentPrerequisites) !== JSON.stringify(originalPrerequisites);
+  for (const prerequisite of alignmentPrerequisites) {
     if (prerequisite.type !== "rule") {
       prerequisites.push(prerequisite);
       continue;

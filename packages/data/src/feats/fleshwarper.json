@@ -14,8 +14,12 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Create fleshwarped creatures and items",

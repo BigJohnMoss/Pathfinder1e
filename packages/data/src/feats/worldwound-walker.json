@@ -8,8 +8,12 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good"
+      ]
     }
   ],
   "benefit": "Protect yourself from effects which target good creatures",

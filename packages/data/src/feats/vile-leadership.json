@@ -4,8 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Any evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     },
     {
       "type": "level",

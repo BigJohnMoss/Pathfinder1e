@@ -4,8 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good"
+      ]
     }
   ],
   "benefit": "Expand your summoning options with the forces of good",

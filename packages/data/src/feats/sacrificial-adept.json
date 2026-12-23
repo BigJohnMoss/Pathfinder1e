@@ -28,8 +28,12 @@
       "id": "3rd-level-spells"
     },
     {
-      "type": "rule",
-      "description": "evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Kill sentient creatures to enhance your spells",

@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "lawful neutral alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral"
+      ]
     }
   ],
   "benefit": "The harmony of law is your highest ideal.",

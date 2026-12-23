@@ -8,8 +8,12 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "any good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good"
+      ]
     }
   ],
   "benefit": "When charging an undead creature, you don’t take the –2 penalty to AC",

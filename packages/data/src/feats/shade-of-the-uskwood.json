@@ -4,8 +4,10 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Neutral evil"
+      "type": "alignment",
+      "allowed": [
+        "neutral-evil"
+      ]
     },
     {
       "type": "rule",

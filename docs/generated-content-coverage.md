@@ -19,9 +19,9 @@ This report is generated from the application's source data by `npm run coverage
 
 | Coverage | Count |
 |---|---:|
-| Structured prerequisite rules | 6951 |
-| Manual-review prerequisite rules | 1738 |
-| Feats containing a manual-review rule | 1290 |
+| Structured prerequisite rules | 7015 |
+| Manual-review prerequisite rules | 1669 |
+| Feats containing a manual-review rule | 1246 |
 
 Manual-review rules remain visibly locked in the builder. They are not silently treated as satisfied.
 

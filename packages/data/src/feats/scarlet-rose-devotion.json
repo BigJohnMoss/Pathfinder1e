@@ -17,8 +17,12 @@
       "minimum": 3
     },
     {
-      "type": "rule",
-      "description": "any good alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good"
+      ]
     }
   ],
   "benefit": "Grant a female ally a +2 bonus on a saving throw with a DC 10 Perform (oratory) check",

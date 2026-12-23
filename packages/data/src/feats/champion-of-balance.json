@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "neutral alignment"
+      "type": "alignment",
+      "allowed": [
+        "neutral"
+      ]
     }
   ],
   "benefit": "You are dedicated to perfect balance in the multiverse.",

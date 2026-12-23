@@ -9,8 +9,12 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "any chaotic alignment"
+      "type": "alignment",
+      "allowed": [
+        "chaotic-good",
+        "chaotic-neutral",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Gain a +2 bonus on Bluff checks and combat maneuvers vs lawful creatures",

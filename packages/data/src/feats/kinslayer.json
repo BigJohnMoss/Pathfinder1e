@@ -13,8 +13,12 @@
       "description": "(see special)"
     },
     {
-      "type": "rule",
-      "description": "evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Deal +1d6 precision damage against creatures of your type and subtype",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { featChoiceKeyAtSlot, weaponProficiencyFeatCategory } from "../../../packages/engine/src/index.js";
+import { characterAlignmentLabel, featChoiceKeyAtSlot, weaponProficiencyFeatCategory } from "../../../packages/engine/src/index.js";
 import { catalogueWeaponId, weaponOptionsForCategories } from "./weapon-proficiencies";
 import type { CharacterFeat as Feat, Prerequisite } from "../../../packages/types/src/index.js";
 
@@ -41,6 +41,7 @@ const prerequisiteLabel = (prerequisite: Prerequisite, featNames: Map<string, st
   if (prerequisite.type === "feature") return `Feature: ${prerequisite.id}`;
   if (prerequisite.type === "spell-access") return `Able to cast: ${prerequisite.id.replaceAll("-", " ")}`;
   if (prerequisite.type === "deity") return `Worships ${prerequisite.id.replace(/^deity-/, "").split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")}`;
+  if (prerequisite.type === "alignment") return "Alignment " + prerequisite.allowed.map(characterAlignmentLabel).join(" or ");
   if (prerequisite.type === "rule") return `Manual requirement: ${prerequisite.description}`;
   return "id" in prerequisite ? `Ancestry: ${prerequisite.id}` : prerequisite.type;
 };

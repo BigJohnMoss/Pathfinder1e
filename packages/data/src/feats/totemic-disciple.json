@@ -30,8 +30,15 @@
       "description": "no barbarian totem rage powers except those chosen with this feat or Totemic Initiate"
     },
     {
-      "type": "rule",
-      "description": "nonlawful alignment"
+      "type": "alignment",
+      "allowed": [
+        "neutral-good",
+        "chaotic-good",
+        "neutral",
+        "chaotic-neutral",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "Gain benefits of a rage power linked to your chosen totem",

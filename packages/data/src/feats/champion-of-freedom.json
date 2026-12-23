@@ -8,8 +8,10 @@
       "minimum": 10
     },
     {
-      "type": "rule",
-      "description": "chaotic good alignment"
+      "type": "alignment",
+      "allowed": [
+        "chaotic-good"
+      ]
     }
   ],
   "benefit": "You believe that beings can thrive only when free.",

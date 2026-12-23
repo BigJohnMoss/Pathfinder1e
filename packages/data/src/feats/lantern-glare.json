@@ -20,8 +20,14 @@
       "id": "precise-shot"
     },
     {
-      "type": "rule",
-      "description": "good or lawful alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-good",
+        "neutral-good",
+        "chaotic-good",
+        "lawful-neutral",
+        "lawful-evil"
+      ]
     },
     {
       "type": "any",

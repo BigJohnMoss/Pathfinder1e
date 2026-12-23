@@ -8,8 +8,12 @@
       "description": "Channel negative energy 6d6"
     },
     {
-      "type": "rule",
-      "description": "evil alignment"
+      "type": "alignment",
+      "allowed": [
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
     }
   ],
   "benefit": "With a touch, compel other toward evil acts",
