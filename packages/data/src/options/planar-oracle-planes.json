@@ -1,0 +1,67 @@
+{
+  "id": "planar-oracle-planes",
+  "name": "Outer Plane",
+  "classIds": [
+    "oracle"
+  ],
+  "optionDefaults": {
+    "groupId": "planar-oracle-planes",
+    "classIds": [
+      "oracle"
+    ],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Ultimate Magic",
+      "page": 59,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Oracle%20Planar%20Oracle"
+    }
+  },
+  "options": [
+    {
+      "id": "planar-oracle-plane-abaddon",
+      "name": "Abaddon",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-abyss",
+      "name": "Abyss",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-axis",
+      "name": "Axis",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-boneyard",
+      "name": "Boneyard",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-elysium",
+      "name": "Elysium",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-heaven",
+      "name": "Heaven",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-hell",
+      "name": "Hell",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-maelstrom",
+      "name": "Maelstrom",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    },
+    {
+      "id": "planar-oracle-plane-nirvana",
+      "name": "Nirvana",
+      "benefit": "At 20th oracle level, count as a native outsider while on this plane."
+    }
+  ]
+}
