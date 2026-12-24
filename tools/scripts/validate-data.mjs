@@ -435,6 +435,7 @@ for (const [index, url] of archetypeUrls.entries()) {
     if (!augmentation || typeof augmentation.targetGroupId !== "string" || typeof augmentation.sourceGroupId !== "string") errors.push(`${file}: option group augmentation is missing a target or source group`);
     if (augmentation?.minimumFeatureLevel !== undefined && (!Number.isInteger(augmentation.minimumFeatureLevel) || augmentation.minimumFeatureLevel < 1 || augmentation.minimumFeatureLevel > 20)) errors.push(`${file}: option group augmentation has an invalid minimumFeatureLevel`);
     if (augmentation?.matchOptionLevel !== undefined && typeof augmentation.matchOptionLevel !== "boolean") errors.push(`${file}: option group augmentation has an invalid matchOptionLevel`);
+    if (augmentation?.respectOptionMinimumLevel !== undefined && typeof augmentation.respectOptionMinimumLevel !== "boolean") errors.push(`${file}: option group augmentation has an invalid respectOptionMinimumLevel`);
   }
   if (archetype.spellListAdditions !== undefined) {
     if (!archetype.spellListAdditions || typeof archetype.spellListAdditions !== "object" || Array.isArray(archetype.spellListAdditions) || Object.keys(archetype.spellListAdditions).length === 0) errors.push(`${file}: spellListAdditions must be a non-empty record`);
@@ -764,7 +765,11 @@ for (const [index, url] of archetypeUrls.entries()) {
     if (!groupIds.has(augmentation.targetGroupId)) errors.push(`${file}: option group augmentation references missing target group ${augmentation.targetGroupId}`);
     if (!groupIds.has(augmentation.sourceGroupId)) errors.push(`${file}: option group augmentation references missing source group ${augmentation.sourceGroupId}`);
   }
+  for (const grant of archetype.companionGrants ?? []) {
+    if (grant.requiredOptionId !== undefined && !optionIds.has(grant.requiredOptionId)) errors.push(`${file}: companion grant ${grant.id} references missing option ${grant.requiredOptionId}`);
+  }
   for (const feature of (archetype.replacements ?? []).flatMap(replacement => replacement.features ?? [])) {
+    if (feature.blockedByOptionId !== undefined && !optionIds.has(feature.blockedByOptionId)) errors.push(`${file}: ${feature.id} references missing blocking option ${feature.blockedByOptionId}`);
     if (feature.requiredOptionId && !optionIds.has(feature.requiredOptionId)) errors.push(`${file}: ${feature.id} references missing required option ${feature.requiredOptionId}`);
     if (feature.spellChoiceLevelIncrease !== undefined && (feature.optionGroupId !== "archetype-spell-choices" || !classIds.has(feature.spellChoiceClassId) || !Number.isInteger(feature.spellChoiceLevelIncrease) || feature.spellChoiceLevelIncrease < 1 || !Number.isInteger(feature.maximumSpellLevel) || feature.maximumSpellLevel < feature.spellChoiceLevelIncrease || feature.maximumSpellLevel > 9)) errors.push(`${file}: ${feature.id} has an invalid adjusted spell choice`);
     if (feature.schoolSpellChoice !== undefined) {

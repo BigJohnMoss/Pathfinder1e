@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+test("Sable Company Marine can keep Hunter's Bond or advance a combat style hippogriff", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const features = () => page.getByRole("tab", { name: "Features", exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const mount = "ranger-sable-company-marine-monstrous-mount";
+  const mastery = "ranger-sable-company-marine-monstrous-mount-mastery";
+  const firstStyleFeat = combo("Combat Style Feat 1 level 2");
+  const secondStyleFeat = combo("Combat Style Feat 2 level 6");
+  const bond = combo("Hunter's Bond level 4");
+  const animal = combo("Animal Companion Choice level 4");
+  const companion = page.locator(".companion-card");
+  await combo("Class").selectOption("ranger");
+  await level.fill("6");
+  await features();
+  await expect(firstStyleFeat.locator(`option[value="${mount}"]`)).toHaveCount(0);
+  await combo("Archetype").selectOption("ranger-sable-company-marine");
+  await expect(bond).toBeVisible();
+  await bond.selectOption("ranger-hunters-bond-animal");
+  await animal.selectOption("ranger-animal-companion-wolf");
+  await expect(companion).toContainText("Wolf");
+  await expect(companion).toContainText("effective level 3");
+
+  await firstStyleFeat.selectOption(mount);
+  await expect(bond).toHaveCount(0);
+  await expect(animal).toHaveCount(0);
+  await expect(firstStyleFeat.locator(`option[value="${mastery}"]`)).toHaveCount(0);
+  await expect(secondStyleFeat.locator(`option[value="${mount}"]`)).toHaveCount(0);
+  await expect(companion).toContainText("Hippogriff");
+  await expect(companion).toContainText("effective level 5");
+  await expect(companion).toContainText("2 claws (1d4)");
+  await expect(companion).toContainText("Fly 100 ft. (average)");
+  await secondStyleFeat.selectOption(mastery);
+  await expect(companion).toContainText("Cannot fly with a rider");
+  await level.fill("8");
+  await expect(companion).toContainText("effective level 7");
+  await expect(companion).toContainText("Mounted flight 50 ft. (average)");
+
+  await companion.getByLabel("Name", { exact: true }).fill("Gale");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await features();
+  await expect(firstStyleFeat).toHaveValue(mount);
+  await expect(secondStyleFeat).toHaveValue(mastery);
+  await expect(companion.getByLabel("Name", { exact: true })).toHaveValue("Gale");
+  await level.fill("4");
+  await expect(companion).toContainText("effective level 3");
+  await expect(companion).toContainText("Fly 60 ft. (average)");
+  await expect(companion).not.toContainText("claws");
+  await firstStyleFeat.selectOption("");
+  await expect(companion).toHaveCount(0);
+  await expect(bond).toBeVisible();
+});

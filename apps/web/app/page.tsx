@@ -16,6 +16,7 @@ import {
   traits,
 } from "./character-catalogue";
 import { AbilityEditor } from "./ability-editor";
+import { normalizeSableCompanyMarineChoices } from "../../../packages/engine/src/sable-company-marine.js";
 import { normalizeSeparatistDomains, separatistDomainFeatureId } from "../../../packages/engine/src/cleric-alignment.js";
 import { CharacterDetails } from "./character-details";
 import { ClassFeatures } from "./class-features";
@@ -742,7 +743,13 @@ export default function Home() {
     [additionalCharacterClasses, characterClass],
   );
   const selectedOptions = useMemo(() => {
-    const selections = restrictOracleMysterySelection(progressionClasses, storedSelectedOptions);
+    const choices = normalizeSableCompanyMarineChoices(
+      progressionClasses.find(({ id }) => id === "ranger"),
+      classLevels.find(({ classId }) => classId === "ranger")?.level ?? 0,
+      allSelectedArchetypes.some(({ id }) => id === "ranger-sable-company-marine"),
+      storedSelectedOptions,
+    );
+    const selections = restrictOracleMysterySelection(progressionClasses, choices);
     const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
     if (!separatist) {
       if (!(separatistDomainFeatureId in selections)) return selections;
@@ -753,7 +760,7 @@ export default function Home() {
       .find(({ id }) => id === selections["cleric-deity-1"]);
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
-  }, [alignment, progressionClasses, storedSelectedOptions]);
+  }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, storedSelectedOptions]);
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
@@ -1075,6 +1082,7 @@ export default function Home() {
         ? 1
         : 0,
       bonusFeats: ancestryBonusFeats,
+      selectedOptionIds: effectiveSelectedOptionIds,
     };
     const base =
       additionalCharacterClasses.length > 0
@@ -1088,6 +1096,7 @@ export default function Home() {
     ancestryBonusFeats,
     characterClass,
     classLevels,
+    effectiveSelectedOptionIds,
     favoredClassSkillRanks,
     level,
     progressionClasses,
@@ -1167,6 +1176,7 @@ export default function Home() {
         ? 1
         : 0,
       bonusFeats: ancestryBonusFeats,
+      selectedOptionIds: effectiveSelectedOptionIds,
     };
     const existingEntry = classLevels.some(
       (entry) => entry.classId === levelUpClassEntry.classId,
@@ -1193,6 +1203,7 @@ export default function Home() {
     ancestryBonusFeats,
     characterClass,
     classLevels,
+    effectiveSelectedOptionIds,
     level,
     levelUpClassEntry.classId,
     progressionClasses,
@@ -1765,7 +1776,7 @@ export default function Home() {
         `Allocate ${skillGain} new skill rank${skillGain === 1 ? "" : "s"}.`,
       );
     return gains;
-  }, [level, nextProgression, progression.featSlots, progression.skillRanks]);
+  }, [level, nextProgression, progression.features, progression.featSlots, progression.skillRanks]);
   const casterLevel = Math.max(
     0,
     ...Object.values(effectiveSpellcastingLevelMap),
@@ -2293,10 +2304,16 @@ export default function Home() {
         augmentation.targetGroupId === feature.optionGroupId &&
         feature.level >= (augmentation.minimumFeatureLevel ?? 1),
       )
-      .flatMap((augmentation) =>
-        (optionGroups.find((group) => group.id === augmentation.sourceGroupId)?.options ?? [])
-          .filter((option) => !augmentation.matchOptionLevel || option.minimumLevel === feature.level),
-      )
+      .flatMap((augmentation) => {
+        const source = optionGroups.find((group) => group.id === augmentation.sourceGroupId);
+        return (source?.options ?? []).filter((option) =>
+          (!augmentation.matchOptionLevel || option.minimumLevel === feature.level) &&
+          (!augmentation.respectOptionMinimumLevel || option.minimumLevel <= feature.level) &&
+          (!source?.uniqueAcrossSelections ||
+            option.id === selectedOptions[feature.id] ||
+            !Object.values(selectedOptions).includes(option.id)),
+        );
+      })
       .map((option) => ({ ...option, groupId: feature.optionGroupId! }));
     const baseGroup = rawBaseGroup && augmentationOptions.length
       ? {
@@ -3317,7 +3334,7 @@ export default function Home() {
     for (const progressionClass of progressionClasses) {
       const classLevel = classLevelMap[progressionClass.id] ?? 0;
       for (const grant of progressionClass.companionGrants ?? []) {
-        if (classLevel < grant.minimumLevel) continue;
+        if (classLevel < grant.minimumLevel || (grant.requiredOptionId && !effectiveSelectedOptionIds.includes(grant.requiredOptionId))) continue;
         const grantOptionId = grant.optionFeatureId ? selectedOptions[grant.optionFeatureId] : grant.optionId;
         if (!grantOptionId) continue;
         const effectiveLevel = archetypeCompanionEffectiveLevel(grant, classLevel, level);
@@ -3338,6 +3355,7 @@ export default function Home() {
           effectiveLevel,
           drakePowerLevels: grant.drakePowerLevels,
           drakeSizeLevels: grant.drakeSizeLevels,
+          monstrousMountMastery: selectedClassFeatIds.includes("monstrous-mount-mastery") || selectedFeatIds.includes("monstrous-mount-mastery"),
           rules: [...(grant.rules ?? []), ...(selectedOption?.companionRules ?? [])],
         });
       }
@@ -3348,7 +3366,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedOptions, summonerClassLevel]);
+  }, [allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, summonerClassLevel]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -4390,6 +4408,12 @@ export default function Home() {
         ? [applyArchetypes(baseClass, draftArchetypes(entry.classId), classes, spells)]
         : [];
     });
+    draft.selectedOptions = normalizeSableCompanyMarineChoices(
+      draftProgressionClasses.find(({ id }) => id === "ranger"),
+      draft.classLevels.find(({ classId }) => classId === "ranger")?.level ?? 0,
+      draftArchetypes("ranger").some(({ id }) => id === "ranger-sable-company-marine"),
+      draft.selectedOptions,
+    );
     draft.selectedOptions = restrictOracleMysterySelection(draftProgressionClasses, draft.selectedOptions);
     const draftOracleCurse = oracleCurseBenefits(
       draftProgressionClasses,

@@ -1,8 +1,9 @@
 import { animalCompanionProgression, drakeCompanionProgression, eidolonProgression, familiarProgression, phantomProgression } from "../../../packages/engine/src/index.js";
+import { hippogriffCompanionProfile } from "../../../packages/engine/src/sable-company-marine.js";
 import type { CharacterDraftV1 } from "../../../packages/types/src/index.js";
 
 type CompanionState = NonNullable<CharacterDraftV1["companions"]>[string];
-export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; rules?: string[] };
+export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
 
 export function CompanionManager({ companions, states, masterHitPoints, onChange }: { companions: CompanionDescriptor[]; states: Record<string, CompanionState>; masterHitPoints: number; onChange: (states: Record<string, CompanionState>) => void }) {
   if (!companions.length) return null;
@@ -23,6 +24,9 @@ export function CompanionManager({ companions, states, masterHitPoints, onChange
     <div className="companion-list">{companions.map(descriptor => {
       const state = states[descriptor.id];
       const animal = descriptor.kind === "animal" || descriptor.kind === "mount" ? animalCompanionProgression(descriptor.effectiveLevel) : null;
+      const hippogriff = descriptor.optionId === "sable-company-marine-hippogriff" && animal
+        ? hippogriffCompanionProfile(animal.effectiveLevel, animal.strengthDexterityBonus, Boolean(descriptor.monstrousMountMastery))
+        : null;
       const familiar = descriptor.kind === "familiar" ? familiarProgression(descriptor.effectiveLevel, masterHitPoints) : null;
       const eidolon = descriptor.kind === "eidolon" ? eidolonProgression(descriptor.effectiveLevel) : null;
       const drake = descriptor.kind === "drake" ? drakeCompanionProgression(descriptor.effectiveLevel, { powerLevels: descriptor.drakePowerLevels, sizeLevels: descriptor.drakeSizeLevels }) : null;
@@ -34,7 +38,18 @@ export function CompanionManager({ companions, states, masterHitPoints, onChange
           <label>Name<input value={state?.name ?? ""} placeholder={descriptor.label} onChange={event => update(descriptor, { name: event.target.value })} /></label>
           <label>Current HP<input type="number" min="0" inputMode="numeric" value={state?.currentHitPoints ?? ""} placeholder={suggestedHp === null ? "—" : String(suggestedHp)} onChange={event => update(descriptor, { currentHitPoints: event.target.value === "" ? null : Math.max(0, Math.min(9999, Number(event.target.value) || 0)) })} /></label>
         </div>
-        {animal && <div className="companion-stats"><span><b>{animal.hitDice}</b> HD</span><span><b>+{animal.baseAttackBonus}</b> BAB</span><span><b>+{animal.naturalArmorBonus}</b> natural armour</span><span><b>{animal.feats}</b> feats</span><span><b>{animal.skillRanks + (descriptor.bonusSkillRanks ?? 0)}</b> skill ranks</span><span><b>{animal.bonusTricks}</b> bonus tricks</span>{Boolean(descriptor.bonusHitPoints) && <span><b>+{descriptor.bonusHitPoints}</b> favoured HP</span>}</div>}
+        {animal && <div className="companion-stats"><span><b>{animal.hitDice}</b> HD</span><span><b>+{animal.baseAttackBonus}</b> BAB</span><span><b>+{animal.naturalArmorBonus + (hippogriff?.baseNaturalArmor ?? 0)}</b> natural armour</span><span><b>{animal.feats}</b> feats</span><span><b>{animal.skillRanks + (descriptor.bonusSkillRanks ?? 0)}</b> skill ranks</span><span><b>{animal.bonusTricks}</b> bonus tricks</span>{Boolean(descriptor.bonusHitPoints) && <span><b>+{descriptor.bonusHitPoints}</b> favoured HP</span>}</div>}
+        {hippogriff && <div className="companion-stats">
+          <span>{hippogriff.size}</span>
+          <span>Land {hippogriff.landSpeed} ft.</span>
+          <span>Fly {hippogriff.flySpeed} ft. (average)</span>
+          <span>{hippogriff.mountedFlySpeed === null ? "Cannot fly with a rider" : `Mounted flight ${hippogriff.mountedFlySpeed} ft. (average)`}</span>
+          <span>{hippogriff.attacks}</span>
+          {Object.entries(hippogriff.abilityScores).map(([ability, score]) =>
+            <span key={ability}><b>{score}</b> {ability.slice(0, 3).toUpperCase()}</span>
+          )}
+          <span>Darkvision 60 ft., low-light vision, scent</span>
+        </div>}
         {familiar && <div className="companion-stats"><span><b>{familiar.hitPoints + (descriptor.bonusHitPoints ?? 0)}</b> max HP</span><span><b>+{familiar.naturalArmorAdjustment}</b> natural armour</span><span><b>{familiar.intelligence}</b> Intelligence</span>{Boolean(descriptor.bonusSkillRanks) && <span><b>+{descriptor.bonusSkillRanks}</b> bonus skill ranks</span>}</div>}
         {eidolon && <div className="companion-stats"><span><b>{eidolon.hitDice}</b> HD</span><span><b>+{eidolon.baseAttackBonus}</b> BAB</span><span><b>+{eidolon.armorBonus}</b> armour</span><span><b>{eidolon.feats}</b> feats</span><span><b>{eidolon.skillRanks + (descriptor.bonusSkillRanks ?? 0)}</b> skill ranks</span><span><b>{eidolon.maxAttacks}</b> max attacks</span>{Boolean(descriptor.bonusHitPoints) && <span><b>+{descriptor.bonusHitPoints}</b> favoured HP</span>}</div>}
         {drake && <div className="companion-stats"><span><b>{drake.hitDice}</b> d12 HD</span><span><b>+{drake.baseAttackBonus}</b> BAB</span><span><b>+{drake.baseSaveBonus}</b> saves</span><span><b>+{drake.naturalArmorBonus}</b> natural armour</span><span><b>{drake.feats}</b> feats</span><span><b>{drake.skillRanks}</b> skill ranks</span><span><b>{drake.drakePowers}</b> drake powers</span></div>}

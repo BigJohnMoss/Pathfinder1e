@@ -3,11 +3,12 @@
   "name": "Sable Company Marine",
   "classId": "ranger",
   "summary": "Sable Company marines receive their training at the elite Endrin Military Academy in Korvosa. A large portion of their education is the handling and riding of hippogriffs, the iconic mounts of members of the company.",
-  "replacesText": "Hunter’s Bond",
+  "replacesText": "Combat style feat choices and, if Monstrous Mount is chosen through combat style, Hunter’s Bond",
   "replacements": [
     {
       "featureIds": [
-        "ranger-hunters-bond-4"
+        "ranger-hunters-bond-4",
+        "ranger-animal-companion-4"
       ],
       "features": [
         {
@@ -15,7 +16,33 @@
           "name": "Hippogriff Companion",
           "level": 2,
           "type": "archetype",
-          "summary": "At 2nd level, a Sable Company marine adds Monstrous Mount (see page 14) to the list of bonus feats made available to him by his chosen combat style, regardless of the style chosen. He can only use this feat to select a hippogriff mount (see page 14). If he does so, he treats his ranger level – 1 as his effective druid level. A marine who takes this option does not gain the hunter’s bond class feature at 4th level. At 6th level, a Sable Company marine adds Monstrous Mount Mastery (see page 14) to the list of available bonus feats granted by his chosen combat style. If he takes this feat as his 6th-level combat style bonus feat, note that he must wait until 8th level before he meets the effective druid level prerequisite to utilize his mount’s mastery abilities."
+          "summary": "Add Monstrous Mount to your combat style choices at Ranger 2 and Monstrous Mount Mastery at Ranger 6. The mount is a hippogriff with an effective druid level of Ranger level minus 1. Choosing it replaces Hunter’s Bond. Mounted flight with Mastery begins at Ranger 8."
+        },
+        {
+          "id": "ranger-hunters-bond-4",
+          "name": "Hunter's Bond",
+          "level": 4,
+          "type": "selectable",
+          "summary": "Bond with companions or an animal companion.",
+          "choiceRequired": true,
+          "optionGroupId": "ranger-hunters-bonds",
+          "progressionKey": "ranger-hunters-bond",
+          "scaling": null,
+          "uses": null,
+          "blockedByOptionId": "ranger-sable-company-marine-monstrous-mount"
+        },
+        {
+          "id": "ranger-animal-companion-4",
+          "name": "Animal Companion Choice",
+          "level": 4,
+          "type": "selectable",
+          "summary": "If Animal Companion was chosen for Hunter's Bond, select the companion creature.",
+          "choiceRequired": true,
+          "optionGroupId": "ranger-animal-companions",
+          "progressionKey": "ranger-animal-companion",
+          "scaling": "effective druid level equals Ranger level - 3",
+          "uses": null,
+          "blockedByOptionId": "ranger-sable-company-marine-monstrous-mount"
         }
       ]
     }
@@ -25,8 +52,35 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Ranger%20Sable%20Company%20Marine"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Style feat choices, conditional Hunter’s Bond, effective druid level, hippogriff advancement, and mounted flight mastery are automated."
+  ],
+  "modifiedFeatureIds": [
+    "ranger-combat-style-feat-2",
+    "ranger-combat-style-feat-6",
+    "ranger-combat-style-feat-10",
+    "ranger-combat-style-feat-14",
+    "ranger-combat-style-feat-18"
+  ],
+  "optionGroupAugmentations": [
+    {
+      "targetGroupId": "ranger-combat-style-feats",
+      "sourceGroupId": "ranger-sable-company-marine-style-feats",
+      "minimumFeatureLevel": 2,
+      "respectOptionMinimumLevel": true
+    }
+  ],
+  "companionGrants": [
+    {
+      "id": "hippogriff",
+      "kind": "mount",
+      "label": "Hippogriff",
+      "optionId": "sable-company-marine-hippogriff",
+      "sourceFeatureId": "ranger-sable-company-marine-hippogriff-companion-2",
+      "minimumLevel": 2,
+      "requiredOptionId": "ranger-sable-company-marine-monstrous-mount",
+      "effectiveLevelAdjustment": -1
+    }
   ]
 }
