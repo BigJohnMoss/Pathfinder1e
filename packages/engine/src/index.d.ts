@@ -142,9 +142,9 @@ export function spellsAvailableToClass<T extends { id: string; name: string; lev
 export function normalizePreparedSpells<T extends { id: string; levelByClass: Record<string, number> }>(preparedSpellIds: string[], spells: T[], classId: string, preparedLimits: Array<{ level: number; count: number }>): string[];
 export function normalizeSelectedFeats<T extends { id: string; prerequisites: Prerequisite[]; repeatable?: boolean }>(selectedFeatIds: string[], feats: T[], context: PrerequisiteContext, slotCount: number, slotLevels?: number[], repeatableFeatIds?: string[]): string[];
 export function weaponProficiencyFeatCategory(id: string | undefined): "martial" | "exotic" | undefined;
-export function featChoiceKeyAtSlot(ids: readonly string[], index: number): string | undefined;
-export function updateWeaponFeatChoices(choices: Record<string, string>, ids: readonly string[], index: number, nextId: string): Record<string, string>;
-export function normalizeSelectedFeatChoices<T extends { id: string; choice?: { options?: Array<{ id: string }>; allowCustom?: boolean } }>(selectedFeatChoices: Record<string, string> | null | undefined, selectedFeatIds: string[], feats: T[]): Record<string, string>;
+export function featChoiceKeyAtSlot(ids: readonly string[], index: number, separateChoice?: boolean): string | undefined;
+export function updateSelectedFeatChoices(choices: Record<string, string>, ids: readonly string[], index: number, nextId: string, separateChoiceFeatIds?: readonly string[]): Record<string, string>;
+export function normalizeSelectedFeatChoices<T extends { id: string; repeatable?: boolean; choice?: { options?: Array<{ id: string; minimumLevel?: number }>; allowCustom?: boolean; uniqueAcrossSelections?: boolean } }>(selectedFeatChoices: Record<string, string> | null | undefined, selectedFeatIds: string[], feats: T[], level?: number): Record<string, string>;
 export function normalizeSelectedTraits(selectedTraitIds: unknown, traits: CharacterTrait[], slotCount?: number): string[];
 export function normalizeSelectedAlternateRacialTraits(selectedIds: string[], alternateTraits?: Array<{ id: string; replaces: string[] }>): string[];
 export function normalizeSelectedTraitChoices(selectedTraitChoices: unknown, selectedTraitIds: string[], traits: CharacterTrait[], sources?: { spells?: Array<{ id: string; levelByClass?: Record<string, number> }>; classes?: Array<{ id: string }>; classId?: string }): Record<string, string>;

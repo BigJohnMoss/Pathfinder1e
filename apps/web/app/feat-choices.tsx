@@ -56,11 +56,12 @@ const prerequisiteLabel = (prerequisite: Prerequisite, featNames: Map<string, st
   return "id" in prerequisite ? `Ancestry: ${prerequisite.id}` : prerequisite.type;
 };
 
-export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoices, repeatableFeatIds = [], onFeatChange, onFeatChoiceChange }: {
+export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoices, level, repeatableFeatIds = [], onFeatChange, onFeatChoiceChange }: {
   feats: Feat[];
   choices: FeatChoice[];
   selectedFeatIds: string[];
   selectedFeatChoices: Record<string, string>;
+  level: number;
   repeatableFeatIds?: string[];
   onFeatChange: (index: number, featId: string) => void;
   onFeatChoiceChange: (choiceKey: string, choice: string) => void;
@@ -130,11 +131,17 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
     <section aria-labelledby="feat-slots-heading">
       <h3 id="feat-slots-heading">Your feat slots</h3>
       <div className="feat-slots">{choices.map((choice) => {
-        const choiceKey = featChoiceKeyAtSlot(selectedFeatIds, choice.index) ?? "";
+        const choiceKey = featChoiceKeyAtSlot(selectedFeatIds, choice.index, choice.selected?.repeatable) ?? "";
         const value = selectedFeatChoices[choiceKey] ?? "";
         const occurrence = choiceKey.split("#")[1];
         const choiceLabel = choice.selected?.choice ? `${choice.selected.name} ${choice.selected.choice.label}` : "";
         const inputLabel = occurrence ? `${choiceLabel} (${occurrence})` : choiceLabel;
+        const takenChoices = new Set(choice.selected?.choice?.uniqueAcrossSelections
+          ? choices.flatMap(slot => {
+            if (slot.index === choice.index || slot.selected?.id !== choice.selected?.id) return [];
+            const key = featChoiceKeyAtSlot(selectedFeatIds, slot.index, slot.selected?.repeatable);
+            return key && selectedFeatChoices[key] ? [selectedFeatChoices[key]] : [];
+          }) : []);
         const category = weaponProficiencyFeatCategory(choice.selected?.id);
         const itemId = category ? catalogueWeaponId(value) : undefined;
         const allowed = category && itemId ? weaponOptionsForCategories([category]).some(({ id }) => id === itemId) : true;
@@ -153,7 +160,7 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
           <p>{choice.selected.benefit}</p>
           {choice.selected.choice && <label>{choice.selected.choice.label}{choice.selected.choice.allowCustom
             ? <><input aria-label={inputLabel} list={choice.selected.choice.options?.length ? `feat-choices-${choice.index}` : undefined} value={value} maxLength={80} onChange={(event) => onFeatChoiceChange(choiceKey, event.target.value)} placeholder={`Enter ${choice.selected.choice.label.toLowerCase()}`} />{Boolean(choice.selected.choice.options?.length) && <datalist id={`feat-choices-${choice.index}`}>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.name} />)}</datalist>}</>
-            : <select aria-label={inputLabel} value={value} onChange={(event) => onFeatChoiceChange(choiceKey, event.target.value)}><option value="">Choose {choice.selected.choice.label.toLowerCase()}</option>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select>
+            : <select aria-label={inputLabel} value={value} onChange={(event) => onFeatChoiceChange(choiceKey, event.target.value)}><option value="">Choose {choice.selected.choice.label.toLowerCase()}</option>{choice.selected.choice.options?.map((option) => <option key={option.id} value={option.id} disabled={takenChoices.has(option.id) || level < (option.minimumLevel ?? 1)}>{option.name}{level < (option.minimumLevel ?? 1) ? ` (level ${option.minimumLevel})` : ""}</option>)}</select>
           }</label>}
           {!allowed && <small role="status">Choose a {category} weapon.</small>}
           {allowed && duplicate && <small role="status">Choose a different weapon for this copy of the feat.</small>}

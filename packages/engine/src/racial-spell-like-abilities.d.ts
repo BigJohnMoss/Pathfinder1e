@@ -3,7 +3,7 @@ import type { CharacterAncestry, RacialSpellLikeAbility } from "../../types/src/
 export type AvailableRacialSpellLikeAbility = RacialSpellLikeAbility & {
   casterLevel: number;
   saveDC?: number;
-  specialSpend?: { amount: number; label: string; restriction: string };
+  spendOptions?: Array<{ amount: number; label: string; restriction?: string; casterLevel?: number; saveDC?: number }>;
 };
 
 export function normalizeRacialSpellLikeUses(value: unknown, ancestryId: unknown): Record<string, number>;
@@ -12,5 +12,6 @@ export function racialSpellLikeAbilities(traits: CharacterAncestry["traits"], co
   charisma: number;
   featIds?: string[];
   enhancedGnomeMagicChoice?: string;
+  heavenlyRadianceChoices?: string[];
 }): AvailableRacialSpellLikeAbility[];
 

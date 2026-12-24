@@ -1254,8 +1254,9 @@ export interface CharacterFeat {
   choice?: {
     key: string;
     label: string;
-    options?: Array<{ id: string; name: string }>;
+    options?: Array<{ id: string; name: string; minimumLevel?: number }>;
     allowCustom?: boolean;
+    uniqueAcrossSelections?: boolean;
   };
 }
 

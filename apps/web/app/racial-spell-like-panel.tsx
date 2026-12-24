@@ -17,14 +17,16 @@ export function RacialSpellLikePanel({ abilities, used, onSpend, onRefresh }: {
             <span>Caster level {ability.casterLevel}{ability.saveDC !== undefined ? ` · DC ${ability.saveDC}` : ""}</span>
             <span aria-label={`${ability.name} uses`}>{remaining === null ? (ability.constant ? "Constant" : "At will") : `${remaining} / ${ability.usesPerDay} uses remaining`}</span>
             {ability.restriction && <span>{ability.restriction}</span>}
-            {ability.specialSpend && <span>{ability.specialSpend.restriction}</span>}
           </div>
           {remaining !== null && <div>
             <button type="button" disabled={remaining === 0} onClick={() => onSpend(ability.id)}>Spend {ability.name} use</button>
-            {ability.specialSpend && <button type="button" disabled={remaining < ability.specialSpend.amount}
-              onClick={() => onSpend(ability.id, ability.specialSpend!.amount)}>
-              Spend {ability.specialSpend.amount} uses for {ability.specialSpend.label}
-            </button>}
+            {ability.spendOptions?.map((option) => <div key={option.label}>
+              <button type="button" disabled={remaining < option.amount} onClick={() => onSpend(ability.id, option.amount)}>
+                Spend {option.amount} {option.amount === 1 ? "use" : "uses"} for {option.label}
+              </button>
+              {option.casterLevel !== undefined && <span>Caster level {option.casterLevel}{option.saveDC !== undefined ? ` · DC ${option.saveDC}` : ""}</span>}
+              {option.restriction && <span>{option.restriction}</span>}
+            </div>)}
           </div>}
         </li>;
       })}
