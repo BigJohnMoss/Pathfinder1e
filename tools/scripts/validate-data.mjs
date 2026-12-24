@@ -14,6 +14,7 @@ const progressionAdvancementOptionRefs = [];
 const featureRequiredOptionRefs = [];
 const archetypeProhibitedOptionRefs = [];
 const favoredTerrainOptionRefs = [];
+const shamanHexSpiritRefs = [];
 const bloodlineDetailIds = new Set();
 const spellDescriptors = new Set(["acid", "air", "chaotic", "cold", "curse", "darkness", "death", "disease", "earth", "electricity", "emotion", "evil", "fear", "fire", "force", "good", "language-dependent", "lawful", "light", "meditative", "mind-affecting", "pain", "poison", "ruse", "shadow", "sonic", "water"]);
 const abilities = new Set(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]);
@@ -64,6 +65,15 @@ function checkChoice(choice, file) {
   for (const option of choice.options) { if (!option || typeof option.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(option.id) || typeof option.name !== "string" || !option.name.trim() || (option.minimumLevel !== undefined && (!Number.isInteger(option.minimumLevel) || option.minimumLevel < 1))) errors.push(`${file}: choice has an invalid option`); else if (ids.has(option.id)) errors.push(`${file}: choice has duplicate option ${option.id}`); else ids.add(option.id); }
 }
 function checkSelectableOption(option, file) {
+  if (option.shamanHexSpiritIds !== undefined) {
+    const ids = option.shamanHexSpiritIds;
+    if (option.groupId !== "shaman-hexes" || !Array.isArray(ids) || !ids.length
+      || new Set(ids).size !== ids.length || ids.some(id => typeof id !== "string" || !id.startsWith("shaman-spirit-"))) {
+      errors.push(`${file}: shamanHexSpiritIds must reference distinct Shaman spirits`);
+    } else {
+      shamanHexSpiritRefs.push({ file, ids });
+    }
+  }
   if (option.spiritMagicSpells !== undefined) {
     const list = option.spiritMagicSpells;
     if (option.groupId !== "shaman-spirits" || !Array.isArray(list) || list.length !== 9
@@ -699,6 +709,7 @@ for (const [index, url] of archetypeUrls.entries()) {
 for (const archetypeId of archetypeOverlayIds) if (!sourceArchetypes.some(archetype => archetype.id === archetypeId)) errors.push(`archetype automation overlay references missing archetype ${archetypeId}`);
 const weaponOptionGroups = new Map();
 for (const url of await jsonFiles("options/")) { const g=await load(url); if (g.options?.some(option => option.proficiencyWeaponId !== undefined)) weaponOptionGroups.set(g.id, g); const file=url.pathname.split('/').pop(); checkId(g,file); groupIds.add(g.id); if(g.uniqueAcrossSelections !== undefined && typeof g.uniqueAcrossSelections !== "boolean") errors.push(`${file}: uniqueAcrossSelections must be boolean`); for (const raw of g.options??[]) {const o={...g.optionDefaults,...raw}; checkId(o,`${file}:${o.id}`); optionIds.add(o.id); checkSource(o,`${file}:${o.id}`); if(!Number.isInteger(o.minimumLevel)) errors.push(`${file}:${o.id} missing minimumLevel`); if(o.featId !== undefined && (typeof o.featId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.featId))) errors.push(`${file}:${o.id} has invalid featId`); if(o.spellId !== undefined && (typeof o.spellId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.spellId))) errors.push(`${file}:${o.id} has invalid spellId`); if(o.spellLevel !== undefined && (!Number.isInteger(o.spellLevel)||o.spellLevel<0||o.spellLevel>9)) errors.push(`${file}:${o.id} has invalid spellLevel`); checkSelectableOption(o, `${file}:${o.id}`); checkPrerequisites(o.prerequisites, `${file}:${o.id}`);} }
+for (const { file, ids } of shamanHexSpiritRefs) if (ids.some(id => !optionIds.has(id))) errors.push(`${file}: references an unknown Shaman spirit`);
 for (const reference of activeEffectUpgradeOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file}: ${reference.featureId} ${reference.actionId} references unknown activeEffect upgrade option ${reference.optionId}`);
 for (const reference of resourceAdvancementOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.prefix} references unknown advancement option ${reference.optionId}`);
 for (const reference of archetypeProhibitedOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file} prohibits unknown option ${reference.optionId}`);

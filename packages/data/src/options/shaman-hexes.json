@@ -1,1 +1,475 @@
-{"id":"shaman-hexes","name":"Shaman Hexes","classIds":["shaman"],"optionDefaults":{"groupId":"shaman-hexes","classIds":["shaman"],"minimumLevel":2,"prerequisites":[],"source":{"title":"Advanced Class Guide","page":36,"url":"https://legacy.aonprd.com/advancedClassGuide/classes/shaman.html#hex"}},"options":[{"id":"shaman-hex-chant","name":"Chant","benefit":"Extend the duration of the evil eye, fortune, fury, and misfortune hexes."},{"id":"shaman-hex-charm","name":"Charm","benefit":"Improve a creature's attitude for a limited duration."},{"id":"shaman-hex-evil-eye","name":"Evil Eye","benefit":"Penalise one category of the target's rolls."},{"id":"shaman-hex-fetish","name":"Fetish","benefit":"Gain a bonus item-creation feat and use Wisdom for its prerequisites."},{"id":"shaman-hex-fortune","name":"Fortune","benefit":"Let an ally reroll one d20 roll each round."},{"id":"shaman-hex-healing","name":"Healing","benefit":"Heal a creature once per day as cure light wounds, scaling at level 5."},{"id":"shaman-hex-misfortune","name":"Misfortune","benefit":"Force a creature to roll twice and take the worse result."},{"id":"shaman-hex-secret","name":"Secret","benefit":"Gain a metamagic feat and use Wisdom for its prerequisites."},{"id":"shaman-hex-shapeshift","name":"Shapeshift","benefit":"Assume an animal form for a number of hours each day."},{"id":"shaman-hex-silkstring-snare","name":"Silkstring Snare","benefit":"Create magical traps from cord, hair, or rope."},{"id":"shaman-hex-ward","name":"Ward","benefit":"Grant a creature a deflection AC and resistance-save bonus."},{"id":"shaman-hex-witch","name":"Witch Hex","benefit":"Select an eligible Witch hex."}]}
+{
+  "id": "shaman-hexes",
+  "name": "Shaman Hexes",
+  "classIds": [
+    "shaman"
+  ],
+  "optionDefaults": {
+    "groupId": "shaman-hexes",
+    "classIds": [
+      "shaman"
+    ],
+    "minimumLevel": 2,
+    "prerequisites": [],
+    "source": {
+      "title": "Advanced Class Guide",
+      "page": 36,
+      "url": "https://legacy.aonprd.com/advancedClassGuide/classes/shaman.html#hex"
+    }
+  },
+  "options": [
+    {
+      "id": "shaman-hex-chant",
+      "name": "Chant",
+      "benefit": "Extend the duration of the evil eye, fortune, fury, and misfortune hexes."
+    },
+    {
+      "id": "shaman-hex-charm",
+      "name": "Charm",
+      "benefit": "Improve a creature's attitude for a limited duration."
+    },
+    {
+      "id": "shaman-hex-evil-eye",
+      "name": "Evil Eye",
+      "benefit": "Penalise one category of the target's rolls."
+    },
+    {
+      "id": "shaman-hex-fetish",
+      "name": "Fetish",
+      "benefit": "Gain a bonus item-creation feat and use Wisdom for its prerequisites."
+    },
+    {
+      "id": "shaman-hex-fortune",
+      "name": "Fortune",
+      "benefit": "Let an ally reroll one d20 roll each round."
+    },
+    {
+      "id": "shaman-hex-healing",
+      "name": "Healing",
+      "benefit": "Heal a creature once per day as cure light wounds, scaling at level 5."
+    },
+    {
+      "id": "shaman-hex-misfortune",
+      "name": "Misfortune",
+      "benefit": "Force a creature to roll twice and take the worse result."
+    },
+    {
+      "id": "shaman-hex-secret",
+      "name": "Secret",
+      "benefit": "Gain a metamagic feat and use Wisdom for its prerequisites."
+    },
+    {
+      "id": "shaman-hex-shapeshift",
+      "name": "Shapeshift",
+      "benefit": "Assume an animal form for a number of hours each day."
+    },
+    {
+      "id": "shaman-hex-silkstring-snare",
+      "name": "Silkstring Snare",
+      "benefit": "Create magical traps from cord, hair, or rope."
+    },
+    {
+      "id": "shaman-hex-ward",
+      "name": "Ward",
+      "benefit": "Grant a creature a deflection AC and resistance-save bonus."
+    },
+    {
+      "id": "shaman-hex-witch",
+      "name": "Witch Hex",
+      "benefit": "Select an eligible Witch hex."
+    },
+    {
+      "id": "shaman-spirit-hex-battle-master",
+      "name": "Battle Master",
+      "benefit": "Gain an extra attack of opportunity each round. At levels 8 and 16, gain Weapon Specialization and Greater Weapon Focus for the same weapon.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-battle"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-battle-ward",
+      "name": "Battle Ward",
+      "benefit": "Grant temporary deflection AC to a willing creature. The bonus diminishes after attacks.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-battle"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-curse-of-suffering",
+      "name": "Curse of Suffering",
+      "benefit": "Increase a target’s bleed damage and reduce its magical healing.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-battle",
+        "shaman-spirit-life"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-eyes-of-battle",
+      "name": "Eyes of Battle",
+      "benefit": "Sharpen your senses during battle with stronger vision at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-battle"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-hampering-hex",
+      "name": "Hampering Hex",
+      "benefit": "Penalize a target’s AC and CMD. A successful Will save shortens the penalty.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-battle"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-bone-lock",
+      "name": "Bone Lock",
+      "benefit": "Stagger a creature unless it succeeds at a Fortitude save. At higher levels it can save each round to end the effect.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-bones"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-bone-ward",
+      "name": "Bone Ward",
+      "benefit": "Grant temporary deflection AC to a willing creature. The bonus and duration increase with level.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-bones"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-deathly-being",
+      "name": "Deathly Being",
+      "benefit": "Reverse the effects of positive and negative energy while living, or gain channel resistance if undead.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-bones"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-fearful-gaze",
+      "name": "Fearful Gaze",
+      "benefit": "Make a target shaken with a Will save to negate. At higher levels the fear effect intensifies.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-bones"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-grave-sight",
+      "name": "Grave Sight",
+      "benefit": "Discern the life, death, undeath, or condition of creatures you can sense.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-bones"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-cinder-dance",
+      "name": "Cinder Dance",
+      "benefit": "Increase base speed by 10 feet and gain Nimble Moves and Acrobatic Steps at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-flame"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-fire-nimbus",
+      "name": "Fire Nimbus",
+      "benefit": "Outline a creature in harmless fire, suppressing its concealment and lowering its saves against fire.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-flame"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-flame-curse",
+      "name": "Flame Curse",
+      "benefit": "Make a creature vulnerable to fire until the end of your next turn.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-flame"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-gaze-of-flames",
+      "name": "Gaze of Flames",
+      "benefit": "See through fire, fog, and smoke in sufficient light and scry through flames at higher level.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-flame"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-ward-of-flames",
+      "name": "Ward of Flames",
+      "benefit": "Burn the creature that next hits a warded ally with a melee attack.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-flame"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-enveloping-void",
+      "name": "Enveloping Void",
+      "benefit": "Curse a creature with impaired sight. Stronger effects unlock at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-heavens"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-guiding-star",
+      "name": "Guiding Star",
+      "benefit": "Use the open night sky to determine your location, improve Charisma-based skill checks, and apply a metamagic effect once per night.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-heavens"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-heavens-leap",
+      "name": "Heaven’s Leap",
+      "benefit": "Move an ally through a temporary tear in space.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-heavens"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-lure-of-the-heavens",
+      "name": "Lure of the Heavens",
+      "benefit": "Remain clear of ground hazards, then hover and fly at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-heavens"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-starburn",
+      "name": "Starburn",
+      "benefit": "Burn a nearby creature with starlight. A Fortitude save halves the damage.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-heavens"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-deny-succor",
+      "name": "Deny Succor",
+      "benefit": "Prevent a target from benefiting from cure spells unless it succeeds at a Will save.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-life"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-enhanced-cures",
+      "name": "Enhanced Cures",
+      "benefit": "Use your shaman level as the limit for caster-level healing from cure spells.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-life"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-life-link",
+      "name": "Life Link",
+      "benefit": "Link to an injured ally and take damage to heal them automatically.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-life"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-life-sight",
+      "name": "Life Sight",
+      "benefit": "Sense living creatures and distinguish measures of their health.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-life"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-arcane-enlightenment",
+      "name": "Arcane Enlightenment",
+      "benefit": "Add eligible sorcerer or wizard spells to the spells you can prepare.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-lore"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-benefit-of-wisdom",
+      "name": "Benefit of Wisdom",
+      "benefit": "Use Wisdom in place of Intelligence for Knowledge checks.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-lore"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-brain-drain",
+      "name": "Brain Drain",
+      "benefit": "Probe a creature’s mind for knowledge and deal damage on a failed Will save.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-lore"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-confusion-curse",
+      "name": "Confusion Curse",
+      "benefit": "Confuse a nearby creature on a failed Will save.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-lore"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-share-knowledge",
+      "name": "Share Knowledge",
+      "benefit": "Share your knowledge and experience with a willing ally.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-lore"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-entangling-curse",
+      "name": "Entangling Curse",
+      "benefit": "Entangle a nearby creature for rounds based on Charisma. A Reflex save negates it.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-nature"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-erosion-curse",
+      "name": "Erosion Curse",
+      "benefit": "Erode an object or construct with damage that ignores hardness. A construct or holder can attempt a Reflex save.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-nature"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-friend-to-animals",
+      "name": "Friend to Animals",
+      "benefit": "Convert prepared spells to summon nature’s ally and bolster the saving throws of nearby animals.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-nature"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-speak-with-animals",
+      "name": "Speak with Animals",
+      "benefit": "Choose a kind of animal and learn to speak with it.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-nature"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-stormwalker",
+      "name": "Stormwalker",
+      "benefit": "Ignore movement penalties from ordinary weather and improve mobility in rough weather.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-nature"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-crystal-sight",
+      "name": "Crystal Sight",
+      "benefit": "See through a limited thickness of earth, stone, or sand each day.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-stone"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-lodestone",
+      "name": "Lodestone",
+      "benefit": "Weigh down a creature and slow its movement.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-stone"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-metal-curse",
+      "name": "Metal Curse",
+      "benefit": "Make a creature briefly magnetic, making attacks with metal weapons easier against it.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-stone"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-stone-stability",
+      "name": "Stone Stability",
+      "benefit": "Resist bull rush and trip while on the ground, and gain trip feats as you advance.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-stone"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-ward-of-stone",
+      "name": "Ward of Stone",
+      "benefit": "Ward a creature with DR 5/adamantine against its next melee hit. It protects against more hits at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-stone"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-beckoning-chill",
+      "name": "Beckoning Chill",
+      "benefit": "Make a creature susceptible to being entangled by cold damage.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-waves"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-crashing-waves",
+      "name": "Crashing Waves",
+      "benefit": "Add a chance to knock creatures prone when you damage them with water spells.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-waves"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-fluid-magic",
+      "name": "Fluid Magic",
+      "benefit": "Prepare Spirit Magic spells in ordinary slots. Lose access to prepared spells from a dismissed wandering spirit.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-waves"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-mists-shroud",
+      "name": "Mist’s Shroud",
+      "benefit": "Protect a creature with short-lived mist and concealment.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-waves"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-water-sight",
+      "name": "Water Sight",
+      "benefit": "See through fog and mist in sufficient light and scry through water at higher level.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-waves"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-air-barrier",
+      "name": "Air Barrier",
+      "benefit": "Create a protective shell of air. Its armor bonus and ranged defense improve at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-wind"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-sparking-aura",
+      "name": "Sparking Aura",
+      "benefit": "Outline a creature with sparks that defeat concealment and can shock nearby creatures.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-wind"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-vortex-spells",
+      "name": "Vortex Spells",
+      "benefit": "Stagger a creature after confirming a critical hit with a spell.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-wind"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-wind-sight",
+      "name": "Wind Sight",
+      "benefit": "Ignore nearby distance penalties and wind penalties to Perception, then use clairaudience or clairvoyance at higher level.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-wind"
+      ]
+    },
+    {
+      "id": "shaman-spirit-hex-wind-ward",
+      "name": "Wind Ward",
+      "benefit": "Give a willing creature a miss chance against ranged attacks. It improves at higher levels.",
+      "shamanHexSpiritIds": [
+        "shaman-spirit-wind"
+      ]
+    }
+  ]
+}
