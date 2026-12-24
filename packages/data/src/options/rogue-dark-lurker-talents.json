@@ -1,0 +1,26 @@
+{
+  "id": "rogue-dark-lurker-talents",
+  "name": "Dark Lurker Rogue Talents",
+  "classIds": [
+    "rogue"
+  ],
+  "uniqueAcrossSelections": true,
+  "options": [
+    {
+      "id": "dark-lurker-rogue-talent-evasion",
+      "groupId": "rogue-dark-lurker-talents",
+      "name": "Evasion",
+      "classIds": [
+        "rogue"
+      ],
+      "minimumLevel": 4,
+      "prerequisites": [],
+      "benefit": "Take no damage on a successful Reflex save for half damage while wearing light or no armor and able to act.",
+      "source": {
+        "title": "Archives of Nethys",
+        "page": null,
+        "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Rogue%20Dark%20Lurker"
+      }
+    }
+  ]
+}

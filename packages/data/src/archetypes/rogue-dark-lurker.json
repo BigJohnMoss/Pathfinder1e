@@ -10,7 +10,8 @@
         "evasion-2",
         "rogue-talent-2",
         "rogue-talent-8",
-        "rogue-talent-14"
+        "rogue-talent-14",
+        "rogue-talent-20"
       ],
       "features": [
         {
@@ -18,28 +19,32 @@
           "name": "Blades from the Shadows (Ex)",
           "level": 2,
           "type": "archetype",
-          "summary": "At 2nd level, a dark lurker gains shadow strike APG as a bonus rogue talent. (A character using the unchained rogue class from Pathfinder RPG Pathfinder Unchained instead gains the ability to make attacks of opportunity against foes with cover, though not foes with improved cover or total cover). At 6th level, the dark lurker can deal precision damage to targets with total concealment (though any miss chance applies normally, and may prevent an attack from hitting in the first place). This ability replaces evasion; the dark lurker can take evasion as a rogue talent."
+          "summary": "At 2nd level, a dark lurker gains shadow strike APG as a bonus rogue talent. (A character using the unchained rogue class from Pathfinder RPG Pathfinder Unchained instead gains the ability to make attacks of opportunity against foes with cover, though not foes with improved cover or total cover). At 6th level, the dark lurker can deal precision damage to targets with total concealment (though any miss chance applies normally, and may prevent an attack from hitting in the first place). This ability replaces evasion; the dark lurker can take evasion as a rogue talent.",
+          "grantedFeatId": "shadow-strike"
         },
         {
           "id": "rogue-dark-lurker-blind-fight-ex-2",
           "name": "Blind-Fight (Ex)",
           "level": 2,
           "type": "archetype",
-          "summary": "At 2nd level, a dark lurker gains Blind-Fight as a bonus feat. This ability replaces the rogue talent gained at 2nd level."
+          "summary": "At 2nd level, a dark lurker gains Blind-Fight as a bonus feat. This ability replaces the rogue talent gained at 2nd level.",
+          "grantedFeatId": "blind-fight"
         },
         {
           "id": "rogue-dark-lurker-improved-blind-fight-ex-8",
           "name": "Improved Blind-Fight (Ex)",
           "level": 8,
           "type": "archetype",
-          "summary": "At 8th level, a dark lurker gains Improved Blind-Fight APG as a bonus feat. This ability replaces the rogue talent gained at 8th level."
+          "summary": "At 8th level, a dark lurker gains Improved Blind-Fight APG as a bonus feat. This ability replaces the rogue talent gained at 8th level.",
+          "grantedFeatId": "improved-blind-fight"
         },
         {
           "id": "rogue-dark-lurker-greater-blind-fight-ex-14",
           "name": "Greater Blind-Fight (Ex)",
           "level": 14,
           "type": "archetype",
-          "summary": "At 14th level, a dark lurker gains Greater Blind-Fight APG as a bonus feat. This ability replaces the rogue talent gained at 14th level."
+          "summary": "At 14th level, a dark lurker gains Greater Blind-Fight APG as a bonus feat. This ability replaces the rogue talent gained at 14th level.",
+          "grantedFeatId": "greater-blind-fight"
         },
         {
           "id": "rogue-dark-lurker-instinctual-sense-ex-20",
@@ -65,6 +70,25 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Bonus feats, concealment miss chances, precision damage, blindsight, and the optional Evasion talent are tracked.",
+    "Apply the Blind-Fight feats’ defensive benefits against invisible attackers and the alternate Unchained Rogue rules at the table."
+  ],
+  "optionGroupAugmentations": [
+    {
+      "targetGroupId": "rogue-talents",
+      "sourceGroupId": "rogue-dark-lurker-talents"
+    }
+  ],
+  "defenseAdjustments": [
+    {
+      "sourceFeatureId": "rogue-dark-lurker-blades-from-the-shadows-ex-2",
+      "kind": "evasion",
+      "label": "Evasion",
+      "minimumLevel": 4,
+      "base": 1,
+      "qualifier": "Reflex saves for half damage",
+      "requiredOptionId": "dark-lurker-rogue-talent-evasion",
+      "condition": "While wearing light or no armor and able to act"
+    }
   ]
 }

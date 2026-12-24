@@ -8,6 +8,7 @@ import { SingleWeaponFullAttack } from "./single-weapon-full-attack";
 import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { AbilityName, ActiveEffect, ActiveEffectTarget, CharacterDraftV1, EnergyType, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
+import { resolveAttackConcealment, type AttackConcealment } from "../../../packages/engine/src/attack-concealment.js";
 import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
@@ -72,6 +73,7 @@ type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFis
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
   elementalExecution?: boolean;
+  concealmentAllowsPrecision?: boolean;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
   lifeGivingTarget?: LifeGivingTarget;
 };
@@ -155,7 +157,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -182,7 +184,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     ki: { remaining: number; spend: (points: number) => void } };
   defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
     mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
-  nimbleGuardianEvasion?: { canEvade: boolean; reflex: number };
+  evasion?: { canEvade: boolean; reflex: number };
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
   softstrikeDamage?: { lethal: string; nonlethal: string };
@@ -242,6 +244,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   precisionDamageRules?: PrecisionDamageRule[];
+  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
   craftingOppositionSchools?: CraftingOppositionSchool[];
   onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
@@ -390,6 +393,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const targetDistanceControl = <label className="precision-target-distance">Target distance<input aria-label="Target distance in feet"
     type="number" min="0" max="999" value={targetDistance} onChange={(event) =>
       setTargetDistance(Math.max(0, Math.min(999, Number(event.target.value) || 0)))} /> ft.</label>;
+  const [targetConcealment, setTargetConcealment] = useState<AttackConcealment>("none");
+  const trackConcealment = Boolean(precisionDamageRules.length || attackVision);
+  const attackConcealment = (attack: EquipmentAttack) => resolveAttackConcealment(
+    trackConcealment ? targetConcealment : "none",
+    {
+      melee: attack.range === undefined,
+      feats: attackVision?.feats,
+      precisionThroughTotal: attackVision?.precisionThroughTotal,
+      bypass: Boolean(attackVision?.blindsightRange && targetDistance <= attackVision.blindsightRange),
+    },
+  );
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
@@ -1331,15 +1345,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0);
     const result = rollD20Check(attackModifier);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
-    const concealment = resolution.hit && counterMissChance ? rollDice(1, 100).total : undefined;
-    const concealmentMiss = concealment !== undefined && concealment <= (counterMissChance ?? 0);
+    const vision = attackConcealment(attack);
+    const missChance = Math.max(vision.missChance, counterMissChance ?? 0);
+    const firstConcealmentRoll = resolution.hit && missChance ? rollDice(1, 100).total : undefined;
+    const rerolledConcealment = firstConcealmentRoll !== undefined && firstConcealmentRoll <= missChance
+      && vision.reroll && vision.missChance >= (counterMissChance ?? 0);
+    const concealment = rerolledConcealment ? rollDice(1, 100).total : firstConcealmentRoll;
+    const concealmentMiss = concealment !== undefined && concealment <= missChance;
     const hit = resolution.hit && !concealmentMiss;
     const criticalThreat = hit && resolution.criticalThreat;
     const ghostTouch = attack.id === "unarmed-strike" && ghostTouchGrappleDc !== undefined;
     const incorporealHit = ghostTouch && incorporealOpponent && hit;
     setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && hit && !incorporealHit));
     const automatic = criticalThreat && attack.automaticallyConfirmsCriticals;
-    const verdict = concealmentMiss ? `Miss from concealment (rolled ${concealment} against ${counterMissChance}%)` : automatic
+    const verdict = concealmentMiss ? `Miss from concealment (rolled ${concealment} against ${missChance}%)` : automatic
       ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
       : criticalThreat
         ? `Critical threat against AC ${targetArmorClass}`
@@ -1361,6 +1380,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
         attack.nonlethal ? "Nonlethal attack" : undefined,
         felineCharge ? "Pounce (+2 charge)" : undefined,
+        rerolledConcealment ? `Blind-Fight reroll ${firstConcealmentRoll} → ${concealment} against ${missChance}%` : undefined,
+        firstConcealmentRoll !== undefined && !rerolledConcealment && !concealmentMiss
+          ? `Concealment passed (${firstConcealmentRoll} against ${missChance}%)` : undefined,
       ].filter(Boolean).join(" · "),
       rolls: result.rolls,
       total: result.total,
@@ -1417,7 +1439,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
       setPendingDamage((current) => ({ ...current, [attack.id]: [
         ...(current[attack.id] ?? []),
-        { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget, elementalExecution: executionApplies },
+        { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget,
+          elementalExecution: executionApplies, concealmentAllowsPrecision: vision.allowsPrecision },
       ] }));
       if (attack.id === "unarmed-strike" && selectedLifeGivingTarget &&
         (selectedLifeGivingTarget.kind === "undead" || lifeGivingBlows?.constructs)) setLifeGivingHit(selectedLifeGivingTarget);
@@ -1590,12 +1613,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       ? rollDice(Number(match[1]), Number(match[2]), modifier)
       : { rolls: [], total: (fixedDamage ?? 0) + modifier });
     const executionHit = pending.length ? pending[0].elementalExecution === true : executionApplies;
+    const allowsPrecision = pending[0]?.concealmentAllowsPrecision ?? attackConcealment(attack).allowsPrecision;
     const precision = precisionDamageRules.filter((rule) =>
-      (!executionHit || /^sneak attack\b/i.test(rule.label)) && enabledPrecisionDamageIds.includes(rule.id) &&
+      allowsPrecision && (!executionHit || /^sneak attack\b/i.test(rule.label)) && enabledPrecisionDamageIds.includes(rule.id) &&
       (rule.attackMode === "any" || (rule.attackMode === "ranged") === (attack.range !== undefined)) &&
       (!rule.maximumRange || targetDistance <= rule.maximumRange),
     );
-    const pressuringDice = executionHit ? 0 : flurryStrike?.pressuringStrikesDice ?? 0;
+    const pressuringDice = executionHit || !allowsPrecision ? 0 : flurryStrike?.pressuringStrikesDice ?? 0;
     const precisionDice = precision.reduce((total, rule) => total + rule.dice, pressuringDice);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
     const precisionDamage = executionHit ? Math.floor(precisionResult.total / 2) : precisionResult.total;
@@ -1709,12 +1733,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const reflexDamageDc = Number(incomingReflexDc);
   const validReflexDamageDc = Number.isInteger(reflexDamageDc) && reflexDamageDc >= 1 && reflexDamageDc <= 999;
   const resolveReflexDamage = () => {
-    if (!nimbleGuardianEvasion || !validReflexDamageDc) return;
+    if (!evasion || !validReflexDamageDc) return;
     const useLuck = Boolean(catsLuck && !catsLuck.used && useCatsLuckForDamage);
-    rollCheck({ id: "reflex", name: "Reflex save against damage", modifier: nimbleGuardianEvasion.reflex },
+    rollCheck({ id: "reflex", name: "Reflex save against damage", modifier: evasion.reflex },
       "standard", useLuck, (roll) => {
         const success = resolveAttackRoll(roll, reflexDamageDc).hit;
-        const evaded = success && nimbleGuardianEvasion.canEvade;
+        const evaded = success && evasion.canEvade;
         const damage = evaded ? 0 : success ? Math.floor(adjustment / 2) : adjustment;
         if (damage) takeDamage(damage, false, true);
         return `${success ? "Success" : "Failure"} against DC ${reflexDamageDc}. ${evaded
@@ -1863,7 +1887,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           onChange={(event) => setFortificationExtra(Math.min(adjustment, Math.max(0, Math.trunc(Number(event.target.value)) || 0)))} />
       </label>}
       <button type="button" className="damage-button" onClick={() => takeDamage()}>Take {adjustment} damage</button>
-      {nimbleGuardianEvasion && <>
+      {evasion && <>
         <label>Incoming Reflex DC<input type="number" min={1} max={999} value={incomingReflexDc}
           onChange={(event) => setIncomingReflexDc(event.target.value)} /></label>
         {catsLuck && !catsLuck.used && <label className="attack-damage-toggle">
@@ -1871,7 +1895,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           Use Cat's Luck on this save
         </label>}
         <button type="button" disabled={!validReflexDamageDc} onClick={resolveReflexDamage}>Resolve Reflex half-damage</button>
-        {!nimbleGuardianEvasion.canEvade && <small>Evasion requires light armor or no armor and a monk who can act.</small>}
+        {!evasion.canEvade && <small>Evasion requires light armor or no armor and the ability to act.</small>}
       </>}
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
@@ -2193,6 +2217,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         </>}
       </fieldset>}
       {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form) && targetDistanceControl}
+      {trackConcealment && <label>Target concealment
+        <select value={targetConcealment} onChange={(event) => setTargetConcealment(event.target.value as AttackConcealment)}>
+          <option value="none">None</option>
+          <option value="partial">Concealment (20%)</option>
+          <option value="total">Total concealment (50%)</option>
+        </select>
+      </label>}
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
         <legend>Precision damage</legend>
         {elementalExecution && <label>Elemental Execution target
