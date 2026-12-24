@@ -1,5 +1,5 @@
 const abilityNames = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
-const prerequisiteTypes = ["level", "class-level", "caster-level", "spell-level", "ability", "bab", "skill", "save", "feat", "feature", "spell-access", "no-prior-feat", "racial-trait", "deity", "worship", "alignment", "rule", "ancestry", "size", "matching-choice", "choice-value", "any"];
+const prerequisiteTypes = ["level", "class-level", "caster-level", "spell-level", "ability", "bab", "skill", "save", "feat", "feature", "spell-access", "no-prior-feat", "racial-trait", "racial-spell-like-ability", "creature-type", "deity", "worship", "alignment", "rule", "ancestry", "size", "matching-choice", "choice-value", "any"];
 const alignments = ["lawful-good", "neutral-good", "chaotic-good", "lawful-neutral", "neutral", "chaotic-neutral", "lawful-evil", "neutral-evil", "chaotic-evil"];
 const sizes = ["fine", "diminutive", "tiny", "small", "medium", "large", "huge", "gargantuan", "colossal"];
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -22,7 +22,8 @@ export function validatePrerequisites(prerequisites, { nested = false } = {}) {
     if (prerequisite.type === "class-level" && (!prerequisite.classId || !idPattern.test(prerequisite.classId))) errors.push("class-level prerequisite needs a valid class id");
     if (prerequisite.type === "skill" && (typeof prerequisite.key !== "string" || !prerequisite.key.trim())) errors.push("skill prerequisite needs a skill name");
     if (prerequisite.type === "save" && !["fortitude", "reflex", "will"].includes(prerequisite.key)) errors.push("save prerequisite has an invalid save key");
-    if (["feat", "feature", "spell-access", "no-prior-feat", "racial-trait"].includes(prerequisite.type) && (!prerequisite.id || !idPattern.test(prerequisite.id))) errors.push(`${prerequisite.type} prerequisite needs a valid id`);
+    if (prerequisite.type === "racial-spell-like-ability" && prerequisite.name !== undefined && (typeof prerequisite.name !== "string" || !prerequisite.name.trim())) errors.push("racial-spell-like-ability prerequisite needs a valid ability name");
+    if (["feat", "feature", "spell-access", "no-prior-feat", "racial-trait", "creature-type"].includes(prerequisite.type) && (!prerequisite.id || !idPattern.test(prerequisite.id))) errors.push(`${prerequisite.type} prerequisite needs a valid id`);
     if (prerequisite.type === "deity" && (typeof prerequisite.id !== "string" || !/^deity-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(prerequisite.id))) errors.push("deity prerequisite needs a valid deity id");
     if (prerequisite.type === "worship" && !["any", "good-deity", "matching-alignment", "within-one-step"].includes(prerequisite.requirement)) errors.push("worship prerequisite needs a valid requirement");
     if (prerequisite.type === "alignment" && (

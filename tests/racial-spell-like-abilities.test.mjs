@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import data from "../generated/pf1e-data.mjs";
 import { racialSpellLikeAbilities, normalizeRacialSpellLikeUses } from "../packages/engine/src/racial-spell-like-abilities.js";
-import { normalizeCharacterDraft } from "../packages/engine/src/index.js";
+import { normalizeCharacterDraft, prerequisitesMet } from "../packages/engine/src/index.js";
 
 const race = (id) => data.races.find((entry) => entry.id === id);
 const abilities = (id, level = 1, charisma = 13, featIds = []) =>
@@ -50,5 +50,63 @@ test("saved racial spell-like uses survive normalization while invalid or unrela
   const draft = { classId: "wizard", ancestryId: "drow", level: 4, baseAbilities: { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 11 } };
   assert.deepEqual(normalizeCharacterDraft({...draft, racialSpellLikeUses: counts}).racialSpellLikeUses, {"drow-darkness": 2, "drow-dancing-lights": 1});
   assert.equal(normalizeCharacterDraft(draft).racialSpellLikeUses, undefined);
+});
+
+
+test("selected Gnome magic variations and feats expose only the appropriate ability pools", () => {
+  const gnome = race("gnome");
+  const trait = (id) => gnome.alternateTraits.find(entry => entry.id === id);
+  const linguist = trait("gnome-magical-linguist");
+  const pyromaniac = trait("gnome-pyromaniac");
+  const feats = ["gnome-trickster", "groundling", "haunted-gnome", "enhanced-gnome-magic"];
+  const ctx = { level: 5, charisma: 13, featIds: feats, enhancedGnomeMagicChoice: "burning-hands" };
+  assert.deepEqual(racialSpellLikeAbilities([linguist], ctx).map(a => a.name),
+    ["Arcane Mark", "Comprehend Languages", "Message", "Read Magic"]);
+  assert.deepEqual(racialSpellLikeAbilities([pyromaniac], { ...ctx, charisma: 10 }), []);
+  assert.equal(racialSpellLikeAbilities([pyromaniac], ctx).find(a => a.name === "Flare").saveDC, 11);
+  const base = racialSpellLikeAbilities(gnome.traits, ctx);
+  assert.equal(base.find(a => a.name === "Prestidigitation").usesPerDay, 2);
+  assert.equal(base.find(a => a.name === "Mage Hand").usesPerDay, 1);
+  assert.equal(base.find(a => a.name === "Haunted Fey Aspect").usesPerDay, 2);
+  assert.equal(base.find(a => a.name === "Speak with Animals").usesPerDay, 1);
+  assert.equal(base.find(a => a.id === "gnome-groundling-speak-with-animals").usesPerDay, null);
+  assert.equal(base.find(a => a.id === "gnome-enhanced-magic").saveDC, 12);
+  for (const option of data.feats.find(f => f.id === "enhanced-gnome-magic").choice.options) {
+    assert.equal(racialSpellLikeAbilities(gnome.traits, { ...ctx, enhancedGnomeMagicChoice: option.id })
+      .find(a => a.id === "gnome-enhanced-magic").name, option.name);
+  }
+  assert.equal(racialSpellLikeAbilities(gnome.traits, { ...ctx, enhancedGnomeMagicChoice: "invalid" })
+    .some(a => a.id === "gnome-enhanced-magic"), false);
+  assert.equal(abilities("aasimar", 4, 10, ["inner-light-boa"])[0].casterLevel, 5);
+});
+
+test("racial spell-like checks enforce exact abilities, alternative features and outsider type", () => {
+  const feat = (id) => data.feats.find(f => f.id === id).prerequisites;
+  const gnome = race("gnome");
+  const aasimar = race("aasimar");
+  assert.equal(prerequisitesMet(feat("gnome-trickster"), {
+    ancestryId: "gnome", abilities: { charisma: 13 }, racialTraitIds: ["gnome-magic"],
+  }), true);
+  assert.equal(prerequisitesMet(feat("gnome-trickster"), {
+    ancestryId: "gnome", abilities: { charisma: 13 }, racialTraitIds: ["gnome-pyromaniac"],
+  }), false);
+  assert.equal(prerequisitesMet(feat("snipers-lantern"), {
+    selectedIds: ["point-blank-shot"], racialSpellLikeAbilities: racialSpellLikeAbilities(gnome.traits, { level: 3, charisma: 10 }),
+  }), false);
+  assert.equal(prerequisitesMet(feat("snipers-lantern"), {
+    selectedIds: ["point-blank-shot"], racialSpellLikeAbilities: abilities("drow"),
+  }), true);
+  assert.equal(prerequisitesMet(feat("shadow-magic-defense"), { featureIds: ["shadowdancer-shadow-illusion"] }), true);
+  assert.equal(prerequisitesMet(feat("shadow-magic-defense"), { racialSpellLikeAbilities: abilities("fetchling") }), true);
+  assert.equal(prerequisitesMet(feat("shadow-magic-defense"), { spellIds: ["disguise-self"] }), false);
+  assert.equal(prerequisitesMet(feat("extraplanar-conjunction"), {
+    creatureType: aasimar.type, racialSpellLikeAbilities: abilities("aasimar"),
+  }), true);
+  assert.equal(prerequisitesMet(feat("extraplanar-conjunction"), {
+    creatureType: gnome.type, racialSpellLikeAbilities: abilities("gnome"),
+  }), false);
+  assert.equal(prerequisitesMet(feat("blinding-light"), {
+    ancestryId: "aasimar", selectedIds: ["inner-light-boa"], racialSpellLikeAbilities: abilities("aasimar"),
+  }), true);
 });
 

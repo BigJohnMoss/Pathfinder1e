@@ -8,8 +8,8 @@
       "id": "gathlain"
     },
     {
-      "type": "rule",
-      "description": "feather step APG spell-like ability"
+      "type": "racial-spell-like-ability",
+      "name": "Feather Step"
     }
   ],
   "benefit": "Your feather step grants its targets DR/cold iron",

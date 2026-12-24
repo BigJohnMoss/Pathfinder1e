@@ -13,8 +13,8 @@
       "id": "gnome"
     },
     {
-      "type": "rule",
-      "description": "gnome magic racial trait"
+      "type": "racial-trait",
+      "id": "gnome-magic"
     }
   ],
   "benefit": "You become difficult to distinguish from your allies, giving you a 20% miss chance due to concealment",

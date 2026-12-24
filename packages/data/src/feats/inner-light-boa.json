@@ -8,8 +8,8 @@
       "id": "aasimar"
     },
     {
-      "type": "rule",
-      "description": "daylight spell-like ability"
+      "type": "racial-spell-like-ability",
+      "name": "Daylight"
     }
   ],
   "benefit": "Enhance your daylight spell's power.",

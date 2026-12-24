@@ -4,12 +4,11 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Any racial spell-like ability"
+      "type": "racial-spell-like-ability"
     },
     {
-      "type": "rule",
-      "description": "outsider"
+      "type": "creature-type",
+      "id": "outsider"
     }
   ],
   "benefit": "Increase the save DC of a racial spell-like ability by 2 when near an ally with this feat and the same spell-like ability",

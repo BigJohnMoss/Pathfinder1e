@@ -8,8 +8,8 @@
       "id": "point-blank-shot"
     },
     {
-      "type": "rule",
-      "description": "dancing lights racial spell-like ability"
+      "type": "racial-spell-like-ability",
+      "name": "Dancing Lights"
     }
   ],
   "benefit": "Improve dancing lights to help your ranged attacks",

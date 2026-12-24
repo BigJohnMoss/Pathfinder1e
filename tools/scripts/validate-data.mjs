@@ -692,7 +692,7 @@ for (const url of await jsonFiles("bloodline-details/")) { const details=await l
 for (const url of await jsonFiles("races/")) {
   const race = await load(url);
   const seen = new Set();
-  for (const trait of race.traits ?? []) {
+  for (const trait of [...(race.traits ?? []), ...(race.alternateTraits ?? [])]) {
     if (trait.spellLikeAbilities === undefined) continue;
     if (!Array.isArray(trait.spellLikeAbilities) || !trait.spellLikeAbilities.length) {
       errors.push(`${race.id}: invalid spell-like abilities for ${trait.id}`);

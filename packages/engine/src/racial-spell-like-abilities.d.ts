@@ -11,5 +11,6 @@ export function racialSpellLikeAbilities(traits: CharacterAncestry["traits"], co
   level: number;
   charisma: number;
   featIds?: string[];
+  enhancedGnomeMagicChoice?: string;
 }): AvailableRacialSpellLikeAbility[];
 

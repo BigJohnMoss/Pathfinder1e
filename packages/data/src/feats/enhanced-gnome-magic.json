@@ -18,8 +18,8 @@
       "id": "gnome"
     },
     {
-      "type": "rule",
-      "description": "gnome magic racial trait"
+      "type": "racial-trait",
+      "id": "gnome-magic"
     }
   ],
   "benefit": "Gain an additional spell-like ability",
@@ -27,5 +27,31 @@
     "title": "Ultimate Wilderness",
     "page": 110,
     "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Enhanced%20Gnome%20Magic"
+  },
+  "choice": {
+    "key": "spell",
+    "label": "Additional spell-like ability",
+    "options": [
+      {
+        "id": "burning-hands",
+        "name": "Burning Hands"
+      },
+      {
+        "id": "corrosive-touch",
+        "name": "Corrosive Touch"
+      },
+      {
+        "id": "gentle-breeze",
+        "name": "Gentle Breeze"
+      },
+      {
+        "id": "icicle-dagger",
+        "name": "Icicle Dagger"
+      },
+      {
+        "id": "shocking-grasp",
+        "name": "Shocking Grasp"
+      }
+    ]
   }
 }
