@@ -16,7 +16,11 @@ const schoolsByName=Object.assign({},...spellSchoolFiles.map(file=>file.schoolsB
 const descriptorsByName=Object.assign({},...spellSchoolFiles.map(file=>file.descriptorsByName??{}));
 const domainDetailFiles=await loadDir('domain-details');
 const domainDetails=new Map(domainDetailFiles.flatMap(file=>file.domains??[]).map(domain=>[domain.id,domain]));
-const subdomains=domainDetailFiles.flatMap(file=>file.subdomains??[]);
+const subdomains=domainDetailFiles.flatMap(file=>file.subdomains??[]).map((subdomain) => {
+  const parentClassSkills = domainDetails.get(subdomain.parentDomainId)?.classSkills ?? [];
+  if (!parentClassSkills.length) return subdomain;
+  return { ...subdomain, classSkills: [...new Set([...parentClassSkills, ...(subdomain.classSkills ?? [])])] };
+});
 const bloodlineDetailFiles=await loadDir('bloodline-details');
 const bloodlineDetails=new Map(bloodlineDetailFiles.flatMap(file=>file.bloodlines).map(bloodline=>[bloodline.id,bloodline]));
 const mysteryDetailFiles=await loadDir('mystery-details');

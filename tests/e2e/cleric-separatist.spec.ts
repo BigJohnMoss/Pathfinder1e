@@ -44,4 +44,7 @@ test("Separatist restores two domains and scales only the off-list domain's gran
   await expect(domainSlot).toHaveValue("");
   await domainSlot.selectOption("domain-spell-1-burning-hands");
   await expect(button("Cast burning hands from 1st-level Domain Spell Slot")).toBeDisabled();
+  await secondDomain.selectOption("domain-trickery");
+  await tab("Skills");
+  await expect(page.getByLabel("Stealth ranks", { exact: true }).locator("xpath=ancestor::label")).toContainText("Class skill");
 });

@@ -60,7 +60,7 @@ test("APG Animal and Artifice subdomains expose complete replacements", () => {
     assert.ok(subdomain.powers.some((power) => power.name === replacementPower));
     assert.deepEqual(subdomain.domainSpells.map((spell) => spell.level), [1,2,3,4,5,6,7,8,9]);
   }
-  assert.deepEqual(byId.get("subdomain-feather").classSkills, ["Fly"]);
+  assert.deepEqual(byId.get("subdomain-feather").classSkills, ["Knowledge (nature)", "Fly"]);
   assert.equal(byId.get("subdomain-construct").domainSpells[6].name, "limited wish");
   assert.equal(byId.get("subdomain-toil").domainSpells[4].name, "waves of fatigue");
 });
@@ -307,4 +307,12 @@ test("Core domain detail records retain distinctive progressions", () => {
   assert.equal(byId.get("domain-war").powers[1].name, "Weapon Master");
   assert.equal(byId.get("domain-water").domainSpells[8].name, "elemental swarm (water only)");
   assert.deepEqual(byId.get("domain-weather").domainSpells.slice(6).map((spell) => spell.name), ["control weather","whirlwind","storm of vengeance"]);
+});
+
+test("domain class skills survive subdomain substitutions", () => {
+  const byId = new Map(domains.options.map((domain) => [domain.id, domain]));
+  assert.deepEqual(byId.get("domain-animal").classSkills, ["Knowledge (nature)"]);
+  assert.equal(byId.get("domain-knowledge").classSkills.length, 10);
+  assert.deepEqual(byId.get("domain-trickery").classSkills, ["Bluff", "Disguise", "Stealth"]);
+  assert.deepEqual(byId.get("subdomain-fur").classSkills, ["Knowledge (nature)"]);
 });
