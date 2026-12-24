@@ -1,1 +1,182 @@
-{"id":"shaman-spirits","name":"Shaman Spirits","classIds":["shaman"],"optionDefaults":{"groupId":"shaman-spirits","classIds":["shaman"],"minimumLevel":1,"prerequisites":[],"source":{"title":"Advanced Class Guide","page":37,"url":"https://legacy.aonprd.com/advancedClassGuide/classes/shaman.html#spirits"}},"options":[{"id":"shaman-spirit-battle","name":"Battle","benefit":"Battle master, battle insight, and martial manifestation."},{"id":"shaman-spirit-bones","name":"Bones","benefit":"Deathly touch, undead influence, and spirit-of-the-dead manifestation."},{"id":"shaman-spirit-flame","name":"Flame","benefit":"Fire touch, fiery resistance, and elemental manifestation."},{"id":"shaman-spirit-heavens","name":"Heavens","benefit":"Starlight magic, celestial movement, and star-soul manifestation."},{"id":"shaman-spirit-life","name":"Life","benefit":"Channel life energy, powerful healing, and life-giving manifestation."},{"id":"shaman-spirit-lore","name":"Lore","benefit":"Arcane enlightenment, broad knowledge, and perfect recall manifestation."},{"id":"shaman-spirit-nature","name":"Nature","benefit":"Animal speech, natural movement, and nature-bond manifestation."},{"id":"shaman-spirit-stone","name":"Stone","benefit":"Stone touch, earth resilience, and stone-body manifestation."},{"id":"shaman-spirit-waves","name":"Waves","benefit":"Cold touch, water movement, and fluid manifestation."},{"id":"shaman-spirit-wind","name":"Wind","benefit":"Electric touch, air movement, and wind-form manifestation."}]}
+{
+  "id": "shaman-spirits",
+  "name": "Shaman Spirits",
+  "classIds": [
+    "shaman"
+  ],
+  "optionDefaults": {
+    "groupId": "shaman-spirits",
+    "classIds": [
+      "shaman"
+    ],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Advanced Class Guide",
+      "page": 37,
+      "url": "https://legacy.aonprd.com/advancedClassGuide/classes/shaman.html#spirits"
+    }
+  },
+  "options": [
+    {
+      "id": "shaman-spirit-battle",
+      "name": "Battle",
+      "benefit": "Battle master, battle insight, and martial manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "enlarge-person", "spellLevel": 1},
+        {"spellId": "fog-cloud", "spellLevel": 2},
+        {"spellId": "magic-vestment", "spellLevel": 3},
+        {"spellId": "wall-of-fire", "spellLevel": 4},
+        {"spellId": "righteous-might", "spellLevel": 5},
+        {"spellId": "bulls-strength-mass", "spellLevel": 6},
+        {"spellId": "control-weather", "spellLevel": 7},
+        {"spellId": "earthquake", "spellLevel": 8},
+        {"spellId": "storm-of-vengeance", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-bones",
+      "name": "Bones",
+      "benefit": "Deathly touch, undead influence, and spirit-of-the-dead manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "cause-fear", "spellLevel": 1},
+        {"spellId": "false-life", "spellLevel": 2},
+        {"spellId": "animate-dead", "spellLevel": 3},
+        {"spellId": "fear", "spellLevel": 4},
+        {"spellId": "slay-living", "spellLevel": 5},
+        {"spellId": "circle-of-death", "spellLevel": 6},
+        {"spellId": "control-undead", "spellLevel": 7},
+        {"spellId": "horrid-wilting", "spellLevel": 8},
+        {"spellId": "wail-of-the-banshee", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-flame",
+      "name": "Flame",
+      "benefit": "Fire touch, fiery resistance, and elemental manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "burning-hands", "spellLevel": 1},
+        {"spellId": "resist-energy", "spellLevel": 2},
+        {"spellId": "fireball", "spellLevel": 3},
+        {"spellId": "wall-of-fire", "spellLevel": 4},
+        {"spellId": "summon-monster-v", "spellLevel": 5, "restriction": "Fire elementals only"},
+        {"spellId": "fire-seeds", "spellLevel": 6},
+        {"spellId": "fire-storm", "spellLevel": 7},
+        {"spellId": "incendiary-cloud", "spellLevel": 8},
+        {"spellId": "fiery-body", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-heavens",
+      "name": "Heavens",
+      "benefit": "Starlight magic, celestial movement, and star-soul manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "color-spray", "spellLevel": 1},
+        {"spellId": "hypnotic-pattern", "spellLevel": 2},
+        {"spellId": "daylight", "spellLevel": 3},
+        {"spellId": "rainbow-pattern", "spellLevel": 4},
+        {"spellId": "overland-flight", "spellLevel": 5},
+        {"spellId": "chain-lightning", "spellLevel": 6},
+        {"spellId": "prismatic-spray", "spellLevel": 7},
+        {"spellId": "sunburst", "spellLevel": 8},
+        {"spellId": "meteor-swarm", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-life",
+      "name": "Life",
+      "benefit": "Channel life energy, powerful healing, and life-giving manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "detect-undead", "spellLevel": 1},
+        {"spellId": "lesser-restoration", "spellLevel": 2},
+        {"spellId": "neutralize-poison", "spellLevel": 3},
+        {"spellId": "restoration", "spellLevel": 4},
+        {"spellId": "breath-of-life", "spellLevel": 5},
+        {"spellId": "heal", "spellLevel": 6},
+        {"spellId": "greater-restoration", "spellLevel": 7},
+        {"spellId": "mass-heal", "spellLevel": 8},
+        {"spellId": "true-resurrection", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-lore",
+      "name": "Lore",
+      "benefit": "Arcane enlightenment, broad knowledge, and perfect recall manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "identify", "spellLevel": 1},
+        {"spellId": "tongues", "spellLevel": 2},
+        {"spellId": "locate-object", "spellLevel": 3},
+        {"spellId": "legend-lore", "spellLevel": 4},
+        {"spellId": "contact-other-plane", "spellLevel": 5},
+        {"spellId": "owls-wisdom-mass", "spellLevel": 6},
+        {"spellId": "vision", "spellLevel": 7},
+        {"spellId": "moment-of-prescience", "spellLevel": 8},
+        {"spellId": "time-stop", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-nature",
+      "name": "Nature",
+      "benefit": "Animal speech, natural movement, and nature-bond manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "charm-animal", "spellLevel": 1},
+        {"spellId": "barkskin", "spellLevel": 2},
+        {"spellId": "speak-with-plants", "spellLevel": 3},
+        {"spellId": "grove-of-respite", "spellLevel": 4},
+        {"spellId": "awaken", "spellLevel": 5},
+        {"spellId": "stone-tell", "spellLevel": 6},
+        {"spellId": "creeping-doom", "spellLevel": 7},
+        {"spellId": "animal-shapes", "spellLevel": 8},
+        {"spellId": "world-wave", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-stone",
+      "name": "Stone",
+      "benefit": "Stone touch, earth resilience, and stone-body manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "magic-stone", "spellLevel": 1},
+        {"spellId": "stone-call", "spellLevel": 2},
+        {"spellId": "meld-into-stone", "spellLevel": 3},
+        {"spellId": "wall-of-stone", "spellLevel": 4},
+        {"spellId": "stoneskin", "spellLevel": 5},
+        {"spellId": "stone-tell", "spellLevel": 6},
+        {"spellId": "statue", "spellLevel": 7},
+        {"spellId": "repel-metal-or-stone", "spellLevel": 8},
+        {"spellId": "clashing-rocks", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-waves",
+      "name": "Waves",
+      "benefit": "Cold touch, water movement, and fluid manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "hydraulic-push", "spellLevel": 1},
+        {"spellId": "slipstream", "spellLevel": 2},
+        {"spellId": "water-breathing", "spellLevel": 3},
+        {"spellId": "wall-of-ice", "spellLevel": 4},
+        {"spellId": "geyser", "spellLevel": 5},
+        {"spellId": "fluid-form", "spellLevel": 6},
+        {"spellId": "vortex", "spellLevel": 7},
+        {"spellId": "seamantle", "spellLevel": 8},
+        {"spellId": "tsunami", "spellLevel": 9}
+      ]
+    },
+    {
+      "id": "shaman-spirit-wind",
+      "name": "Wind",
+      "benefit": "Electric touch, air movement, and wind-form manifestation.",
+      "spiritMagicSpells": [
+        {"spellId": "alter-winds", "spellLevel": 1},
+        {"spellId": "gust-of-wind", "spellLevel": 2},
+        {"spellId": "cloak-of-winds", "spellLevel": 3},
+        {"spellId": "river-of-wind", "spellLevel": 4},
+        {"spellId": "control-winds", "spellLevel": 5},
+        {"spellId": "sirocco", "spellLevel": 6},
+        {"spellId": "control-weather", "spellLevel": 7},
+        {"spellId": "whirlwind", "spellLevel": 8},
+        {"spellId": "winds-of-vengeance", "spellLevel": 9}
+      ]
+    }
+  ]
+}

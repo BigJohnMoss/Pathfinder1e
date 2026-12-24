@@ -6,7 +6,7 @@
  "features":[
   {"id":"shaman-spirit-1","name":"Spirit","level":1,"type":"selectable","summary":"Choose a spirit that grants spirit magic, a spirit ability, hex choices, and a manifestation.","choiceRequired":true,"optionGroupId":"shaman-spirits","progressionKey":"shaman-spirit"},
   {"id":"shaman-spirit-animal-1","name":"Spirit Animal","level":1,"type":"selectable","summary":"Choose a familiar-like spirit animal that advances with Shaman level.","choiceRequired":true,"optionGroupId":"shaman-spirit-animals","progressionKey":"shaman-spirit-animal"},
-  {"id":"shaman-spirit-magic-1","name":"Spirit Magic","level":1,"type":"spellcasting","summary":"Prepare the selected spirit's bonus spells in dedicated spirit-magic slots."},
+  {"id":"shaman-spirit-magic-1","name":"Spirit Magic","level":1,"type":"spellcasting","summary":"Spontaneously cast spells granted by your spirits with one dedicated daily slot of each available leveled spell."},
   {"id":"shaman-hex-2","name":"Hex","level":2,"type":"selectable","summary":"Choose a general or spirit hex.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-hex"},
   {"id":"shaman-wandering-spirit-4","name":"Wandering Spirit","level":4,"type":"selectable","summary":"Choose a second spirit each day and gain its spirit ability and spirit-magic spells.","choiceRequired":true,"optionGroupId":"shaman-spirits","progressionKey":"shaman-wandering-spirit"},
   {"id":"shaman-hex-4","name":"Hex","level":4,"type":"selectable","summary":"Choose another hex.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-hex"},

@@ -24,6 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
+import { shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -556,6 +557,7 @@ export default function Home() {
   const [secondarySpellSlotUses, setSecondarySpellSlotUses] = useState<
     Record<number, number>
   >({});
+  const [shamanSpiritMagicUses, setShamanSpiritMagicUses] = useState<Record<number, number>>({});
   const [extraSelectedSpellsByClass, setExtraSelectedSpellsByClass] = useState<
     Record<string, string[]>
   >({});
@@ -2463,6 +2465,9 @@ export default function Home() {
       feature.requiredOptionId &&
       !selectedIds.includes(feature.requiredOptionId)
         ? []
+        : feature.id === "shaman-wandering-spirit-4"
+          ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
+              !featureCharacterClass?.features.some((entry) => entry.id === "shaman-spirit-1"))
         : feature.id === "inquisitor-domain-1" && deityDomains
           ? baseOptions.filter(({ id }) => id.startsWith("inquisition-") || deityDomains.includes(id))
         : feature.optionGroupId === "bloodrager-bloodlines" && feature.id.startsWith("bloodrager-crossblooded-rager-")
@@ -3634,7 +3639,8 @@ export default function Home() {
     if (casterClassId === "arcanist" && reservoir)
       setReservoirPoints(reservoir.dailyRefresh);
   };
-  const refreshTrackedClassResources = (resourceClassId: string) =>
+  const refreshTrackedClassResources = (resourceClassId: string) => {
+    if (resourceClassId === "shaman") setShamanSpiritMagicUses({});
     setClassResourceUsesByClass((current) => ({
       ...current,
       [resourceClassId]: Object.fromEntries(
@@ -3643,6 +3649,7 @@ export default function Home() {
         ),
       ),
     }));
+  };
   const refreshDay = () => {
     setCatsLuckUsed(false);
     setRacialSpellLikeUses({});
@@ -3821,6 +3828,15 @@ export default function Home() {
     divine: spellcastingTradition(castingClass) === "divine",
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
+  const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const shamanClassLevel = classLevelMap.shaman ?? 0;
+  const shamanCastingLevel = effectiveSpellcastingLevelMap.shaman ?? shamanClassLevel;
+  const spiritMagic = useMemo(() => {
+    if (!spiritShaman || activeSpellClassId !== "shaman") return undefined;
+    const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
+    const spirits = optionGroups.find(({ id }) => id === "shaman-spirits")?.options ?? [];
+    return shamanSpiritMagic(spiritShaman, shamanClassLevel, maximum, selectedOptions, spirits, spells);
+  }, [abilities.wisdom, activeSpellClassId, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritShaman]);
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -4100,6 +4116,7 @@ export default function Home() {
     knownPreparedSpellsByClass,
     spellSlotUses: Object.fromEntries(Object.entries(spellSlotUses)),
     spellSlotUsesByClass,
+    ...(shamanClassLevel && Object.keys(shamanSpiritMagicUses).length ? { shamanSpiritMagicUses } : {}),
     classResourceUsesByClass,
     companions,
     eidolon: summonerClassLevel
@@ -4812,6 +4829,7 @@ export default function Home() {
       ),
     );
     setCompanions(draft.companions ?? {});
+    setShamanSpiritMagicUses(draft.shamanSpiritMagicUses ?? {});
     setEidolonSize(draft.eidolon?.size ?? "Medium");
     setEidolonEvolutionIds(draft.eidolon?.evolutionIds ?? []);
     const alternateTraitIds = normalizeSelectedAlternateRacialTraits(draft.selectedAlternateRacialTraitIds, draftAncestry.alternateTraits ?? []);
@@ -5100,6 +5118,7 @@ export default function Home() {
     setBardicPerformanceUsed(0);
     setWildShapeUsed(0);
     setClassResourceUsesByClass({});
+    setShamanSpiritMagicUses({});
     setCompanions({});
     setEidolonSize("Medium");
     setEidolonEvolutionIds([]);
@@ -5993,6 +6012,30 @@ export default function Home() {
                   : activeSpellClassId === secondaryCharacterClass?.id
                     ? secondarySpellbook
                     : extraSpellbook}
+                {spiritMagic && spiritShaman && <SpontaneousSpellbook
+                  classId="shaman"
+                  className="Spirit Magic"
+                  fixedSpellListTitle="Spirit Magic"
+                  castingAbilityName="Wisdom"
+                  spells={spiritMagic.spells}
+                  knownLimits={[]}
+                  knownSpellIds={[]}
+                  grantedSpellIds={spiritMagic.spells.map(({ id }) => id)}
+                  maximumSpellLevel={spiritMagic.slots.length}
+                  spellDcs={Object.fromEntries(spiritMagic.slots.map(({ level }) => [
+                    level, spellSaveDC(abilities.wisdom, level) + activeEffects.filter(({ target }) => target === "spellSaveDc").reduce((total, effect) => total + effect.bonus, 0),
+                  ]))}
+                  slots={spiritMagic.slots}
+                  slotUses={shamanSpiritMagicUses}
+                  onSlotUsesChange={setShamanSpiritMagicUses}
+                  onKnownSpellIdsChange={() => {}}
+                  onRefreshDay={() => refreshTrackedClassResources("shaman")}
+                  spellTraitBonuses={selectedTraitBonuses.spellBonuses}
+                  casterLevel={concentrationCasterLevel("shaman", shamanCastingLevel)}
+                  grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
+                  unconsciousFromNonlethal={unconsciousFromNonlethal}
+                  onAddEffect={addActiveEffect}
+                />}
               </div>
             ) : (
               <p className="empty-tab">These classes do not cast spells.</p>
