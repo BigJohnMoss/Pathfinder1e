@@ -2067,3 +2067,14 @@ test("conditional archetype saving throws preserve the ordinary save and combine
     { save: "fortitude", condition: "against enchantment spells or effects", bonus: 3, sources: ["Conditional test"] },
   ]);
 });
+
+test("Planar Sneak replaces all Trap Sense tiers and grants the scaled Planar Sense bonus", () => {
+  const planarSneak = catalogueArchetypes.find(({ id }) => id === "rogue-planar-sneak");
+  const rogue = JSON.parse(readFileSync(new URL("../packages/data/src/classes/rogue.json", import.meta.url), "utf8"));
+  const applied = applyArchetype(rogue, planarSneak);
+  assert.equal(applied.features.some(({ progressionKey }) => progressionKey === "rogue-trap-sense"), false);
+  assert.equal(applied.features.some(({ id }) => id === "uncanny-dodge-4" || id === "improved-uncanny-dodge-8"), false);
+  assert.equal(archetypeConditionalSavingThrowBonuses([planarSneak], { rogue: 2 }).length, 0);
+  assert.deepEqual(archetypeConditionalSavingThrowBonuses([planarSneak], { rogue: 18 }).map(({ save, bonus }) => [save, bonus]),
+    [["fortitude", 6], ["reflex", 6], ["will", 6]]);
+});

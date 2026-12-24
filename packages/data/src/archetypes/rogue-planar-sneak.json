@@ -10,6 +10,7 @@
         "uncanny-dodge-4",
         "improved-uncanny-dodge-8"
       ],
+      "progressionKeys": ["rogue-trap-sense"],
       "features": [
         {
           "id": "rogue-planar-sneak-planar-sense-ex-3",
@@ -47,8 +48,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Rogue%20Planar%20Sneak"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Planar Sense provides its scaling situational saves. Elemental Execution rolls half sneak attack damage and checks whether a confirmed critical is negated. Immune outsiders become eligible at 8th rogue level."
   ]
 }

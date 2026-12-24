@@ -71,6 +71,7 @@ type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; seq
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; fullAttackNumber?: number };
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
+  elementalExecution?: boolean;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
   lifeGivingTarget?: LifeGivingTarget;
 };
@@ -154,7 +155,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, nimbleGuardianEvasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -241,6 +242,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   precisionDamageRules?: PrecisionDamageRule[];
+  elementalExecution?: { allowsImmuneOutsiders: boolean };
   craftingOppositionSchools?: CraftingOppositionSchool[];
   onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
   onTemporaryHitPointsChange: (value: number) => void;
@@ -371,6 +373,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [incorporealOpponent, setIncorporealOpponent] = useState(false);
   const [opponentReflex, setOpponentReflex] = useState(0);
   const [targetDistance, setTargetDistance] = useState(5);
+  const [executionTarget, setExecutionTarget] = useState<"ordinary" | "elemental" | "immune-outsider">("ordinary");
+  const effectiveExecutionTarget = elementalExecution && (executionTarget !== "immune-outsider" || elementalExecution.allowsImmuneOutsiders)
+    ? executionTarget : "ordinary";
+  const executionApplies = effectiveExecutionTarget !== "ordinary";
   const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
   const woodLungeActive = Boolean(treetop?.canLunge && effects.some(({ id }) => id === woodLungeReachId));
   const woodLungeSpent = effects.some(({ id }) => id === woodLungePenaltyId);
@@ -1392,6 +1398,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         verdict: confirmationVerdict,
       });
     }
+    if (confirmed && executionApplies) {
+      const check = rollDice(1, 100);
+      confirmed = check.total > 50;
+      recordRoll({
+        label: "Elemental Execution critical check",
+        formula: "1d100 · 50% chance to negate the critical",
+        rolls: check.rolls,
+        total: check.total,
+        verdict: confirmed ? "The confirmed critical applies." : "The critical is negated. Roll normal weapon damage.",
+      });
+    }
     if (hit) {
       if (guardianFeline?.form && attack.naturalRider) setFelineHits((current) =>
         current.includes(attack.id) ? current : [...current, attack.id]);
@@ -1400,7 +1417,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
       setPendingDamage((current) => ({ ...current, [attack.id]: [
         ...(current[attack.id] ?? []),
-        { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget },
+        { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget, elementalExecution: executionApplies },
       ] }));
       if (attack.id === "unarmed-strike" && selectedLifeGivingTarget &&
         (selectedLifeGivingTarget.kind === "undead" || lifeGivingBlows?.constructs)) setLifeGivingHit(selectedLifeGivingTarget);
@@ -1572,21 +1589,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const baseDamageRolls = Array.from({ length: multiplier }, () => match
       ? rollDice(Number(match[1]), Number(match[2]), modifier)
       : { rolls: [], total: (fixedDamage ?? 0) + modifier });
+    const executionHit = pending.length ? pending[0].elementalExecution === true : executionApplies;
     const precision = precisionDamageRules.filter((rule) =>
-      enabledPrecisionDamageIds.includes(rule.id) &&
+      (!executionHit || /^sneak attack\b/i.test(rule.label)) && enabledPrecisionDamageIds.includes(rule.id) &&
       (rule.attackMode === "any" || (rule.attackMode === "ranged") === (attack.range !== undefined)) &&
       (!rule.maximumRange || targetDistance <= rule.maximumRange),
     );
-    const pressuringDice = flurryStrike?.pressuringStrikesDice ?? 0;
+    const pressuringDice = executionHit ? 0 : flurryStrike?.pressuringStrikesDice ?? 0;
     const precisionDice = precision.reduce((total, rule) => total + rule.dice, pressuringDice);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
-    const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionResult.total);
+    const precisionDamage = executionHit ? Math.floor(precisionResult.total / 2) : precisionResult.total;
+    const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionDamage);
     const immuneToNonlethal = (nonlethal || total < 1) && lifeGivingTarget && !lifeGivingEffect(lifeGivingTarget);
     const damageNotes = [
       flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
       precision.map((rule) => rule.label).join(" + "),
+      executionHit && precisionDice > 0 ? `Elemental Execution halves sneak attack damage to ${precisionDamage}` : "",
       physicalDamageType ? `${physicalDamageType} damage` : "",
       total < 1 ? "1 nonlethal damage" : nonlethal ? "Nonlethal damage" : "",
       immuneToNonlethal ? `${lifeGivingTarget.name} is immune to nonlethal damage` : "",
@@ -1595,7 +1615,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const baseFormula = multiplier > 1 ? `(${damageFormula}) ×${multiplier}` : damageFormula;
     recordRoll({
       label: `${attack.name} damage`,
-      formula: `${baseFormula}${precisionDice ? ` + ${precisionDice}d6 precision` : ""}`,
+      formula: `${baseFormula}${precisionDice ? ` + ${precisionDice}d6 precision${executionHit ? " (halved)" : ""}` : ""}`,
       rolls: [...baseDamageRolls.flatMap(({ rolls }) => rolls), ...precisionResult.rolls],
       total: immuneToNonlethal ? 0 : Math.max(1, total),
       verdict: damageNotes || undefined,
@@ -2175,6 +2195,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form) && targetDistanceControl}
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
         <legend>Precision damage</legend>
+        {elementalExecution && <label>Elemental Execution target
+          <select value={effectiveExecutionTarget}
+            onChange={(event) => setExecutionTarget(event.target.value as typeof executionTarget)}>
+            <option value="ordinary">Ordinary target</option>
+            <option value="elemental">Creature with the elemental subtype</option>
+            {elementalExecution.allowsImmuneOutsiders && <option value="immune-outsider">Outsider immune to critical hits and sneak attack</option>}
+          </select>
+        </label>}
         {targetDistanceControl}
         <div>{precisionDamageRules.map((rule) => <label key={rule.id}><input type="checkbox" aria-label={`Apply ${rule.label} from ${rule.source}`} checked={enabledPrecisionDamageIds.includes(rule.id)} onChange={event => setEnabledPrecisionDamageIds((current) => event.target.checked ? [...new Set([...current, rule.id])] : current.filter((id) => id !== rule.id))} /><span><strong>{rule.label} +{rule.dice}d6</strong><small>{rule.source} · {rule.condition}{rule.maximumRange ? ` · within ${rule.maximumRange} ft.` : ""}{rule.attackMode === "ranged" ? " · ranged attacks only" : ""}</small></span></label>)}</div>
         <p className="hint">Select a rule only when its listed condition is true. Eligible dice are added automatically to weapon damage rolls.</p>
