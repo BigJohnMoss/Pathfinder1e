@@ -2,6 +2,7 @@ import { alignmentsWithinOneStep } from "./cleric-alignment.js";
 import { normalizeResistEnergy } from "./resist-energy.js";
 import { normalizeRacialSpellLikeUses } from "./racial-spell-like-abilities.js";
 import { normalizeCompanionState } from "./companions.js";
+import { normalizeSpiritMagicUses } from "./shaman-spirit-magic.js";
 import { archetypeCompanionEffectiveLevel, inferArchetypeCompanionGrants, inferredArchetypeCompanionGrantDetails, resolvedArchetypeCompanionGrants } from "./archetype-companions.js";
 import { inferArchetypeResourceAdjustments, resolvedArchetypeResourceAdjustments } from "./archetype-resources.js";
 import { inferArchetypeTemporaryHitPointActions, inferredArchetypeTemporaryHitPointActionDetails } from "./archetype-temporary-hit-points.js";
@@ -1195,6 +1196,8 @@ export function normalizeCharacterDraft(
     knownPreparedSpellsByClass,
     spellSlotUses,
     spellSlotUsesByClass,
+    ...(validClassIds.has("shaman") && draft.shamanSpiritMagicUses
+      ? { shamanSpiritMagicUses: normalizeSpiritMagicUses(draft.shamanSpiritMagicUses) } : {}),
     classResourceUsesByClass,
     companions: normalizeCompanionState(draft.companions),
     eidolon: validClassIds.has("summoner")

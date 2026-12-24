@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import archetypes from "../generated/pf1e-archetypes.mjs";
+import data from "../generated/pf1e-data.mjs";
+import { applyArchetype } from "../packages/engine/src/index.js";
+import { normalizeSpiritMagicUses, shamanSpiritMagic } from "../packages/engine/src/shaman-spirit-magic.js";
+
+const shaman = data.classes.find(({ id }) => id === "shaman");
+const spirits = data.optionGroups.find(({ id }) => id === "shaman-spirits").options;
+const draconic = applyArchetype(shaman, archetypes.find(({ id }) => id === "shaman-draconic-shaman"));
+const available = (entry, level, maximum, primary, wandering) => shamanSpiritMagic(entry, level, maximum, {
+  "shaman-spirit-1": primary && `shaman-spirit-${primary}`,
+  "shaman-wandering-spirit-4": wandering && `shaman-spirit-${wandering}`,
+}, spirits, data.spells);
+
+test("spirit magic slots follow spell level and active spirit features", () => {
+  assert.equal(available(draconic, 3, 2, "battle", "flame"), undefined);
+  const initial = available(shaman, 1, 1, "battle", "flame");
+  assert.deepEqual(initial.slots, [{ level: 1, base: 1, bonus: 0, count: 1 }]);
+  assert.deepEqual(initial.spells.map(({ baseSpellId }) => baseSpellId), ["enlarge-person"]);
+  const bonded = available(draconic, 4, 2, "battle", "flame");
+  assert.deepEqual(bonded.spells.map(({ baseSpellId }) => baseSpellId), ["burning-hands", "resist-energy"]);
+  const advanced = available(shaman, 17, 9, "battle", "flame");
+  assert.equal(advanced.slots.length, 9);
+  assert.equal(advanced.spells.filter(({ baseSpellId }) => baseSpellId === "wall-of-fire").length, 1);
+  assert.match(advanced.spells.find(({ baseSpellId }) => baseSpellId === "summon-monster-v").summary, /^Fire elementals only/);
+  assert.deepEqual(available(shaman, 1, 0, "battle").slots, []);
+  for (const spirit of spirits)
+    assert.equal(available(shaman, 17, 9, spirit.id.replace("shaman-spirit-", "")).spells.length, 9);
+});
+
+test("saved spirit magic uses contain only expended single slots", () => {
+  assert.deepEqual(normalizeSpiritMagicUses({ 0: 1, 1: 1, 2: 2, 3: 0, 5: 1, 9: "1", 10: 1 }), { 1: 1, 5: 1 });
+});

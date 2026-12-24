@@ -88,6 +88,7 @@ export interface CharacterDraftV1 {
   knownPreparedSpellsByClass?: Record<string, string[]>;
   spellSlotUses: Record<string, number>;
   spellSlotUsesByClass: Record<string, Record<string, number>>;
+  shamanSpiritMagicUses?: Record<number, number>;
   classResourceUsesByClass?: Record<string, Record<string, number>>;
   companions?: Record<string, {
     kind: "animal" | "mount" | "familiar" | "eidolon" | "drake" | "phantom";
@@ -1308,6 +1309,7 @@ export interface CharacterTrait {
 }
 
 export interface CharacterOption extends SelectableOption {
+  spiritMagicSpells?: Array<{ spellId: string; spellLevel: number; restriction?: string }>;
   companionRules?: string[];
   companionEffectiveLevelAdjustment?: number;
   castsAsPrepared?: boolean;

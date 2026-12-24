@@ -13,7 +13,7 @@ type SpellArchetypeBonuses = Record<string, { casterLevel: number; saveDc: numbe
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -32,6 +32,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   slotUses: Record<number, number>;
   onSlotUsesChange: (uses: Record<number, number>) => void;
   onRefreshDay: () => void;
+  fixedSpellListTitle?: string;
   arcaneSpellFailureChance?: number;
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
@@ -59,9 +60,9 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   const remainingSlots = (level: number) => { const slot = slots.find((entry) => entry.level === level); return slot ? slot.count - (slotUses[level] ?? 0) : Infinity; };
   const filteredSpells = useMemo(() => spells.filter((spell) => {
     const level = spell.levelByClass[classId];
-    const matchesLevel = query ? true : levelFilter === "all" || level === Number(levelFilter);
+    const matchesLevel = Boolean(fixedSpellListTitle) || Boolean(query) || levelFilter === "all" || level === Number(levelFilter);
     return matchesLevel && `${spell.name} ${spell.summary}`.toLowerCase().includes(query.trim().toLowerCase());
-  }).sort((left, right) => Number(granted.has(right.id) || knownSpellIds.includes(right.id)) - Number(granted.has(left.id) || knownSpellIds.includes(left.id))), [classId, granted, knownSpellIds, levelFilter, query, spells]);
+  }).sort((left, right) => Number(granted.has(right.id) || knownSpellIds.includes(right.id)) - Number(granted.has(left.id) || knownSpellIds.includes(left.id))), [classId, fixedSpellListTitle, granted, knownSpellIds, levelFilter, query, spells]);
   const groupedSpells = useMemo(() => filteredSpells.slice(0, visibleLimit).reduce((groups, spell) => {
     const level = spell.levelByClass[classId];
     (groups[level] ??= []).push(spell);
@@ -86,22 +87,22 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     if (effect) onAddEffect?.(effect);
   };
 
-  return <section className="spell-panel">
-    <p className="eyebrow">SPELLS KNOWN</p>
-    <h2>Spontaneous spells</h2>
+  return <section className="spell-panel" aria-label={fixedSpellListTitle}>
+    {!fixedSpellListTitle && <p className="eyebrow">SPELLS KNOWN</p>}
+    <h2>{fixedSpellListTitle ?? "Spontaneous spells"}</h2>
     {casterLevel !== undefined && <p><strong>Caster level:</strong> <output aria-label={`${className} caster level`}>{casterLevel}</output></p>}
     <p>{className} slots: {slots.length > 0 ? slots.map((slot) => `${remainingSlots(slot.level)}/${slot.count} ${levelLabel(slot.level)}${slot.bonus ? ` (${slot.base} base + ${slot.bonus} ${castingAbilityName})` : ""}`).join(", ") : "no leveled spell slots available"}.</p>
     {arcaneSpellFailureChance > 0 && <p role="status"><strong>Equipped arcane spell failure:</strong> {arcaneSpellFailureChance}% for spells with somatic components.</p>}
     {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
     {grapple.controls}
-    <p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>
+    {!fixedSpellListTitle && <><p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>
     <div className="spell-day-controls"><button type="button" onClick={onRefreshDay}>Refresh day</button></div>
-    {maximumSpellLevel === 0 && <p className="hint">Increase {castingAbilityName} to 11 or higher to cast 1st-level spells.</p>}
     <div className="spell-controls">
       <label>Search spells<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or effect" /></label>
       <label>Spell level<select aria-label="Spell level filter" value={levelFilter} disabled={Boolean(query)} onChange={(event) => setLevelFilter(event.target.value)}><option value="all">All levels</option>{Array.from({ length: maximumSpellLevel + 1 }, (_, level) => <option key={level} value={level}>{levelLabel(level)}</option>)}</select></label>
-    </div>
-    {filteredSpells.length === 0 ? <p className="hint">No spells match this search.</p> : <>{Object.entries(groupedSpells).map(([rawLevel, spellsAtLevel]) => {
+    </div></>}
+    {maximumSpellLevel === 0 && <p className="hint">Increase {castingAbilityName} to 11 or higher to cast 1st-level spells.</p>}
+    {filteredSpells.length === 0 && (!fixedSpellListTitle || maximumSpellLevel > 0) ? <p className="hint">{fixedSpellListTitle ? "Choose a spirit in Features to see its spells." : "No spells match this search."}</p> : <>{Object.entries(groupedSpells).map(([rawLevel, spellsAtLevel]) => {
       const level = Number(rawLevel);
       return <section className="spell-level" key={level}>
         <h3>{levelLabel(level)} <small>{spellsAtLevel.length} spells</small></h3>
@@ -117,7 +118,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           return <article key={spell.id}>
             <div><strong>{spell.name}</strong><small>level {level} · DC {spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0)} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
             <div className="spell-actions">{onAddEffect && isResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel}
-              disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}<div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div></div>
+              disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}{!fixedSpellListTitle && <div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div>}</div>
             <SpellDetails spell={spell} silentCasting={silentCasting} />
           </article>;
         })}</div>
