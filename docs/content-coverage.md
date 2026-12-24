@@ -77,7 +77,7 @@ The catalogue contains 3,447 feat records and covers every one of the 3,442 dist
 | Multiclassing | Complete: arbitrary distinct class entries combine progression, class-specific archetypes and choices, independent spellbooks and resources, feat prerequisites, level-up previews, and save/load restoration |
 | Alternate racial traits | All 50 APG options for the seven Core ancestries are selectable with replacement conflicts, derived-stat recalculation, and persistence |
 | Traits | All 40 APG basic traits and both Framed campaign variants are playable with category restrictions. The Framed variants use the revised 2016 Pathfinder RPG rules. |
-| Archetypes | 1,195 sourced archetypes are searchable. Compatible archetypes can be stacked, overlapping replacements are blocked, ancestry restrictions are enforced, and stacks persist. Each selector reports full, partial, or descriptive coverage; current totals are generated in `generated-content-coverage.md`. Bespoke effects that require a dedicated subsystem remain explicitly identified until that subsystem exists. |
+| Archetypes | 1,195 sourced archetypes are searchable. Compatible archetypes can be stacked, overlapping replacements are blocked, ancestry restrictions are enforced, and stacks persist. Each selector reports full, partial, or descriptive coverage; current totals are generated in `generated-content-coverage.md`. Planar Oracle tracks its associated plane and applies its resistance, immunity, and DR 10/magic to incoming damage. At oracle level 20 it reports native outsider on that plane and extraplanar outsider elsewhere. Bespoke effects that require a dedicated subsystem remain explicitly identified until that subsystem exists. |
 
 ## Definition of playable
 

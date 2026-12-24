@@ -9,7 +9,7 @@ This report is generated from the application's source data by `npm run coverage
 | Classes | 46 |
 | Archetypes | 1195 |
 | Ancestries | 27 |
-| Option groups | 189 |
+| Option groups | 190 |
 | Feats | 3447 |
 | Traits | 42 |
 | Spells | 2858 |
@@ -29,8 +29,8 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Coverage | Count |
 |---|---:|
-| Fully automated | 286 |
-| Partially automated | 909 |
+| Fully automated | 287 |
+| Partially automated | 908 |
 | Rules reference only | 0 |
 
 ### Structured automation
@@ -55,9 +55,9 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Resources and limited uses | 521 |
 | Companions, mounts, familiars, and eidolons | 184 |
 | Spell lists, slots, and casting | 508 |
-| Selectable progressions and dependent choices | 633 |
-| Combat statistics and proficiencies | 723 |
-| Skills | 532 |
+| Selectable progressions and dependent choices | 632 |
+| Combat statistics and proficiencies | 722 |
+| Skills | 531 |
 | Feats | 411 |
 | Narrative or uncategorized effects | 2 |
 

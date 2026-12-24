@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
 import type { CharacterCombatStats as CombatStats, MechanicalBonusSource } from "../../../packages/engine/src/index.js";
 
 type Progression = { baseAttackBonus: number; skillRanks: number; featSlots: number };
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
-export function CombatPanel({ combat, landSpeed, sprintSpeed, climbSpeed, swimSpeed, burrowSpeed, creatureType, form, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [] }: {
+export function CombatPanel({ combat, landSpeed, sprintSpeed, climbSpeed, swimSpeed, burrowSpeed, creatureType, form, armorLimits, equipmentAttackPenalty = 0, senses = [], defenses = [], modifierSources = [], conditionalModifiers = [], children }: {
   combat: CombatStats;
+  children?: ReactNode;
   landSpeed: { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }> };
   sprintSpeed?: number;
   climbSpeed?: number;
@@ -72,6 +74,7 @@ export function CombatPanel({ combat, landSpeed, sprintSpeed, climbSpeed, swimSp
       </li>)}</ul>
     </section>}
     <p className="hint">Average HP uses maximum 1st-level hit points and rounded-up average rolls thereafter. Conditional modifiers are listed separately so they are only applied when their trigger is present.</p>
+    {children}
   </article>;
 }
 

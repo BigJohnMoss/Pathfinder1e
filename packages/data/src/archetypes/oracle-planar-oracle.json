@@ -32,7 +32,16 @@
           "type": "selectable",
           "choiceRequired": true,
           "optionGroupId": "planar-oracle-energies",
-          "summary": "Choose one Outer Plane at 1st level and keep that affinity. Select an energy type associated with your plane."
+          "summary": "Select an energy type associated with your chosen Outer Plane."
+        },
+        {
+          "id": "oracle-planar-oracle-associated-plane-1",
+          "name": "Associated Plane",
+          "level": 1,
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "planar-oracle-planes",
+          "summary": "Choose your associated Outer Plane at 1st level. Keep this choice as you advance."
         },
         {
           "id": "oracle-planar-oracle-planar-resistance-3",
@@ -54,24 +63,25 @@
   "modifiedFeatureIds": ["oracle-mystery-1"],
   "featureOverrides": [{ "featureId": "oracle-mystery-1", "summary": "Choose a mystery for its class skills and remaining revelations. Planar Oracle supplies its own bonus spells and final revelation." }],
   "defenseAdjustments": [
+    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "damageReduction", "label": "Final Revelation", "minimumLevel": 20, "base": 10, "qualifier": "magic" },
     { "sourceFeatureId": "oracle-planar-oracle-planar-resistance-3", "kind": "energyResistance", "label": "Planar Resistance", "minimumLevel": 3, "maximumLevel": 19, "base": 10, "bonusByLevel": [{ "level": 11, "bonus": 20 }], "qualifier": "acid", "requiredOptionId": "planar-oracle-energy-acid" },
-    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "acid", "requiredOptionId": "planar-oracle-energy-acid", "partialFeature": true },
+    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "acid", "requiredOptionId": "planar-oracle-energy-acid" },
     { "sourceFeatureId": "oracle-planar-oracle-planar-resistance-3", "kind": "energyResistance", "label": "Planar Resistance", "minimumLevel": 3, "maximumLevel": 19, "base": 10, "bonusByLevel": [{ "level": 11, "bonus": 20 }], "qualifier": "cold", "requiredOptionId": "planar-oracle-energy-cold" },
-    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "cold", "requiredOptionId": "planar-oracle-energy-cold", "partialFeature": true },
+    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "cold", "requiredOptionId": "planar-oracle-energy-cold" },
     { "sourceFeatureId": "oracle-planar-oracle-planar-resistance-3", "kind": "energyResistance", "label": "Planar Resistance", "minimumLevel": 3, "maximumLevel": 19, "base": 10, "bonusByLevel": [{ "level": 11, "bonus": 20 }], "qualifier": "electricity", "requiredOptionId": "planar-oracle-energy-electricity" },
-    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "electricity", "requiredOptionId": "planar-oracle-energy-electricity", "partialFeature": true },
+    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "electricity", "requiredOptionId": "planar-oracle-energy-electricity" },
     { "sourceFeatureId": "oracle-planar-oracle-planar-resistance-3", "kind": "energyResistance", "label": "Planar Resistance", "minimumLevel": 3, "maximumLevel": 19, "base": 10, "bonusByLevel": [{ "level": 11, "bonus": 20 }], "qualifier": "fire", "requiredOptionId": "planar-oracle-energy-fire" },
-    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "fire", "requiredOptionId": "planar-oracle-energy-fire", "partialFeature": true },
+    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "fire", "requiredOptionId": "planar-oracle-energy-fire" },
     { "sourceFeatureId": "oracle-planar-oracle-planar-resistance-3", "kind": "energyResistance", "label": "Planar Resistance", "minimumLevel": 3, "maximumLevel": 19, "base": 10, "bonusByLevel": [{ "level": 11, "bonus": 20 }], "qualifier": "sonic", "requiredOptionId": "planar-oracle-energy-sonic" },
-    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "sonic", "requiredOptionId": "planar-oracle-energy-sonic", "partialFeature": true }
+    { "sourceFeatureId": "oracle-planar-oracle-final-revelation-20", "kind": "immunity", "label": "Final Revelation", "minimumLevel": 20, "base": 0, "qualifier": "sonic", "requiredOptionId": "planar-oracle-energy-sonic" }
   ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Oracle%20Planar%20Oracle"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Planar Resistance and immunity follow the selected energy type. The named plane and the capstone’s creature type, appearance, and resurrection exception are tracked at the table."
+    "Track the associated plane and energy. Final Revelation grants immunity, DR 10/magic and outsider type that follows the current plane. The character retains the previous creature type’s rules for returning from death."
   ]
 }

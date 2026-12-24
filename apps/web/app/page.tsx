@@ -1645,8 +1645,13 @@ export default function Home() {
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
   const incomingEnergyResistances: IncomingEnergyResistances = { ...resilienceEnergy };
-  for (const { qualifier, value } of ancestryEnergyDefenses) {
-    incomingEnergyResistances[qualifier] = Math.max(incomingEnergyResistances[qualifier] ?? 0, value);
+  const incomingEnergyImmunities = resistEnergyTypes.filter((energy) =>
+    selectedArchetypeDefenses.some(({ kind, qualifier, condition }) => !condition && kind === "immunity" && qualifier === energy));
+  for (const energy of resistEnergyTypes) {
+    const resistance = Math.max(0,
+      ...ancestryEnergyDefenses.filter(({ qualifier }) => qualifier === energy).map(({ value }) => value),
+      ...selectedArchetypeDefenses.filter(({ kind, qualifier, condition }) => !condition && kind === "energyResistance" && qualifier === energy).map(({ value }) => value));
+    if (resistance) incomingEnergyResistances[energy] = Math.max(incomingEnergyResistances[energy] ?? 0, resistance);
   }
   if (isStudentOfStone) {
     incomingEnergyResistances.acid = Math.max(incomingEnergyResistances.acid ?? 0, shaitanAcidResistance);
@@ -1656,6 +1661,13 @@ export default function Home() {
     const value = resistEnergy[energy];
     if (value) incomingEnergyResistances[energy] = Math.max(incomingEnergyResistances[energy] ?? 0, value);
   }
+  const magicDamageReduction = Math.max(0, ...selectedArchetypeDefenses
+    .filter(({ kind, qualifier, condition }) => !condition && kind === "damageReduction" && qualifier === "magic")
+    .map(({ value }) => value));
+  const hasPlanarOracleCapstone = progression.features.some(({ id }) => id === "oracle-planar-oracle-final-revelation-20");
+  const associatedPlane = optionGroups.find(({ id }) => id === "planar-oracle-planes")?.options
+    .find(({ id }) => id === selectedOptions["oracle-planar-oracle-associated-plane-1"]);
+  const onAssociatedPlane = Boolean(associatedPlane && selectedOptions["oracle-planar-oracle-current-plane"] === associatedPlane.id);
   const normalClimbSpeed = feline ? feline.climb
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
@@ -1890,7 +1902,7 @@ export default function Home() {
       deityAlignment: featDeityAlignment,
       alignment,
       ancestryId,
-      creatureType: ancestry.type,
+      creatureType: hasPlanarOracleCapstone ? "outsider" : ancestry.type,
       size: ancestry.size,
       classLevel: level,
       casterLevel,
@@ -1938,6 +1950,7 @@ export default function Home() {
       featSpellIds,
       featSpellLevels,
       grantedArmorFeatIds,
+      hasPlanarOracleCapstone,
       level,
       progression.baseAttackBonus,
       progression.features,
@@ -5478,7 +5491,8 @@ export default function Home() {
                 climbSpeed={climbSpeed}
                 swimSpeed={swimSpeed}
                 burrowSpeed={burrowSpeed}
-                creatureType={stoneSelf ? "Outsider (native, earth)" : undefined}
+                creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
+                  : stoneSelf ? "Outsider (native, earth)" : undefined}
                 form={feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
                 sprintSpeed={grappled || pinned ? undefined : landSpeed.sprintSpeed}
                 landSpeed={grappled || pinned ? {
@@ -5527,7 +5541,13 @@ export default function Home() {
                   ...selectedArchetypeSkillBonuses.conditionalModifiers,
                   ...oracleCurse.conditionalModifiers,
                 ]}
-              />
+              >
+                {hasPlanarOracleCapstone && associatedPlane && <section aria-label="Planar Oracle Final Revelation">
+                <label><input type="checkbox" checked={onAssociatedPlane} onChange={(event) =>
+                  updateClassOption("oracle-planar-oracle-current-plane", event.target.checked ? associatedPlane.id : "")} /> Currently on {associatedPlane.name}</label>
+                <p>Use your previous creature type’s rules when returning from death.</p>
+                </section>}
+              </CombatPanel>
               {(monkDefense > 0 || brawlerDefense > 0) && <label className="attack-damage-toggle">
                 <input type="checkbox" checked={immobilizedOrHelpless} onChange={(event) => setImmobilizedOrHelpless(event.target.checked)} />
                 Suspend class defense bonuses while immobilized or helpless
@@ -5565,6 +5585,8 @@ export default function Home() {
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
+                magicDamageReduction={magicDamageReduction}
+                energyImmunities={incomingEnergyImmunities}
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
                 guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
