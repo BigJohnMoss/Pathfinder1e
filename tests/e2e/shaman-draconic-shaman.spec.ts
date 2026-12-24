@@ -1,0 +1,34 @@
+import { expect, test } from "@playwright/test";
+
+test("Draconic Shaman starts with a drake and keeps its wandering spirit", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const features = () => page.getByRole("tab", { name: "Features", exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const companions = page.locator(".companion-card");
+  await combo("Class").selectOption("shaman");
+  await features();
+  await combo("Spirit Animal level 1").selectOption("witch-familiar-fox");
+  await expect(companions).toContainText("Fox");
+  await combo("Archetype").selectOption("shaman-draconic-shaman");
+  await expect(combo("Spirit level 1")).toHaveCount(0);
+  await expect(combo("Spirit Animal level 1")).toHaveCount(0);
+  await expect(combo("Wandering Spirit level 4")).toHaveCount(0);
+  await expect(companions).toHaveCount(1);
+  await expect(companions).toContainText("Drake Companion");
+  await expect(companions).toContainText("effective level 1");
+  await level.fill("4");
+  await expect(companions).toContainText("effective level 4");
+  await expect(companions).toContainText("drake powers");
+  await expect(combo("Hex level 2").locator('option[value="shaman-hex-witch"]')).toHaveCount(0);
+  await expect(combo("Hex level 4")).toHaveCount(0);
+  await combo("Wandering Spirit level 4").selectOption("shaman-spirit-flame");
+  await companions.getByLabel("Name", { exact: true }).fill("Ember");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await features();
+  await expect(combo("Wandering Spirit level 4")).toHaveValue("shaman-spirit-flame");
+  await expect(companions.getByLabel("Name", { exact: true })).toHaveValue("Ember");
+});
