@@ -1,0 +1,41 @@
+{
+  "id": "ranger-sable-company-marine-style-feats",
+  "name": "Sable Company Marine Combat Style Feats",
+  "classIds": [
+    "ranger"
+  ],
+  "optionDefaults": {
+    "groupId": "ranger-sable-company-marine-style-feats",
+    "classIds": [
+      "ranger"
+    ],
+    "prerequisites": []
+  },
+  "options": [
+    {
+      "id": "ranger-sable-company-marine-monstrous-mount",
+      "name": "Monstrous Mount",
+      "minimumLevel": 2,
+      "featId": "monstrous-mount",
+      "benefit": "Gain a hippogriff with an effective druid level of Ranger level minus 1 in place of Hunter’s Bond.",
+      "source": {
+        "title": "Inner Sea Combat",
+        "page": 14,
+        "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Monstrous%20Mount"
+      }
+    },
+    {
+      "id": "ranger-sable-company-marine-monstrous-mount-mastery",
+      "name": "Monstrous Mount Mastery",
+      "minimumLevel": 6,
+      "featId": "monstrous-mount-mastery",
+      "benefit": "The hippogriff can fly with a rider at half its fly speed once its effective druid level reaches 7.",
+      "source": {
+        "title": "Inner Sea Combat",
+        "page": 14,
+        "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Monstrous%20Mount%20Mastery"
+      }
+    }
+  ],
+  "uniqueAcrossSelections": true
+}

@@ -2851,7 +2851,7 @@ export function normalizeSkillRanks(
 export function classProgression(
   characterClass,
   level,
-  { intelligenceScore = 10, racialSkillBonusPerLevel = 0, bonusFeats = 0 } = {},
+  { intelligenceScore = 10, racialSkillBonusPerLevel = 0, bonusFeats = 0, selectedOptionIds = [] } = {},
 ) {
   assertClassLevel(characterClass, level);
   return {
@@ -2870,14 +2870,14 @@ export function classProgression(
       { racialBonusPerLevel: racialSkillBonusPerLevel },
     ),
     featSlots: featSlotsAtLevel(level, { bonusFeats }),
-    features: featuresThroughLevel(characterClass, level),
+    features: featuresThroughLevel(characterClass, level, selectedOptionIds),
   };
 }
 
 export function multiclassProgression(
   classes,
   classLevels,
-  { intelligenceScore = 10, racialSkillBonusPerLevel = 0, bonusFeats = 0 } = {},
+  { intelligenceScore = 10, racialSkillBonusPerLevel = 0, bonusFeats = 0, selectedOptionIds = [] } = {},
 ) {
   if (
     !Array.isArray(classes) ||
@@ -2936,7 +2936,7 @@ export function multiclassProgression(
       },
     );
     features.push(
-      ...featuresThroughLevel(characterClass, classLevel).map((feature) => ({
+      ...featuresThroughLevel(characterClass, classLevel, selectedOptionIds).map((feature) => ({
         ...feature,
         classId: characterClass.id,
         className: characterClass.name,
@@ -2964,10 +2964,13 @@ export function featuresAtLevel(characterClass, level) {
   return characterClass.features.filter((feature) => feature.level === level);
 }
 
-export function featuresThroughLevel(characterClass, level) {
+export function featuresThroughLevel(characterClass, level, selectedOptionIds = []) {
   assertLevel(level);
   return characterClass.features
-    .filter((feature) => feature.level <= level)
+    .filter((feature) =>
+      feature.level <= level &&
+      (!feature.blockedByOptionId || !selectedOptionIds.includes(feature.blockedByOptionId)),
+    )
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
 }
 

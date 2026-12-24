@@ -201,6 +201,7 @@ export interface ClassFeatureOccurrence {
   optionGroupId?: string | null;
   optionChoiceIds?: string[];
   optionChoiceIdsByAlignment?: Partial<Record<Alignment, string[]>>;
+  blockedByOptionId?: string;
   channelEnergyDiceAdvancementOptionIds?: string[];
   channelEnergyPolarityOptionIds?: { positive: string; negative: string };
   favoredTerrainBaseBonus?: number;
@@ -1016,6 +1017,7 @@ export interface OptionGroupAugmentation {
   sourceGroupId: string;
   minimumFeatureLevel?: number;
   matchOptionLevel?: boolean;
+  respectOptionMinimumLevel?: boolean;
 }
 export interface FixedOptionGrant {
   sourceFeatureId: string;
@@ -1050,6 +1052,7 @@ export interface ArchetypeCompanionGrant {
   optionFeatureId?: string;
   sourceFeatureId?: string;
   minimumLevel: number;
+  requiredOptionId?: string;
   effectiveLevelAdjustment?: number;
   effectiveLevelMultiplier?: number;
   stacksWithExisting?: boolean;
