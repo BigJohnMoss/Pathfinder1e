@@ -13,7 +13,15 @@ const enhancedGnomeMagicOptions = new Map([
   ["shocking-grasp", "Shocking Grasp"],
 ]);
 
-export function racialSpellLikeAbilities(traits, { level, charisma, featIds = [], enhancedGnomeMagicChoice }) {
+const heavenlyRadianceOptions = new Map([
+  ["flare-burst", { label: "Flare Burst", minimumLevel: 1, saveDCBase: 11 }],
+  ["wake-of-light", { label: "Wake of Light", minimumLevel: 3, restriction: "Requires a mount." }],
+  ["searing-light", { label: "Searing Light", minimumLevel: 5 }],
+  ["wandering-star-motes", { label: "Wandering Star Motes", minimumLevel: 7, saveDCBase: 14 }],
+  ["sunbeam", { label: "Sunbeam", minimumLevel: 9, saveDCBase: 17, restriction: "One beam only." }],
+]);
+
+export function racialSpellLikeAbilities(traits, { level, charisma, featIds = [], enhancedGnomeMagicChoice, heavenlyRadianceChoices = [] }) {
   const availableTraits = traits.filter((trait) => level >= (trait.minimumLevel ?? 1));
   let abilities = availableTraits.flatMap((trait) => (trait.spellLikeAbilities ?? [])
     .filter((ability) => charisma >= (ability.minimumCharisma ?? 0))
@@ -58,17 +66,41 @@ export function racialSpellLikeAbilities(traits, { level, charisma, featIds = []
   }
 
   return abilities.map((ability) => {
-    if (ability.id === "aasimar-daylight" && featIds.includes("inner-light-boa")) {
-      return { ...ability, casterLevel: level + 1 };
+    if (ability.id === "aasimar-daylight") {
+      const radianceCount = featIds.filter((id) => id === "heavenly-radiance").length;
+      const options = [...new Set(heavenlyRadianceChoices)].map((id) => heavenlyRadianceOptions.get(id))
+        .filter((option) => option && option.minimumLevel <= level).slice(0, radianceCount);
+      return {
+        ...ability,
+        casterLevel: level + (featIds.includes("inner-light-boa") ? 1 : 0),
+        usesPerDay: ability.usesPerDay + radianceCount,
+        spendOptions: options.map(({ label, restriction, saveDCBase }) => ({
+          label, amount: 1, casterLevel: level, restriction,
+          ...(saveDCBase !== undefined ? { saveDC: saveDCBase + Math.floor((charisma - 10) / 2) } : {}),
+        })),
+      };
     }
     if (ability.id === "tiefling-darkness" && featIds.includes("fiendish-darkness")) {
       const improved = featIds.includes("improved-fiendish-darkness");
       return { ...ability, usesPerDay: 3, casterLevel: level + (improved ? 2 : 0),
-        ...(improved ? { specialSpend: { amount: 3, label: "Improved Fiendish Darkness",
-          restriction: "Swift action after casting an evil-descriptor spell targeting another creature." } } : {}) };
+        ...(improved ? { spendOptions: [{ amount: 3, label: "Improved Fiendish Darkness",
+          restriction: "Swift action after casting an evil-descriptor spell targeting another creature." }] } : {}) };
     }
     if (ability.id === "fetchling-shadow-walk") {
-      return { ...ability, usesPerDay: ability.usesPerDay + featIds.filter((id) => id === "shadow-ghost").length };
+      return {
+        ...ability,
+        usesPerDay: ability.usesPerDay + featIds.filter((id) => id === "shadow-ghost").length,
+        ...(featIds.includes("shadow-walker") ? { spendOptions: [{
+          amount: 1, label: "Dimension Door (Shadow Walker)",
+          restriction: "Both the starting point and destination must be in dim light or darkness.",
+        }] } : {}),
+      };
+    }
+    if (ability.id === "undine-hydraulic-push" && level >= 5 && featIds.includes("triton-portal")) {
+      return { ...ability, spendOptions: [{
+        amount: 1, label: "Summon Nature’s Ally III (Triton Portal)",
+        restriction: "Full-round action. Summon 1d3 Small water elementals, 1d4+1 dolphins, one shark, or one electric eel.",
+      }] };
     }
     return ability;
   });

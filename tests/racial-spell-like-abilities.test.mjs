@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import data from "../generated/pf1e-data.mjs";
 import { racialSpellLikeAbilities, normalizeRacialSpellLikeUses } from "../packages/engine/src/racial-spell-like-abilities.js";
-import { normalizeCharacterDraft, prerequisitesMet } from "../packages/engine/src/index.js";
+import { normalizeCharacterDraft, normalizeSelectedFeatChoices, prerequisitesMet, updateSelectedFeatChoices } from "../packages/engine/src/index.js";
 
 const race = (id) => data.races.find((entry) => entry.id === id);
 const abilities = (id, level = 1, charisma = 13, featIds = []) =>
@@ -39,7 +39,7 @@ test("ancestry feats modify the original daily pool and caster level", () => {
   const tiefling = abilities("tiefling", 3, 10, ["fiendish-darkness", "improved-fiendish-darkness"])[0];
   assert.equal(tiefling.usesPerDay, 3);
   assert.equal(tiefling.casterLevel, 5);
-  assert.equal(tiefling.specialSpend.amount, 3);
+  assert.equal(tiefling.spendOptions[0].amount, 3);
   assert.deepEqual(abilities("human", 20, 20, noble), []);
 });
 
@@ -108,5 +108,42 @@ test("racial spell-like checks enforce exact abilities, alternative features and
   assert.equal(prerequisitesMet(feat("blinding-light"), {
     ancestryId: "aasimar", selectedIds: ["inner-light-boa"], racialSpellLikeAbilities: abilities("aasimar"),
   }), true);
+});
+
+
+test("Heavenly Radiance adds a use for each selected feat and filters distinct level-eligible substitutions", () => {
+  const trait = race("aasimar").traits;
+  const featIds = ["heavenly-radiance", "heavenly-radiance", "heavenly-radiance", "inner-light-boa"];
+  const ctx = { level: 5, charisma: 16, featIds };
+  const [daylight] = racialSpellLikeAbilities(trait, { ...ctx, heavenlyRadianceChoices: ["flare-burst", "sunbeam", "flare-burst", "searing-light"] });
+  assert.equal(daylight.usesPerDay, 4);
+  assert.equal(daylight.casterLevel, 6);
+  assert.deepEqual(daylight.spendOptions.map(({ label, casterLevel, saveDC }) => [label, casterLevel, saveDC]),
+    [["Flare Burst", 5, 14], ["Searing Light", 5, undefined]]);
+  assert.equal(racialSpellLikeAbilities(trait, ctx)[0].usesPerDay, 4);
+  const feat = data.feats.find(f => f.id === "heavenly-radiance");
+  for (const option of feat.choice.options) {
+    const chosen = { charisma: 10, featIds: [feat.id], heavenlyRadianceChoices: [option.id] };
+    if (option.minimumLevel > 1) assert.deepEqual(racialSpellLikeAbilities(trait, { ...chosen, level: option.minimumLevel - 1 })[0].spendOptions, []);
+    assert.equal(racialSpellLikeAbilities(trait, { ...chosen, level: option.minimumLevel })[0].spendOptions[0].label, option.name);
+  }
+  const slots = [feat.id, "", feat.id, feat.id];
+  const choices = { [feat.id]: "flare-burst", [feat.id + "#2"]: "flare-burst", [feat.id + "#3"]: "searing-light" };
+  assert.deepEqual(normalizeSelectedFeatChoices(choices, slots, [feat], 3), { [feat.id]: "flare-burst" });
+  assert.deepEqual(normalizeSelectedFeatChoices(choices, slots, [feat], 5), { [feat.id]: "flare-burst", [feat.id + "#3"]: "searing-light" });
+  assert.deepEqual(updateSelectedFeatChoices(choices, slots, 0, "", [feat.id]), { [feat.id]: "flare-burst", [feat.id + "#2"]: "searing-light" });
+});
+
+test("Shadow Walker and Triton Portal spend from the original racial ability pool", () => {
+  assert.equal(abilities("fetchling", 8, 10, ["shadow-walker"]).some(a => a.id === "fetchling-shadow-walk"), false);
+  const shadowWalk = abilities("fetchling", 9, 10, ["shadow-walker", "shadow-ghost"]).find(a => a.id === "fetchling-shadow-walk");
+  assert.equal(shadowWalk.usesPerDay, 2);
+  assert.equal(shadowWalk.spendOptions[0].amount, 1);
+  assert.match(shadowWalk.spendOptions[0].label, /Dimension Door/);
+  assert.equal(abilities("undine", 4, 10, ["triton-portal"])[0].spendOptions, undefined);
+  const hydraulicPush = abilities("undine", 5, 10, ["triton-portal"])[0];
+  assert.equal(hydraulicPush.usesPerDay, 1);
+  assert.equal(hydraulicPush.spendOptions[0].amount, 1);
+  assert.match(hydraulicPush.spendOptions[0].restriction, /1d3 Small water elementals/);
 });
 

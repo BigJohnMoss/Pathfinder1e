@@ -8,12 +8,8 @@
       "id": "aasimar"
     },
     {
-      "type": "rule",
-      "description": "daylight spell-like ability"
-    },
-    {
-      "type": "rule",
-      "description": "sufficiently high level (see below)"
+      "type": "racial-spell-like-ability",
+      "name": "Daylight"
     }
   ],
   "benefit": "Gain an additional use of daylight , expend your use of it to use other spells",
@@ -21,5 +17,38 @@
     "title": "Advanced Race Guide",
     "page": 88,
     "url": "https://www.aonprd.com/FeatDisplay.aspx?ItemName=Heavenly%20Radiance"
+  },
+  "repeatable": true,
+  "choice": {
+    "key": "spell",
+    "label": "Alternate spell-like ability",
+    "uniqueAcrossSelections": true,
+    "options": [
+      {
+        "id": "flare-burst",
+        "name": "Flare Burst",
+        "minimumLevel": 1
+      },
+      {
+        "id": "wake-of-light",
+        "name": "Wake of Light",
+        "minimumLevel": 3
+      },
+      {
+        "id": "searing-light",
+        "name": "Searing Light",
+        "minimumLevel": 5
+      },
+      {
+        "id": "wandering-star-motes",
+        "name": "Wandering Star Motes",
+        "minimumLevel": 7
+      },
+      {
+        "id": "sunbeam",
+        "name": "Sunbeam",
+        "minimumLevel": 9
+      }
+    ]
   }
 }

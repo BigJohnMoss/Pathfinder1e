@@ -3028,21 +3028,22 @@ export function weaponProficiencyFeatCategory(id) {
   return typeof id === "string" ? /^(martial|exotic)-weapon-proficiency(?:-prpg-core-rulebook)?$/.exec(id)?.[1] : undefined;
 }
 
-function weaponFeatOccurrenceKey(id, occurrence) {
+function featOccurrenceKey(id, occurrence) {
   return occurrence === 1 ? id : `${id}#${occurrence}`;
 }
 
-export function featChoiceKeyAtSlot(ids, index) {
+export function featChoiceKeyAtSlot(ids, index, separateChoice = false) {
   const id = ids[index];
-  if (!weaponProficiencyFeatCategory(id)) return id;
+  if (!id || (!separateChoice && !weaponProficiencyFeatCategory(id))) return id;
   const occurrence = ids.slice(0, index).filter((entry) => entry === id).length + 1;
-  return weaponFeatOccurrenceKey(id, occurrence);
+  return featOccurrenceKey(id, occurrence);
 }
 
-export function updateWeaponFeatChoices(choices, ids, index, nextId) {
+export function updateSelectedFeatChoices(choices, ids, index, nextId, separateChoiceFeatIds = []) {
   const previousId = ids[index];
   if (previousId === nextId) return choices;
-  const changedIds = [previousId, nextId].filter(weaponProficiencyFeatCategory);
+  const changedIds = [previousId, nextId].filter((id) =>
+    weaponProficiencyFeatCategory(id) || separateChoiceFeatIds.includes(id));
   if (!changedIds.length) return choices;
 
   const result = { ...choices };
@@ -3050,14 +3051,14 @@ export function updateWeaponFeatChoices(choices, ids, index, nextId) {
     const count = ids.filter((entry) => entry === id).length;
     const position = ids.slice(0, index).filter((entry) => entry === id).length;
     const saved = Array.from({ length: count }, (_, occurrence) => {
-      const key = weaponFeatOccurrenceKey(id, occurrence + 1);
+      const key = featOccurrenceKey(id, occurrence + 1);
       delete result[key];
       return choices[key];
     });
     if (id === previousId) saved.splice(position, 1);
     else saved.splice(position, 0, undefined);
     saved.forEach((value, occurrence) => {
-      if (value) result[weaponFeatOccurrenceKey(id, occurrence + 1)] = value;
+      if (value) result[featOccurrenceKey(id, occurrence + 1)] = value;
     });
   }
   return result;
@@ -3067,6 +3068,7 @@ export function normalizeSelectedFeatChoices(
   selectedFeatChoices,
   selectedFeatIds,
   feats,
+  level = Infinity,
 ) {
   if (
     !selectedFeatChoices ||
@@ -3076,22 +3078,25 @@ export function normalizeSelectedFeatChoices(
     return {};
   const byId = new Map(feats.map((feat) => [feat.id, feat]));
   const ids = Array.isArray(selectedFeatIds) ? selectedFeatIds : [];
-  const selectedKeys = new Map(Array.from(ids, (id, index) => [featChoiceKeyAtSlot(ids, index), id]));
-  return Object.fromEntries(
-    Object.entries(selectedFeatChoices).flatMap(([key, choice]) => {
-      const feat = byId.get(selectedKeys.get(key));
-      const options = feat?.choice?.options;
-      const validChoice =
-        typeof choice === "string" &&
-        (feat?.choice?.allowCustom
-          ? choice.trim().length > 0 && choice.trim().length <= 80
-          : Array.isArray(options) &&
-            options.some((option) => option.id === choice));
-      return validChoice
-        ? [[key, feat?.choice?.allowCustom ? choice.trim() : choice]]
-        : [];
-    }),
-  );
+  const choicesByFeat = new Map();
+  return Object.fromEntries(ids.flatMap((id, index) => {
+    const feat = byId.get(id);
+    if (!feat?.choice) return [];
+    const key = featChoiceKeyAtSlot(ids, index, feat.repeatable === true);
+    const choice = selectedFeatChoices[key];
+    const validChoice = typeof choice === "string" && (feat.choice.allowCustom
+      ? choice.trim().length > 0 && choice.trim().length <= 80
+      : feat.choice.options?.some((option) => option.id === choice && (option.minimumLevel ?? 1) <= level));
+    if (!validChoice) return [];
+    const value = feat.choice.allowCustom ? choice.trim() : choice;
+    if (feat.choice.uniqueAcrossSelections) {
+      const used = choicesByFeat.get(id) ?? new Set();
+      if (used.has(value)) return [];
+      used.add(value);
+      choicesByFeat.set(id, used);
+    }
+    return [[key, value]];
+  }));
 }
 
 export function prerequisitesMet(prerequisites, context) {

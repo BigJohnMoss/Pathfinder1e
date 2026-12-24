@@ -90,3 +90,41 @@ test("Gnome magic feat choices and alternate racial spell-like abilities flow th
   await expect(panel.getByLabel("Comprehend Languages uses")).toHaveCount(0);
 });
 
+
+test("repeatable Heavenly Radiance choices use the same Daylight pool after save and load", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Racial spell-like abilities" });
+  await combo("Class").selectOption("wizard");
+  await combo("Ancestry").selectOption("aasimar");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("5");
+  await tab("Feats");
+  await page.getByRole("searchbox", { name: "Search feats" }).fill("Heavenly Radiance");
+  const feat = page.locator("details.feat-card").filter({ has: page.locator("summary strong").filter({ hasText: /^Heavenly Radiance$/ }) });
+  await feat.locator("summary").click();
+  const add = feat.getByRole("button", { name: "Add to open slot", exact: true });
+  await add.click();
+  const first = combo("Heavenly Radiance Alternate spell-like ability");
+  const second = combo("Heavenly Radiance Alternate spell-like ability (2)");
+  await first.selectOption("flare-burst");
+  await expect(first.getByRole("option", { name: "Sunbeam (level 9)", exact: true })).toHaveJSProperty("disabled", true);
+  await add.click();
+  await expect(second.getByRole("option", { name: "Flare Burst", exact: true })).toHaveJSProperty("disabled", true);
+  await second.selectOption("searing-light");
+  await tab("Actions");
+  await expect(panel.getByLabel("Daylight uses")).toHaveText("3 / 3 uses remaining");
+  await button("Spend 1 use for Flare Burst").click();
+  await button("Spend 1 use for Searing Light").click();
+  await expect(panel.getByLabel("Daylight uses")).toHaveText("1 / 3 uses remaining");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(panel.getByLabel("Daylight uses")).toHaveText("1 / 3 uses remaining");
+  await button("Spend Daylight use").click();
+  await expect(button("Spend 1 use for Flare Burst")).toBeDisabled();
+  await expect(button("Spend 1 use for Searing Light")).toBeDisabled();
+});
+

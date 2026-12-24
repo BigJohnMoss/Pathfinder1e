@@ -142,8 +142,9 @@ import {
   preparedSourceAvailableSpells,
   preparedSourceSpellCapacity,
   normalizeSelectedAlternateRacialTraits,
+  featChoiceKeyAtSlot,
   normalizeSelectedFeatChoices,
-  updateWeaponFeatChoices,
+  updateSelectedFeatChoices,
   normalizeSelectedFeats,
   normalizeSelectedTraitChoices,
   normalizeSelectedTraits,
@@ -490,6 +491,8 @@ function normalizeAdditionalClassLevels(
     return normalized;
   });
 }
+
+const separateFeatChoiceIds = feats.filter((feat) => feat.repeatable && feat.choice).map((feat) => feat.id);
 
 export default function Home() {
   const [name, setName] = useState("");
@@ -1292,7 +1295,15 @@ export default function Home() {
     charisma: abilities.charisma,
     featIds: [...selectedFeatIds, ...selectedClassFeatIds],
     enhancedGnomeMagicChoice: selectedFeatChoices["enhanced-gnome-magic"] ?? selectedClassFeatChoices["enhanced-gnome-magic"],
-  }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds, selectedClassFeatChoices, selectedFeatChoices]);
+    heavenlyRadianceChoices: [
+      ...selectedFeatIds.flatMap((id, index) => {
+        if (id !== "heavenly-radiance") return [];
+        const key = featChoiceKeyAtSlot(selectedFeatIds, index, true);
+        return key && selectedFeatChoices[key] ? [selectedFeatChoices[key]] : [];
+      }),
+      ...selectedClassFeatChoiceEntries.filter(([id]) => id === "heavenly-radiance").map(([, choice]) => choice),
+    ],
+  }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds, selectedClassFeatChoiceEntries, selectedClassFeatChoices, selectedFeatChoices]);
   const activeTemporaryFeatIds = useMemo(
     () => [...new Set(activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []))],
     [activeEffects],
@@ -1995,13 +2006,14 @@ export default function Home() {
           current,
           selectedFeatIds,
           feats,
+          level,
         );
         return Object.keys(next).length === Object.keys(current).length &&
           Object.entries(next).every(([id, choice]) => current[id] === choice)
           ? current
           : next;
       }),
-    [selectedFeatIds],
+    [level, selectedFeatIds],
   );
   useEffect(
     () =>
@@ -2038,7 +2050,7 @@ export default function Home() {
       ),
     );
   const updateFeat = (index: number, featId: string) => {
-    setSelectedFeatChoices((current) => updateWeaponFeatChoices(current, selectedFeatIds, index, featId));
+    setSelectedFeatChoices((current) => updateSelectedFeatChoices(current, selectedFeatIds, index, featId, separateFeatChoiceIds));
     setSelectedFeatIds((current) => Array.from({ length: Math.max(current.length, index + 1) },
       (_, slot) => slot === index ? featId : current[slot] ?? ""));
   };
@@ -4791,6 +4803,7 @@ export default function Home() {
         draft.selectedFeatChoices,
         draft.selectedFeatIds,
         feats,
+        draft.level,
       ),
     );
     setSkillRanks(draft.skillRanks);
@@ -5922,6 +5935,7 @@ export default function Home() {
               <FeatChoices
                 feats={displayFeats}
                 choices={featChoices}
+                level={level}
                 selectedFeatIds={selectedFeatIds}
                 selectedFeatChoices={selectedFeatChoices}
                 repeatableFeatIds={repeatableFeatIds}
