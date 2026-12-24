@@ -5866,6 +5866,8 @@ export default function Home() {
                   }] : []),
                 ]}
                 precisionDamageRules={precisionDamageRules}
+                elementalExecution={progression.features.some(({ id }) => id === "rogue-planar-sneak-elemental-execution-su-4")
+                  ? { allowsImmuneOutsiders: (classLevelMap.rogue ?? 0) >= 8 } : undefined}
                 craftingOppositionSchools={craftingOppositionSchools}
                 onCurrentHitPointsChange={updateCurrentHitPoints}
                 onTemporaryHitPointsChange={setTemporaryHitPoints}
