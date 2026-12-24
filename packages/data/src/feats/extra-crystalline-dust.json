@@ -4,12 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Aphorite"
+      "type": "ancestry",
+      "id": "aphorite"
     },
     {
-      "type": "rule",
-      "description": "crystalline dust racial trait"
+      "type": "racial-trait",
+      "id": "aphorite-crystalline-dust"
     }
   ],
   "benefit": "You can use crystalline dust for 3 additional rounds per day",

@@ -831,8 +831,8 @@ export default function Home() {
   }, [ancestry, selectedAlternateRacialTraitIds]);
   const effectiveRacialTraits = useMemo(() => {
     const replacedIds = new Set(effectiveAlternateRacialTraits.flatMap((trait) => trait.replaces));
-    return ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
-  }, [ancestry, effectiveAlternateRacialTraits]);
+    return ancestry.traits.filter((trait) => !replacedIds.has(trait.id) && level >= (trait.minimumLevel ?? 1));
+  }, [ancestry, effectiveAlternateRacialTraits, level]);
   const racialBaseSpeed = effectiveAlternateRacialTraits.find((trait) => trait.baseSpeed !== undefined)?.baseSpeed ?? ancestry.speed;
   const racialWeaponGrants = useMemo(() => (ancestry.alternateTraits ?? []).flatMap((trait) => {
     if (!trait.weaponProficiencyChoice || !selectedAlternateRacialTraitIds.includes(trait.id)) return [];
@@ -844,9 +844,25 @@ export default function Home() {
   const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
     sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
   );
-  const ancestryDefenses = effectiveRacialTraits.flatMap(({ energyResistance }) =>
+  const ancestryEnergyDefenses = effectiveRacialTraits.flatMap(({ energyResistance }) =>
     energyResistance ? [{ kind: "energyResistance" as const, qualifier: energyResistance.energy, value: energyResistance.value, source: ancestry.name }] : [],
   );
+  const ancestryDefenses = [
+    ...ancestryEnergyDefenses,
+    ...effectiveRacialTraits.flatMap(({ defense }) => defense ? [{
+      kind: defense.kind,
+      qualifier: defense.qualifier,
+      value: defense.value + (defense.perLevel ?? 0) * level,
+      condition: defense.condition,
+      source: ancestry.name,
+    }] : []),
+  ];
+  const ancestryConditionalSaves = effectiveRacialTraits.flatMap(({ name, conditionalSaveBonus }) => conditionalSaveBonus ? [{
+    label: `${name} (saving throws)`,
+    bonus: conditionalSaveBonus.bonus,
+    condition: conditionalSaveBonus.condition,
+    source: ancestry.name,
+  }] : []);
   const ancestryConditionalSkills = effectiveRacialTraits.flatMap(({ id, name, conditionalSkillBonus }) =>
     conditionalSkillBonus ? [{
       label: `${name} (${conditionalSkillBonus.skill})`,
@@ -1602,14 +1618,14 @@ export default function Home() {
   const stoneSelf = progression.features.some(({ id }) => id === "monk-student-of-stone-stone-self-20");
   const tremorsense = Math.max(stoneSelf ? 20 : 0, activeEffects.some(({ id }) => id === soulOfStoneId) ? soulOfStoneRange : 0);
   const stoneFortification = bodyOfStone ? Math.max(25, ...selectedArchetypeArmorBenefits.defenses.filter(({ kind }) => kind === "fortification").map(({ value }) => value)) : 0;
-  const racialAcidResistance = ancestryDefenses.find(({ qualifier }) => qualifier === "acid")?.value ?? 0;
+  const racialAcidResistance = ancestryEnergyDefenses.find(({ qualifier }) => qualifier === "acid")?.value ?? 0;
   const shaitanAcidResistance = shaitanStyle && shaitanSkin && !deniedDexterityToAc && !immobilizedOrHelpless
     && activeEffects.some(({ id }) => id === shaitanStyleId)
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
   const incomingEnergyResistances: IncomingEnergyResistances = { ...resilienceEnergy };
-  for (const { qualifier, value } of ancestryDefenses) {
+  for (const { qualifier, value } of ancestryEnergyDefenses) {
     incomingEnergyResistances[qualifier] = Math.max(incomingEnergyResistances[qualifier] ?? 0, value);
   }
   if (isStudentOfStone) {
@@ -5471,6 +5487,7 @@ export default function Home() {
                 conditionalModifiers={[
                   ...(selectedTraitBonuses.conditionalModifiers ?? []),
                   ...ancestryConditionalSkills,
+                  ...ancestryConditionalSaves,
                   ...selectedArchetypeConditionalModifiers.filter((modifier) =>
                     !selectedArchetypeArmorBenefits.suppressedConditionalModifierLabels.includes(`${modifier.source}:${modifier.label}`),
                   ),

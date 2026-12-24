@@ -8,16 +8,16 @@
       "id": "scribe-scroll"
     },
     {
-      "type": "rule",
-      "description": "aphorite"
+      "type": "ancestry",
+      "id": "aphorite"
     },
     {
       "type": "caster-level",
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "crystalline dust racial trait"
+      "type": "racial-trait",
+      "id": "aphorite-crystalline-dust"
     }
   ],
   "benefit": "You can scribe scrolls into your body",

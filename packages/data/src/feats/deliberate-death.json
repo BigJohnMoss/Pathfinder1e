@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Duskwalker"
+      "type": "ancestry",
+      "id": "duskwalker"
     }
   ],
   "benefit": "When reduced below 0 hit points by a creature, you can attack them as an immediate action",

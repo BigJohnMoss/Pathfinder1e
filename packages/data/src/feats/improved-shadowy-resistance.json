@@ -4,12 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     },
     {
-      "type": "rule",
-      "description": "shadowy resistance racial trait"
+      "type": "racial-trait",
+      "id": "fetchling-shadowy-resistance"
     }
   ],
   "benefit": "Gain resistance to life-sapping magic and effects",

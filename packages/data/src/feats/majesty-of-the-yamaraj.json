@@ -8,12 +8,12 @@
       "description": "Channel energy 5d6"
     },
     {
-      "type": "rule",
-      "description": "duskwalker"
+      "type": "ancestry",
+      "id": "duskwalker"
     },
     {
-      "type": "rule",
-      "description": "ghost hunter racial trait"
+      "type": "racial-trait",
+      "id": "duskwalker-ghost-hunter"
     }
   ],
   "benefit": "Expend ghost hunter to deal increased channel energy damage to undead",

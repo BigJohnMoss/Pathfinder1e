@@ -12,8 +12,8 @@
       "id": "gloom-sight"
     },
     {
-      "type": "rule",
-      "description": "fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     }
   ],
   "benefit": "Gain the ability to see perfectly in darkness, at the cost of light blindness",

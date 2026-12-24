@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Duskwalker"
+      "type": "ancestry",
+      "id": "duskwalker"
     }
   ],
   "benefit": "Gain a nosoi familiar",

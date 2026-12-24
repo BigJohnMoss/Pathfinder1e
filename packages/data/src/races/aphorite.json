@@ -1,0 +1,81 @@
+{
+  "id": "aphorite",
+  "name": "Aphorite",
+  "size": "medium",
+  "speed": 30,
+  "type": "outsider",
+  "subtypes": [
+    "native"
+  ],
+  "abilityModifiers": {
+    "fixed": {
+      "strength": 2,
+      "intelligence": 2,
+      "dexterity": -2
+    }
+  },
+  "languages": {
+    "automatic": [
+      "Common",
+      "Celestial or Infernal (choose one)"
+    ],
+    "bonus": [
+      "Abyssal",
+      "Aquan",
+      "Auran",
+      "Celestial",
+      "Ignan",
+      "Infernal",
+      "Terran"
+    ]
+  },
+  "traits": [
+    {
+      "id": "aphorite-darkvision",
+      "name": "Darkvision",
+      "summary": "See in darkness up to 60 feet.",
+      "sense": {
+        "kind": "darkvision",
+        "range": 60
+      }
+    },
+    {
+      "id": "aphorite-skilled",
+      "name": "Skilled",
+      "summary": "Choose one Craft skill to receive a +2 racial bonus."
+    },
+    {
+      "id": "aphorite-protection-from-chaos",
+      "name": "Spell-Like Ability",
+      "summary": "Use protection from chaos once per day at your class level."
+    },
+    {
+      "id": "aphorite-electricity-resistance",
+      "name": "Electricity Resistance",
+      "summary": "Gain resistance 5 against electricity.",
+      "energyResistance": {
+        "energy": "electricity",
+        "value": 5
+      }
+    },
+    {
+      "id": "aphorite-resistances",
+      "name": "Aphorite Resistances",
+      "summary": "Gain +2 saves against poison and mind-affecting effects.",
+      "conditionalSaveBonus": {
+        "bonus": 2,
+        "condition": "Against poison and mind-affecting effects"
+      }
+    },
+    {
+      "id": "aphorite-crystalline-dust",
+      "name": "Crystalline Dust",
+      "summary": "Manifest a 20% miss chance against attacks as a move action. Maintain as a free action for a daily total of rounds equal to Hit Dice; ends if you cannot maintain it."
+    }
+  ],
+  "source": {
+    "title": "Plane-Hopper's Handbook",
+    "page": 14,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Aphorite"
+  }
+}

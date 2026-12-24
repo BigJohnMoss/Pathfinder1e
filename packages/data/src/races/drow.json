@@ -1,0 +1,102 @@
+{
+  "id": "drow",
+  "name": "Drow",
+  "size": "medium",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": [
+    "elf"
+  ],
+  "abilityModifiers": {
+    "fixed": {
+      "dexterity": 2,
+      "charisma": 2,
+      "constitution": -2
+    }
+  },
+  "languages": {
+    "automatic": [
+      "Elven",
+      "Undercommon"
+    ],
+    "bonus": [
+      "Abyssal",
+      "Aklo",
+      "Aquan",
+      "Common",
+      "Draconic",
+      "Gnome",
+      "Goblin",
+      "Sakvroth"
+    ]
+  },
+  "traits": [
+    {
+      "id": "drow-darkvision",
+      "name": "Darkvision",
+      "summary": "See in darkness up to 120 feet.",
+      "sense": {
+        "kind": "darkvision",
+        "range": 120
+      }
+    },
+    {
+      "id": "drow-immunities",
+      "name": "Drow Immunities",
+      "summary": "Immune to magical sleep and gain +2 on saves against enchantment spells and effects.",
+      "defense": {
+        "kind": "immunity",
+        "value": 0,
+        "qualifier": "magical sleep"
+      },
+      "conditionalSaveBonus": {
+        "bonus": 2,
+        "condition": "Against enchantment spells and effects"
+      }
+    },
+    {
+      "id": "drow-keen-senses",
+      "name": "Keen Senses",
+      "summary": "Gain +2 Perception.",
+      "skillBonuses": {
+        "Perception": 2
+      }
+    },
+    {
+      "id": "drow-poison-use",
+      "name": "Poison Use",
+      "summary": "Never risk poisoning yourself when applying poison."
+    },
+    {
+      "id": "drow-spell-resistance",
+      "name": "Spell Resistance",
+      "summary": "Spell resistance equals 6 + character level.",
+      "defense": {
+        "kind": "spellResistance",
+        "value": 6,
+        "perLevel": 1,
+        "qualifier": "spells and spell-like abilities"
+      }
+    },
+    {
+      "id": "drow-spell-like-abilities",
+      "name": "Spell-Like Abilities",
+      "summary": "Use dancing lights, darkness and faerie fire once each per day at your character level."
+    },
+    {
+      "id": "drow-light-blindness",
+      "name": "Light Blindness",
+      "summary": "Sudden bright light blinds you for one round, then dazzles you while you remain in it."
+    },
+    {
+      "id": "drow-weapon-familiarity",
+      "name": "Weapon Familiarity",
+      "summary": "Proficient with hand crossbows, rapiers and short swords."
+    }
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 102,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Drow"
+  }
+}

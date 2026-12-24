@@ -1187,6 +1187,9 @@ export interface CharacterAncestry {
     summary: string;
     skillBonuses?: Record<string, number>;
     conditionalSkillBonus?: { skill: string; bonus: number; condition: string };
+    conditionalSaveBonus?: { bonus: number; condition: string };
+    minimumLevel?: number;
+    defense?: { kind: "spellResistance" | "immunity" | "missChance"; value: number; perLevel?: number; qualifier: string; condition?: string };
     classSkills?: string[];
     sense?: { kind: "darkvision" | "low-light-vision"; range?: number };
     energyResistance?: { energy: EnergyType; value: number };

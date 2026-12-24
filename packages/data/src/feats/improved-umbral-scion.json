@@ -30,12 +30,12 @@
       "id": "umbral-scion"
     },
     {
-      "type": "rule",
-      "description": "able to use drow spell-like abilities"
+      "type": "racial-trait",
+      "id": "drow-spell-like-abilities"
     },
     {
-      "type": "rule",
-      "description": "drow"
+      "type": "ancestry",
+      "id": "drow"
     }
   ],
   "benefit": "Enhance the spell-like abilities which mark you as drow nobility",

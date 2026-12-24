@@ -1,0 +1,77 @@
+{
+  "id": "duskwalker",
+  "name": "Duskwalker",
+  "size": "medium",
+  "speed": 30,
+  "type": "outsider",
+  "subtypes": [
+    "native"
+  ],
+  "abilityModifiers": {
+    "fixed": {
+      "dexterity": 2,
+      "constitution": -2,
+      "wisdom": 2
+    }
+  },
+  "languages": {
+    "automatic": [
+      "Common",
+      "Abyssal, Celestial or Infernal (choose one)"
+    ],
+    "bonus": [
+      "Abyssal",
+      "Celestial",
+      "Draconic",
+      "Dwarven",
+      "Elven",
+      "Halfling",
+      "Infernal",
+      "Protean"
+    ]
+  },
+  "traits": [
+    {
+      "id": "duskwalker-darkvision",
+      "name": "Darkvision",
+      "summary": "See in darkness up to 60 feet.",
+      "sense": {
+        "kind": "darkvision",
+        "range": 60
+      }
+    },
+    {
+      "id": "duskwalker-skilled",
+      "name": "Skilled",
+      "summary": "Gain +2 on Knowledge (religion) and Heal.",
+      "skillBonuses": {
+        "Knowledge (religion)": 2,
+        "Heal": 2
+      }
+    },
+    {
+      "id": "duskwalker-ghost-hunter",
+      "name": "Ghost Hunter",
+      "summary": "Nonmagical weapons deal half damage to incorporeal creatures; magic weapons can deal precision damage and crits. Once daily as a standard action, all wielded weapons gain ghost touch for one minute."
+    },
+    {
+      "id": "duskwalker-ward-against-corruption",
+      "name": "Ward against Corruption",
+      "summary": "Gain +2 racial saves against negative energy, death effects and supernatural or spell-like abilities of undead and sahkils. Immune to becoming undead.",
+      "defense": {
+        "kind": "immunity",
+        "value": 0,
+        "qualifier": "effects that transform you into undead"
+      },
+      "conditionalSaveBonus": {
+        "bonus": 2,
+        "condition": "Against negative energy, death effects and supernatural or spell-like abilities of undead and sahkils"
+      }
+    }
+  ],
+  "source": {
+    "title": "Plane-Hopper's Handbook",
+    "page": 16,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Duskwalker"
+  }
+}
