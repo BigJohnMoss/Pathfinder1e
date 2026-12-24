@@ -4,7 +4,7 @@
   "languages":{"automatic":["Common","Gnome"],"bonus":"Draconic, Dwarven, Elven, Giant, Goblin, Orc"},
   "traits":[
     {"id":"gnome-defensive-training","name":"Defensive Training","summary":"Gain +4 dodge AC against monsters of the giant subtype."},
-    {"id":"gnome-magic","name":"Gnome Magic","summary":"Increase illusion DCs by 1 and, with Charisma 11, gain the Core gnome spell-like abilities."},
+    {"id":"gnome-magic","name":"Gnome Magic","summary":"Increase illusion DCs by 1 and, with Charisma 11, gain the Core gnome spell-like abilities.","spellLikeAbilities":[{"id":"gnome-dancing-lights","name":"Dancing Lights","usesPerDay":1,"minimumCharisma":11},{"id":"gnome-ghost-sound","name":"Ghost Sound","usesPerDay":1,"minimumCharisma":11},{"id":"gnome-prestidigitation","name":"Prestidigitation","usesPerDay":1,"minimumCharisma":11},{"id":"gnome-speak-with-animals","name":"Speak with Animals","usesPerDay":1,"minimumCharisma":11}]},
     {"id":"gnome-hatred","name":"Hatred","summary":"Gain +1 on attacks against humanoids of the reptilian and goblinoid subtypes."},
     {"id":"gnome-illusion-resistance","name":"Illusion Resistance","summary":"Gain +2 on saves against illusion spells and effects."},
     {"id":"gnome-keen-senses","name":"Keen Senses","summary":"Gain +2 Perception."},

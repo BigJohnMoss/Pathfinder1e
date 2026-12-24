@@ -2,6 +2,7 @@
   "id": "shadow-ghost",
   "name": "Shadow Ghost",
   "type": "general",
+  "repeatable": true,
   "prerequisites": [
     {
       "type": "ancestry",

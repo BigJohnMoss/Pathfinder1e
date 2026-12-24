@@ -16,7 +16,14 @@
   "traits": [
     {"id": "undine-swimmer", "name": "Swim Speed", "summary": "Swim at 30 feet without a check. Swim is always a class skill. Gain a +8 racial bonus on special Swim checks and take 10 even under stress.", "skillBonuses": {"Swim": 8}, "classSkills": ["Swim"]},
     {"id": "undine-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
-    {"id": "undine-hydraulic-push", "name": "Spell-Like Ability", "summary": "Use hydraulic push once per day as a spell-like ability at your character level."},
+    {"id": "undine-hydraulic-push", "name": "Spell-Like Ability", "summary": "Use hydraulic push once per day as a spell-like ability at your character level.",
+      "spellLikeAbilities": [
+        {
+          "id": "undine-hydraulic-push",
+          "name": "Hydraulic Push",
+          "usesPerDay": 1
+        }
+      ]},
     {"id": "undine-cold-resistance", "name": "Energy Resistance", "summary": "Gain cold resistance 5.", "energyResistance": {"energy": "cold", "value": 5}},
     {"id": "undine-water-affinity", "name": "Water Affinity", "summary": "For sorcerer spells and abilities, a sorcerer of the water elemental bloodline treats Charisma as 2 points higher. Clerics use Water domain spells and powers at caster level +1."}
   ],

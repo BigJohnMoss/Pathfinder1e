@@ -81,7 +81,24 @@
     {
       "id": "drow-spell-like-abilities",
       "name": "Spell-Like Abilities",
-      "summary": "Use dancing lights, darkness and faerie fire once each per day at your character level."
+      "summary": "Use dancing lights, darkness and faerie fire once each per day at your character level.",
+      "spellLikeAbilities": [
+        {
+          "id": "drow-dancing-lights",
+          "name": "Dancing Lights",
+          "usesPerDay": 1
+        },
+        {
+          "id": "drow-darkness",
+          "name": "Darkness",
+          "usesPerDay": 1
+        },
+        {
+          "id": "drow-faerie-fire",
+          "name": "Faerie Fire",
+          "usesPerDay": 1
+        }
+      ]
     },
     {
       "id": "drow-light-blindness",

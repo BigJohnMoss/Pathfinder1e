@@ -1,5 +1,6 @@
 import { alignmentsWithinOneStep } from "./cleric-alignment.js";
 import { normalizeResistEnergy } from "./resist-energy.js";
+import { normalizeRacialSpellLikeUses } from "./racial-spell-like-abilities.js";
 import { normalizeCompanionState } from "./companions.js";
 import { archetypeCompanionEffectiveLevel, inferArchetypeCompanionGrants, inferredArchetypeCompanionGrantDetails, resolvedArchetypeCompanionGrants } from "./archetype-companions.js";
 import { inferArchetypeResourceAdjustments, resolvedArchetypeResourceAdjustments } from "./archetype-resources.js";
@@ -1121,6 +1122,7 @@ export function normalizeCharacterDraft(
           draft.signatureSpellExchangeCredits,
         )
       : 0;
+  const racialSpellLikeUses = normalizeRacialSpellLikeUses(draft.racialSpellLikeUses, ancestryId);
   return {
     version: 1,
     name: typeof draft.name === "string" ? draft.name.slice(0, 120) : "",
@@ -1205,6 +1207,7 @@ export function normalizeCharacterDraft(
       ? { stunningFistUsed: Math.min(20, draft.stunningFistUsed) }
       : {}),
     ...(draft.ancestryId === "catfolk" && draft.catsLuckUsed === true ? { catsLuckUsed: true } : {}),
+    ...(Object.keys(racialSpellLikeUses).length ? { racialSpellLikeUses } : {}),
     ...(Number.isInteger(draft.elementalFistUsed) && draft.elementalFistUsed > 0
       ? { elementalFistUsed: Math.min(23, draft.elementalFistUsed) }
       : {}),

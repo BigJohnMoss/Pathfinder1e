@@ -33,3 +33,9 @@
     max-inline-size: 100%;
   }
 }
+
+.racial-spell-like { min-width: 0; }
+.racial-spell-like .active-effect-list li { flex-wrap: wrap; }
+.racial-spell-like .active-effect-list li > div { min-width: 0; }
+.racial-spell-like .active-effect-list li button { margin: 0.25rem 0.25rem 0.25rem 0; }
+.racial-spell-like > button { margin-top: 1rem; }
