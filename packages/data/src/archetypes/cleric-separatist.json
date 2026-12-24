@@ -5,22 +5,19 @@
   "summary": "A radical cleric, unsatisfied with the orthodoxy of her deity’s teachings, forges her own path of defiant divine expression.",
   "replacesText": "Domains",
   "proficiencyAdjustments": [
-    {"sourceFeatureId":"cleric-separatist-weapon-and-armor-proficiency-1","category":"weapon","operation":"remove","proficiencies":["Deity's favored weapon"]}
+    {
+      "sourceFeatureId": "cleric-separatist-weapon-and-armor-proficiency-1",
+      "category": "weapon",
+      "operation": "remove",
+      "proficiencies": [
+        "Deity's favored weapon"
+      ]
+    }
   ],
   "replacements": [
     {
       "featureIds": [
-        "cleric-domain-1-first",
-        "cleric-domain-1-second",
-        "cleric-domain-spell-1",
-        "cleric-domain-spell-2",
-        "cleric-domain-spell-3",
-        "cleric-domain-spell-4",
-        "cleric-domain-spell-5",
-        "cleric-domain-spell-6",
-        "cleric-domain-spell-7",
-        "cleric-domain-spell-8",
-        "cleric-domain-spell-9"
+        "cleric-domain-1-second"
       ],
       "features": [
         {
@@ -36,6 +33,16 @@
           "level": 1,
           "type": "archetype",
           "summary": "A separatist selects one domain from her deity’s domain list, and a second domain that is not on her deity’s domain list. This second domain cannot be an alignment domain that doesn’t match the cleric’s or her deity’s alignment. For example, a lawful good separatist cleric of a neutral good deity cannot choose the Chaos or Evil domain with this ability, but can select the Lawful domain even though her deity isn’t lawful. Granted powers from the cleric’s second domain function as if the cleric’s level, Wisdom, and Charisma were 2 lower than normal (minimum level 1) in terms of effect, DC, and uses per day. This also means the separatist doesn’t gain the domain’s higher-level ability until 2 levels later than normal. If the second domain grants additional class skills, the separatist gains these as normal. In all other respects, this ability works like and replaces the standard cleric’s domain ability."
+        },
+        {
+          "id": "cleric-domain-1-off-list",
+          "name": "Second Domain",
+          "level": 1,
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "cleric-domains",
+          "progressionKey": "cleric-domains",
+          "summary": "Choose a domain outside your deity’s list that is compatible with your alignment. Its powers use your cleric level, Wisdom and Charisma reduced by 2, with a minimum effective cleric level of 1."
         }
       ]
     }
@@ -47,6 +54,15 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Both domain choices, deity and alignment restrictions, the retained domain spell slots, and the second domain’s effective level and ability modifiers are tracked. Resolve individual granted powers using the displayed effective values."
+  ],
+  "modifiedFeatureIds": [
+    "cleric-domain-1-first"
+  ],
+  "featureOverrides": [
+    {
+      "featureId": "cleric-domain-1-first",
+      "summary": "Choose a domain granted by your deity."
+    }
   ]
 }
