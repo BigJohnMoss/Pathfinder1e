@@ -16,7 +16,19 @@
     {"id": "gathlain-flight", "name": "Flight", "summary": "Gain a 40-foot fly speed with poor maneuverability."},
     {"id": "gathlain-low-light-vision", "name": "Low-Light Vision", "summary": "See twice as far as a human in dim light."},
     {"id": "gathlain-natural-armor", "name": "Natural Armor", "summary": "Gain a +1 natural armor bonus."},
-    {"id": "gathlain-spell-like-abilities", "name": "Spell-Like Abilities", "summary": "Cast entangle and feather step once per day each, using character level as caster level."}
+    {"id": "gathlain-spell-like-abilities", "name": "Spell-Like Abilities", "summary": "Cast entangle and feather step once per day each, using character level as caster level.",
+      "spellLikeAbilities": [
+        {
+          "id": "gathlain-entangle",
+          "name": "Entangle",
+          "usesPerDay": 1
+        },
+        {
+          "id": "gathlain-feather-step",
+          "name": "Feather Step",
+          "usesPerDay": 1
+        }
+      ]}
   ],
   "source": {
     "title": "Archives of Nethys",

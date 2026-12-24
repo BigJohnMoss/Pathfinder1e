@@ -14,7 +14,14 @@
   },
   "traits": [
     {"id": "sylph-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
-    {"id": "sylph-feather-fall", "name": "Spell-Like Ability", "summary": "Use feather fall once per day as a spell-like ability at your character level."},
+    {"id": "sylph-feather-fall", "name": "Spell-Like Ability", "summary": "Use feather fall once per day as a spell-like ability at your character level.",
+      "spellLikeAbilities": [
+        {
+          "id": "sylph-feather-fall",
+          "name": "Feather Fall",
+          "usesPerDay": 1
+        }
+      ]},
     {"id": "sylph-electricity-resistance", "name": "Energy Resistance", "summary": "Gain electricity resistance 5.", "energyResistance": {"energy": "electricity", "value": 5}},
     {"id": "sylph-air-affinity", "name": "Air Affinity", "summary": "For sorcerer spells and abilities, a sorcerer of the air elemental bloodline treats Charisma as 2 points higher. Air domain spells and powers have caster level +1."}
   ],

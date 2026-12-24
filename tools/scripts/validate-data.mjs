@@ -689,6 +689,31 @@ for (const reference of favoredTerrainOptionRefs) if (!optionIds.has(reference.o
 for (const reference of progressionAdvancementOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file}: ${reference.featureId} progression profile references unknown advancement option ${reference.optionId}`);
 for (const reference of featureRequiredOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file}: ${reference.featureId} ${reference.itemId} references unknown required option ${reference.optionId}`);
 for (const url of await jsonFiles("bloodline-details/")) { const details=await load(url); const file=url.pathname.split('/').pop(); if(!Array.isArray(details.bloodlines)) errors.push(`${file}: bloodlines must be an array`); else for(const bloodline of details.bloodlines) checkBloodlineDetail(bloodline,file); }
+for (const url of await jsonFiles("races/")) {
+  const race = await load(url);
+  const seen = new Set();
+  for (const trait of race.traits ?? []) {
+    if (trait.spellLikeAbilities === undefined) continue;
+    if (!Array.isArray(trait.spellLikeAbilities) || !trait.spellLikeAbilities.length) {
+      errors.push(`${race.id}: invalid spell-like abilities for ${trait.id}`);
+      continue;
+    }
+    for (const ability of trait.spellLikeAbilities) {
+      if (!ability || typeof ability.id !== "string" || !ability.id.startsWith(race.id + "-") ||
+          !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(ability.id) || seen.has(ability.id) ||
+          typeof ability.name !== "string" || !ability.name.trim() ||
+          (ability.usesPerDay !== null && (!Number.isInteger(ability.usesPerDay) || ability.usesPerDay < 1)) ||
+          (ability.minimumCharisma !== undefined && (!Number.isInteger(ability.minimumCharisma) || ability.minimumCharisma < 1)) ||
+          (ability.restriction !== undefined && (typeof ability.restriction !== "string" || !ability.restriction.trim())) ||
+          (ability.saveDCBase !== undefined && (!Number.isInteger(ability.saveDCBase) || ability.saveDCBase < 1)) ||
+          (ability.constant !== undefined && (ability.constant !== true || ability.usesPerDay !== null))) {
+        errors.push(`${race.id}: invalid spell-like ability for ${trait.id}`);
+      } else {
+        seen.add(ability.id);
+      }
+    }
+  }
+}
 for (const directory of ["races/","feats/","traits/","spells/"]) for (const url of await jsonFiles(directory)) { const r=await load(url); const file=url.pathname.split('/').pop(); checkId(r,file); checkSource(r,file); if(directory === "feats/") { checkPrerequisites(r.prerequisites, file); checkChoice(r.choice, file); checkFeatEffects(r.effects, file); } if(directory === "traits/") { if(!["combat","faith","magic","social","campaign"].includes(r.category)) errors.push(`${file}: invalid trait category`); if(typeof r.summary !== "string" || !r.summary.trim()) errors.push(`${file}: missing trait summary`); if(!r.effects || typeof r.effects !== "object" || Array.isArray(r.effects)) errors.push(`${file}: missing trait effects`); for(const modifier of r.effects?.conditionalModifiers ?? []) if(!modifier || typeof modifier.label !== "string" || !modifier.label.trim() || typeof modifier.condition !== "string" || !modifier.condition.trim() || (modifier.bonus !== undefined && typeof modifier.bonus !== "number")) errors.push(`${file}: invalid conditional modifier`); } }
 for (const url of await jsonFiles("spell-catalogues/")) { const catalogue=await load(url); const file=url.pathname.split("/").pop(); checkSource(catalogue,file); if(!Array.isArray(catalogue.spells)) { errors.push(file + ": spells must be an array"); continue; } for(const spell of catalogue.spells) { checkId(spell,file + ":" + (spell.id ?? "unknown")); if(typeof spell.name !== "string" || !spell.name.trim()) errors.push(file + ": spell is missing a name"); if(typeof spell.summary !== "string" || !spell.summary.trim()) errors.push(file + ": " + (spell.id ?? "unknown") + " is missing a summary"); const levels=Object.values(spell.levelByClass??{}); if(levels.length===0||levels.some(level=>!Number.isInteger(level)||level<0||level>9)) errors.push(file + ": " + (spell.id ?? "unknown") + " has invalid spell levels"); } }
 for (const url of await jsonFiles("spell-schools/")) { const catalogue=await load(url); const file=url.pathname.split("/").pop(); if(catalogue.descriptorsByName !== undefined && (!catalogue.descriptorsByName || typeof catalogue.descriptorsByName !== "object" || Array.isArray(catalogue.descriptorsByName) || Object.entries(catalogue.descriptorsByName).some(([name, descriptors]) => !name.trim() || !Array.isArray(descriptors) || descriptors.length === 0 || new Set(descriptors).size !== descriptors.length || descriptors.some(descriptor => !spellDescriptors.has(descriptor))))) errors.push(`${file}: descriptorsByName contains an invalid spell descriptor mapping`); }

@@ -47,7 +47,14 @@
     {
       "id": "aphorite-protection-from-chaos",
       "name": "Spell-Like Ability",
-      "summary": "Use protection from chaos once per day at your class level."
+      "summary": "Use protection from chaos once per day at your class level.",
+      "spellLikeAbilities": [
+        {
+          "id": "aphorite-protection-from-chaos",
+          "name": "Protection from Chaos",
+          "usesPerDay": 1
+        }
+      ]
     },
     {
       "id": "aphorite-electricity-resistance",

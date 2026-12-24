@@ -15,7 +15,14 @@
   "traits": [
     {"id": "tiefling-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
     {"id": "tiefling-skilled", "name": "Skilled", "summary": "Gain +2 racial bonuses on Bluff and Stealth.", "skillBonuses": {"Bluff": 2, "Stealth": 2}},
-    {"id": "tiefling-darkness", "name": "Spell-Like Ability", "summary": "Use darkness once per day as a spell-like ability at your character level."},
+    {"id": "tiefling-darkness", "name": "Spell-Like Ability", "summary": "Use darkness once per day as a spell-like ability at your character level.",
+      "spellLikeAbilities": [
+        {
+          "id": "tiefling-darkness",
+          "name": "Darkness",
+          "usesPerDay": 1
+        }
+      ]},
     {"id": "tiefling-cold-resistance", "name": "Fiendish Resistance (Cold)", "summary": "Gain cold resistance 5.", "energyResistance": {"energy": "cold", "value": 5}},
     {"id": "tiefling-electricity-resistance", "name": "Fiendish Resistance (Electricity)", "summary": "Gain electricity resistance 5.", "energyResistance": {"energy": "electricity", "value": 5}},
     {"id": "tiefling-fire-resistance", "name": "Fiendish Resistance (Fire)", "summary": "Gain fire resistance 5.", "energyResistance": {"energy": "fire", "value": 5}},

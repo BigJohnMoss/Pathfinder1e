@@ -32,6 +32,8 @@ import { EidolonBuilder } from "./eidolon-builder";
 import { CompanionManager, type CompanionDescriptor } from "./companion-manager";
 import { ArchetypeAutomationStatus } from "./archetype-automation-status";
 import { CombatPanel, ProgressionSummary } from "./character-summary";
+import { RacialSpellLikePanel } from "./racial-spell-like-panel";
+import { racialSpellLikeAbilities } from "../../../packages/engine/src/racial-spell-like-abilities.js";
 import { CharacterTabs, type CharacterTabId } from "./character-tabs";
 import { TraitChoices } from "./trait-choices";
 import { armorProficienciesWithFeats, armorProficiencyFeatIds, characterArmorProficiencies } from "./armor-proficiencies";
@@ -577,6 +579,7 @@ export default function Home() {
   const [stunningFistUsed, setStunningFistUsed] = useState(0);
   const [elementalFistUsed, setElementalFistUsed] = useState(0);
   const [catsLuckUsed, setCatsLuckUsed] = useState(false);
+  const [racialSpellLikeUses, setRacialSpellLikeUses] = useState<Record<string, number>>({});
   const [elementalFistSpentThisRound, setElementalFistSpentThisRound] = useState(false);
   const [quiveringPalmUsed, setQuiveringPalmUsed] = useState(false);
   const [quiveringPalmMark, setQuiveringPalmMark] = useState<QuiveringPalmMark>();
@@ -1268,6 +1271,11 @@ export default function Home() {
     ],
     [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants],
   );
+  const ancestrySpellLikeAbilities = useMemo(() => racialSpellLikeAbilities(effectiveRacialTraits, {
+    level,
+    charisma: abilities.charisma,
+    featIds: [...selectedFeatIds, ...selectedClassFeatIds],
+  }), [effectiveRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds]);
   const selectedClassFeatChoiceEntries = useMemo(
     () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
       const feature = selectableProgressionFeatures.find((candidate) => candidate.id === featureId);
@@ -3566,6 +3574,7 @@ export default function Home() {
     }));
   const refreshDay = () => {
     setCatsLuckUsed(false);
+    setRacialSpellLikeUses({});
     setSpellSlotUses({});
     setStunningFistUsed(0);
     setElementalFistUsed(0);
@@ -3577,6 +3586,7 @@ export default function Home() {
   };
   const refreshSecondaryDay = () => {
     setCatsLuckUsed(false);
+    setRacialSpellLikeUses({});
     setSecondarySpellSlotUses({});
     setStunningFistUsed(0);
     setElementalFistUsed(0);
@@ -4036,6 +4046,7 @@ export default function Home() {
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(elementalFistUsed > 0 ? { elementalFistUsed } : {}),
     ...(hasCatsLuck && catsLuckUsed ? { catsLuckUsed } : {}),
+    ...(Object.keys(racialSpellLikeUses).length > 0 ? { racialSpellLikeUses } : {}),
     ...(quiveringPalmUsed ? { quiveringPalmUsed } : {}),
     ...(quiveringPalmMark ? { quiveringPalmMark } : {}),
     ...(chokehold && grappleCondition === "pinning" ? { chokehold } : {}),
@@ -4856,6 +4867,7 @@ export default function Home() {
     setStunningFistUsed(draft.stunningFistUsed ?? 0);
     setElementalFistUsed(draft.elementalFistUsed ?? 0);
     setCatsLuckUsed(draft.catsLuckUsed === true);
+    setRacialSpellLikeUses(draft.racialSpellLikeUses ?? {});
     setElementalFistSpentThisRound(false);
     setQuiveringPalmUsed(draft.quiveringPalmUsed ?? false);
     setQuiveringPalmMark(draft.quiveringPalmMark);
@@ -4977,6 +4989,7 @@ export default function Home() {
     setPrestigeSpellcastingTargets({});
     setAncestryId("human");
     setCatsLuckUsed(false);
+    setRacialSpellLikeUses({});
     setSelectedAlternateRacialTraitIds([]);
     setSelectedRacialTraitChoices({});
     setAlignment("neutral");
@@ -5248,6 +5261,7 @@ export default function Home() {
               onAncestryChange={(next) => {
                 setAncestryId(next);
                 setCatsLuckUsed(false);
+                setRacialSpellLikeUses({});
                 setSelectedAlternateRacialTraitIds([]);
                 setSelectedRacialTraitChoices({});
               }}
@@ -5797,6 +5811,16 @@ export default function Home() {
                 onNonlethalDamageChange={setNonlethalDamage}
                 onEffectsChange={setActiveEffects}
               />
+              {ancestrySpellLikeAbilities.length > 0 && <RacialSpellLikePanel
+                abilities={ancestrySpellLikeAbilities}
+                used={racialSpellLikeUses}
+                onSpend={(id, amount = 1) => setRacialSpellLikeUses((current) => {
+                  const ability = ancestrySpellLikeAbilities.find((entry) => entry.id === id);
+                  if (!ability || ability.usesPerDay === null || (current[id] ?? 0) + amount > ability.usesPerDay) return current;
+                  return { ...current, [id]: (current[id] ?? 0) + amount };
+                })}
+                onRefresh={() => setRacialSpellLikeUses({})}
+              />}
             </div>
           )}
           {activeTab === "storage" && (

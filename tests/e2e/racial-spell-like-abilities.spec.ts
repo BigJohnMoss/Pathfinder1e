@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+
+test("racial daily spell uses are tracked independently, saved, restored and refreshed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Racial spell-like abilities" });
+  await button("Character & levels").click();
+  await combo("Class").selectOption("wizard");
+  await combo("Ancestry").selectOption("drow");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("3");
+  await button("Close").click();
+  await tab("Actions");
+  await expect(panel.getByLabel("Darkness uses")).toHaveText("1 / 1 uses remaining");
+  await button("Spend Darkness use").click();
+  await expect(panel.getByLabel("Darkness uses")).toHaveText("0 / 1 uses remaining");
+  await expect(button("Spend Darkness use")).toBeDisabled();
+  await expect(panel.getByLabel("Faerie Fire uses")).toHaveText("1 / 1 uses remaining");
+  await button("Character & levels").click();
+  await button("Save").click();
+  await button("Close").click();
+  await page.reload();
+  await button("Character & levels").click();
+  await button("Load").click();
+  await button("Close").click();
+  await tab("Actions");
+  await expect(panel.getByLabel("Darkness uses")).toHaveText("0 / 1 uses remaining");
+  await button("Refresh racial spell-like uses").click();
+  await expect(panel.getByLabel("Darkness uses")).toHaveText("1 / 1 uses remaining");
+  await button("Character & levels").click();
+  await combo("Ancestry").selectOption("fetchling");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await button("Close").click();
+  await expect(panel.getByLabel("Shadow Walk uses")).toHaveCount(0);
+  await button("Character & levels").click();
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("9");
+  await button("Close").click();
+  await expect(panel.getByLabel("Shadow Walk uses")).toHaveText("1 / 1 uses remaining");
+  await expect(panel.getByText("Self only.", { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+

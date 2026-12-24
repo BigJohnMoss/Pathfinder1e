@@ -104,6 +104,7 @@ export interface CharacterDraftV1 {
   stunningFistUsed?: number;
   elementalFistUsed?: number;
   catsLuckUsed?: boolean;
+  racialSpellLikeUses?: Record<string, number>;
   quiveringPalmUsed?: boolean;
   quiveringPalmMark?: QuiveringPalmMark;
   currentHitPoints: number | null;
@@ -1167,6 +1168,16 @@ export interface SelectableOption {
   }>;
 }
 
+export interface RacialSpellLikeAbility {
+  id: string;
+  name: string;
+  usesPerDay: number | null;
+  minimumCharisma?: number;
+  restriction?: string;
+  saveDCBase?: number;
+  constant?: boolean;
+}
+
 export interface CharacterAncestry {
   id: string;
   name: string;
@@ -1187,6 +1198,7 @@ export interface CharacterAncestry {
     summary: string;
     skillBonuses?: Record<string, number>;
     conditionalSkillBonus?: { skill: string; bonus: number; condition: string };
+    spellLikeAbilities?: RacialSpellLikeAbility[];
     conditionalSaveBonus?: { bonus: number; condition: string };
     minimumLevel?: number;
     defense?: { kind: "spellResistance" | "immunity" | "missChance"; value: number; perLevel?: number; qualifier: string; condition?: string };
