@@ -22,8 +22,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "drow"
+      "type": "ancestry",
+      "id": "drow"
     }
   ],
   "benefit": "Increase your Spell Resistance",

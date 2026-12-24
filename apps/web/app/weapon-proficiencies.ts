@@ -12,6 +12,8 @@ const racialWeaponProficiencies: Record<string, readonly string[]> = {
   "elf-weapon-familiarity": ["longbow", "longsword", "rapier", "shortbow"],
   "half-orc-weapon-familiarity": ["greataxe"],
   "halfling-weapon-familiarity": ["sling"],
+  "drow-weapon-familiarity": ["rapier", "shortsword"],
+  "tengu-swordtrained": ["dagger", "shortsword", "rapier", "scimitar", "longsword", "greatsword"],
 };
 
 const weaponKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");

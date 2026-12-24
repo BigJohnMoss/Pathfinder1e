@@ -12,8 +12,8 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "tengu"
+      "type": "ancestry",
+      "id": "tengu"
     }
   ],
   "benefit": "Take the form of a large black raven 1/day",

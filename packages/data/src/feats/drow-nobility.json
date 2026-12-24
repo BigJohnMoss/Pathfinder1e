@@ -4,12 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Able to use drow spell-like abilities"
+      "type": "racial-trait",
+      "id": "drow-spell-like-abilities"
     },
     {
-      "type": "rule",
-      "description": "drow"
+      "type": "ancestry",
+      "id": "drow"
     }
   ],
   "benefit": "Increase your drow spell-like abilities",

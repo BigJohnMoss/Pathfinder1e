@@ -1,0 +1,116 @@
+{
+  "id": "fetchling",
+  "name": "Fetchling",
+  "size": "medium",
+  "speed": 30,
+  "type": "outsider",
+  "subtypes": [
+    "native"
+  ],
+  "abilityModifiers": {
+    "fixed": {
+      "dexterity": 2,
+      "charisma": 2,
+      "wisdom": -2
+    }
+  },
+  "languages": {
+    "automatic": [
+      "Common"
+    ],
+    "bonus": [
+      "Aklo",
+      "Aquan",
+      "Auran",
+      "Draconic",
+      "D’ziriak (understand only)",
+      "Ignan",
+      "Terran",
+      "Any regional human language"
+    ]
+  },
+  "traits": [
+    {
+      "id": "fetchling-darkvision",
+      "name": "Darkvision",
+      "summary": "See in darkness up to 60 feet.",
+      "sense": {
+        "kind": "darkvision",
+        "range": 60
+      }
+    },
+    {
+      "id": "fetchling-low-light-vision",
+      "name": "Low-Light Vision",
+      "summary": "See twice as far as humans in dim light.",
+      "sense": {
+        "kind": "low-light-vision"
+      }
+    },
+    {
+      "id": "fetchling-skilled",
+      "name": "Skilled",
+      "summary": "Gain +2 Knowledge (planes) and Stealth.",
+      "skillBonuses": {
+        "Knowledge (planes)": 2,
+        "Stealth": 2
+      }
+    },
+    {
+      "id": "fetchling-shadow-blending",
+      "name": "Shadow Blending",
+      "summary": "In dim light, attacks against you have a 50% miss chance.",
+      "defense": {
+        "kind": "missChance",
+        "value": 50,
+        "qualifier": "attacks",
+        "condition": "In dim light"
+      }
+    },
+    {
+      "id": "fetchling-cold-resistance",
+      "name": "Cold Resistance",
+      "summary": "Gain resistance 5 against cold.",
+      "energyResistance": {
+        "energy": "cold",
+        "value": 5
+      }
+    },
+    {
+      "id": "fetchling-electricity-resistance",
+      "name": "Electricity Resistance",
+      "summary": "Gain resistance 5 against electricity.",
+      "energyResistance": {
+        "energy": "electricity",
+        "value": 5
+      }
+    },
+    {
+      "id": "fetchling-shadowy-resistance",
+      "name": "Shadowy Resistance",
+      "summary": "Gain cold and electricity resistance 5."
+    },
+    {
+      "id": "fetchling-disguise-self",
+      "name": "Spell-Like Ability",
+      "summary": "Use disguise self once per day; assume any humanoid form. Caster level equals character level."
+    },
+    {
+      "id": "fetchling-shadow-walk",
+      "name": "Shadow Walk",
+      "summary": "At character level 9, use shadow walk once per day on yourself only.",
+      "minimumLevel": 9
+    },
+    {
+      "id": "fetchling-plane-shift",
+      "name": "Plane Shift",
+      "summary": "At character level 13, use plane shift once per day on yourself between the Material and Shadow Planes.",
+      "minimumLevel": 13
+    }
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 108,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Fetchling"
+  }
+}

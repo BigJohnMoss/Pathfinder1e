@@ -8,8 +8,8 @@
       "description": "Ability to cast summon monster or summon nature’s ally spells"
     },
     {
-      "type": "rule",
-      "description": "drow"
+      "type": "ancestry",
+      "id": "drow"
     }
   ],
   "benefit": "Summon powerful spiders with your magic",

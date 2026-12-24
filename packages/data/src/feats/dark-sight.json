@@ -8,8 +8,8 @@
       "id": "gloom-sight"
     },
     {
-      "type": "rule",
-      "description": "fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     }
   ],
   "benefit": "See a small distance within magical darkness",

@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     }
   ],
   "benefit": "Gain darkvision 90 ft. at the cost of light sensitivity",

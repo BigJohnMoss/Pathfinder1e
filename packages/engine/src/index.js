@@ -3098,8 +3098,8 @@ export function prerequisitesMet(prerequisites, context) {
 }
 
 const heritageAncestryOptions = new Map([
-  ["racial-heritage", new Set(["catfolk", "dwarf", "elf", "gnome", "goblin", "grippli", "half-elf", "half-orc", "halfling", "hobgoblin", "kobold", "orc", "ratfolk", "triaxian", "vanara"])],
-  ["planar-heritage", new Set(["aasimar", "ifrit", "oread", "sylph", "tiefling", "undine"])],
+  ["racial-heritage", new Set(["catfolk", "drow", "dwarf", "elf", "gnome", "goblin", "grippli", "half-elf", "half-orc", "halfling", "hobgoblin", "kobold", "orc", "ratfolk", "tengu", "triaxian", "vanara"])],
+  ["planar-heritage", new Set(["aasimar", "aphorite", "duskwalker", "fetchling", "ifrit", "oread", "sylph", "tiefling", "undine"])],
 ]);
 
 function ancestryMatches(id, context) {

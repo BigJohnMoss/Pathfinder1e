@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Duskwalker"
+      "type": "ancestry",
+      "id": "duskwalker"
     }
   ],
   "benefit": "When reduced to below 0 hit points, you can move and hide as an immediate action",

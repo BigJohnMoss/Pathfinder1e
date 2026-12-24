@@ -12,8 +12,8 @@
       "minimum": 3
     },
     {
-      "type": "rule",
-      "description": "duskwalker"
+      "type": "ancestry",
+      "id": "duskwalker"
     }
   ],
   "benefit": "Increase the damage of disrupt undead by 1/6 damage/3 levels",

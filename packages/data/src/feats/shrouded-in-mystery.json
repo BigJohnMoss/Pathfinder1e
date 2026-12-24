@@ -14,24 +14,29 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "kitsune"
-    },
-    {
-      "type": "rule",
-      "description": "nagaji"
-    },
-    {
-      "type": "rule",
-      "description": "samsaran"
-    },
-    {
-      "type": "rule",
-      "description": "tengu"
-    },
-    {
-      "type": "rule",
-      "description": "or wayang"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "ancestry",
+          "id": "kitsune"
+        },
+        {
+          "type": "ancestry",
+          "id": "nagaji"
+        },
+        {
+          "type": "ancestry",
+          "id": "samsaran"
+        },
+        {
+          "type": "ancestry",
+          "id": "tengu"
+        },
+        {
+          "type": "ancestry",
+          "id": "wayang"
+        }
+      ]
     }
   ],
   "benefit": "Against other humanoid races, gain a +2 bonus on Will saves vs. mind-affecting spells and a +3 bonus on Bluff checks",

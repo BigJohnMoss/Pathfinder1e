@@ -14,8 +14,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "tengu"
+      "type": "ancestry",
+      "id": "tengu"
     }
   ],
   "benefit": "Use Diplomacy to offset the reprecussions of a failed Bluff, Intimidate, or Sleight of Hands results",

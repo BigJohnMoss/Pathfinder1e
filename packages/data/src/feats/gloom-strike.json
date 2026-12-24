@@ -8,8 +8,8 @@
       "id": "blind-fight"
     },
     {
-      "type": "rule",
-      "description": "fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     }
   ],
   "benefit": "+1 attack when within dim light or darkness",

@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     }
   ],
   "benefit": "Create a magical sensor while you sleep that can see into the Shadow Plane",

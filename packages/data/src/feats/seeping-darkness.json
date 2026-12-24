@@ -4,12 +4,12 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Drow"
+      "type": "ancestry",
+      "id": "drow"
     },
     {
-      "type": "rule",
-      "description": "darkness racial spell-like ability"
+      "type": "racial-trait",
+      "id": "drow-spell-like-abilities"
     }
   ],
   "benefit": "Gain concealment when adjacent to an ally with this feat",

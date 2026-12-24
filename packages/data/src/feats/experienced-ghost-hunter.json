@@ -8,12 +8,12 @@
       "minimum": 7
     },
     {
-      "type": "rule",
-      "description": "duskwalker"
+      "type": "ancestry",
+      "id": "duskwalker"
     },
     {
-      "type": "rule",
-      "description": "ghost hunter racial trait"
+      "type": "racial-trait",
+      "id": "duskwalker-ghost-hunter"
     }
   ],
   "benefit": "You can use ghost hunter as a swift action",

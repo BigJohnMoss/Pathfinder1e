@@ -23,6 +23,10 @@
         "name": "Catfolk"
       },
       {
+        "id": "drow",
+        "name": "Drow"
+      },
+      {
         "id": "dwarf",
         "name": "Dwarf"
       },
@@ -69,6 +73,10 @@
       {
         "id": "ratfolk",
         "name": "Ratfolk"
+      },
+      {
+        "id": "tengu",
+        "name": "Tengu"
       },
       {
         "id": "triaxian",

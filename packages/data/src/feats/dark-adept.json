@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Drow"
+      "type": "ancestry",
+      "id": "drow"
     },
     {
       "type": "level",

@@ -27,6 +27,18 @@
         "name": "Aasimar"
       },
       {
+        "id": "aphorite",
+        "name": "Aphorite"
+      },
+      {
+        "id": "duskwalker",
+        "name": "Duskwalker"
+      },
+      {
+        "id": "fetchling",
+        "name": "Fetchling"
+      },
+      {
         "id": "ifrit",
         "name": "Ifrit"
       },

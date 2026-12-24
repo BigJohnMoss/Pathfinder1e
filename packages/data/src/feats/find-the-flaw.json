@@ -26,8 +26,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "aphorite"
+      "type": "ancestry",
+      "id": "aphorite"
     }
   ],
   "benefit": "Ignore some hardness when you sunder",

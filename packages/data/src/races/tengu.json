@@ -1,0 +1,66 @@
+{
+  "id": "tengu",
+  "name": "Tengu",
+  "size": "medium",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": [
+    "tengu"
+  ],
+  "abilityModifiers": {
+    "fixed": {
+      "dexterity": 2,
+      "wisdom": 2,
+      "constitution": -2
+    }
+  },
+  "languages": {
+    "automatic": [
+      "Common",
+      "Tengu"
+    ],
+    "bonus": "Any non-secret language"
+  },
+  "traits": [
+    {
+      "id": "tengu-low-light-vision",
+      "name": "Low-Light Vision",
+      "summary": "See twice as far as humans in dim light.",
+      "sense": {
+        "kind": "low-light-vision"
+      }
+    },
+    {
+      "id": "tengu-sneaky",
+      "name": "Sneaky",
+      "summary": "Gain +2 racial bonuses on Perception and Stealth.",
+      "skillBonuses": {
+        "Perception": 2,
+        "Stealth": 2
+      }
+    },
+    {
+      "id": "tengu-gifted-linguist",
+      "name": "Gifted Linguist",
+      "summary": "Gain +4 Linguistics and gain two languages per rank.",
+      "skillBonuses": {
+        "Linguistics": 4
+      }
+    },
+    {
+      "id": "tengu-swordtrained",
+      "name": "Swordtrained",
+      "summary": "Proficient with swordlike weapons including bastard sword, dagger, elven curve blade, falchion, greatsword, kukri, longsword, punching dagger, rapier, scimitar, short sword and two-bladed sword."
+    },
+    {
+      "id": "tengu-natural-weapon",
+      "name": "Natural Weapon",
+      "summary": "Gain a primary beak bite attack that deals 1d3 damage."
+    }
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 162,
+    "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Tengu"
+  }
+}

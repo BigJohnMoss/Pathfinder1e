@@ -8,12 +8,12 @@
       "description": "Improved Counterspell or ability to cast dispel magic or greater dispel magic"
     },
     {
-      "type": "rule",
-      "description": "aphorite"
+      "type": "ancestry",
+      "id": "aphorite"
     },
     {
-      "type": "rule",
-      "description": "crystalline dust racial trait"
+      "type": "racial-trait",
+      "id": "aphorite-crystalline-dust"
     }
   ],
   "benefit": "Regain uses of crystalline dust when you counterspell or dispel a spell",

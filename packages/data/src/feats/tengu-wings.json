@@ -8,8 +8,8 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "tengu"
+      "type": "ancestry",
+      "id": "tengu"
     }
   ],
   "benefit": "Grow wings 1/day",

@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Tengu"
+      "type": "ancestry",
+      "id": "tengu"
     }
   ],
   "benefit": "Quickly identify the most valuable item in a hoard, +2 to all Appraise checks",

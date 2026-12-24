@@ -13,12 +13,12 @@
       "id": "drow-nobility"
     },
     {
-      "type": "rule",
-      "description": "able to use drow spell-like abilities"
+      "type": "racial-trait",
+      "id": "drow-spell-like-abilities"
     },
     {
-      "type": "rule",
-      "description": "drow"
+      "type": "ancestry",
+      "id": "drow"
     }
   ],
   "benefit": "Gain even more drow spell-like abilities",

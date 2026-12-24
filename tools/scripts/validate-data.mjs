@@ -746,6 +746,21 @@ for (const url of await jsonFiles("races/")) {
     errors.push(`${ancestry.id}: swimSpeed must be a positive integer`);
   }
   for (const trait of ancestry.traits ?? []) {
+    if (trait.minimumLevel !== undefined && (!Number.isInteger(trait.minimumLevel) || trait.minimumLevel < 1 || trait.minimumLevel > 20)) {
+      errors.push(`${trait.id}: minimumLevel must be between 1 and 20`);
+    }
+    if (trait.defense !== undefined) {
+      const { kind, value, perLevel, qualifier, condition } = trait.defense;
+      if (!["spellResistance", "immunity", "missChance"].includes(kind) || !Number.isInteger(value) || value < 0
+        || (perLevel !== undefined && (!Number.isInteger(perLevel) || perLevel < 0 || kind !== "spellResistance"))
+        || typeof qualifier !== "string" || !qualifier.trim() || (condition !== undefined && (typeof condition !== "string" || !condition.trim()))) {
+        errors.push(`${trait.id}: invalid racial defense`);
+      }
+    }
+    if (trait.conditionalSaveBonus !== undefined && (!Number.isInteger(trait.conditionalSaveBonus.bonus)
+      || typeof trait.conditionalSaveBonus.condition !== "string" || !trait.conditionalSaveBonus.condition.trim())) {
+      errors.push(`${trait.id}: invalid conditional racial save bonus`);
+    }
     if (trait.classSkills !== undefined && (!Array.isArray(trait.classSkills) || !trait.classSkills.length
       || new Set(trait.classSkills).size !== trait.classSkills.length || trait.classSkills.some((name) => typeof name !== "string" || !name.trim()))) {
       errors.push(`${trait.id}: classSkills must list distinct skill names`);

@@ -15,6 +15,10 @@
           "id": "tiefling-darkness"
         },
         {
+          "type": "racial-trait",
+          "id": "drow-spell-like-abilities"
+        },
+        {
           "type": "rule",
           "description": "Darkness racial spell-like ability from another source"
         }

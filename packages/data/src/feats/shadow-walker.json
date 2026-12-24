@@ -4,12 +4,21 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Fetchling"
+      "type": "ancestry",
+      "id": "fetchling"
     },
     {
-      "type": "rule",
-      "description": "shadow walk spell-like ability"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-trait",
+          "id": "fetchling-shadow-walk"
+        },
+        {
+          "type": "rule",
+          "description": "Shadow walk spell-like ability from another source"
+        }
+      ]
     }
   ],
   "benefit": "Use dimension door in place of shadow walk within dim light or darkness",

@@ -8,8 +8,8 @@
       "minimum": 1
     },
     {
-      "type": "rule",
-      "description": "drow"
+      "type": "ancestry",
+      "id": "drow"
     }
   ],
   "benefit": "Cast shadow and darkness spells as if you were two levels higher",
