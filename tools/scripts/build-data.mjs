@@ -27,13 +27,24 @@ const mysteryDetailFiles=await loadDir('mystery-details');
 const mysteryDetails=new Map(mysteryDetailFiles.flatMap(file=>file.mysteries).map(mystery=>[mystery.id,mystery]));
 const sourceOptionGroups=await loadDir('options');
 const optionGroupById=new Map(sourceOptionGroups.map(group=>[group.id,group]));
+const resolvedSourceOptions = new Map();
+function groupSourceOptions(group, resolving = new Set()) {
+  if (resolvedSourceOptions.has(group.id)) return resolvedSourceOptions.get(group.id);
+  if (resolving.has(group.id)) throw new Error(`Circular option inheritance for ${group.id}`);
+  const parent = optionGroupById.get(group.inheritsOptionsFrom);
+  const inherited = parent ? groupSourceOptions(parent, new Set([...resolving, group.id])) : [];
+  const includes = group.inheritedOptionIds ? new Set(group.inheritedOptionIds) : null;
+  const excludes = new Set(group.excludedInheritedOptionIds ?? []);
+  const options = [
+    ...inherited.filter(({ id }) => (!includes || includes.has(id)) && !excludes.has(id)),
+    ...group.options,
+  ];
+  resolvedSourceOptions.set(group.id, options);
+  return options;
+}
 const rawOptionGroups=sourceOptionGroups.map(group=>{
-  const inheritedSource=group.inheritsOptionsFrom ? optionGroupById.get(group.inheritsOptionsFrom)?.options??[] : [];
-  const inheritedIds=group.inheritedOptionIds ? new Set(group.inheritedOptionIds) : null;
-  const excludedInheritedIds=new Set(group.excludedInheritedOptionIds??[]);
-  const selectedInherited=(inheritedIds ? inheritedSource.filter(option=>inheritedIds.has(option.id)) : inheritedSource).filter(option=>!excludedInheritedIds.has(option.id));
   const omittedOptionFields=new Set(group.omitOptionFields??[]);
-  const options=[...selectedInherited,...group.options].flatMap(option=>{
+  const options=groupSourceOptions(group).flatMap(option=>{
     const enriched={...group.optionDefaults,...option,groupId:group.id,classIds:group.classIds,...(domainDetails.get(option.id)??{}),...(bloodlineDetails.get(option.id)??{}),...(mysteryDetails.get(option.id)??{})};
     const cleaned=Object.fromEntries(Object.entries(enriched).filter(([key])=>!omittedOptionFields.has(key)));
     if(!group.expandVariants||!enriched.variants?.length) return [cleaned];

@@ -82,6 +82,10 @@ function checkSelectableOption(option, file) {
       errors.push(`${file}: spiritMagicSpells must list all nine levels using existing spells`);
     }
   }
+  if (option.companionNaturalArmorBonus !== undefined && (!Number.isInteger(option.companionNaturalArmorBonus)
+    || option.companionNaturalArmorBonus < 1 || option.companionNaturalArmorBonus > 20)) {
+    errors.push(`${file}: companionNaturalArmorBonus must be a positive modifier up to 20`);
+  }
   if (option.companionRules !== undefined && (!Array.isArray(option.companionRules) || option.companionRules.length === 0 || option.companionRules.some((rule) => typeof rule !== "string" || !rule.trim()))) errors.push(`${file}: companionRules must contain non-empty rules`);
   if (option.repeatable !== undefined && typeof option.repeatable !== "boolean") errors.push(`${file}: repeatable must be a boolean`);
   if (option.selectionLimit !== undefined && (!Number.isInteger(option.selectionLimit) || option.selectionLimit < 1)) errors.push(`${file}: selectionLimit must be a positive integer`);

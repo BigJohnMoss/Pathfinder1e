@@ -32,7 +32,11 @@
         {"spellId": "control-weather", "spellLevel": 7},
         {"spellId": "earthquake", "spellLevel": 8},
         {"spellId": "storm-of-vengeance", "spellLevel": 9}
-      ]
+      ],
+      "companionRules": [
+        "Increases the spirit animal’s natural armor by 2."
+      ],
+      "companionNaturalArmorBonus": 2
     },
     {
       "id": "shaman-spirit-bones",
@@ -48,6 +52,9 @@
         {"spellId": "control-undead", "spellLevel": 7},
         {"spellId": "horrid-wilting", "spellLevel": 8},
         {"spellId": "wail-of-the-banshee", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "The spirit animal has continuous blur with a caster level equal to your shaman level."
       ]
     },
     {
@@ -64,6 +71,10 @@
         {"spellId": "fire-storm", "spellLevel": 7},
         {"spellId": "incendiary-cloud", "spellLevel": 8},
         {"spellId": "fiery-body", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Immune to fire damage and vulnerable to cold damage.",
+        "Sheds light like a candle."
       ]
     },
     {
@@ -80,6 +91,10 @@
         {"spellId": "prismatic-spray", "spellLevel": 7},
         {"spellId": "sunburst", "spellLevel": 8},
         {"spellId": "meteor-swarm", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Gain a 5-foot fly speed, or increase an existing fly speed by 10 feet.",
+        "Its markings show the night sky and can serve as a star map."
       ]
     },
     {
@@ -96,6 +111,9 @@
         {"spellId": "greater-restoration", "spellLevel": 7},
         {"spellId": "mass-heal", "spellLevel": 8},
         {"spellId": "true-resurrection", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Gain fast healing 1, or increase existing fast healing by 1."
       ]
     },
     {
@@ -112,6 +130,9 @@
         {"spellId": "vision", "spellLevel": 7},
         {"spellId": "moment-of-prescience", "spellLevel": 8},
         {"spellId": "time-stop", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Gain +2 initiative and +4 Stealth."
       ]
     },
     {
@@ -128,6 +149,10 @@
         {"spellId": "creeping-doom", "spellLevel": 7},
         {"spellId": "animal-shapes", "spellLevel": 8},
         {"spellId": "world-wave", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Move normally through natural difficult terrain without injury or impairment.",
+        "A flying spirit animal ignores Fly penalties from winds up to windstorm strength."
       ]
     },
     {
@@ -144,6 +169,9 @@
         {"spellId": "statue", "spellLevel": 7},
         {"spellId": "repel-metal-or-stone", "spellLevel": 8},
         {"spellId": "clashing-rocks", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Gain DR 5/adamantine."
       ]
     },
     {
@@ -160,6 +188,9 @@
         {"spellId": "vortex", "spellLevel": 7},
         {"spellId": "seamantle", "spellLevel": 8},
         {"spellId": "tsunami", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Gain Mobility as a bonus feat and the ability to breathe underwater."
       ]
     },
     {
@@ -176,6 +207,10 @@
         {"spellId": "control-weather", "spellLevel": 7},
         {"spellId": "whirlwind", "spellLevel": 8},
         {"spellId": "winds-of-vengeance", "spellLevel": 9}
+      ],
+      "companionRules": [
+        "Gain electricity resistance 10.",
+        "Moving sheds light like a candle."
       ]
     }
   ]
