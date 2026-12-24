@@ -3323,14 +3323,23 @@ export default function Home() {
       const definition = alternateFavoredClassRewards.find(item => item.id === id);
       return definition ? alternateRewardValue(definition, favoredClassAlternateBonuses[id] ?? 0) : 0;
     };
-    const add = (id: string, kind: CompanionDescriptor["kind"], optionId: string, fallback: string, effectiveLevel: number, bonuses: Pick<CompanionDescriptor, "bonusHitPoints" | "bonusSkillRanks"> = {}) => {
+    const add = (id: string, kind: CompanionDescriptor["kind"], optionId: string, fallback: string, effectiveLevel: number, bonuses: Pick<CompanionDescriptor, "bonusHitPoints" | "bonusSkillRanks" | "bonusNaturalArmor" | "rules"> = {}) => {
       const adjustedEffectiveLevel = effectiveLevel + (optionDefinition(optionId)?.companionEffectiveLevelAdjustment ?? 0);
       if (optionId && adjustedEffectiveLevel > 0) descriptors.push({ id, kind, optionId, label: optionLabel(optionId, fallback), effectiveLevel: adjustedEffectiveLevel, ...bonuses });
     };
     add("eidolon", "eidolon", eidolonBaseFormId, "Eidolon", summonerClassLevel, { bonusHitPoints: reward("gnome-summoner-eidolon-hp"), bonusSkillRanks: reward("halfling-summoner-eidolon-skill") });
     add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
-    if (progressionClasses.some((entry) => entry.id === "shaman" && entry.features.some(({ id }) => id === "shaman-spirit-animal-1")))
-      add("shaman-spirit-animal", "familiar", selectedValue("shaman-spirit-animal-"), "Spirit animal", classLevelMap.shaman ?? 0);
+    if (spiritShaman?.features.some(({ id }) => id === "shaman-spirit-animal-1")) {
+      const primarySpirit = optionDefinition(selectedShamanSpirits.primary ?? "");
+      add("shaman-spirit-animal", "familiar", selectedValue("shaman-spirit-animal-"), "Spirit animal", shamanClassLevel, {
+        bonusNaturalArmor: primarySpirit?.companionNaturalArmorBonus,
+        rules: [
+          "Treated as a native outsider for spells and abilities.",
+          ...(primarySpirit?.companionRules ?? []),
+          ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
+        ],
+      });
+    }
     if (selectedValue("wizard-arcane-bond-") === "wizard-arcane-bond-familiar")
       add("wizard-familiar", "familiar", selectedValue("wizard-familiar-"), "Wizard familiar", classLevelMap.wizard ?? 0);
     if (selectedValue("druid-nature-bond-") === "druid-nature-bond-animal")
@@ -3387,7 +3396,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, summonerClassLevel]);
+  }, [allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, spiritShaman, summonerClassLevel]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),

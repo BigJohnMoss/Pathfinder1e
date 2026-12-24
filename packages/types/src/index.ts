@@ -1312,6 +1312,7 @@ export interface CharacterOption extends SelectableOption {
   shamanHexSpiritIds?: string[];
   spiritMagicSpells?: Array<{ spellId: string; spellLevel: number; restriction?: string }>;
   companionRules?: string[];
+  companionNaturalArmorBonus?: number;
   companionEffectiveLevelAdjustment?: number;
   castsAsPrepared?: boolean;
   ignoresMaximumSpellLevel?: boolean;
