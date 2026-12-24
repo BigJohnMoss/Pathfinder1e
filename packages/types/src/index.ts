@@ -381,6 +381,8 @@ export interface ClassFeatureOccurrence {
     rerollAction?: {
       kind: "d20" | "damage" | "lower-d20" | "higher-d20";
       label: string;
+      saveModifier?: "fortitude" | "reflex" | "will";
+      conditionalModifiers?: Array<{ confirmationId: string; modifier: number }>;
     };
     incomingAttackDefense?: { armorClassBonus: number; bonusType?: "insight" };
     fixedD20Result?: { label: string; result: 10 | 20; resultByLevel?: Array<{ level: number; result: 10 | 20 }> };

@@ -97,6 +97,7 @@ export function archetypeInitiativeBonus(archetypes: CharacterArchetype[], class
 export function archetypeInitiativeBonusAdjustments(archetype: CharacterArchetype): NonNullable<CharacterArchetype["conditionalModifiers"]>;
 export function inferArchetypeInitiativeBonusAdjustments(archetype: CharacterArchetype): NonNullable<CharacterArchetype["conditionalModifiers"]>;
 export function archetypeSavingThrowBonuses(archetypes: CharacterArchetype[], classLevels: Record<string, number>, abilityModifiers?: Partial<Record<AbilityName, number>>): Record<"fortitude" | "reflex" | "will", number>;
+export function archetypeConditionalSavingThrowBonuses(archetypes: CharacterArchetype[], classLevels: Record<string, number>, abilityModifiers?: Partial<Record<AbilityName, number>>): Array<{save: "fortitude" | "reflex" | "will"; condition: string; bonus: number; sources: string[]}>;
 export function archetypeSaveBonusAdjustments(archetype: CharacterArchetype): NonNullable<CharacterArchetype["saveBonusAdjustments"]>;
 export function inferArchetypeSaveBonusAdjustments(archetype: CharacterArchetype): Array<NonNullable<CharacterArchetype["conditionalModifiers"]>[number] & { saveTargets: Array<"fortitude" | "reflex" | "will"> }>;
 export function archetypeCombatBonuses(archetypes: CharacterArchetype[], classLevels: Record<string, number>): { attackRolls: number; damageRolls: number; armorClass: Record<"normal" | "touch" | "flatFooted", number>; combatManeuverBonus: number; combatManeuverDefense: number };

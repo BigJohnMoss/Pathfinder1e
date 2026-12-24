@@ -99,6 +99,7 @@ import {
   archetypeDefenses,
   archetypeInitiativeBonus,
   archetypeSavingThrowBonuses,
+  archetypeConditionalSavingThrowBonuses,
   archetypeSenses,
   archetypeSkillBonusAdjustments,
   archetypeSkillBonuses,
@@ -1622,6 +1623,10 @@ export default function Home() {
     selectedFeatBonuses,
     selectedTraitBonuses,
   ]);
+  const conditionalArchetypeSaves = useMemo(
+    () => archetypeConditionalSavingThrowBonuses(allSelectedArchetypes, classLevelMap, combat.abilityModifiers),
+    [allSelectedArchetypes, classLevelMap, combat.abilityModifiers],
+  );
   const monkFastMovement = !flurryEquipmentRestriction && armorCategory === "none"
     && progression.features.some(({ id }) => id === "monk-fast-movement-3")
     ? 10 * Math.floor(monkClassLevel / 3) : 0;
@@ -5793,6 +5798,12 @@ export default function Home() {
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
                   { id: "will", name: "Will save", modifier: combat.saves.will },
+                  ...conditionalArchetypeSaves.map(({ save, condition, bonus, sources }) => ({
+                    id: `conditional-save-${save}-${condition}`,
+                    name: `${save[0].toUpperCase()}${save.slice(1)} save ${condition}`,
+                    modifier: combat.saves[save] + bonus,
+                    description: sources.join(", "),
+                  })),
                   { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(effectiveSpellcastingLevelMap)) + eldritchSurgeCasterLevelBonus },
                   ...selectedWildEmpathyChecks,
                 ]}

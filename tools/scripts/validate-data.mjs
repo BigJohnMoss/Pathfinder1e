@@ -350,7 +350,15 @@ for (const [index, url] of archetypeUrls.entries()) {
           if (!roll || !["fortitude", "reflex", "will", "none"].includes(roll.modifier) || (roll.modifier === "none" ? action.savingThrow !== undefined : !action.savingThrow) || !Array.isArray(roll.effectsByLevel) || roll.effectsByLevel.length === 0 || roll.effectsByLevel[0]?.level !== minimumLevel || roll.effectsByLevel.some((effect, index) => !Number.isInteger(effect?.level) || effect.level < minimumLevel || effect.level > 20 || index > 0 && effect.level <= roll.effectsByLevel[index - 1].level || typeof effect.name !== "string" || !effect.name.trim() || typeof effect.description !== "string" || !effect.description.trim() || !validDuration(effect.duration) || !validActiveEffects(effect.activeEffects))) errors.push(`${file}: ${feature.id} ${action.id} has an invalid targetEffectRoll`);
         }
         if (action.conditionEffectsByUseCount !== undefined && (!Array.isArray(action.conditionEffectsByUseCount) || action.conditionEffectsByUseCount.length === 0 || new Set(action.conditionEffectsByUseCount.map(step => step?.name)).size !== action.conditionEffectsByUseCount.length || action.conditionEffectsByUseCount.some(step => !step || typeof step.name !== "string" || !step.name.trim() || !Array.isArray(step.effects) || step.effects.length === 0 || step.effects.some(effect => !effect || !activeEffectTargets.has(effect.target) || !Number.isInteger(effect.bonus) || effect.bonus < -20 || effect.bonus > 20 || typeof effect.description !== "string" || !effect.description.trim())))) errors.push(`${file}: ${feature.id} ${action.id} has invalid conditionEffectsByUseCount`);
-        if (action.rerollAction !== undefined && (!action.rerollAction || !["d20", "damage", "lower-d20", "higher-d20"].includes(action.rerollAction.kind) || typeof action.rerollAction.label !== "string" || !action.rerollAction.label.trim())) errors.push(`${file}: ${feature.id} ${action.id} has an invalid rerollAction`);
+        if (action.rerollAction !== undefined) {
+          const reroll = action.rerollAction;
+          if (!reroll || !["d20", "damage", "lower-d20", "higher-d20"].includes(reroll.kind) || typeof reroll.label !== "string" || !reroll.label.trim() ||
+              (reroll.saveModifier !== undefined && (reroll.kind === "damage" || !["fortitude", "reflex", "will"].includes(reroll.saveModifier))) ||
+              (reroll.conditionalModifiers !== undefined && (reroll.kind === "damage" || !Array.isArray(reroll.conditionalModifiers) ||
+                reroll.conditionalModifiers.some((entry) => !entry || !Number.isInteger(entry.modifier) || !Array.isArray(action.confirmations) || !action.confirmations.some(({ id }) => id === entry.confirmationId))))) {
+            errors.push(`${file}: ${feature.id} ${action.id} has an invalid rerollAction`);
+          }
+        }
         if (action.incomingAttackDefense !== undefined) {
           const defense = action.incomingAttackDefense;
           if (!Number.isInteger(defense?.armorClassBonus) || defense.armorClassBonus < 1 || defense.armorClassBonus > 20 || (defense.bonusType !== undefined && defense.bonusType !== "insight")) errors.push(`${file}: ${feature.id} ${action.id} has an invalid incomingAttackDefense`);

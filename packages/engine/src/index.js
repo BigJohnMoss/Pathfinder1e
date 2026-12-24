@@ -519,17 +519,38 @@ export function archetypeInitiativeBonus(archetypes = [], classLevels = {}) {
   }, 0);
 }
 
+function activeArchetypeSaveAdjustments(archetypes, classLevels, abilityModifiers) {
+  return archetypes.flatMap((archetype) => {
+    const level = archetypeLevel(archetype, classLevels);
+    return archetypeSaveBonusAdjustments(archetype)
+      .filter((adjustment) => adjustmentAppliesAtLevel(adjustment, level))
+      .map((adjustment) => ({ ...adjustment, source: archetype.name,
+        bonus: adjustmentBonusAtLevel(adjustment, level) + (abilityModifiers[adjustment.abilityModifier] ?? 0),
+      }));
+  });
+}
+
 export function archetypeSavingThrowBonuses(archetypes = [], classLevels = {}, abilityModifiers = {}) {
   const saves = { fortitude: 0, reflex: 0, will: 0 };
-  for (const archetype of archetypes ?? []) {
-    const level = archetypeLevel(archetype, classLevels);
-    for (const adjustment of archetypeSaveBonusAdjustments(archetype)) {
-      if (adjustment.condition || !adjustmentAppliesAtLevel(adjustment, level)) continue;
-      const bonus = adjustmentBonusAtLevel(adjustment, level) + (abilityModifiers[adjustment.abilityModifier] ?? 0);
-      for (const save of adjustment.saveTargets) saves[save] += bonus;
-    }
+  for (const { condition, saveTargets, bonus } of activeArchetypeSaveAdjustments(archetypes ?? [], classLevels, abilityModifiers)) {
+    if (!condition) for (const save of saveTargets) saves[save] += bonus;
   }
   return saves;
+}
+
+export function archetypeConditionalSavingThrowBonuses(archetypes = [], classLevels = {}, abilityModifiers = {}) {
+  const checks = new Map();
+  for (const { condition, saveTargets, bonus, source } of activeArchetypeSaveAdjustments(archetypes, classLevels, abilityModifiers)) {
+    if (!condition || !bonus) continue;
+    for (const save of saveTargets) {
+      const key = `${save}:${condition.toLowerCase()}`;
+      const check = checks.get(key) ?? { save, condition, bonus: 0, sources: [] };
+      check.bonus += bonus;
+      if (!check.sources.includes(source)) check.sources.push(source);
+      checks.set(key, check);
+    }
+  }
+  return [...checks.values()].filter(({ bonus }) => bonus !== 0);
 }
 
 export function archetypeCombatBonuses(archetypes = [], classLevels = {}) {

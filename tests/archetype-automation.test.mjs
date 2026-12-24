@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { adjustedCompanionLevel, applyArchetype, archetypeAdvisoryFeatureIds, archetypeAutomationSummary, archetypeClericDomainReductionFeatureIds, archetypeCombatBonuses, archetypeCombatModifierAdjustments, archetypeConditionalModifiers, archetypeDefenseAdjustments, archetypeDefenses, archetypeInitiativeBonus, archetypeInitiativeBonusAdjustments, archetypeLandSpeedAdjustments, archetypeSaveBonusAdjustments, archetypeSavingThrowBonuses, archetypeSenseAdjustments, archetypeSenses, archetypeSkillBonusAdjustments, archetypeSkillBonuses, archetypeSpellcastingAdjustmentFeatureIds, characterLandSpeed, drakeCompanionProgression, inferArchetypeClassSkillChanges, inferArchetypeCombatModifierAdjustments, inferArchetypeDefenseAdjustments, inferArchetypeFeatAlternatives, inferredArchetypeFeatAlternativeDetails, inferredArchetypeFeatChoiceDetails, inferArchetypeFeatChoices, inferArchetypeGrantedFeats, inferArchetypeInitiativeBonusAdjustments, inferArchetypeLandSpeedAdjustments, inferArchetypeProficiencyAdjustments, inferArchetypeSaveBonusAdjustments, inferArchetypeSenseAdjustments, inferArchetypeSkillBonusAdjustments, inferArchetypeSkillRankAdjustment, inferArchetypeSpellAdditions, spellcastingProgression } from "../packages/engine/src/index.js";
+import { adjustedCompanionLevel, applyArchetype, archetypeAdvisoryFeatureIds, archetypeAutomationSummary, archetypeClericDomainReductionFeatureIds, archetypeCombatBonuses, archetypeCombatModifierAdjustments, archetypeConditionalModifiers, archetypeDefenseAdjustments, archetypeDefenses, archetypeInitiativeBonus, archetypeInitiativeBonusAdjustments, archetypeLandSpeedAdjustments, archetypeSaveBonusAdjustments, archetypeConditionalSavingThrowBonuses, archetypeSavingThrowBonuses, archetypeSenseAdjustments, archetypeSenses, archetypeSkillBonusAdjustments, archetypeSkillBonuses, archetypeSpellcastingAdjustmentFeatureIds, characterLandSpeed, drakeCompanionProgression, inferArchetypeClassSkillChanges, inferArchetypeCombatModifierAdjustments, inferArchetypeDefenseAdjustments, inferArchetypeFeatAlternatives, inferredArchetypeFeatAlternativeDetails, inferredArchetypeFeatChoiceDetails, inferArchetypeFeatChoices, inferArchetypeGrantedFeats, inferArchetypeInitiativeBonusAdjustments, inferArchetypeLandSpeedAdjustments, inferArchetypeProficiencyAdjustments, inferArchetypeSaveBonusAdjustments, inferArchetypeSenseAdjustments, inferArchetypeSkillBonusAdjustments, inferArchetypeSkillRankAdjustment, inferArchetypeSpellAdditions, spellcastingProgression } from "../packages/engine/src/index.js";
 import { archetypeAbilityScoreAdjustments, archetypeAbilityScoreBonuses, inferArchetypeAbilityScoreAdjustments } from "../packages/engine/src/index.js";
 import { mergeArchetypeAutomation } from "../packages/data/src/archetype-automation.js";
 import catalogueArchetypes from "../generated/pf1e-archetypes.mjs";
@@ -2049,4 +2049,21 @@ test("catalogue advisory detection clears only recommendation-only feature recor
   assert.equal(advisoryFeatures.length, 236);
   const madDog = catalogueArchetypes.find((archetype) => archetype.id === "barbarian-mad-dog");
   assert.deepEqual(archetypeAdvisoryFeatureIds(madDog), []);
+});
+
+test("conditional archetype saving throws preserve the ordinary save and combine matching contexts", () => {
+  const oracle = catalogueArchetypes.find(({ id }) => id === "oracle-possessed-oracle");
+  assert.deepEqual(archetypeSavingThrowBonuses([oracle], { oracle: 7 }), { fortitude: 0, reflex: 0, will: 0 });
+  assert.deepEqual(archetypeConditionalSavingThrowBonuses([oracle], { oracle: 1 }), [
+    { save: "will", condition: "against enchantment spells or effects", bonus: 2, sources: ["Possessed Oracle"] },
+  ]);
+  assert.deepEqual(archetypeConditionalSavingThrowBonuses([oracle], { wizard: 7 }), []);
+  const ally = { classId: "fighter", name: "Conditional test", saveBonusAdjustments: [{
+    label: "Saving throw bonus", minimumLevel: 3, saveTargets: ["will", "fortitude"], base: 1,
+    abilityModifier: "charisma", condition: "against enchantment spells or effects",
+  }] };
+  assert.deepEqual(archetypeConditionalSavingThrowBonuses([oracle, ally], { oracle: 4, fighter: 3 }, { charisma: 2 }), [
+    { save: "will", condition: "against enchantment spells or effects", bonus: 5, sources: ["Possessed Oracle", "Conditional test"] },
+    { save: "fortitude", condition: "against enchantment spells or effects", bonus: 3, sources: ["Conditional test"] },
+  ]);
 });
