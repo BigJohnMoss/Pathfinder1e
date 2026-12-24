@@ -24,6 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
+import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
@@ -744,6 +745,9 @@ export default function Home() {
     () => [characterClass, ...additionalCharacterClasses],
     [additionalCharacterClasses, characterClass],
   );
+  const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const shamanClassLevel = classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0;
+  const shamanHexes = optionGroups.find(({ id }) => id === "shaman-hexes")?.options ?? [];
   const selectedOptions = useMemo(() => {
     const choices = normalizeSableCompanyMarineChoices(
       progressionClasses.find(({ id }) => id === "ranger"),
@@ -751,7 +755,8 @@ export default function Home() {
       allSelectedArchetypes.some(({ id }) => id === "ranger-sable-company-marine"),
       storedSelectedOptions,
     );
-    const selections = restrictOracleMysterySelection(progressionClasses, choices);
+    const shamanChoices = normalizeShamanHexChoices(spiritShaman, shamanClassLevel, choices, shamanHexes);
+    const selections = restrictOracleMysterySelection(progressionClasses, shamanChoices);
     const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
     if (!separatist) {
       if (!(separatistDomainFeatureId in selections)) return selections;
@@ -762,7 +767,7 @@ export default function Home() {
       .find(({ id }) => id === selections["cleric-deity-1"]);
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
-  }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, storedSelectedOptions]);
+  }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, shamanClassLevel, shamanHexes, spiritShaman, storedSelectedOptions]);
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
@@ -2188,6 +2193,7 @@ export default function Home() {
   const choiceFeatures = selectableProgressionFeatures.filter(
     (feature) => feature.choiceRequired && feature.optionGroupId,
   );
+  const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const classOptionChoices = choiceFeatures.map((feature) => {
     const featureClassId =
       "classId" in feature && typeof feature.classId === "string"
@@ -2465,6 +2471,10 @@ export default function Home() {
       feature.requiredOptionId &&
       !selectedIds.includes(feature.requiredOptionId)
         ? []
+        : featureClassId === "shaman" && feature.optionGroupId === "shaman-hexes"
+          ? (baseOptions as CharacterOption[]).filter((option) =>
+              shamanHexMatchesSpirit(option, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex") &&
+              (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
         : feature.id === "shaman-wandering-spirit-4"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
               !featureCharacterClass?.features.some((entry) => entry.id === "shaman-spirit-1"))
@@ -2549,7 +2559,12 @@ export default function Home() {
       setSignatureSpellExchangeCredits((current) => Math.max(0, current - 1));
       setSaveNotice(`Exchanged one signature spell. ${signatureSpellExchangeCredits - 1} exchange${signatureSpellExchangeCredits - 1 === 1 ? "" : "s"} remain from Arcanist levels gained.`);
     }
-    setSelectedOptions((current) => ({ ...current, [featureId]: optionId }));
+    setSelectedOptions((current) => {
+      const updated = { ...current, [featureId]: optionId };
+      return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4"
+        ? normalizeShamanHexChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
+        : updated;
+    });
     const nextAlignment = optionGroups.flatMap((group) => group.options).find((option) => option.id === optionId)?.alignment;
     if (nextAlignment) setAlignment(nextAlignment as Alignment);
   };
@@ -3828,8 +3843,6 @@ export default function Home() {
     divine: spellcastingTradition(castingClass) === "divine",
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
-  const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
-  const shamanClassLevel = classLevelMap.shaman ?? 0;
   const shamanCastingLevel = effectiveSpellcastingLevelMap.shaman ?? shamanClassLevel;
   const spiritMagic = useMemo(() => {
     if (!spiritShaman || activeSpellClassId !== "shaman") return undefined;
@@ -4438,6 +4451,12 @@ export default function Home() {
       draft.classLevels.find(({ classId }) => classId === "ranger")?.level ?? 0,
       draftArchetypes("ranger").some(({ id }) => id === "ranger-sable-company-marine"),
       draft.selectedOptions,
+    );
+    draft.selectedOptions = normalizeShamanHexChoices(
+      draftProgressionClasses.find(({ id }) => id === "shaman"),
+      draft.classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0,
+      draft.selectedOptions,
+      shamanHexes,
     );
     draft.selectedOptions = restrictOracleMysterySelection(draftProgressionClasses, draft.selectedOptions);
     const draftOracleCurse = oracleCurseBenefits(

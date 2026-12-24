@@ -13,7 +13,7 @@
   {"id":"shaman-wandering-hex-6","name":"Wandering Hex","level":6,"type":"selectable","summary":"Choose a temporary hex from the wandering spirit each day.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-wandering-hex"},
   {"id":"shaman-hex-8","name":"Hex","level":8,"type":"selectable","summary":"Choose another hex.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-hex"},
   {"id":"shaman-hex-10","name":"Hex","level":10,"type":"selectable","summary":"Choose another hex.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-hex"},
-  {"id":"shaman-greater-spirit-10","name":"Greater Spirit Ability","level":10,"type":"scaling","summary":"Gain the greater ability of the selected spirit."},
+  {"id":"shaman-greater-spirit-10","name":"Greater Spirit Ability","level":8,"type":"scaling","summary":"Gain the greater ability of the selected spirit."},
   {"id":"shaman-hex-12","name":"Hex","level":12,"type":"selectable","summary":"Choose another hex.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-hex"},
   {"id":"shaman-wandering-hex-14","name":"Wandering Hex","level":14,"type":"selectable","summary":"Maintain two wandering hex choices each day.","choiceRequired":true,"optionGroupId":"shaman-hexes","progressionKey":"shaman-wandering-hex"},
   {"id":"shaman-true-spirit-16","name":"True Spirit Ability","level":16,"type":"scaling","summary":"Gain the true ability of the selected spirit."},
