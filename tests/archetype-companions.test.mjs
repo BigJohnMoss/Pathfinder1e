@@ -13,13 +13,11 @@ test("infers only direct companion grants missing structured catalogue records",
     "gunslinger-buccaneer",
     "magus-beastblade",
     "magus-nature-bonded-magus",
-    "shaman-draconic-shaman",
   ]);
   assert.deepEqual(inferred.map(([, grant]) => [grant.kind, grant.minimumLevel]), [
     ["familiar", 5],
     ["familiar", 3],
     ["familiar", 1],
-    ["drake", 4],
   ]);
 });
 
@@ -49,7 +47,21 @@ test("pure structured companion grants leave the manual queue without hiding com
   assert.deepEqual(details.grants, [], "the authored grant remains authoritative");
   assert.ok(details.fullyAutomatedFeatureIds.has("druid-draconic-druid-drake-companion-1"));
   assert.equal(archetypeAutomationSummary(draconicDruid, data.feats, data.spells).manual.includes("Drake Companion (level 1)"), false);
-  assert.equal(archetypeAutomationSummary(archetype("shaman-draconic-shaman"), data.feats, data.spells).manual.includes("Drake Companion (level 4)"), true);
+
+});
+
+test("Draconic Shaman starts with a drake and bonds with its first wandering spirit at Shaman 4", () => {
+  const shaman = archetype("shaman-draconic-shaman");
+  const applied = applyArchetype(characterClass("shaman"), shaman);
+  const [grant] = applied.companionGrants;
+  assert.equal(grant.id, "shaman-draconic-shaman-drake-companion-4-drake");
+  assert.equal(grant.minimumLevel, 1);
+  assert.equal(archetypeCompanionEffectiveLevel(grant, 9), 9);
+  assert.ok(applied.features.some(({ id, level }) => id === "shaman-wandering-spirit-4" && level === 4));
+  assert.ok(applied.features.some(({ id, level }) => id === "shaman-draconic-shaman-spirit-magic-4" && level === 4));
+  for (const id of ["shaman-spirit-1", "shaman-spirit-animal-1", "shaman-spirit-magic-1", "shaman-hex-4", "shaman-hex-10", "shaman-manifestation-20"])
+    assert.ok(!applied.features.some((feature) => feature.id === id), id);
+  assert.ok(shaman.prohibitedOptionIds.includes("shaman-hex-witch"));
 });
 
 test("Death Druid automates a selected full-level phantom and its borrowed features", () => {

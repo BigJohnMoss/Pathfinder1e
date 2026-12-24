@@ -6,7 +6,8 @@
   "replacesText": "Spirit; Spirit Animal; 4th, 10th-level Hexes; Spirit Magic",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The drake advances from Shaman 1 and replaces the spirit animal. The wandering spirit returns at Shaman 4 and Witch Hex is unavailable.",
+    "Wandering spirit spells and individual spirit abilities still require manual play."
   ],
   "replacements": [
     {
@@ -14,19 +15,40 @@
         "shaman-spirit-1",
         "shaman-spirit-animal-1",
         "shaman-spirit-magic-1",
-        "shaman-wandering-spirit-4",
         "shaman-greater-spirit-10",
         "shaman-true-spirit-16",
         "shaman-hex-4",
-        "shaman-hex-10"
+        "shaman-hex-10",
+        "shaman-manifestation-20"
       ],
       "features": [
         {
           "id": "shaman-draconic-shaman-drake-companion-4",
           "name": "Drake Companion",
-          "level": 4,
+          "level": 1,
           "type": "archetype",
-          "summary": "A draconic shaman gains a drake companion instead of a spirit animal, and she communes with the drake to prepare her spells just as other shamans commune with their spirit animals. She doesn’t gain a primary spirit, but she still gains wandering spirit at 4th level. She must select all her hexes (other than her wandering hexes) from the list of shaman hexes, and she can’t select the witch hex shaman hex. She doesn’t gain spirit magic slots until 4th level when she gains her wandering spirit. Any ability granted by a wandering spirit that would normally affect a spirit animal (such as nature’s true spirit ability) has no effect for a draconic shaman. This ability replaces spirit, spirit animal, and the hexes gained at 4th and 10th levels and alters spirit magic."
+          "summary": "Bond with a drake instead of a spirit animal and commune with it to prepare spells. The drake advances with your shaman level. You have no primary spirit and cannot select the Witch Hex. Abilities from a wandering spirit that would affect a spirit animal do not affect your drake."
+        },
+        {
+          "id": "shaman-draconic-shaman-spirit-magic-4",
+          "name": "Spirit Magic",
+          "level": 4,
+          "type": "spellcasting",
+          "summary": "Cast spells granted by your wandering spirit using dedicated spontaneous spirit magic slots."
+        },
+        {
+          "id": "shaman-draconic-shaman-greater-wandering-spirit-12",
+          "name": "Greater Wandering Spirit",
+          "level": 12,
+          "type": "scaling",
+          "summary": "Gain the greater ability granted by your wandering spirit."
+        },
+        {
+          "id": "shaman-draconic-shaman-true-wandering-spirit-20",
+          "name": "True Wandering Spirit",
+          "level": 20,
+          "type": "scaling",
+          "summary": "Gain the true ability granted by your wandering spirit, except for abilities that would affect a spirit animal."
         }
       ]
     }
@@ -35,5 +57,31 @@
     "title": "Archives of Nethys",
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Draconic%20Shaman"
-  }
+  },
+  "featureOverrides": [
+    {
+      "featureId": "shaman-wandering-spirit-4",
+      "summary": "Choose your wandering spirit when you prepare your spells. It grants spirit abilities and spirit magic without a primary spirit."
+    }
+  ],
+  "modifiedFeatureIds": [
+    "shaman-wandering-spirit-4"
+  ],
+  "prohibitedOptionIds": [
+    "shaman-hex-witch"
+  ],
+  "companionGrants": [
+    {
+      "id": "shaman-draconic-shaman-drake-companion-4-drake",
+      "kind": "drake",
+      "label": "Drake Companion",
+      "sourceFeatureId": "shaman-draconic-shaman-drake-companion-4",
+      "optionId": "shaman-draconic-shaman-drake",
+      "minimumLevel": 1,
+      "rules": [
+        "Commune with the drake to prepare spells.",
+        "Effects from a wandering spirit that would apply to a spirit animal never apply to the drake."
+      ]
+    }
+  ]
 }
