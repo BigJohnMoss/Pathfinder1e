@@ -3588,7 +3588,14 @@ export default function Home() {
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
   const defensiveAidResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "defensiveAid");
-  const nimbleGuardianEvasion = progression.features.some(({ id }) => id === "monk-nimble-guardian-evasion-ex-9");
+  const evasion = progression.features.some(({ id }) => id === "monk-nimble-guardian-evasion-ex-9")
+    || selectedArchetypeDefenses.some(({ kind, sourceFeatureId }) =>
+      kind === "evasion" && sourceFeatureId === "rogue-dark-lurker-blades-from-the-shadows-ex-2");
+  const attackVisionFeats = ["shadow-strike", "blind-fight", "improved-blind-fight", "greater-blind-fight"]
+    .filter((id) => maneuverFeatIds.has(id));
+  const darkLurkerLevel = allSelectedArchetypes.some(({ id }) => id === "rogue-dark-lurker")
+    ? classLevelMap.rogue ?? 0
+    : 0;
   const calmingStrikeResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "calmingStrike");
   const maximumMonkKi = monkKiPool?.maximum;
   const monkKi = monkKiPool && maximumMonkKi != null ? {
@@ -5639,7 +5646,7 @@ export default function Home() {
                   mastery: monkClassLevel >= 5,
                   ki: monkKi,
                 } : undefined}
-                nimbleGuardianEvasion={nimbleGuardianEvasion ? {
+                evasion={evasion ? {
                   canEvade: (armorCategory === "none" || armorCategory === "light") && !immobilizedOrHelpless,
                   reflex: combat.saves.reflex,
                 } : undefined}
@@ -5890,6 +5897,11 @@ export default function Home() {
                   }] : []),
                 ]}
                 precisionDamageRules={precisionDamageRules}
+                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 ? {
+                  feats: attackVisionFeats,
+                  precisionThroughTotal: darkLurkerLevel >= 6,
+                  blindsightRange: darkLurkerLevel >= 20 ? 30 : undefined,
+                } : undefined}
                 elementalExecution={progression.features.some(({ id }) => id === "rogue-planar-sneak-elemental-execution-su-4")
                   ? { allowsImmuneOutsiders: (classLevelMap.rogue ?? 0) >= 8 } : undefined}
                 craftingOppositionSchools={craftingOppositionSchools}
