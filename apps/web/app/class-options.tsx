@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { spells as characterSpells, type CharacterSpell } from "./character-catalogue";
-import { alignmentsWithinOneStep, channelEnergyChoices } from "../../../packages/engine/src/cleric-alignment.js";
+import { alignmentsWithinOneStep, channelEnergyChoices, domainSpellOptionId, separatistDomainFeatureId, separatistDomainOptions, separatistDomainPowerContext } from "../../../packages/engine/src/cleric-alignment.js";
 import { channelEnergyProgression } from "../../../packages/engine/src/channel-energy.js";
 import { calculateFavoredTerrainBonuses } from "../../../packages/engine/src/index.js";
 import { optionsGrantedBySelection } from "../../../packages/engine/src/dependent-options.js";
@@ -15,7 +15,6 @@ type Option = Pick<CharacterOption, "id" | "name" | "benefit"> & Partial<Omit<Ch
 type Choice = { id: string; name: string; level: number; classLevel?: number; favoredTerrainBaseBonus?: number; companionRoster?: { label: string; budgetBase?: number; levelMultiplier?: number; levelAdjustment?: number; minimumBudget?: number; lockAllocatedLevels?: boolean }; options: Option[]; selected?: Option; requiredOptionId?: string; requiredOptionMessage?: string };
 type ChoiceChangeRule = { locked: boolean; preventClear?: boolean; message: string };
 
-const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const domainSpellLevel = (choice: Choice) => Number(choice.id.match(/^(?:cleric|druid|sacred-servant|faith-singer)-domain-spell-(\d+)$/)?.[1] ?? 0);
 const specialistSpellLevel = (choice: Choice) => Number(choice.id.match(/^(?:wizard|school-savant)-specialist-spell-(\d+)$/)?.[1] ?? 0);
 const isArcaneSchoolChoice = (choice: Choice) => choice.id === "wizard-arcane-school-1" || choice.id === "school-savant-school-focus-1";
@@ -33,7 +32,7 @@ const choiceOrder = (choice: Choice) => {
   if (specialistLevel) return 30 + specialistLevel;
   if (choice.id === "cleric-channel-energy-type-1") return 30;
   if (choice.id === "cleric-domain-1-first" || choice.id === "sacred-servant-domain-4" || choice.id === "faith-singer-domain-2") return 40;
-  if (choice.id === "cleric-domain-1-second") return 41;
+  if (choice.id === "cleric-domain-1-second" || choice.id === separatistDomainFeatureId) return 41;
   const domainLevel = domainSpellLevel(choice);
   return domainLevel ? 50 + domainLevel : 100;
 };
@@ -49,7 +48,11 @@ const replacedNestedPower = (power: { name: string; level: number }, replacesTex
   return levels.length ? levels.includes(power.level) : true;
 };
 
-function OptionDetails({ option, archetypeReplacesText = "" }: { option: Option; archetypeReplacesText?: string }) {
+function OptionDetails({ option, archetypeReplacesText = "", domainPowerContext }: {
+  option: Option;
+  archetypeReplacesText?: string;
+  domainPowerContext?: ReturnType<typeof separatistDomainPowerContext>;
+}) {
   const bloodline = Boolean(option.arcana || option.bonusSpells || option.bonusFeats || option.classSkill);
   const visiblePowers = option.powers?.filter((power) => !replacedNestedPower(power, archetypeReplacesText));
   return <div className="option-details">
@@ -61,7 +64,18 @@ function OptionDetails({ option, archetypeReplacesText = "" }: { option: Option;
     {option.classSkill && <p><strong>Bloodline class skill:</strong> {option.classSkill}</p>}
     {option.arcana && <p><strong>Bloodline arcana:</strong> {option.arcana}</p>}
     {option.variants && <div className="domain-powers"><strong>Bloodline variants</strong><ul>{option.variants.map((variant) => <li key={variant.id}><b>{variant.name}</b><span>{variant.energyType}{variantDetail(variant) && ` \u00b7 ${variantDetail(variant)}`}</span></li>)}</ul></div>}
-    {visiblePowers && visiblePowers.length > 0 && <div className="domain-powers"><strong>{bloodline ? "Bloodline powers" : "Granted powers"}</strong><ul>{visiblePowers.map((power) => <li key={`${power.level}-${power.name}`}><b>{power.name}</b> <small>level {power.level}</small><span>{power.summary}</span></li>)}</ul></div>}
+    {domainPowerContext && <p aria-label="Second domain power values">
+      Effective cleric level {domainPowerContext.level} · Wisdom modifier {domainPowerContext.wisdomModifier} · Charisma modifier {domainPowerContext.charismaModifier}
+    </p>}
+    {visiblePowers && visiblePowers.length > 0 && <div className="domain-powers">
+      <strong>{bloodline ? "Bloodline powers" : "Granted powers"}</strong>
+      <ul>{visiblePowers.map((power) => <li key={`${power.level}-${power.name}`}>
+        <b>{power.name}</b> <small>{domainPowerContext && domainPowerContext.level < power.level
+          ? `available at cleric level ${power.level + 2}`
+          : `level ${domainPowerContext && power.level > 1 ? power.level + 2 : power.level}`}</small>
+        {(!domainPowerContext || domainPowerContext.level >= power.level) && <span>{power.summary}</span>}
+      </li>)}</ul>
+    </div>}
     {option.bonusSpells && <div className="domain-spells"><strong>Bloodline bonus spells</strong><ol>{option.bonusSpells.map((spell) => <li key={spell.sorcererLevel}><b>{spell.sorcererLevel}</b><span>{spell.name} <small>spell level {spell.spellLevel}</small></span></li>)}</ol></div>}
     {option.bonusFeats && <div className="domain-powers"><strong>Bloodline bonus feats</strong><ul>{option.bonusFeats.map((feat) => <li key={feat}><span>{feat}</span></li>)}</ul></div>}
     {option.revelations && <div className="domain-powers"><strong>Revelations</strong><ul>{option.revelations.map((revelation) => <li key={revelation.id}><b>{revelation.name}</b> <small>level {revelation.minimumLevel}</small><span>{revelation.summary}</span></li>)}</ul></div>}
@@ -163,7 +177,9 @@ export function ClassOptions({ choices, selectedOptions, classLevel, charismaMod
   const selectedSorcererBloodline = orderedChoices.find((choice) => choice.id === "sorcerer-bloodline-1")?.selected;
   const selectedBloodArcanistBloodline = orderedChoices.find((choice) => choice.id === "blood-arcanist-bloodline-1")?.selected;
   const selectedOracleMystery = orderedChoices.find((choice) => choice.id === "oracle-mystery-1")?.selected;
-  const selectedDomains = orderedChoices.filter((choice) => choice.id === "cleric-domain-1-first" || choice.id === "cleric-domain-1-second" || choice.id === "druid-domain-1" || choice.id === "sacred-servant-domain-4" || choice.id === "faith-singer-domain-2").flatMap((choice) => choice.selected ? [choice.selected] : []);
+  const selectedDomains = orderedChoices.filter((choice) => choice.id === "cleric-domain-1-first" || choice.id === "cleric-domain-1-second" || choice.id === separatistDomainFeatureId || choice.id === "druid-domain-1" || choice.id === "sacred-servant-domain-4" || choice.id === "faith-singer-domain-2").flatMap((choice) => choice.selected ? [choice.selected] : []);
+  const hasSeparatistDomain = orderedChoices.some(({ id }) => id === separatistDomainFeatureId);
+  const preservesSpentDomainSlot = (choice: Choice) => hasSeparatistDomain && choice.id.startsWith("cleric-domain-spell-");
   const domainSlotChoices = orderedChoices.filter((choice) => domainSpellLevel(choice) > 0);
   const specialistSlotChoices = orderedChoices.filter((choice) => specialistSpellLevel(choice) > 0);
   const bloodlineSkillKey = "sorcerer-bloodline-class-skill";
@@ -181,7 +197,7 @@ export function ClassOptions({ choices, selectedOptions, classLevel, charismaMod
     for (const domain of selectedDomains) {
       const spell = domain.domainSpells?.find((entry) => entry.level === level);
       if (!spell) continue;
-      const id = `domain-spell-${level}-${slug(spell.name)}`;
+      const id = domainSpellOptionId(level, spell.name);
       if (!byId.has(id)) byId.set(id, { id, name: spell.name, benefit: `Prepare ${spell.name} in this dedicated domain slot. Granted by ${domain.name}.` });
     }
     return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
@@ -229,6 +245,10 @@ export function ClassOptions({ choices, selectedOptions, classLevel, charismaMod
     if (domainLevel) return domainSpellOptions(domainLevel);
     if (choice.id === "druid-domain-1") return selectedDeity ? optionsGrantedBySelection(choice.options, selectedDeity) : choice.options;
     if (choice.id === "sacred-servant-domain-4" || choice.id === "faith-singer-domain-2") return optionsGrantedBySelection(choice.options, selectedDeity);
+    if (hasSeparatistDomain && (choice.id === "cleric-domain-1-first" || choice.id === separatistDomainFeatureId)) {
+      return separatistDomainOptions(choice.options, selectedDeity, selectedAlignment?.alignment,
+        choice.id === separatistDomainFeatureId ? "second" : "first");
+    }
     if (!choice.id.startsWith("cleric-domain-")) return choice.options;
     return optionsGrantedBySelection(choice.options, selectedDeity);
   };
@@ -299,7 +319,7 @@ export function ClassOptions({ choices, selectedOptions, classLevel, charismaMod
         }
       }
       if (choice.id === "cleric-channel-energy-type-1" && options.length === 1 && selectedId !== options[0].id) onOptionChange(choice.id, options[0].id);
-      if (!selectedId && (domainSpellLevel(choice) || specialistSpellLevel(choice)) && selectedOptions[`${choice.id}-used`]) onOptionChange(`${choice.id}-used`, "");
+      if (!selectedId && !preservesSpentDomainSlot(choice) && (domainSpellLevel(choice) || specialistSpellLevel(choice)) && selectedOptions[`${choice.id}-used`]) onOptionChange(`${choice.id}-used`, "");
     }
     const selectedBloodlineSkill = selectedOptions[bloodlineSkillKey];
     if (selectedBloodlineSkill && !bloodlineSkillChoices.includes(selectedBloodlineSkill)) onOptionChange(bloodlineSkillKey, "");
@@ -338,7 +358,8 @@ export function ClassOptions({ choices, selectedOptions, classLevel, charismaMod
     const hasDomainNatureBond = selectedNatureBond?.id?.endsWith("nature-bond-domain") ?? false;
     const wrongNatureBond = (druidCompanionChoice && selectedNatureBond?.id !== "druid-nature-bond-animal") || ((druidDomainChoice || druidDomainSlot) && !hasDomainNatureBond);
     const needsDeity = (choice.id === "cleric-alignment-1" || choice.id === "faith-singer-alignment-1" || choice.id === "nature-priest-alignment-1" || choice.id === "sacred-servant-domain-4" || choice.id === "faith-singer-domain-2" || (choice.id === "druid-domain-1" && orderedChoices.some((candidate) => candidate.id === "nature-priest-deity-1")) || (!domainLevel && choice.id.startsWith("cleric-domain-"))) && !selectedDeity;
-    const needsAlignment = choice.id === "cleric-channel-energy-type-1" && !selectedAlignment;
+    const needsAlignment = (choice.id === "cleric-channel-energy-type-1" ||
+      (hasSeparatistDomain && (choice.id === "cleric-domain-1-first" || choice.id === separatistDomainFeatureId))) && !selectedAlignment;
     const needsDomains = Boolean(domainLevel) && selectedDomains.length === 0;
     const needsOracleMystery = isOracleRevelation(choice) && !selectedOracleMystery;
     const needsRequiredOption = Boolean(choice.requiredOptionId && !Object.values(selectedOptions).includes(choice.requiredOptionId));
@@ -354,7 +375,8 @@ export function ClassOptions({ choices, selectedOptions, classLevel, charismaMod
     const domainSelection = choice.id.startsWith("cleric-domain-") || choice.id === "druid-domain-1" || choice.id === "sacred-servant-domain-4" || choice.id === "faith-singer-domain-2";
     const detailKey = selected?.choice ? `${choice.id}-${selected.choice.key}` : "";
     const usedDetailValues = selected?.choice?.uniqueAcrossSelections ? orderedChoices.filter((other) => other.id !== choice.id && other.selected?.id === selected.id).map((other) => selectedOptions[`${other.id}-${selected.choice!.key}`]).filter(Boolean) : [];
-    return <article className="choice-card" key={choice.id}><label>{choice.name} <small>level {choice.level}</small><select value={selectedOptions[choice.id] ?? ""} onChange={(event) => { if (selected?.choice) onOptionChange(detailKey, ""); onOptionChange(choice.id, event.target.value); if (trackedSpellSlot) onOptionChange(usedKey, ""); }} disabled={disabled}><option value="" disabled={Boolean(selected && changeRule?.preventClear)}>{placeholder}</option>{options.map((option) => <option key={option.id} value={option.id} disabled={!trackedSpellSlot && (terrainSelectedByOtherChoice(choice, option) || (domainSelection ? orderedChoices.some((other) => other.id !== choice.id && other.selected && domainEquivalent(other.selected) === domainEquivalent(option)) : conflictsWithSelectedFamily(choice, option) || selectedByOtherChoices(choice, option) >= optionSelectionLimit(option)))}>{option.name}</option>)}</select></label>{changeRule && <small className="field-help">{changeRule.message}</small>}{selected && <OptionDetails option={selected} archetypeReplacesText={archetypeReplacesText} />}{selected?.resourceActions?.map((action) => {
+    return <article className="choice-card" key={choice.id}><label>{choice.name} <small>level {choice.level}</small><select value={selectedOptions[choice.id] ?? ""} onChange={(event) => { if (selected?.choice) onOptionChange(detailKey, ""); onOptionChange(choice.id, event.target.value); if (trackedSpellSlot && !preservesSpentDomainSlot(choice)) onOptionChange(usedKey, ""); }} disabled={disabled}><option value="" disabled={Boolean(selected && changeRule?.preventClear)}>{placeholder}</option>{options.map((option) => <option key={option.id} value={option.id} disabled={!trackedSpellSlot && (terrainSelectedByOtherChoice(choice, option) || (domainSelection ? orderedChoices.some((other) => other.id !== choice.id && other.selected && domainEquivalent(other.selected) === domainEquivalent(option)) : conflictsWithSelectedFamily(choice, option) || selectedByOtherChoices(choice, option) >= optionSelectionLimit(option)))}>{option.name}</option>)}</select></label>{changeRule && <small className="field-help">{changeRule.message}</small>}{selected && <OptionDetails option={selected} archetypeReplacesText={archetypeReplacesText}
+      domainPowerContext={choice.id === separatistDomainFeatureId ? separatistDomainPowerContext(choice.classLevel ?? classLevel, abilityModifiers.wisdom ?? 0, charismaModifier) : undefined} />}{selected?.resourceActions?.map((action) => {
       const resource = dailyResources.find((candidate) => candidate.id === action.resourceId);
       const remaining = resource?.maximum === null ? Number.POSITIVE_INFINITY : Math.max(0, (resource?.maximum ?? 0) - (resource?.used ?? 0));
       const maximumCost = Math.max(action.variableCost?.minimum ?? action.cost, Math.min(action.variableCost?.maximum ?? Number.POSITIVE_INFINITY, remaining));

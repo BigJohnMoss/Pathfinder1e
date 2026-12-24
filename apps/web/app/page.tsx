@@ -16,6 +16,7 @@ import {
   traits,
 } from "./character-catalogue";
 import { AbilityEditor } from "./ability-editor";
+import { normalizeSeparatistDomains, separatistDomainFeatureId } from "../../../packages/engine/src/cleric-alignment.js";
 import { CharacterDetails } from "./character-details";
 import { ClassFeatures } from "./class-features";
 import { Spellbook } from "./spellbook";
@@ -740,10 +741,19 @@ export default function Home() {
     () => [characterClass, ...additionalCharacterClasses],
     [additionalCharacterClasses, characterClass],
   );
-  const selectedOptions = useMemo(
-    () => restrictOracleMysterySelection(progressionClasses, storedSelectedOptions),
-    [progressionClasses, storedSelectedOptions],
-  );
+  const selectedOptions = useMemo(() => {
+    const selections = restrictOracleMysterySelection(progressionClasses, storedSelectedOptions);
+    const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
+    if (!separatist) {
+      if (!(separatistDomainFeatureId in selections)) return selections;
+      const { [separatistDomainFeatureId]: _inactiveDomain, ...active } = selections;
+      return active;
+    }
+    const deity = optionGroups.find(({ id }) => id === "cleric-deities")?.options
+      .find(({ id }) => id === selections["cleric-deity-1"]);
+    const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
+    return normalizeSeparatistDomains(selections, domains, deity, alignment);
+  }, [alignment, progressionClasses, storedSelectedOptions]);
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
