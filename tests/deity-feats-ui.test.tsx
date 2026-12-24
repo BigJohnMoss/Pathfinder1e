@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { JSDOM } from "jsdom";
+import { FeatChoices } from "../apps/web/app/feat-choices";
 
 let render: typeof import("@testing-library/react").render;
 let screen: typeof import("@testing-library/react").screen;
@@ -57,4 +58,19 @@ test("a cleric's class deity controls the feat without a second worship picker",
   await user.click(screen.getByRole("tab", { name: "Feats" }));
   assert.ok(findFeat("Wave Master").getByText("Eligible"));
   assert.ok(findFeat("Potion Glutton").getByText("Locked"));
+});
+
+test("opening a feat card survives a preceding catalogue result being added", () => {
+  const source = { title: "Core Rulebook", page: null, url: "https://legacy.aonprd.com/coreRulebook/feats.html" };
+  const existing = { id: "improved-initiative", name: "Improved Initiative", type: "combat", prerequisites: [], benefit: "Gain a bonus on initiative.", source };
+  const inserted = { id: "alertness", name: "Alertness", type: "general", prerequisites: [], benefit: "Gain bonuses on Perception and Sense Motive.", source };
+  const props = { choices: [], level: 1, selectedFeatIds: [], selectedFeatChoices: {}, onFeatChange: () => {}, onFeatChoiceChange: () => {} };
+  const { rerender } = render(<FeatChoices {...props} feats={[existing]} />);
+  fireEvent.change(screen.getByLabelText("Availability"), { target: { value: "all" } });
+  const detail = screen.getByText("Improved Initiative", { exact: true }).closest("details");
+  assert.ok(detail);
+  detail.open = true;
+  rerender(<FeatChoices {...props} feats={[inserted, existing]} />);
+  const updated = screen.getByText("Improved Initiative", { exact: true }).closest("details");
+  assert.equal(updated?.open, true);
 });

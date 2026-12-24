@@ -184,7 +184,7 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
         <label>Availability<select value={availability} onChange={(event) => setAvailability(event.target.value as typeof availability)}><option value="eligible">Eligible now</option><option value="all">All feats</option><option value="selected">Selected</option></select></label>
         <label>Category<select value={type} onChange={(event) => setType(event.target.value)}><option value="all">All categories</option>{featTypes.map((featType) => <option value={featType} key={featType}>{featType}</option>)}</select></label>
       </div>
-      {visibleFeats.length === 0 ? <p className="feat-empty">No feats match these filters.</p> : <><div className="feat-catalog-list">{visibleFeats.slice(0, visibleLimit).map((feat, featIndex) => {
+      {visibleFeats.length === 0 ? <p className="feat-empty">No feats match these filters.</p> : <><div className="feat-catalog-list">{visibleFeats.slice(0, visibleLimit).map((feat) => {
         const featPrerequisites = feat.prerequisites.filter((item) => item.type === "feat");
         const children = unlockedBy.get(feat.id) ?? [];
         const selected = selectedIds.has(feat.id);
@@ -192,7 +192,7 @@ export function FeatChoices({ feats, choices, selectedFeatIds, selectedFeatChoic
         const selectedElsewhere = !repeatableIds.has(feat.id) && selectedFeatIds.some((id, index) => id === feat.id && index !== activeChoice?.index);
         const hasOpenSlot = choices.some((choice) => !selectedFeatIds[choice.index] && choice.eligibleFeatIds.includes(feat.id));
         const canChooseActive = Boolean(activeChoice && eligible && !selectedElsewhere);
-        return <details className="feat-card" key={`${feat.id}-${featIndex}`}>
+        return <details className="feat-card" key={feat.id}>
           <summary>
             <span><strong>{feat.name}</strong><small>{feat.type}</small></span>
             <span className={`feat-status ${selected ? "selected" : eligible ? "eligible" : "locked"}`}>{selected ? "Selected" : eligible ? "Eligible" : "Locked"}</span>
