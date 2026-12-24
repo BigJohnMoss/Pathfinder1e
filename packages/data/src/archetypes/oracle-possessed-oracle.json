@@ -49,8 +49,14 @@
             "resourceId": "possessedOracleTwoMinds",
             "cost": 1,
             "actionTypeByLevel": [{ "level": 7, "actionType": "immediate" }],
-            "confirmations": [{ "id": "failed-save", "label": "I failed a Will save", "requiredForActivation": true }],
-            "rerollAction": { "kind": "d20", "label": "New Will save roll" },
+            "confirmations": [
+              { "id": "failed-save", "label": "I failed a Will save", "requiredForActivation": true },
+              { "id": "against-enchantment", "label": "The save is against an enchantment spell or effect" }
+            ],
+            "rerollAction": {
+              "kind": "d20", "label": "New Will save roll", "saveModifier": "will",
+              "conditionalModifiers": [{ "confirmationId": "against-enchantment", "modifier": 2 }]
+            },
             "summary": "Reroll the d20 for a failed Will save and use the new roll even if it is lower."
           }]
         }
@@ -59,6 +65,13 @@
   ],
   "modifiedFeatureIds": ["oracle-mystery-1"],
   "featureOverrides": [{ "featureId": "oracle-mystery-1", "summary": "Choose a mystery for its class skills, remaining bonus spells, revelations, and final revelation." }],
+  "saveBonusAdjustments": [{
+    "sourceFeatureId": "oracle-possessed-oracle-revelations-1",
+    "label": "Two Minds",
+    "saveTargets": ["will"],
+    "base": 2,
+    "condition": "against enchantment spells or effects"
+  }],
   "resourceAdjustments": [{
     "resourceId": "possessedOracleTwoMinds",
     "label": "Two Minds",
@@ -72,8 +85,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Oracle%20Possessed%20Oracle"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "The standard archetype curse choices, bonus spells, and Two Minds reroll are available. Track the selected curse’s individual effects and later published curse substitutions at the table."
+    "Choose Haunted or Tongues and the remaining mystery options. Two Minds applies its situational Will bonus and tracks one failed Will reroll per day from 7th oracle level."
   ]
 }

@@ -119,7 +119,10 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
           ? casterLevels[action.classId ?? ""] ?? actionClassLevel
           : actionClassLevel;
         const dieChoice = action.chosenDieResult;
-        const rerollInput = rerollInputs[action.id] ?? { original: 10, modifier: 0, count: 1, sides: dieChoice ? 20 : 6 };
+        const rerollSave = action.rerollAction?.saveModifier;
+        const rerollInput = rerollInputs[action.id] ?? {
+          original: 10, modifier: rerollSave ? saveModifiers[rerollSave] ?? 0 : 0, count: 1, sides: dieChoice ? 20 : 6,
+        };
         const chosenResult = Math.max(1, Math.min(rerollInput.sides, rerollInput.original));
         const freeDieResult = dieChoice && actionLevel >= dieChoice.freeD20AtLevel && rerollInput.sides === 20 &&
           chosenResult <= (abilityModifiers[dieChoice.abilityModifier] ?? 0);
@@ -239,6 +242,9 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
         const missingFeatSelection = featSelectionCount > 0 && (selectedActionFeatNames.length < requiredFeatSelectionCount || new Set(selectedActionFeatIds.filter(Boolean)).size < selectedActionFeatNames.length);
         const actionType = selectedMode?.actionType ?? action.actionTypeByLevel?.filter((step) => step.level <= actionLevel).sort((left, right) => left.level - right.level).at(-1)?.actionType;
         const confirmationChecked = (id: string) => Boolean(actionConfirmations[`${action.id}:${id}`]);
+        const rerollBonus = (action.rerollAction?.conditionalModifiers ?? [])
+          .filter(({ confirmationId }) => confirmationChecked(confirmationId)).reduce((total, { modifier }) => total + modifier, 0);
+        const rerollModifier = rerollInput.modifier + rerollBonus;
         const allConfirmations = [...(action.confirmations ?? []), ...(action.combatRoll?.confirmations ?? [])];
         const missingRequiredConfirmation = Boolean(allConfirmations.some((confirmation) => confirmation.requiredForActivation && !confirmationChecked(confirmation.id)));
         const combatTargetSaveModifier = combatInput.saveModifier + (action.combatRoll?.targetSave?.conditionalModifiers ?? []).filter((modifier) => confirmationChecked(modifier.confirmationId)).reduce((total, modifier) => total + modifier.modifier, 0);
@@ -406,17 +412,17 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
             });
           }
           if (action.rerollAction?.kind === "d20") {
-            const roll = rollD20Check(rerollInput.modifier);
-            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: ${roll.natural}${rerollInput.modifier === 0 ? "" : ` ${rerollInput.modifier >= 0 ? "+" : "−"} ${Math.abs(rerollInput.modifier)}`} = ${roll.total}. You must keep this result.` }));
+            const roll = rollD20Check(rerollModifier);
+            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: ${roll.natural}${rerollModifier === 0 ? "" : ` ${rerollModifier >= 0 ? "+" : "−"} ${Math.abs(rerollModifier)}`} = ${roll.total}. You must keep this result.` }));
           } else if (action.rerollAction?.kind === "damage") {
-            const roll = rollDice(rerollInput.count, rerollInput.sides, rerollInput.modifier);
-            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: ${roll.rolls.join(" + ")}${rerollInput.modifier === 0 ? "" : ` ${rerollInput.modifier >= 0 ? "+" : "−"} ${Math.abs(rerollInput.modifier)}`} = ${roll.total}. You must keep this result.` }));
+            const roll = rollDice(rerollInput.count, rerollInput.sides, rerollModifier);
+            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: ${roll.rolls.join(" + ")}${rerollModifier === 0 ? "" : ` ${rerollModifier >= 0 ? "+" : "−"} ${Math.abs(rerollModifier)}`} = ${roll.total}. You must keep this result.` }));
           } else if (action.rerollAction?.kind === "lower-d20") {
-            const roll = rollD20Check(rerollInput.modifier);
-            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: original ${rerollInput.original}; reroll ${roll.natural}${rerollInput.modifier === 0 ? "" : ` ${rerollInput.modifier >= 0 ? "+" : "−"} ${Math.abs(rerollInput.modifier)}`} = ${roll.total}. Use ${Math.min(rerollInput.original, roll.total)}.` }));
+            const roll = rollD20Check(rerollModifier);
+            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: original ${rerollInput.original}; reroll ${roll.natural}${rerollModifier === 0 ? "" : ` ${rerollModifier >= 0 ? "+" : "−"} ${Math.abs(rerollModifier)}`} = ${roll.total}. Use ${Math.min(rerollInput.original, roll.total)}.` }));
           } else if (action.rerollAction?.kind === "higher-d20") {
-            const roll = rollD20Check(rerollInput.modifier);
-            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: original ${rerollInput.original}; reroll ${roll.natural}${rerollInput.modifier === 0 ? "" : ` ${rerollInput.modifier >= 0 ? "+" : "−"} ${Math.abs(rerollInput.modifier)}`} = ${roll.total}. Use ${Math.max(rerollInput.original, roll.total)}.` }));
+            const roll = rollD20Check(rerollModifier);
+            setActionResults((current) => ({ ...current, [action.id]: `${action.rerollAction!.label}: original ${rerollInput.original}; reroll ${roll.natural}${rerollModifier === 0 ? "" : ` ${rerollModifier >= 0 ? "+" : "−"} ${Math.abs(rerollModifier)}`} = ${roll.total}. Use ${Math.max(rerollInput.original, roll.total)}.` }));
           }
           if (action.combatRoll && combatDiceCount && combatDieSides) {
             const parts = [selectedRecipient ? `Recipient ${selectedRecipient.label}.` : "", combatRange ? `Range ${combatRange}.` : ""];
@@ -632,6 +638,7 @@ export function ClassFeatures({ level, className, features, dailyResources = [],
           {action.numericInputEffect && <label>{action.numericInputEffect.label}<input aria-label={`${action.label} ${action.numericInputEffect.label.toLowerCase()}`} type="number" min={action.numericInputEffect.minimum} max={action.numericInputEffect.maximum} value={numericEffectInput} onChange={(event) => setNumericEffectInputs((current) => ({ ...current, [action.id]: Math.max(action.numericInputEffect!.minimum, Math.min(action.numericInputEffect!.maximum, Number(event.target.value) || action.numericInputEffect!.minimum)) }))} /><output>{numericEffectAmount}</output></label>}
           {action.diceRoll && diceCount && dieSides && <><output aria-label={`${action.label} roll profile`}>{diceCount}d{dieSides}{action.diceRoll.takeHighest ? " keep highest" : ""}{diceModifier === 0 ? "" : diceModifier > 0 ? `+${diceModifier}` : diceModifier}{diceResultDivisor > 1 ? ` ÷ ${diceResultDivisor}` : ""}</output>{action.diceRoll.modifierInputLabel && <label>{action.diceRoll.modifierInputLabel}<input aria-label={`${action.label} ${action.diceRoll.modifierInputLabel.toLowerCase()}`} type="number" min="-999" max="999" value={rerollInput.modifier} onChange={(event) => setRerollInputs((current) => ({ ...current, [action.id]: { ...rerollInput, modifier: Math.max(-999, Math.min(999, Number(event.target.value) || 0)) } }))} /></label>}{action.diceRoll.targetDcInputLabel && <label>{action.diceRoll.targetDcInputLabel}<input aria-label={`${action.label} ${action.diceRoll.targetDcInputLabel.toLowerCase()}`} type="number" min="0" max="999" value={rerollInput.original} onChange={(event) => setRerollInputs((current) => ({ ...current, [action.id]: { ...rerollInput, original: Math.max(0, Math.min(999, Number(event.target.value) || 0)) } }))} /></label>}{diceModeEffect?.targetSave && <label>Target {diceModeEffect.targetSave.modifier} modifier<input aria-label={`${action.label} target ${diceModeEffect.targetSave.modifier} modifier`} type="number" min="-999" max="999" value={combatInput.saveModifier} onChange={(event) => setCombatInputs((current) => ({ ...current, [action.id]: { ...combatInput, saveModifier: Math.max(-999, Math.min(999, Number(event.target.value) || 0)) } }))} /></label>}{diceModeEffect?.riders?.some((rider) => rider.targetHitDice) && <label>Target Hit Dice<input aria-label={`${action.label} target Hit Dice`} type="number" min="0" max="999" value={Math.max(0, targetHitDice[action.id] ?? actionLevel)} onChange={(event) => setTargetHitDice((current) => ({ ...current, [action.id]: Math.max(0, Math.min(999, Number(event.target.value) || 0)) }))} /></label>}</>}
           {action.activeEffect?.selectEquippedWeapon && <label>Affected weapon<select aria-label={`${action.label} affected weapon`} value={selectedEffectWeaponId} onChange={(event) => setEffectWeaponIds((current) => ({ ...current, [action.id]: event.target.value }))}>{weaponChoices.map((weapon) => <option key={weapon.id} value={weapon.id}>{weapon.name}</option>)}</select></label>}
+          {rerollBonus !== 0 && <output aria-label={`${action.label} situational bonus`}>{rerollBonus >= 0 ? "+" : ""}{rerollBonus} situational bonus</output>}
           {action.rerollAction?.kind === "lower-d20" && <label>Original save total<input aria-label={`${action.label} original save total`} type="number" min="-999" max="999" value={rerollInput.original} onChange={(event) => setRerollInputs((current) => ({ ...current, [action.id]: { ...rerollInput, original: Math.max(-999, Math.min(999, Number(event.target.value) || 0)) } }))} /></label>}
           {action.rerollAction?.kind === "higher-d20" && <label>Original roll total<input aria-label={`${action.label} original roll total`} type="number" min="-999" max="999" value={rerollInput.original} onChange={(event) => setRerollInputs((current) => ({ ...current, [action.id]: { ...rerollInput, original: Math.max(-999, Math.min(999, Number(event.target.value) || 0)) } }))} /></label>}
           {(action.rerollAction?.kind === "d20" || action.rerollAction?.kind === "lower-d20" || action.rerollAction?.kind === "higher-d20") && <label>Modifier<input aria-label={`${action.label} modifier`} type="number" min="-999" max="999" value={rerollInput.modifier} onChange={(event) => setRerollInputs((current) => ({ ...current, [action.id]: { ...rerollInput, modifier: Math.max(-999, Math.min(999, Number(event.target.value) || 0)) } }))} /></label>}
