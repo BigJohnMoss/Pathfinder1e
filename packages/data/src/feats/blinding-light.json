@@ -4,16 +4,16 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Inner Light"
+      "type": "feat",
+      "id": "inner-light-boa"
     },
     {
       "type": "ancestry",
       "id": "aasimar"
     },
     {
-      "type": "rule",
-      "description": "daylight spell-like ability"
+      "type": "racial-spell-like-ability",
+      "name": "Daylight"
     }
   ],
   "benefit": "Blind those who attempt to dispel your daylight effect.",

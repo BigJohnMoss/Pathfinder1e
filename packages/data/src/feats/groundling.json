@@ -13,8 +13,8 @@
       "id": "gnome"
     },
     {
-      "type": "rule",
-      "description": "gnome magic racial trait"
+      "type": "racial-trait",
+      "id": "gnome-magic"
     }
   ],
   "benefit": "Speak with burrowing animals as spell-like ability",

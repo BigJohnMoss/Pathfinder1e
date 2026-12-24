@@ -4,8 +4,8 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Darkness racial spell-like ability"
+      "type": "racial-spell-like-ability",
+      "name": "Darkness"
     }
   ],
   "benefit": "When in magical darkness, swap places with an ally who also has this feat as a swift action",

@@ -42,3 +42,51 @@ test("racial daily spell uses are tracked independently, saved, restored and ref
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+
+test("Gnome magic feat choices and alternate racial spell-like abilities flow through the builder", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Racial spell-like abilities" });
+  const showFeat = async (name: string) => {
+    await combo("Availability").selectOption("all");
+    await page.getByRole("searchbox", { name: "Search feats" }).fill(name);
+    return page.locator("details.feat-card").filter({ has: page.locator("summary strong").filter({ hasText: new RegExp(`^${name}$`) }) });
+  };
+  await combo("Class").selectOption("wizard");
+  await combo("Ancestry").selectOption("gnome");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("5");
+  await page.getByLabel("Charisma base score").fill("11");
+  await tab("Skills");
+  await page.getByLabel("Knowledge (nature) ranks", { exact: true }).fill("3");
+  await tab("Feats");
+  const enhanced = await showFeat("Enhanced Gnome Magic");
+  await enhanced.locator("summary").click();
+  await enhanced.getByRole("button", { name: "Add to open slot", exact: true }).click();
+  await combo("Enhanced Gnome Magic Additional spell-like ability").selectOption("burning-hands");
+  await tab("Actions");
+  await expect(panel.getByLabel("Burning Hands uses")).toHaveText("1 / 1 uses remaining");
+  await button("Spend Burning Hands use").click();
+  await tab("Feats");
+  await combo("Enhanced Gnome Magic Additional spell-like ability").selectOption("shocking-grasp");
+  await tab("Actions");
+  await expect(panel.getByLabel("Shocking Grasp uses")).toHaveText("0 / 1 uses remaining");
+  await tab("Basic info");
+  const linguist = page.getByRole("checkbox", { name: "Magical Linguist", exact: true });
+  const pyromaniac = page.getByRole("checkbox", { name: "Pyromaniac", exact: true });
+  await linguist.check();
+  await expect(pyromaniac).toBeDisabled();
+  await tab("Actions");
+  await expect(panel.getByLabel("Comprehend Languages uses")).toHaveText("1 / 1 uses remaining");
+  await expect(panel.getByLabel("Dancing Lights uses")).toHaveCount(0);
+  await tab("Feats");
+  await expect((await showFeat("Gnome Trickster")).locator(".feat-status")).toHaveText("Locked");
+  await tab("Basic info");
+  await linguist.uncheck();
+  await pyromaniac.check();
+  await tab("Actions");
+  await expect(panel.getByLabel("Produce Flame uses")).toHaveText("1 / 1 uses remaining");
+  await expect(panel.getByLabel("Comprehend Languages uses")).toHaveCount(0);
+});
+

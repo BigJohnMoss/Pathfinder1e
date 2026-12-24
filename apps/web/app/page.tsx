@@ -1271,11 +1271,6 @@ export default function Home() {
     ],
     [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants],
   );
-  const ancestrySpellLikeAbilities = useMemo(() => racialSpellLikeAbilities(effectiveRacialTraits, {
-    level,
-    charisma: abilities.charisma,
-    featIds: [...selectedFeatIds, ...selectedClassFeatIds],
-  }), [effectiveRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds]);
   const selectedClassFeatChoiceEntries = useMemo(
     () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
       const feature = selectableProgressionFeatures.find((candidate) => candidate.id === featureId);
@@ -1292,6 +1287,12 @@ export default function Home() {
     [archetypeFeatAlternatives, selectableProgressionFeatures, selectedOptions],
   );
   const selectedClassFeatChoices = useMemo(() => Object.fromEntries(selectedClassFeatChoiceEntries), [selectedClassFeatChoiceEntries]);
+  const ancestrySpellLikeAbilities = useMemo(() => racialSpellLikeAbilities([...effectiveRacialTraits, ...effectiveAlternateRacialTraits], {
+    level,
+    charisma: abilities.charisma,
+    featIds: [...selectedFeatIds, ...selectedClassFeatIds],
+    enhancedGnomeMagicChoice: selectedFeatChoices["enhanced-gnome-magic"] ?? selectedClassFeatChoices["enhanced-gnome-magic"],
+  }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds, selectedClassFeatChoices, selectedFeatChoices]);
   const activeTemporaryFeatIds = useMemo(
     () => [...new Set(activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []))],
     [activeEffects],
@@ -1878,6 +1879,7 @@ export default function Home() {
       deityAlignment: featDeityAlignment,
       alignment,
       ancestryId,
+      creatureType: ancestry.type,
       size: ancestry.size,
       classLevel: level,
       casterLevel,
@@ -1901,6 +1903,7 @@ export default function Home() {
         ]),
       ],
       spellIds: featSpellIds,
+      racialSpellLikeAbilities: ancestrySpellLikeAbilities,
       racialTraitIds: [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ id }) => id),
       selectedIds: selectedClassFeatIds,
       grantedFeatIds: grantedArmorFeatIds,
@@ -1911,7 +1914,9 @@ export default function Home() {
       abilities,
       alignment,
       ancestry.size,
+      ancestry.type,
       ancestryId,
+      ancestrySpellLikeAbilities,
       casterLevel,
       characterClass.id,
       featClassLevelMap,

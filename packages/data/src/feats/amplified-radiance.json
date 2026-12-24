@@ -8,8 +8,8 @@
       "id": "aasimar"
     },
     {
-      "type": "rule",
-      "description": "daylight racial spell-like ability"
+      "type": "racial-spell-like-ability",
+      "name": "Daylight"
     }
   ],
   "benefit": "Shed an aura of light when near allies who share this feat",

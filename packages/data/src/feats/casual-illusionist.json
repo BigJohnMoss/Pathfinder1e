@@ -8,8 +8,8 @@
       "id": "gnome"
     },
     {
-      "type": "rule",
-      "description": "gnome magic racial trait"
+      "type": "racial-trait",
+      "id": "gnome-magic"
     }
   ],
   "benefit": "Gain a bonus to Bluff, Disguise, and Sleight of Hand as long as you have unused spell-like illusions",

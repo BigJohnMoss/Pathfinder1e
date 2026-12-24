@@ -3202,6 +3202,9 @@ function prerequisiteMet(prerequisite, context) {
     return context.featureIds?.includes(prerequisite.id);
   if (prerequisite.type === "racial-trait")
     return context.racialTraitIds?.includes(prerequisite.id) ?? false;
+  if (prerequisite.type === "creature-type") return context.creatureType === prerequisite.id;
+  if (prerequisite.type === "racial-spell-like-ability")
+    return context.racialSpellLikeAbilities?.some(({ name }) => prerequisite.name === undefined || name === prerequisite.name) ?? false;
   if (prerequisite.type === "spell-access")
     return context.spellIds?.includes(prerequisite.id);
   if (prerequisite.type === "rule") return false;

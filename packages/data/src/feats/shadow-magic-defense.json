@@ -4,8 +4,17 @@
   "type": "general",
   "prerequisites": [
     {
-      "type": "rule",
-      "description": "Disguise self racial spell-like ability or shadow illusion shadowdancer prestige class feature"
+      "type": "any",
+      "prerequisites": [
+        {
+          "type": "racial-spell-like-ability",
+          "name": "Disguise Self"
+        },
+        {
+          "type": "feature",
+          "id": "shadowdancer-shadow-illusion"
+        }
+      ]
     }
   ],
   "benefit": "Resist the effects of shadow magic",

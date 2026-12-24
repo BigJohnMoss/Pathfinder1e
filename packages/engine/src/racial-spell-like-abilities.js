@@ -5,7 +5,15 @@ export function normalizeRacialSpellLikeUses(value, ancestryId) {
     Number.isSafeInteger(count) && count > 0));
 }
 
-export function racialSpellLikeAbilities(traits, { level, charisma, featIds = [] }) {
+const enhancedGnomeMagicOptions = new Map([
+  ["burning-hands", "Burning Hands"],
+  ["corrosive-touch", "Corrosive Touch"],
+  ["gentle-breeze", "Gentle Breeze"],
+  ["icicle-dagger", "Icicle Dagger"],
+  ["shocking-grasp", "Shocking Grasp"],
+]);
+
+export function racialSpellLikeAbilities(traits, { level, charisma, featIds = [], enhancedGnomeMagicChoice }) {
   const availableTraits = traits.filter((trait) => level >= (trait.minimumLevel ?? 1));
   let abilities = availableTraits.flatMap((trait) => (trait.spellLikeAbilities ?? [])
     .filter((ability) => charisma >= (ability.minimumCharisma ?? 0))
@@ -28,7 +36,31 @@ export function racialSpellLikeAbilities(traits, { level, charisma, featIds = []
     });
   }
 
+  if (charisma >= 13 && availableTraits.some(({ id }) => id === "gnome-magic")) {
+    if (featIds.includes("gnome-trickster")) {
+      abilities = abilities.map((ability) => ability.id === "gnome-prestidigitation" ? { ...ability, usesPerDay: 2 } : ability);
+      abilities.push({ id: "gnome-mage-hand", name: "Mage Hand", usesPerDay: 1, casterLevel: level });
+    }
+    if (featIds.includes("groundling")) {
+      abilities.push({
+        id: "gnome-groundling-speak-with-animals", name: "Speak with Animals (Groundling)", usesPerDay: null,
+        casterLevel: level, restriction: "Only to communicate with burrowing animals.",
+      });
+    }
+    if (featIds.includes("haunted-gnome")) {
+      abilities.push({ id: "gnome-haunted-fey-aspect", name: "Haunted Fey Aspect", usesPerDay: 2, casterLevel: level });
+    }
+    const enhancedSpell = enhancedGnomeMagicOptions.get(enhancedGnomeMagicChoice);
+    if (enhancedSpell && featIds.includes("enhanced-gnome-magic")) {
+      abilities.push({ id: "gnome-enhanced-magic", name: enhancedSpell, usesPerDay: 1, casterLevel: level,
+        ...(enhancedGnomeMagicChoice === "burning-hands" ? { saveDC: 11 + Math.floor((charisma - 10) / 2) } : {}) });
+    }
+  }
+
   return abilities.map((ability) => {
+    if (ability.id === "aasimar-daylight" && featIds.includes("inner-light-boa")) {
+      return { ...ability, casterLevel: level + 1 };
+    }
     if (ability.id === "tiefling-darkness" && featIds.includes("fiendish-darkness")) {
       const improved = featIds.includes("improved-fiendish-darkness");
       return { ...ability, usesPerDay: 3, casterLevel: level + (improved ? 2 : 0),

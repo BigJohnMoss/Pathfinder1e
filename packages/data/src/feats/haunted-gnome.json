@@ -9,8 +9,8 @@
       "minimum": 13
     },
     {
-      "type": "rule",
-      "description": "gnome magic racial trait"
+      "type": "racial-trait",
+      "id": "gnome-magic"
     },
     {
       "type": "skill",

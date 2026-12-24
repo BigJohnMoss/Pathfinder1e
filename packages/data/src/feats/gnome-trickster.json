@@ -13,8 +13,8 @@
       "id": "gnome"
     },
     {
-      "type": "rule",
-      "description": "gnome magic racial trait"
+      "type": "racial-trait",
+      "id": "gnome-magic"
     }
   ],
   "benefit": "Use mage hand and prestidigitation once per day",

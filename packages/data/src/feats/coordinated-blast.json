@@ -9,8 +9,7 @@
       "minimum": 5
     },
     {
-      "type": "rule",
-      "description": "any racial spell-like ability"
+      "type": "racial-spell-like-ability"
     }
   ],
   "benefit": "Exclude allies with this feat from area spells and abilities",
