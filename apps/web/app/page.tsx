@@ -27,6 +27,7 @@ import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
+import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -216,6 +217,8 @@ const defaultAbilities = {
   wisdom: 10,
   charisma: 10,
 };
+const spiritGuideSpirits = optionGroups.find(({ id }) => id === "oracle-spirit-guide-spirits")?.options ?? [];
+const spiritGuideHexes = optionGroups.find(({ id }) => id === "oracle-spirit-guide-hexes")?.options ?? [];
 const prerequisiteFeatureKey = (value: string) =>
   value
     .toLowerCase()
@@ -763,6 +766,8 @@ export default function Home() {
   const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
   const shamanClassLevel = classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0;
   const shamanHexes = optionGroups.find(({ id }) => id === "shaman-hexes")?.options ?? [];
+  const spiritGuide = allSelectedArchetypes.some(({ id }) => id === "oracle-spirit-guide");
+  const oracleClassLevel = classLevels.find(({ classId }) => classId === "oracle")?.level ?? 0;
   const selectedOptions = useMemo(() => {
     const choices = normalizeSableCompanyMarineChoices(
       progressionClasses.find(({ id }) => id === "ranger"),
@@ -771,7 +776,8 @@ export default function Home() {
       storedSelectedOptions,
     );
     const shamanChoices = normalizeShamanHexChoices(spiritShaman, shamanClassLevel, choices, shamanHexes);
-    const selections = restrictOracleMysterySelection(progressionClasses, shamanChoices);
+    const guidedChoices = normalizeSpiritGuideChoices(shamanChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
+    const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
     const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
     if (!separatist) {
       if (!(separatistDomainFeatureId in selections)) return selections;
@@ -782,7 +788,7 @@ export default function Home() {
       .find(({ id }) => id === selections["cleric-deity-1"]);
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
-  }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, shamanClassLevel, shamanHexes, spiritShaman, storedSelectedOptions]);
+  }, [alignment, allSelectedArchetypes, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
   const natureFastHealing = spiritOfNatureFastHealing(selectedShamanSpirits, shamanClassLevel);
@@ -2499,6 +2505,9 @@ export default function Home() {
       feature.requiredOptionId &&
       !selectedIds.includes(feature.requiredOptionId)
         ? []
+        : feature.id === bondedHexFeatureId
+          ? (baseOptions as CharacterOption[]).filter(({ shamanHexSpiritIds }) =>
+              shamanHexSpiritIds?.includes(selectedOptions[bondedSpiritFeatureId]))
         : featureClassId === "shaman" && feature.optionGroupId === "shaman-hexes"
           ? (baseOptions as CharacterOption[]).filter((option) =>
               shamanHexMatchesSpirit(option, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex") &&
@@ -2589,6 +2598,8 @@ export default function Home() {
     }
     setSelectedOptions((current) => {
       const updated = { ...current, [featureId]: optionId };
+      if (featureId === bondedSpiritFeatureId)
+        return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
       return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4"
         ? normalizeShamanHexChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
         : updated;
@@ -2892,12 +2903,13 @@ export default function Home() {
       ...bloodlineSpells,
       ...mysterySpells,
       ...patronSpells,
+      ...oracleBondedSpiritSpells(characterClass, primaryClassLevel, maximumSpellLevel, selectedOptions, spiritGuideSpirits, spells),
       ...selectedOptionSpells.filter((spell) => !spell.selectedAccessOnly),
       ...archetypeBonusSpells,
       ...hauntedCurseSpells(spells, oracleCurse.hauntedSpellAdditions, characterClass.id, maximumSpellLevel),
       ...oracleCureInflictSpells(baseAvailableSpells, characterClass, selectedOptions),
     ], characterClass.spellListExclusions),
-    [archetypeBonusSpells, baseAvailableSpells, bloodlineSpells, characterClass, maximumSpellLevel, mysterySpells, oracleCurse, patronSpells, selectedOptions, selectedOptionSpells, spells],
+    [archetypeBonusSpells, baseAvailableSpells, bloodlineSpells, characterClass, maximumSpellLevel, mysterySpells, oracleCurse, patronSpells, primaryClassLevel, selectedOptions, selectedOptionSpells, spells],
   );
   const availableSpells = useMemo(
     () => mergeSpellLists(baseAvailableSpells, [...grantedSpells, ...selectedOptionSpells]),
@@ -3167,6 +3179,7 @@ export default function Home() {
       ...secondaryBloodlineSpells,
       ...secondaryMysterySpells,
       ...secondaryPatronSpells,
+      ...oracleBondedSpiritSpells(secondaryCharacterClass, secondaryClassLevel, secondaryMaximumSpellLevel, selectedOptions, spiritGuideSpirits, spells),
       ...secondarySelectedOptionSpells.filter((spell) => !spell.selectedAccessOnly),
       ...spellsFromAdditions(spells, secondaryCharacterClass?.bonusSpellAdditions, secondaryCharacterClass?.id ?? "", secondaryMaximumSpellLevel),
       ...spellsFromArchetypeGrants(spells, secondaryCharacterClass?.spellGrants, secondaryCharacterClass?.id ?? "", secondaryClassLevel, secondaryMaximumSpellLevel, "known", activeEffects.map((effect) => effect.name), Object.values(selectedOptions)),
@@ -3720,6 +3733,9 @@ export default function Home() {
       setReservoirPoints(reservoir.dailyRefresh);
   };
   const refreshTrackedClassResources = (resourceClassId: string) => {
+    if (resourceClassId === "oracle") setSelectedOptions((current) => Object.fromEntries(
+      Object.entries(current).filter(([id]) => id !== bondedSpiritFeatureId && id !== bondedHexFeatureId),
+    ));
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
       setSelectedOptions((current) => Object.fromEntries(
@@ -4527,6 +4543,12 @@ export default function Home() {
       draft.selectedOptions,
       shamanHexes,
     );
+    draft.selectedOptions = normalizeSpiritGuideChoices(
+      draft.selectedOptions,
+      draftArchetypes("oracle").some(({ id }) => id === "oracle-spirit-guide"),
+      draft.classLevels.find(({ classId }) => classId === "oracle")?.level ?? 0,
+      spiritGuideSpirits, spiritGuideHexes,
+    );
     draft.selectedOptions = restrictOracleMysterySelection(draftProgressionClasses, draft.selectedOptions);
     const draftOracleCurse = oracleCurseBenefits(
       draftProgressionClasses,
@@ -4709,6 +4731,7 @@ export default function Home() {
       ...mysteryBonusSpells(spells, mysteryFromOptions(draftClass.id, draft.selectedOptions), draftPrimaryLevel, draftClass.id, draftClass.bonusSpellReplacementClassLevels)
         .filter((spell) => spell.levelByClass[draftClass.id] <= (draftCasting?.maximumSpellLevel ?? 0)),
       ...draftPatronSpells,
+      ...oracleBondedSpiritSpells(draftClass, draftPrimaryLevel, draftCasting?.maximumSpellLevel ?? 0, draft.selectedOptions, spiritGuideSpirits, spells),
       ...draftOptionSpells,
       ...spellsFromAdditions(spells, draftClass.bonusSpellAdditions, draftClass.id, draftCasting?.maximumSpellLevel ?? 0),
       ...spellsFromArchetypeGrants(spells, draftClass.spellGrants, draftClass.id, draftPrimaryLevel, draftCasting?.maximumSpellLevel ?? 0, "known"),
@@ -4854,6 +4877,7 @@ export default function Home() {
     const draftAllSecondaryGranted = withoutExcludedSpells([
       ...draftSecondaryGranted,
       ...draftSecondaryPatronSpells,
+      ...oracleBondedSpiritSpells(draftSecondaryClass, draftSecondaryLevel?.level ?? 0, draftSecondaryCasting?.maximumSpellLevel ?? 0, draft.selectedOptions, spiritGuideSpirits, spells),
       ...draftSecondaryOptionSpells,
       ...spellsFromAdditions(spells, draftSecondaryClass?.bonusSpellAdditions, draftSecondaryClass?.id ?? "", draftSecondaryCasting?.maximumSpellLevel ?? 0),
       ...spellsFromArchetypeGrants(spells, draftSecondaryClass?.spellGrants, draftSecondaryClass?.id ?? "", draftSecondaryLevel?.level ?? 0, draftSecondaryCasting?.maximumSpellLevel ?? 0, "known"),

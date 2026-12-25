@@ -9,6 +9,10 @@ export function shamanSpiritMagic(
   spells: CharacterSpell[],
 ): { slots: Array<{ level: number; base: number; bonus: number; count: number }>; spells: CharacterSpell[] } | undefined;
 
+export function spiritMagicSpellList(
+  spiritOptions: CharacterOption[], selectedIds: Set<string>, maximumSpellLevel: number,
+  spells: CharacterSpell[], classId: string,
+): CharacterSpell[];
 export const fluidMagicSpellPrefix: string;
 export function shamanFluidMagicSpells(...args: Parameters<typeof shamanSpiritMagic>): CharacterSpell[];
 
