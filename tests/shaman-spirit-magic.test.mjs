@@ -3,7 +3,7 @@ import test from "node:test";
 import archetypes from "../generated/pf1e-archetypes.mjs";
 import data from "../generated/pf1e-data.mjs";
 import { applyArchetype } from "../packages/engine/src/index.js";
-import { normalizeSpiritMagicUses, shamanSpiritMagic } from "../packages/engine/src/shaman-spirit-magic.js";
+import { normalizeSpiritMagicUses, shamanFluidMagicSpells, shamanSpiritMagic } from "../packages/engine/src/shaman-spirit-magic.js";
 
 const shaman = data.classes.find(({ id }) => id === "shaman");
 const spirits = data.optionGroups.find(({ id }) => id === "shaman-spirits").options;
@@ -31,4 +31,22 @@ test("spirit magic slots follow spell level and active spirit features", () => {
 
 test("saved spirit magic uses contain only expended single slots", () => {
   assert.deepEqual(normalizeSpiritMagicUses({ 0: 1, 1: 1, 2: 2, 3: 0, 5: 1, 9: "1", 10: 1 }), { 1: 1, 5: 1 });
+});
+
+test("Fluid Magic prepares active spirit spells at their spirit levels only while the hex is active", () => {
+  const choices = {
+    "shaman-spirit-1": "shaman-spirit-waves",
+    "shaman-wandering-spirit-4": "shaman-spirit-battle",
+    "shaman-hex-2": "shaman-spirit-hex-fluid-magic",
+  };
+  const prepare = (entry, level, options) => shamanFluidMagicSpells(entry, level, 2, options, spirits, data.spells);
+  const primary = prepare(shaman, 4, choices);
+  assert.deepEqual(primary.find(({ baseSpellId }) => baseSpellId === "enlarge-person").levelByClass, { shaman: 1 });
+  assert.equal(primary.find(({ baseSpellId }) => baseSpellId === "enlarge-person").name, "Enlarge Person (Fluid Magic)");
+  assert.ok(!prepare(shaman, 4, { ...choices, "shaman-wandering-spirit-4": "shaman-spirit-bones" }).some(({ baseSpellId }) => baseSpellId === "enlarge-person"));
+  assert.deepEqual(prepare(draconic, 4, { ...choices, "shaman-wandering-spirit-4": "shaman-spirit-waves" }), []);
+  assert.ok(prepare(draconic, 6, {
+    "shaman-wandering-spirit-4": "shaman-spirit-waves",
+    "shaman-wandering-hex-6": "shaman-spirit-hex-fluid-magic",
+  }).some(({ baseSpellId }) => baseSpellId === "slipstream"));
 });

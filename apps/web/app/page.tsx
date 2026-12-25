@@ -25,7 +25,7 @@ import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
-import { shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -2659,6 +2659,24 @@ export default function Home() {
     preparedCasting?.maximumSpellLevel ??
     0;
   const hasSpellcasting = Boolean(preparedCasting || spontaneousCasting);
+  const spiritOptions = optionGroups.find(({ id }) => id === "shaman-spirits")?.options ?? [];
+  const shamanCastingLevel = effectiveSpellcastingLevelMap.shaman ?? shamanClassLevel;
+  const fluidMagic = useMemo(() => {
+    if (!spiritShaman) return [];
+    const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
+    return shamanFluidMagicSpells(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
+  }, [abilities.wisdom, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
+  const fluidMagicDraftRevision = spellDraftRevision.current;
+  useEffect(() => {
+    if (fluidMagicDraftRevision !== spellDraftRevision.current) return;
+    const eligible = new Set(fluidMagic.map(({ id }) => id));
+    setExtraSelectedSpellsByClass((current) => {
+      const prepared = current.shaman;
+      if (!prepared) return current;
+      const next = prepared.filter((id) => !id.startsWith(fluidMagicSpellPrefix) || eligible.has(id));
+      return next.length === prepared.length ? current : { ...current, shaman: next };
+    });
+  }, [fluidMagic, fluidMagicDraftRevision]);
   const baseAvailableSpells = useMemo(
     () =>
       hasSpellcasting
@@ -2668,7 +2686,10 @@ export default function Home() {
             maximumSpellLevel,
             characterClass.spellListAdditions,
             characterClass.spellListExclusions,
-          ), spellsFromArchetypeGrants(spells, characterClass.spellGrants, characterClass.id, primaryClassLevel, maximumSpellLevel, "list"))
+          ), [
+            ...spellsFromArchetypeGrants(spells, characterClass.spellGrants, characterClass.id, primaryClassLevel, maximumSpellLevel, "list"),
+            ...(characterClass.id === "shaman" ? fluidMagic : []),
+          ])
         : [],
     [
       characterClass.id,
@@ -2676,6 +2697,7 @@ export default function Home() {
       characterClass.spellListAdditions,
       characterClass.spellListExclusions,
       characterClass.spellGrants,
+      fluidMagic,
       hasSpellcasting,
       maximumSpellLevel,
       primaryClassLevel,
@@ -2992,7 +3014,10 @@ export default function Home() {
             secondaryMaximumSpellLevel,
             secondaryCharacterClass.spellListAdditions,
             secondaryCharacterClass.spellListExclusions,
-          ), spellsFromArchetypeGrants(spells, secondaryCharacterClass.spellGrants, secondaryCharacterClass.id, secondaryClassLevel, secondaryMaximumSpellLevel, "list"))
+          ), [
+            ...spellsFromArchetypeGrants(spells, secondaryCharacterClass.spellGrants, secondaryCharacterClass.id, secondaryClassLevel, secondaryMaximumSpellLevel, "list"),
+            ...(secondaryCharacterClass.id === "shaman" ? fluidMagic : []),
+          ])
         : [],
     [
       secondaryCharacterClass,
@@ -3000,6 +3025,7 @@ export default function Home() {
       secondaryMaximumSpellLevel,
       secondaryClassLevel,
       activeEffects,
+      fluidMagic,
       spells,
     ],
   );
@@ -3852,13 +3878,11 @@ export default function Home() {
     divine: spellcastingTradition(castingClass) === "divine",
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
-  const shamanCastingLevel = effectiveSpellcastingLevelMap.shaman ?? shamanClassLevel;
   const spiritMagic = useMemo(() => {
     if (!spiritShaman || activeSpellClassId !== "shaman") return undefined;
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
-    const spirits = optionGroups.find(({ id }) => id === "shaman-spirits")?.options ?? [];
-    return shamanSpiritMagic(spiritShaman, shamanClassLevel, maximum, selectedOptions, spirits, spells);
-  }, [abilities.wisdom, activeSpellClassId, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritShaman]);
+    return shamanSpiritMagic(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
+  }, [abilities.wisdom, activeSpellClassId, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -4028,6 +4052,7 @@ export default function Home() {
         arcaneSpellFailureChance={arcaneSpellFailureChance(extraActiveClass, extraActiveClassLevel.level)}
         spells={spells}
         earnedClassLevel={extraActiveClassLevel.level}
+        additionalBaseSpells={extraActiveClass.id === "shaman" ? fluidMagic : undefined}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
@@ -4532,12 +4557,12 @@ export default function Home() {
       : null;
     const draftCasting = draftSpontaneousCasting ?? draftPreparedCasting;
     const draftBaseSpells = draftCasting
-      ? spellsAvailableToClass(
-          spells,
-          draftClass.spellListClassId ?? draftClass.id,
-          draftCasting.maximumSpellLevel,
-          draftClass.spellListAdditions,
-          draftClass.spellListExclusions,
+      ? mergeSpellLists(
+          spellsAvailableToClass(
+            spells, draftClass.spellListClassId ?? draftClass.id, draftCasting.maximumSpellLevel,
+            draftClass.spellListAdditions, draftClass.spellListExclusions,
+          ),
+          shamanFluidMagicSpells(draftClass, draftPrimaryLevel, draftCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
         )
       : [];
     const draftBardLevel =
@@ -4711,12 +4736,12 @@ export default function Home() {
       draftSecondarySpontaneous ?? draftSecondaryPrepared;
     const draftSecondaryBaseSpells =
       draftSecondaryClass && draftSecondaryCasting
-        ? spellsAvailableToClass(
-            spells,
-            draftSecondaryClass.spellListClassId ?? draftSecondaryClass.id,
-            draftSecondaryCasting.maximumSpellLevel,
-            draftSecondaryClass.spellListAdditions,
-            draftSecondaryClass.spellListExclusions,
+        ? mergeSpellLists(
+            spellsAvailableToClass(
+              spells, draftSecondaryClass.spellListClassId ?? draftSecondaryClass.id, draftSecondaryCasting.maximumSpellLevel,
+              draftSecondaryClass.spellListAdditions, draftSecondaryClass.spellListExclusions,
+            ),
+            shamanFluidMagicSpells(draftSecondaryClass, draftSecondaryLevel?.level ?? 0, draftSecondaryCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
           )
         : [];
     const draftSecondaryBloodline = draftSecondaryClass

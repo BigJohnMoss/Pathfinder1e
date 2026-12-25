@@ -58,6 +58,7 @@ export function ClassSpellbook({
   spells,
   classLevel,
   earnedClassLevel = classLevel,
+  additionalBaseSpells,
   hauntedSpellAdditions,
   silentCasting = false,
   abilities,
@@ -88,6 +89,7 @@ export function ClassSpellbook({
   spells: CharacterSpell[];
   classLevel: number;
   earnedClassLevel?: number;
+  additionalBaseSpells?: CharacterSpell[];
   hauntedSpellAdditions?: Record<string, number>;
   silentCasting?: boolean;
   abilities: AbilityScores;
@@ -126,7 +128,10 @@ export function ClassSpellbook({
   const maximumSpellLevel = casting?.maximumSpellLevel ?? 0;
   const spellListClassId = characterClass.spellListClassId ?? characterClass.id;
   const excludedSpellIds = useMemo(() => new Set(characterClass.spellListExclusions ?? []), [characterClass.spellListExclusions]);
-  const baseSpells = useMemo(() => casting ? spellsAvailableToClass(spells, spellListClassId, maximumSpellLevel, characterClass.spellListAdditions, characterClass.spellListExclusions) : [], [casting, characterClass.spellListAdditions, characterClass.spellListExclusions, maximumSpellLevel, spellListClassId, spells]);
+  const baseSpells = useMemo(() => casting ? mergeSpellLists(
+    spellsAvailableToClass(spells, spellListClassId, maximumSpellLevel, characterClass.spellListAdditions, characterClass.spellListExclusions),
+    additionalBaseSpells ?? [],
+  ) : [], [additionalBaseSpells, casting, characterClass.spellListAdditions, characterClass.spellListExclusions, maximumSpellLevel, spellListClassId, spells]);
   const bloodline = selectedOption(characterClass.id, "sorcerer-bloodlines", "sorcerer-bloodline-1", selectedOptions);
   const mystery = selectedOption(characterClass.id, "oracle-mysteries", "oracle-mystery-1", selectedOptions);
   const wizardSchool = selectedOption(characterClass.id, "wizard-schools", "wizard-arcane-school-1", selectedOptions);

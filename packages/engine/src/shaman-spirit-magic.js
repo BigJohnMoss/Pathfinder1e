@@ -1,3 +1,5 @@
+import { shamanHexMatchesSpirit, shamanSpirits } from "./shaman-spirit-hexes.js";
+
 const spiritMagicFeatureIds = new Set(["shaman-spirit-magic-1", "shaman-draconic-shaman-spirit-magic-4"]);
 
 export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
@@ -25,6 +27,22 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
     }
   }
   return { slots, spells: [...spiritSpells.values()] };
+}
+
+export const fluidMagicSpellPrefix = "fluid-magic-";
+
+export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
+  if (shaman?.id !== "shaman") return [];
+  const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
+  const fluidMagic = { id: "shaman-spirit-hex-fluid-magic", shamanHexSpiritIds: ["shaman-spirit-waves"] };
+  const hasHex = shaman.features.some((feature) =>
+    feature.optionGroupId === "shaman-hexes" && feature.level <= classLevel &&
+    selectedOptions[feature.id] === fluidMagic.id &&
+    shamanHexMatchesSpirit(fluidMagic, spirits, feature.progressionKey === "shaman-wandering-hex"),
+  );
+  if (!hasHex) return [];
+  return (shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells)?.spells ?? [])
+    .map((spell) => ({ ...spell, id: fluidMagicSpellPrefix + spell.id, name: `${spell.name} (Fluid Magic)` }));
 }
 
 export function normalizeSpiritMagicUses(uses) {
