@@ -4,9 +4,9 @@
   "classId": "shaman",
   "summary": "The witch doctor is a healer who specializes in afflictions of the soul.",
   "replacesText": "Alignment; 4th, 8th, 10th, and 12th-level Hexes",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Non-evil alignment and replacement hex progression are enforced. Channel Energy uses its own daily pool. Counter Curse spends eligible spirit magic slots and rolls the appropriate dispel or curse checks. Countering Hex tracks its readied action and the 24-hour limit for each named opposing caster. Apply spell and channel outcomes to targets at the table."
   ],
   "replacements": [
     {

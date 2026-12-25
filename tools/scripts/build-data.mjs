@@ -145,7 +145,16 @@ const archetypes=mergeArchetypeAutomation(await loadDir('archetypes'),await load
 const bundle={generatedAt:new Date().toISOString(),classes:await loadDir('classes'),archetypes,races:await loadDir('races'),optionGroups,feats,traits:await loadDir('traits'),spells};
 const serialized=JSON.stringify(bundle);
 const compactFeats=bundle.feats.map(({description,rulesSections,...feat})=>({...feat,benefit:"",source:{...feat.source,title:""}}));
-const compactArchetypes=bundle.archetypes.map(archetype=>({...archetype,replacements:[],featureOverrides:undefined,mechanicalNotes:undefined}));
+const compactArchetypes = bundle.archetypes.map((archetype) => {
+  const alignmentFeatures = archetype.replacements.flatMap(({ features }) =>
+    features.filter(({ name }) => /^Alignment$/i.test(name)));
+  return {
+    ...archetype,
+    replacements: alignmentFeatures.length ? [{ featureIds: [], features: alignmentFeatures }] : [],
+    featureOverrides: undefined,
+    mechanicalNotes: undefined,
+  };
+});
 const compactSpells=bundle.spells.map(({description,components,castingTime,range,target,area,effect,duration,savingThrow,spellResistance,source,...spell})=>spell);
 const clientBundle={...bundle,archetypes:compactArchetypes,feats:compactFeats,spells:compactSpells};
 const serializedClientBundle=JSON.stringify(clientBundle);
