@@ -25,6 +25,7 @@ import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -582,7 +583,11 @@ export default function Home() {
   >({});
   const [eidolonSize, setEidolonSize] = useState<"Small" | "Medium">("Medium");
   const [eidolonEvolutionIds, setEidolonEvolutionIds] = useState<string[]>([]);
-  const [{ hp: currentHitPoints, stable: stabilizedBelowZero }, setHitPointState] = useState<{ hp: number | null; stable: boolean }>({ hp: null, stable: false });
+  const [{ hp: currentHitPoints, stable: stabilizedBelowZero, pendingNatureHealing }, setHitPointState] = useState<{
+    hp: number | null;
+    stable: boolean;
+    pendingNatureHealing?: { amount: number };
+  }>({ hp: null, stable: false });
   const [regenerationSuppression, setRegenerationSuppression] = useState<CharacterDraftV1["regenerationSuppression"]>();
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
   const [nonlethalDamage, setNonlethalDamage] = useState(0);
@@ -611,6 +616,13 @@ export default function Home() {
           effect,
         ].slice(-20));
   }, []);
+  useEffect(() => {
+    if (!pendingNatureHealing) return;
+    addActiveEffect(spiritOfNatureEffect(pendingNatureHealing.amount));
+    setHitPointState((current) => current.pendingNatureHealing === pendingNatureHealing
+      ? { ...current, pendingNatureHealing: undefined }
+      : current);
+  }, [addActiveEffect, pendingNatureHealing]);
   const [inventory, setInventory] = useState<InventoryEntry[]>([]);
   const temporarilySoundItemIds = useMemo(() => new Set(activeEffects
     .filter(({ id }) => id.startsWith(woodAffinityItemPrefix))
@@ -772,6 +784,7 @@ export default function Home() {
   }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, shamanClassLevel, shamanHexes, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
+  const natureFastHealing = spiritOfNatureFastHealing(selectedShamanSpirits, shamanClassLevel);
   const hasShamanLifeSpirit = selectedShamanSpirits.primary === lifeSpiritId || selectedShamanSpirits.wandering === lifeSpiritId;
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
@@ -1021,11 +1034,14 @@ export default function Home() {
     setHitPointState((current) => {
       const previousHp = current.hp ?? combat.averageHitPoints;
       const nextHp = typeof next === "number" ? next : next(previousHp);
+      const aliveBelowZero = nextHp < 0 && nextHp > -combatAbilities.constitution;
+      const spiritOfNatureTriggers = natureFastHealing > 0 && change === "damage" && previousHp >= 0 && aliveBelowZero;
       return {
         hp: nextHp,
-        stable: updateStabilization({
+        stable: spiritOfNatureTriggers || updateStabilization({
           previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
         }),
+        pendingNatureHealing: spiritOfNatureTriggers ? { amount: natureFastHealing } : aliveBelowZero ? current.pendingNatureHealing : undefined,
       };
     });
   };
@@ -6235,6 +6251,9 @@ export default function Home() {
                   onEvolutionIdsChange={setEidolonEvolutionIds}
                 />
               )}
+              {natureFastHealing > 0 && <section className="class-options" aria-label="Spirit of Nature">
+                <article><h3>Spirit of Nature</h3><p>When damage brings you below 0 HP and you survive, stabilize and gain fast healing {natureFastHealing} for 1d4 rounds.</p></article>
+              </section>}
               {lifeSpirit && <ShamanLifeSpirit
                 progression={lifeSpirit}
                 channelUsed={Math.max(0, Number.parseInt(selectedOptions[lifeChannelUsedId] ?? "", 10) || 0)}
