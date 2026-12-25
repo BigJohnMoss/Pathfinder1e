@@ -28,6 +28,8 @@ import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, 
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
+import { elementalSpiritCooldownPrefix, elementalSpiritPowers, elementalSpiritUsedPrefix } from "../../../packages/engine/src/elemental-spirit-powers.js";
+import { ElementalSpiritControls } from "./elemental-spirit-controls";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -1717,12 +1719,18 @@ export default function Home() {
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
+  const elementalSpirits = elementalSpiritPowers({
+    shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel,
+    oracleSpirit: guideSpirit, oracleLevel: oracleClassLevel, wisdomModifier: combat.abilityModifiers.wisdom,
+  });
+  const elementalDr = Math.max(0, ...elementalSpirits.defenses.filter(({ kind }) => kind === "damageReduction").map(({ value }) => value));
   const incomingEnergyResistances: IncomingEnergyResistances = { ...resilienceEnergy };
   const incomingEnergyImmunities = resistEnergyTypes.filter((energy) =>
     selectedArchetypeDefenses.some(({ kind, qualifier, condition }) => !condition && kind === "immunity" && qualifier === energy));
   for (const energy of resistEnergyTypes) {
     const resistance = Math.max(0,
       ...ancestryEnergyDefenses.filter(({ qualifier }) => qualifier === energy).map(({ value }) => value),
+      ...elementalSpirits.defenses.filter(({ kind, qualifier }) => kind === "energyResistance" && qualifier === energy).map(({ value }) => value),
       ...selectedArchetypeDefenses.filter(({ kind, qualifier, condition }) => !condition && kind === "energyResistance" && qualifier === energy).map(({ value }) => value));
     if (resistance) incomingEnergyResistances[energy] = Math.max(incomingEnergyResistances[energy] ?? 0, resistance);
   }
@@ -1745,7 +1753,9 @@ export default function Home() {
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
     : normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0);
-  const normalSwimSpeed = feline ? undefined : ancestry.swimSpeed;
+  const normalSwimSpeed = elementalSpirits.grantsSwim
+    ? Math.max(feline ? 0 : ancestry.swimSpeed ?? 0, (felineSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
+    : feline ? undefined : ancestry.swimSpeed;
   const swimSpeed = normalSwimSpeed === undefined ? undefined
     : normalSwimSpeed + (hasteActive ? hasteMovementBonus(normalSwimSpeed) : 0);
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
@@ -3753,6 +3763,14 @@ export default function Home() {
       setReservoirPoints(reservoir.dailyRefresh);
   };
   const refreshTrackedClassResources = (resourceClassId: string) => {
+    if (resourceClassId === "oracle" || resourceClassId === "shaman") {
+      setSelectedOptions((current) => Object.fromEntries(
+        Object.entries(current).filter(([id]) => !id.startsWith(`${elementalSpiritUsedPrefix}${resourceClassId}-`)),
+      ));
+      setActiveEffects((current) => current.filter(({ id }) =>
+        !id.startsWith(`${elementalSpiritCooldownPrefix}${resourceClassId}-`),
+      ));
+    }
     if (resourceClassId === "oracle") setSelectedOptions((current) => Object.fromEntries(
       Object.entries(current).filter(([id]) => id !== bondedSpiritFeatureId && id !== bondedHexFeatureId && id !== guideLifeChannelUsedId),
     ));
@@ -5709,7 +5727,7 @@ export default function Home() {
                   ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
                 ]}
                 defenses={[
-                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses,
+                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...elementalSpirits.defenses,
                   ...(improvedAcidResistance ? [{ kind: "energyResistance" as const, value: shaitanAcidResistance, qualifier: "acid", source: "Shaitan Skin" }] : []),
                   ...(hasHoneBody && (honeBodyDiseaseWard || honeBodyPassive) ? [{
                     kind: "immunity" as const, value: 0,
@@ -5786,6 +5804,7 @@ export default function Home() {
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
                 magicDamageReduction={magicDamageReduction}
+                adamantineDamageReduction={elementalDr}
                 energyImmunities={incomingEnergyImmunities}
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
@@ -6065,6 +6084,13 @@ export default function Home() {
                 onNonlethalDamageChange={setNonlethalDamage}
                 onEffectsChange={setActiveEffects}
               />
+              {elementalSpirits.powers.map((power) => <ElementalSpiritControls key={power.key}
+                power={power}
+                effects={activeEffects}
+                selections={selectedOptions}
+                onSpend={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
+                onAddEffect={addActiveEffect}
+              />)}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}
