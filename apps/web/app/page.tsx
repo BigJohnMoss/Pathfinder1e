@@ -30,6 +30,7 @@ import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUse
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { spiritBurstCooldownPrefix, greaterSpiritPowers, spiritBurstUsedPrefix } from "../../../packages/engine/src/greater-spirit-powers.js";
 import { SpiritBurstControls } from "./spirit-burst-controls";
+import { SpiritTouchControls, spiritTouchPowers, spiritTouchUsedPrefix } from "./spirit-touch-controls";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -1730,6 +1731,7 @@ export default function Home() {
     shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel,
     oracleSpirit: guideSpirit, oracleLevel: oracleClassLevel, wisdomModifier: combat.abilityModifiers.wisdom,
   });
+  const spiritTouches = spiritTouchPowers(selectedShamanSpirits, shamanClassLevel, guideSpirit, oracleClassLevel, combat.abilityModifiers.charisma);
   const spiritDamageReduction = (bypass: string) => Math.max(0, ...greaterSpirits.defenses
     .filter(({ kind, qualifier }) => kind === "damageReduction" && qualifier === bypass)
     .map(({ value }) => value));
@@ -3774,7 +3776,8 @@ export default function Home() {
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
-        Object.entries(current).filter(([id]) => !id.startsWith(`${spiritBurstUsedPrefix}${resourceClassId}-`)),
+        Object.entries(current).filter(([id]) => !id.startsWith(`${spiritBurstUsedPrefix}${resourceClassId}-`)
+          && !id.startsWith(`${spiritTouchUsedPrefix}${resourceClassId}-`)),
       ));
       setActiveEffects((current) => current.filter(({ id }) =>
         !id.startsWith(`${spiritBurstCooldownPrefix}${resourceClassId}-`),
@@ -6120,6 +6123,15 @@ export default function Home() {
                   <p>After death, return as a star child in three days and mature over the next seven days. Resolve this reincarnation at the table.</p>
                 </article>
               </section>}
+              {spiritTouches.map((power) => {
+                const usedId = spiritTouchUsedPrefix + power.key;
+                const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
+                return <SpiritTouchControls key={power.key} power={power} used={used}
+                  touchModifier={combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
+                    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty}
+                  confirmsCriticals={heavensManifestation}
+                  onUse={() => setSelectedOptions((current) => ({ ...current, [usedId]: String(used + 1) }))} />;
+              })}
               {greaterSpirits.powers.map((power) => <SpiritBurstControls key={power.key}
                 power={power}
                 effects={activeEffects}
