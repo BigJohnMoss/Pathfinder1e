@@ -30,7 +30,9 @@ import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUse
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { spiritBurstCooldownPrefix, greaterSpiritPowers, spiritBurstUsedPrefix } from "../../../packages/engine/src/greater-spirit-powers.js";
 import { SpiritBurstControls } from "./spirit-burst-controls";
+import { channelEnergyProgression } from "../../../packages/engine/src/channel-energy.js";
 import { SpiritTouchControls, spiritTouchPowers, spiritTouchUsedPrefix } from "./spirit-touch-controls";
+import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-doctor-controls";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -222,6 +224,7 @@ const defaultAbilities = {
 };
 const spiritGuideSpirits = optionGroups.find(({ id }) => id === "oracle-spirit-guide-spirits")?.options ?? [];
 const guideLifeChannelUsedId = "oracle-spirit-guide-life-channel-used";
+const witchDoctorChannelUsedId = "shaman-witch-doctor-channel-used";
 const recordedDailyUses = (value: string | undefined) => Math.max(0, Number.parseInt(value ?? "", 10) || 0);
 const spiritGuideHexes = optionGroups.find(({ id }) => id === "oracle-spirit-guide-hexes")?.options ?? [];
 const prerequisiteFeatureKey = (value: string) =>
@@ -2204,7 +2207,11 @@ export default function Home() {
   const guideLifeSpirit = hasGuideLifeSpirit
     ? lifeSpiritProgression(oracleClassLevel, combat.abilityModifiers.charisma, { greater: oracleClassLevel >= 15 })
     : undefined;
+  const witchDoctorChannel = progression.features.some(({ id }) => id === "shaman-witch-doctor-channel-energy-su-4")
+    ? { ...channelEnergyProgression(shamanClassLevel - 3, combat.abilityModifiers.charisma), healBonus: 0, quickHealingUses: 0 }
+    : undefined;
   const lifeSpiritSources = [
+    { title: "Witch Doctor", progression: witchDoctorChannel, channelKey: witchDoctorChannelUsedId },
     { title: "Life spirit", progression: lifeSpirit, channelKey: lifeChannelUsedId, quickKey: quickHealingUsedId },
     { title: "Spirit Guide Life spirit", progression: guideLifeSpirit, channelKey: guideLifeChannelUsedId },
   ];
@@ -3789,7 +3796,7 @@ export default function Home() {
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
       setSelectedOptions((current) => Object.fromEntries(
-        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId),
+        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId),
       ));
     }
     setClassResourceUsesByClass((current) => ({
@@ -3984,6 +3991,9 @@ export default function Home() {
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
     return shamanSpiritMagic(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
   }, [abilities.wisdom, activeSpellClassId, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
+  const counterCurseSlots = spiritMagic?.slots.filter(({ level, count }) => level >= 3
+    && (shamanSpiritMagicUses[level] ?? 0) < count
+    && spiritMagic.spells.some((spell) => spell.levelByClass.shaman === level)).map(({ level }) => level) ?? [];
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -6139,6 +6149,8 @@ export default function Home() {
                 onSpend={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
                 onAddEffect={addActiveEffect}
               />)}
+              {progression.features.some(({ id }) => id === "shaman-witch-doctor-countering-hex-su-10") && <WitchDoctorCounteringHex
+                shamanLevel={shamanClassLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}
@@ -6254,6 +6266,10 @@ export default function Home() {
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
                   onAddEffect={addActiveEffect}
+                />}
+                {spiritMagic && progression.features.some(({ id }) => id === "shaman-witch-doctor-counter-curse-su-8") && <WitchDoctorCounterCurse
+                  casterLevel={concentrationCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
+                  onSpend={(spellLevel) => setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: 1 }))}
                 />}
               </div>
             ) : (
