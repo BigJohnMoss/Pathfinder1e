@@ -31,3 +31,22 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
   }
   return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !storedHexIds.includes(id) || valid.has(id)));
 }
+
+export function shamanPassiveHexes(shaman, classLevel, selectedOptions) {
+  const active = new Set((shaman?.features ?? [])
+    .filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel)
+    .map(({ id }) => selectedOptions[id]));
+  const cinderDance = active.has("shaman-spirit-hex-cinder-dance");
+  const stoneStability = active.has("shaman-spirit-hex-stone-stability");
+  return {
+    cinderDance,
+    stoneStability,
+    benefitOfWisdom: active.has("shaman-spirit-hex-benefit-of-wisdom"),
+    featIds: [
+      ...(cinderDance && classLevel >= 5 ? ["nimble-moves"] : []),
+      ...(cinderDance && classLevel >= 10 ? ["acrobatic-steps"] : []),
+      ...(stoneStability && classLevel >= 5 ? ["improved-trip"] : []),
+      ...(stoneStability && classLevel >= 10 ? ["greater-trip"] : []),
+    ],
+  };
+}

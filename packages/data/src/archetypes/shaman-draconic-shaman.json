@@ -7,7 +7,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "The drake advances from Shaman 1 and replaces the spirit animal. The wandering spirit returns at Shaman 4 and Witch Hex is unavailable.",
-    "Wandering spirit spells use dedicated spontaneous slots from Shaman 4. Wandering hex choices follow the bonded spirit. Individual spirit powers and hex effects still require manual play."
+    "Wandering spirit spells use dedicated spontaneous slots from Shaman 4. Wandering hex choices follow the bonded spirit. Remaining spirit powers and hex effects still require manual play."
   ],
   "replacements": [
     {

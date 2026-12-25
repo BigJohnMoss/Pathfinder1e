@@ -14,3 +14,9 @@ export function normalizeShamanHexChoices(
   selectedOptions: Record<string, string>,
   hexes: CharacterOption[],
 ): Record<string, string>;
+
+export function shamanPassiveHexes(
+  shaman: CharacterClass | undefined,
+  classLevel: number,
+  selectedOptions: Record<string, string>,
+): { cinderDance: boolean; stoneStability: boolean; benefitOfWisdom: boolean; featIds: string[] };

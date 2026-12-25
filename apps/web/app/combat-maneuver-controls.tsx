@@ -85,6 +85,7 @@ export type ManeuverStats = {
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
   strengthOfStone?: boolean;
+  shamanStoneStability?: boolean;
   grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
@@ -278,7 +279,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const deepWarrior = stats.ancestryTraitIds.has("dwarf-deep-warrior");
   const againstAberration = deepWarrior && opponentType === "aberration";
   const opponentDodgeBonus = defensiveTraining && opponentType === "giant" ? 4 : againstAberration ? 2 : 0;
-  const stabilityBonus = stability && grounded ? 4 : 0;
+  const shamanStability = stats.shamanStoneStability && ["bull-rush", "trip"].includes(maneuver.id);
+  const stabilityBonus = grounded ? 4 * (Number(stability) + Number(Boolean(shamanStability))) : 0;
   const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
   const flatFootedDefense = flatFooted ? stats.flatFootedDefense : undefined;
   const defense = flatFootedDefense ?? stats.defense + (stats.deniesDodge ? 0 : opponentDodgeBonus);
@@ -592,7 +594,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <input type="checkbox" checked={reverseGrapple} onChange={(event) => setReverseGrapple(event.target.checked)} />
         Take control of the grapple on success
       </label>}
-      {(stability || relentless) && <label className="attack-damage-toggle">
+      {(stability || shamanStability || relentless) && <label className="attack-damage-toggle">
         <input type="checkbox" checked={grounded} onChange={(event) => setGrounded(event.target.checked)} />
         {relentless ? "Both creatures stand on the ground" : "You stand on the ground"}
       </label>}
@@ -601,7 +603,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         Use flat-footed CMD
       </label>}
       <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {maneuverDefense}.
-        {stabilityBonus > 0 && " Stability adds +4 CMD."}
+        {stability && grounded && " Stability adds +4 CMD."}
+        {shamanStability && grounded && " Stone Stability adds +4 CMD."}
         {stoneBonus > 0 && " Strength of Stone adds +1 to the check and CMD."}
         {relentless && grounded && " Relentless adds +2 CMB."}
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}
