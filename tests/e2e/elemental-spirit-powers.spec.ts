@@ -82,3 +82,66 @@ test("elemental spirits apply defenses, track cooldowns, and adapt to the Spirit
   await expect(wind).toContainText("15d4 electricity damage");
   await expect(page.getByText("Electricity resistance 10", { exact: true })).toBeVisible();
 });
+
+test("Bones and Heavens greater spirits follow their own protections and level gates", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const hp = page.getByLabel("Current HP", { exact: true });
+  const shard = page.getByRole("region", { name: "Shard Soul (Shaman)", exact: true });
+  const wandering = combo("Wandering Spirit level 4");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Ancestry").selectOption("human");
+  await page.getByLabel("Wisdom base score").fill("16");
+  await level.fill("11");
+  await tab("Features");
+  await combo("Spirit level 1").selectOption("shaman-spirit-stone");
+  await wandering.selectOption("shaman-spirit-bones");
+  await tab("Actions");
+  await expect(shard).toHaveCount(0);
+  await level.fill("12");
+  await expect(page.getByText("DR 4/magic", { exact: true })).toBeVisible();
+  await expect(page.getByText("DR 3/adamantine", { exact: true })).toBeVisible();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await button("Use Shard Soul (standard action)").click();
+  await expect(shard.getByLabel("Shard Soul result")).toContainText("24 piercing damage. Reflex DC 19");
+  await expect(shard.getByLabel("Shard Soul uses")).toHaveText("2/3 uses remaining · ready in 3 rounds");
+  await hp.fill("30");
+  await page.getByLabel("Hit point adjustment", { exact: true }).fill("10");
+  await button("Take 10 damage").click();
+  await expect(hp).toHaveValue("24");
+  await page.getByRole("checkbox", { name: "Incoming attack is magical", exact: true }).check();
+  await button("Take 10 damage").click();
+  await expect(hp).toHaveValue("17");
+  await page.getByRole("checkbox", { name: "Incoming attack is adamantine", exact: true }).check();
+  await button("Take 10 damage").click();
+  await expect(hp).toHaveValue("7");
+
+  await tab("Features");
+  await wandering.selectOption("shaman-spirit-heavens");
+  await tab("Actions");
+  await expect(shard).toHaveCount(0);
+  await expect(page.getByText("Darkvision 60 ft.", { exact: true })).toBeVisible();
+  await expect(page.getByText("See in supernatural darkness", { exact: true })).toBeVisible();
+  await expect(page.getByText("Immune to suffocation", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Immune to harm from environmental heat and cold/)).toBeVisible();
+  await combo("Ancestry").selectOption("dwarf");
+  await expect(page.getByText("Darkvision 90 ft.", { exact: true })).toBeVisible();
+
+  await level.fill("14");
+  await combo("Class").selectOption("oracle");
+  await combo("Archetype").selectOption("oracle-spirit-guide");
+  await tab("Features");
+  await combo("Bonded Spirit level 3").selectOption("shaman-spirit-heavens");
+  await tab("Actions");
+  await expect(page.getByText("Darkvision 90 ft.", { exact: true })).toHaveCount(0);
+  await level.fill("15");
+  await expect(page.getByText("Darkvision 90 ft.", { exact: true })).toBeVisible();
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(page.getByText("Darkvision 90 ft.", { exact: true })).toHaveCount(0);
+});

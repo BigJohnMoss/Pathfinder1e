@@ -1,6 +1,6 @@
-export const elementalSpiritUsedPrefix: string;
-export const elementalSpiritCooldownPrefix: string;
-export interface ElementalSpiritPower {
+export const spiritBurstUsedPrefix: string;
+export const spiritBurstCooldownPrefix: string;
+export interface SpiritBurstPower {
   key: string;
   classId: "shaman" | "oracle";
   name: string;
@@ -12,14 +12,15 @@ export interface ElementalSpiritPower {
   damageReduction: number;
   swim?: boolean;
 }
-export function elementalSpiritPowers(input: {
+export function greaterSpiritPowers(input: {
   shaman: { primary?: string; wandering?: string };
   shamanLevel: number;
   oracleSpirit?: string;
   oracleLevel: number;
   wisdomModifier: number;
 }): {
-  powers: ElementalSpiritPower[];
+  powers: SpiritBurstPower[];
   defenses: Array<{ kind: "energyResistance" | "damageReduction"; qualifier: string; value: number; source: string }>;
   grantsSwim: boolean;
+  voidAdaptation: boolean;
 };
