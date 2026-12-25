@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, type ComponentProps } from "react";
+import { oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { optionGroups } from "./character-catalogue";
 import { Spellbook } from "./spellbook";
 import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
@@ -23,6 +24,8 @@ type SpellTraitBonuses = Record<string, { casterLevel: number; metamagicLevelAdj
 const abilityLabels = { intelligence: "Intelligence", wisdom: "Wisdom", charisma: "Charisma" } as const;
 const wizardOppositionFeatureIds = ["wizard-opposition-school-1-first", "wizard-opposition-school-1-second"];
 const schoolSavantOppositionFeatureIds = ["school-savant-opposition-school-1-first", "school-savant-opposition-school-1-second"];
+
+const spiritGuideSpirits = optionGroups.find(({ id }) => id === "oracle-spirit-guide-spirits")?.options ?? [];
 
 function selectedOption(classId: string, groupId: string, featureId: string, selectedOptions: Record<string, string>) {
   if (!classId) return undefined;
@@ -163,6 +166,7 @@ export function ClassSpellbook({
         : [];
     return [
       ...classGrants.filter((spell) => spell.levelByClass[characterClass.id] <= maximumSpellLevel),
+      ...oracleBondedSpiritSpells(characterClass, earnedClassLevel, maximumSpellLevel, selectedOptions, spiritGuideSpirits, spells),
       ...spellsFromAdjustedChoices(spells, characterClass, earnedClassLevel, maximumSpellLevel, selectedOptions),
       ...hauntedCurseSpells(spells, hauntedSpellAdditions, characterClass.id, maximumSpellLevel),
       ...oracleCureInflictSpells(baseSpells, characterClass, selectedOptions),

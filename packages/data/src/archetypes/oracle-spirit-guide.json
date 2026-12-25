@@ -21,10 +21,12 @@
         },
         {
           "id": "oracle-spirit-guide-bonded-spirit-su-3",
-          "name": "Bonded Spirit (Su)",
+          "name": "Bonded Spirit",
           "level": 3,
-          "type": "archetype",
-          "summary": "At 3rd level, a spirit guide can form a temporary bond with a spirit, as the shaman’s wandering spirit class feature (see page 37). She must make this selection each day when she refreshes her spells. A spirit guide cannot bond with a spirit that is incompatible with her alignment, ethos, or mystery (GM’s discretion). A spirit guide gains one hex of her choice from the list of hexes available from that spirit. She uses her oracle level as her shaman level, and she switches Wisdom for Charisma and vice versa for the purpose of determining the hex's effects. At 4th level, she adds the bonded spirit’s spirit magic spells to her oracle spells known for that day, but only of spell levels she can cast. At 7th level, she gains the spirit ability of her current bonded spirit. At 15th level, she gains the greater spirit ability of her current bonded spirit. This ability replaces the revelations gained at 3rd, 7th, and 15th levels."
+          "type": "selectable",
+          "summary": "Choose a spirit when refreshing spells. The GM determines compatibility with your alignment, ethos, and mystery.",
+          "choiceRequired": true,
+          "optionGroupId": "oracle-spirit-guide-spirits"
         },
         {
           "id": "oracle-spirit-guide-recommended-mysteries-1",
@@ -32,6 +34,36 @@
           "level": 1,
           "type": "archetype",
           "summary": "Ancestor, heavens, lore."
+        },
+        {
+          "id": "oracle-spirit-guide-bonded-hex-3",
+          "name": "Bonded Hex",
+          "level": 3,
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "oracle-spirit-guide-hexes",
+          "summary": "Choose one hex of your bonded spirit. Use your oracle level as your shaman level and exchange Wisdom and Charisma for the hex’s effects."
+        },
+        {
+          "id": "oracle-spirit-guide-spirit-magic-4",
+          "name": "Bonded Spirit Spells",
+          "type": "spellcasting",
+          "level": 4,
+          "summary": "Add the bonded spirit’s spells to your oracle spells known for the day, up to your highest available spell level."
+        },
+        {
+          "id": "oracle-spirit-guide-spirit-ability-7",
+          "name": "Spirit Ability",
+          "level": 7,
+          "type": "archetype",
+          "summary": "Gain the base ability of your current bonded spirit."
+        },
+        {
+          "id": "oracle-spirit-guide-greater-spirit-15",
+          "name": "Greater Spirit Ability",
+          "level": 15,
+          "type": "archetype",
+          "summary": "Gain the greater ability of your current bonded spirit."
         }
       ]
     }
@@ -43,6 +75,19 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The spirit and eligible hex are selectable from Oracle 3. Bonded spirit spells become bonus spells known at Oracle 4 and reset with daily spellcasting.",
+    "The GM determines compatible spirits. Individual hex effects and spirit abilities still require manual play."
+  ],
+  "modifiedFeatureIds": [
+    "oracle-mystery-1"
+  ],
+  "optionClassSkillExclusions": [
+    "oracle-mysteries"
+  ],
+  "featureOverrides": [
+    {
+      "featureId": "oracle-mystery-1",
+      "summary": "Choose a mystery for its bonus spells, remaining revelations, and final revelation. Spirit Guide supplies its own additional class skills."
+    }
   ]
 }

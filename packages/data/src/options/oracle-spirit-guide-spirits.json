@@ -1,0 +1,22 @@
+{
+  "id": "oracle-spirit-guide-spirits",
+  "name": "Spirit Guide Spirits",
+  "classIds": [
+    "oracle"
+  ],
+  "inheritsOptionsFrom": "shaman-spirits",
+  "optionDefaults": {
+    "groupId": "oracle-spirit-guide-spirits",
+    "classIds": [
+      "oracle"
+    ],
+    "minimumLevel": 3,
+    "prerequisites": [],
+    "source": {
+      "title": "Archives of Nethys",
+      "page": null,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Oracle%20Spirit%20Guide"
+    }
+  },
+  "options": []
+}

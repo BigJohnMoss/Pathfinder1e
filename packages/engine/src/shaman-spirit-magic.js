@@ -8,6 +8,10 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
   const activeFeatures = shaman.features.filter(({ optionGroupId, level }) => optionGroupId === "shaman-spirits" && level <= classLevel);
   const selectedIds = new Set(activeFeatures.map(({ id }) => selectedOptions[id]));
   const slots = Array.from({ length: maximumSpellLevel }, (_, index) => ({ level: index + 1, base: 1, bonus: 0, count: 1 }));
+  return { slots, spells: spiritMagicSpellList(spiritOptions, selectedIds, maximumSpellLevel, spells, "shaman") };
+}
+
+export function spiritMagicSpellList(spiritOptions, selectedIds, maximumSpellLevel, spells, classId) {
   const spellsById = new Map(spells.map((spell) => [spell.id, spell]));
   const spiritSpells = new Map();
   for (const spirit of spiritOptions.filter(({ id }) => selectedIds.has(id))) {
@@ -21,12 +25,12 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
         ...spell,
         id,
         baseSpellId: spell.id,
-        levelByClass: { shaman: spellLevel },
+        levelByClass: { [classId]: spellLevel },
         ...(restriction ? { summary: `${restriction}. ${spell.summary}` } : {}),
       });
     }
   }
-  return { slots, spells: [...spiritSpells.values()] };
+  return [...spiritSpells.values()];
 }
 
 export const fluidMagicSpellPrefix = "fluid-magic-";
