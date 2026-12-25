@@ -25,6 +25,8 @@ import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { lifeChannelUsedId, lifeSpiritId, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
+import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
@@ -768,6 +770,8 @@ export default function Home() {
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
   }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, shamanClassLevel, shamanHexes, spiritShaman, storedSelectedOptions]);
+  const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
+  const hasShamanLifeSpirit = selectedShamanSpirits.primary === lifeSpiritId || selectedShamanSpirits.wandering === lifeSpiritId;
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
@@ -1956,6 +1960,7 @@ export default function Home() {
             ];
           }),
           ...selectedOptionFeatureIds,
+          ...(hasShamanLifeSpirit ? ["channel-energy-1", "channel-energy"] : []),
         ]),
       ],
       spellIds: featSpellIds,
@@ -1984,6 +1989,7 @@ export default function Home() {
       featSpellLevels,
       grantedArmorFeatIds,
       hasPlanarOracleCapstone,
+      hasShamanLifeSpirit,
       level,
       progression.baseAttackBonus,
       progression.features,
@@ -2137,6 +2143,7 @@ export default function Home() {
     });
     return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
   }, [allSelectedArchetypes, effectiveRacialTraits, skillRanks]);
+  const lifeSpirit = shamanLifeSpirit(selectedShamanSpirits, shamanClassLevel, combat.abilityModifiers.charisma);
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
     const ability = effectiveArchetypeSkillAbility(allSelectedArchetypes, classLevelMap, skill.name, skill.ability);
@@ -2159,6 +2166,7 @@ export default function Home() {
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
+        (skill.name === "Heal" ? lifeSpirit?.healBonus ?? 0 : 0) +
         (ability === "charisma" && skill.name !== "Intimidate" ? oracleCurse.charismaSkillPenalty : 0) +
         (wieldingBlackBlade && ["Perception", "Sense Motive"].includes(skill.name) ? (ranks >= 10 ? 4 : 2) : 0),
     };
@@ -2193,7 +2201,6 @@ export default function Home() {
   const choiceFeatures = selectableProgressionFeatures.filter(
     (feature) => feature.choiceRequired && feature.optionGroupId,
   );
-  const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const classOptionChoices = choiceFeatures.map((feature) => {
     const featureClassId =
       "classId" in feature && typeof feature.classId === "string"
@@ -3690,7 +3697,12 @@ export default function Home() {
       setReservoirPoints(reservoir.dailyRefresh);
   };
   const refreshTrackedClassResources = (resourceClassId: string) => {
-    if (resourceClassId === "shaman") setShamanSpiritMagicUses({});
+    if (resourceClassId === "shaman") {
+      setShamanSpiritMagicUses({});
+      setSelectedOptions((current) => Object.fromEntries(
+        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId),
+      ));
+    }
     setClassResourceUsesByClass((current) => ({
       ...current,
       [resourceClassId]: Object.fromEntries(
@@ -6216,6 +6228,16 @@ export default function Home() {
                   onEvolutionIdsChange={setEidolonEvolutionIds}
                 />
               )}
+              {lifeSpirit && <ShamanLifeSpirit
+                progression={lifeSpirit}
+                channelUsed={Math.max(0, Number.parseInt(selectedOptions[lifeChannelUsedId] ?? "", 10) || 0)}
+                quickUsed={Math.max(0, Number.parseInt(selectedOptions[quickHealingUsedId] ?? "", 10) || 0)}
+                onSpend={(channels, quick) => setSelectedOptions((current) => ({
+                  ...current,
+                  ...(channels ? { [lifeChannelUsedId]: String(Math.max(0, Number.parseInt(current[lifeChannelUsedId] ?? "", 10) || 0) + channels) } : {}),
+                  ...(quick ? { [quickHealingUsedId]: String(Math.max(0, Number.parseInt(current[quickHealingUsedId] ?? "", 10) || 0) + quick) } : {}),
+                }))}
+              />}
               <CompanionManager
                 companions={companionDescriptors}
                 states={companions}
