@@ -9,4 +9,7 @@ export function shamanSpiritMagic(
   spells: CharacterSpell[],
 ): { slots: Array<{ level: number; base: number; bonus: number; count: number }>; spells: CharacterSpell[] } | undefined;
 
+export const fluidMagicSpellPrefix: string;
+export function shamanFluidMagicSpells(...args: Parameters<typeof shamanSpiritMagic>): CharacterSpell[];
+
 export function normalizeSpiritMagicUses(uses: unknown): Record<number, number>;
