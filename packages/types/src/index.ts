@@ -836,6 +836,7 @@ export interface CharacterArchetype {
     levelMultiplier?: number;
     abilityModifier?: "strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma";
     abilityMultiplier?: number;
+    signedAbilityModifier?: boolean;
     minimum?: number;
     maximum?: number;
     maximumByLevel?: Array<{ level: number; maximum: number }>;

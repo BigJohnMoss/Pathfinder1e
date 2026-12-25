@@ -41,16 +41,27 @@
         },
         {
           "id": "oracle-community-guardian-revelations-1",
-          "name": "Revelations",
+          "name": "Spirit of Community",
           "level": 1,
           "type": "archetype",
-          "summary": "A community guardian must take the following revelations at the listed levels. Spirit of Community (Ex) : As a move action, you call upon the spirits of community. For the next round, you grant every ally within 30 feet a +1 competence bonus on a single skill check (of the ally’s choice) that it makes before the end of this revelation’s duration. Furthermore, allies within 30 feet can, as a free action, choose to forgo this bonus, and instead grant a single ally a +1 increase to its competence bonus granted by this ability (maximum +5). You can use this ability a number of times per day equal to 3 + your Charisma modifier. You must take this revelation at 1st level. Renewing Radiance (Su) : Once per day you can produce a burst of swirling white light that provides a measure of protection and renewal to allies within 30 feet for 1 round. On their turn, the allies can choose either to gain a +1 sacred bonus to AC for 1 round or to heal a number of hit points equal to 1d6 + your Charisma bonus (their choice). If an ally is dying, it is stabilized instead. At 7th level, the bonus to AC increases to +2, and the healing increases to 2d6 + your Charisma bonus hit points, and at 14th level the bonus to AC increases to +3, and the healing increases to 3d6 + your Charisma bonus hit points. You must take this revelation at 3rd level."
+          "summary": "As a move action, grant allies within 30 feet a +1 competence bonus on one skill check during the next round. Each ally can give its bonus to one other ally as a free action, up to +5 on a single check. Use this ability 3 + your Charisma modifier times per day."
+        },
+        {
+          "id": "oracle-community-guardian-renewing-radiance-3",
+          "name": "Renewing Radiance",
+          "level": 3,
+          "type": "archetype",
+          "summary": "Once per day as a standard action, give each ally within 30 feet one choice on its turn during the next round. It can gain +1 sacred AC for 1 round, heal 1d6 + your Charisma bonus, or stabilize instead of healing if it is dying. The AC bonus and healing dice increase at oracle levels 7 and 14."
         }
       ]
     }
   ],
-  "modifiedFeatureIds": ["oracle-mystery-1"],
-  "optionClassSkillExclusions": ["oracle-mysteries"],
+  "modifiedFeatureIds": [
+    "oracle-mystery-1"
+  ],
+  "optionClassSkillExclusions": [
+    "oracle-mysteries"
+  ],
   "featureOverrides": [
     {
       "featureId": "oracle-mystery-1",
@@ -62,14 +73,36 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Oracle%20Community%20Guardian"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The builder tracks both daily pools, one-round ally choices, skill-bonus transfers, sacred AC, healing and stabilization. Enter the allies within range and apply their results on their sheets."
   ],
   "requirements": [
     {
       "type": "ancestry",
       "id": "halfling"
+    }
+  ],
+  "resourceAdjustments": [
+    {
+      "resourceId": "communityGuardianSpirit",
+      "label": "Spirit of Community",
+      "unit": "use",
+      "minimumLevel": 1,
+      "base": 3,
+      "abilityModifier": "charisma",
+      "signedAbilityModifier": true,
+      "hidden": true,
+      "dedicatedAction": true
+    },
+    {
+      "resourceId": "communityGuardianRadiance",
+      "label": "Renewing Radiance",
+      "unit": "use",
+      "minimumLevel": 3,
+      "base": 1,
+      "hidden": true,
+      "dedicatedAction": true
     }
   ]
 }

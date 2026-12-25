@@ -27,6 +27,7 @@ import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
+import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
@@ -3668,6 +3669,8 @@ export default function Home() {
     remaining: Math.max(0, sleeperHoldResource.maximum - sleeperHoldResource.used),
     spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
   } : undefined;
+  const communitySpiritResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianSpirit");
+  const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
   const defensiveAidResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "defensiveAid");
@@ -6018,6 +6021,16 @@ export default function Home() {
                 onNonlethalDamageChange={setNonlethalDamage}
                 onEffectsChange={setActiveEffects}
               />
+              {communitySpiritResource && <CommunityGuardianControls
+                oracleLevel={classLevelMap.oracle ?? 0}
+                charismaModifier={combat.abilityModifiers.charisma}
+                spirit={communitySpiritResource}
+                radiance={communityRadianceResource}
+                selections={selectedOptions}
+                effects={activeEffects}
+                onSelectionChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
+                onAddEffect={addActiveEffect}
+              />}
               {ancestrySpellLikeAbilities.length > 0 && <RacialSpellLikePanel
                 abilities={ancestrySpellLikeAbilities}
                 used={racialSpellLikeUses}
