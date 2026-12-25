@@ -1056,9 +1056,10 @@ export default function Home() {
       const nextHp = typeof next === "number" ? next : next(previousHp);
       const aliveBelowZero = nextHp < 0 && nextHp > -combatAbilities.constitution;
       const spiritOfNatureTriggers = natureFastHealing > 0 && change === "damage" && previousHp >= 0 && aliveBelowZero;
+      const manifestationStabilizes = (heavensManifestation || bonesManifestation) && change === "damage" && aliveBelowZero;
       return {
         hp: nextHp,
-        stable: spiritOfNatureTriggers || updateStabilization({
+        stable: spiritOfNatureTriggers || manifestationStabilizes || updateStabilization({
           previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
         }),
         pendingNatureHealing: spiritOfNatureTriggers ? { amount: natureFastHealing } : aliveBelowZero ? current.pendingNatureHealing : undefined,
@@ -1150,6 +1151,9 @@ export default function Home() {
     progressionClasses,
     selectedAlternateRacialTraitIds,
   ]);
+  const hasSpiritManifestation = progression.features.some(({ id }) => id === "shaman-manifestation-20");
+  const heavensManifestation = hasSpiritManifestation && selectedShamanSpirits.primary === "shaman-spirit-heavens";
+  const bonesManifestation = hasSpiritManifestation && selectedShamanSpirits.primary === "shaman-spirit-bones";
   const inferredArchetypeFeatChoices = useMemo(
     () => selectedArchetypes.flatMap((archetype) => {
       const classLevel = classLevelMap[archetype.classId] ?? 0;
@@ -1257,11 +1261,11 @@ export default function Home() {
     progressionClasses,
     selectedAlternateRacialTraitIds,
   ]);
+  const willAbility = allSelectedArchetypes
+    .map((archetype) => archetype.saveAbilityOverrides?.will)
+    .find((ability): ability is AbilityName => Boolean(ability));
   const baseCombat = useMemo(() => {
     const base = characterCombatStats(characterClass, level, combatAbilities, combatSize);
-    const willAbility = allSelectedArchetypes
-      .map((archetype) => archetype.saveAbilityOverrides?.will)
-      .find((ability): ability is AbilityName => Boolean(ability));
     const willModifier = willAbility ? base.abilityModifiers[willAbility] : base.abilityModifiers.wisdom;
     if (additionalCharacterClasses.length === 0) return willAbility
       ? { ...base, saves: { ...base.saves, will: base.saves.will - base.abilityModifiers.wisdom + willModifier } }
@@ -1286,7 +1290,7 @@ export default function Home() {
     };
   }, [
     combatAbilities,
-    allSelectedArchetypes,
+    willAbility,
     additionalCharacterClasses.length,
     combatSize,
     characterClass,
@@ -1574,6 +1578,7 @@ export default function Home() {
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
   const combat = useMemo(() => {
     const equipmentBonuses = equipmentCombatBonuses(effectiveInventory, shieldArmorClass);
+    const heavensSaveBonus = heavensManifestation ? Math.max(0, baseCombat.abilityModifiers.wisdom) : 0;
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))
       - combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize);
     const defensiveTrainingAdjustment = maneuverFeatIds.has("defensive-combat-training") ? level - baseCombat.baseAttackBonus : 0;
@@ -1607,21 +1612,21 @@ export default function Home() {
           selectedFeatBonuses.saves.fortitude +
           selectedArchetypeSavingThrowBonuses.fortitude +
           equipmentBonuses.saves.fortitude +
-          activeBonus("fortitude") + tenetPenalty,
+          activeBonus("fortitude") + tenetPenalty + heavensSaveBonus,
         reflex:
           baseCombat.saves.reflex +
           selectedTraitBonuses.saves.reflex +
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
           equipmentBonuses.saves.reflex +
-          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus,
+          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           equipmentBonuses.saves.will +
-          activeBonus("will") + tenetPenalty,
+          activeBonus("will") + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0),
       },
       armorClass: {
         normal:
@@ -1664,6 +1669,8 @@ export default function Home() {
   }, [
     activeEffects,
     tenetPenalty,
+    heavensManifestation,
+    willAbility,
     armorLimits.maximumDexterityBonus,
     combatSize,
     felineArmor,
@@ -4349,7 +4356,7 @@ export default function Home() {
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
   const rakeDamage = feline?.rake;
-  const combatAttacks = [...equippedWeaponAttacks(
+  const spiritAttacks = [...equippedWeaponAttacks(
     effectiveInventory,
     progression.baseAttackBonus,
     combat.abilityModifiers.strength,
@@ -4399,6 +4406,9 @@ export default function Home() {
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : [])];
+  const combatAttacks = heavensManifestation
+    ? spiritAttacks.map((attack) => ({ ...attack, automaticallyConfirmsCriticals: true }))
+    : spiritAttacks;
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
   const serializedCharacterDraft = JSON.stringify(characterDraft);
   useEffect(() => {
@@ -5742,6 +5752,7 @@ export default function Home() {
                 senses={combatSenses}
                 defenses={[
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
+                  ...(heavensManifestation ? [{ kind: "immunity" as const, value: 0, qualifier: "fear effects", source: "Heavens manifestation" }] : []),
                   ...(greaterSpirits.voidAdaptation ? [
                     { kind: "immunity" as const, value: 0, qualifier: "harm from environmental heat and cold", condition: "Endure Elements (−50°F to 140°F)", source: "Void Adaptation" },
                     { kind: "immunity" as const, value: 0, qualifier: "suffocation", source: "Void Adaptation" },
@@ -6102,6 +6113,13 @@ export default function Home() {
                 onNonlethalDamageChange={setNonlethalDamage}
                 onEffectsChange={setActiveEffects}
               />
+              {heavensManifestation && <section className="class-options" aria-label="Heavens manifestation">
+                <article>
+                  <h3>Heavens manifestation</h3>
+                  <p>Apply your Wisdom bonus once to each save. You are immune to fear effects and automatically confirm critical threats. You stabilize when you survive damage below 0 HP.</p>
+                  <p>After death, return as a star child in three days and mature over the next seven days. Resolve this reincarnation at the table.</p>
+                </article>
+              </section>}
               {greaterSpirits.powers.map((power) => <SpiritBurstControls key={power.key}
                 power={power}
                 effects={activeEffects}
