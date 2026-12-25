@@ -76,7 +76,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "The spirit and eligible hex are selectable from Oracle 3. Bonded spirit spells become bonus spells known at Oracle 4 and reset with daily spellcasting.",
-    "The GM determines compatible spirits. Cinder Dance, Stone Stability, Benefit of Wisdom, Life channeling and Healer’s Touch, and Spirit of Nature are automated. Remaining hexes and spirit powers use their tabletop rules."
+    "The GM determines compatible spirits. Cinder Dance, Stone Stability, Benefit of Wisdom, Life channeling and Healer’s Touch, Spirit of Nature, and the Flame, Stone, Waves, and Wind greater powers are automated. Remaining hexes and spirit powers use their tabletop rules."
   ],
   "modifiedFeatureIds": [
     "oracle-mystery-1"

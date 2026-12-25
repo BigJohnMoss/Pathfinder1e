@@ -157,7 +157,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -174,6 +174,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
   magicDamageReduction?: number;
+  adamantineDamageReduction?: number;
   energyImmunities?: readonly EnergyType[];
   energyResistances?: IncomingEnergyResistances;
   ironBodyActive?: boolean;
@@ -331,7 +332,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (!hasTypedDamage) setIncomingDamageType("physical");
   }, [hasTypedDamage]);
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
-  const [damageReductionBypass, setDamageReductionBypass] = useState({ magic: false, chaotic: false });
+  const [damageReductionBypass, setDamageReductionBypass] = useState({ magic: false, chaotic: false, adamantine: false });
   const [fortificationExtra, setFortificationExtra] = useState(0);
   const [preparedElementalFist, setPreparedElementalFist] = useState<PreparedElementalFist>();
   const [earthblastUsed, setEarthblastUsed] = useState(false);
@@ -559,7 +560,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const perfectBastionActive = recurringHealing.some((rule) => rule.kind === "regeneration" && rule.label === "Perfect Bastion" && recurringRuleIsActive(rule));
   const magicBypassDr = Math.max(magicDamageReduction, effects.find(({ id }) => id === bonesOfStoneMagicId)?.bonus ?? 0);
   const chaoticBypassDr = Math.max(studentOfStone?.stoneSelf ? 5 : 0, effects.find(({ id }) => id === bonesOfStoneChaoticId)?.bonus ?? 0);
-  const currentDamageReduction = Math.max(ironBodyActive ? 15 : 0, passiveDamageReduction,
+  const adamantineBypassDr = Math.max(ironBodyActive ? 15 : 0, adamantineDamageReduction);
+  const currentDamageReduction = Math.max(passiveDamageReduction,
+    damageReductionBypass.adamantine ? 0 : adamantineBypassDr,
     damageReductionBypass.magic ? 0 : magicBypassDr, damageReductionBypass.chaotic ? 0 : chaoticBypassDr,
     ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
   const resetRoundActions = (reserveSwift = false) => {
@@ -1912,9 +1915,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </label>}
       {ironBodyActive && <p className="hint">Iron Body prevents drinking and playing wind instruments. You weigh ten times as much, sink in water, and are vulnerable to special attacks against iron golems.</p>}
       {currentDamageReduction > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses damage reduction" type="checkbox" checked={damageBypassesDamageReduction} onChange={event => setDamageBypassesDamageReduction(event.target.checked)} />Damage bypasses damage reduction</label>}
-      {([["magic", magicBypassDr], ["chaotic", chaoticBypassDr]] as const).filter(([, value]) => value > 0)
+      {([["magic", magicBypassDr], ["chaotic", chaoticBypassDr], ["adamantine", adamantineBypassDr]] as const).filter(([, value]) => value > 0)
         .map(([bypass]) => <label key={bypass} className="attack-damage-toggle"><input type="checkbox" checked={damageReductionBypass[bypass]}
-          onChange={(event) => setDamageReductionBypass((current) => ({ ...current, [bypass]: event.target.checked }))} /> Incoming attack is {bypass === "magic" ? "magical" : "chaotic"}</label>)}
+          onChange={(event) => setDamageReductionBypass((current) => ({ ...current, [bypass]: event.target.checked }))} /> Incoming attack is {bypass === "magic" ? "magical" : bypass}</label>)}
       {currentRegeneration > 0 && <label className="attack-damage-toggle"><input type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />
         {perfectBastionActive ? "Damage is not from the active Bastion of Good target" : "This damage suppresses regeneration"}
       </label>}
