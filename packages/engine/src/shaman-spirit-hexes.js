@@ -33,9 +33,14 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
 }
 
 export function shamanPassiveHexes(shaman, classLevel, selectedOptions) {
-  const active = new Set((shaman?.features ?? [])
+  const active = (shaman?.features ?? [])
     .filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel)
-    .map(({ id }) => selectedOptions[id]));
+    .map(({ id }) => selectedOptions[id]);
+  return spiritHexPassives(active, classLevel);
+}
+
+export function spiritHexPassives(activeHexIds, classLevel) {
+  const active = new Set(activeHexIds);
   const cinderDance = active.has("shaman-spirit-hex-cinder-dance");
   const stoneStability = active.has("shaman-spirit-hex-stone-stability");
   return {

@@ -19,4 +19,8 @@ export function shamanPassiveHexes(
   shaman: CharacterClass | undefined,
   classLevel: number,
   selectedOptions: Record<string, string>,
+): ReturnType<typeof spiritHexPassives>;
+
+export function spiritHexPassives(
+  activeHexIds: Array<string | undefined>, classLevel: number,
 ): { cinderDance: boolean; stoneStability: boolean; benefitOfWisdom: boolean; featIds: string[] };

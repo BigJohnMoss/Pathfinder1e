@@ -24,9 +24,9 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits, spiritHexPassives } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
-import { lifeChannelUsedId, lifeSpiritId, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
+import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -218,6 +218,8 @@ const defaultAbilities = {
   charisma: 10,
 };
 const spiritGuideSpirits = optionGroups.find(({ id }) => id === "oracle-spirit-guide-spirits")?.options ?? [];
+const guideLifeChannelUsedId = "oracle-spirit-guide-life-channel-used";
+const recordedDailyUses = (value: string | undefined) => Math.max(0, Number.parseInt(value ?? "", 10) || 0);
 const spiritGuideHexes = optionGroups.find(({ id }) => id === "oracle-spirit-guide-hexes")?.options ?? [];
 const prerequisiteFeatureKey = (value: string) =>
   value
@@ -791,8 +793,17 @@ export default function Home() {
   }, [alignment, allSelectedArchetypes, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
-  const natureFastHealing = spiritOfNatureFastHealing(selectedShamanSpirits, shamanClassLevel);
-  const hasShamanLifeSpirit = selectedShamanSpirits.primary === lifeSpiritId || selectedShamanSpirits.wandering === lifeSpiritId;
+  const guideSpirit = selectedOptions[bondedSpiritFeatureId];
+  const guideHex = selectedOptions[bondedHexFeatureId];
+  const guidePassives = useMemo(() => spiritHexPassives([guideHex], oracleClassLevel), [guideHex, oracleClassLevel]);
+  const cinderDanceActive = shamanPassives.cinderDance || guidePassives.cinderDance;
+  const stoneStabilityActive = shamanPassives.stoneStability || guidePassives.stoneStability;
+  const natureFastHealing = Math.max(
+    spiritOfNatureFastHealing(selectedShamanSpirits, shamanClassLevel),
+    spiritOfNatureFastHealing({ wandering: guideSpirit }, oracleClassLevel >= 15 ? oracleClassLevel : 0),
+  );
+  const hasGuideLifeSpirit = guideSpirit === lifeSpiritId && oracleClassLevel >= 7;
+  const hasLifeSpiritChannel = hasGuideLifeSpirit || selectedShamanSpirits.primary === lifeSpiritId || selectedShamanSpirits.wandering === lifeSpiritId;
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
@@ -1310,7 +1321,7 @@ export default function Home() {
   const selectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
-      ...shamanPassives.featIds,
+      ...new Set([...shamanPassives.featIds, ...guidePassives.featIds]),
       ...progression.features.flatMap((feature) =>
         [feature.grantedFeatId, ...(feature.grantedFeatIds ?? [])].filter((featId): featId is string => Boolean(featId)),
       ),
@@ -1330,7 +1341,7 @@ export default function Home() {
         return option?.featId ? [option.featId] : [];
       }),
     ],
-    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds],
+    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds, guidePassives.featIds],
   );
   const selectedClassFeatChoiceEntries = useMemo(
     () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
@@ -1740,7 +1751,7 @@ export default function Home() {
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => characterLandSpeed(
-      (felineSpeed ?? racialBaseSpeed) + (shamanPassives.cinderDance ? 10 : 0),
+      (felineSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0),
       armorCategory,
       equipmentLoad,
       allSelectedArchetypes,
@@ -1765,7 +1776,7 @@ export default function Home() {
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame, shamanPassives.cinderDance]);
+  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -1985,7 +1996,7 @@ export default function Home() {
             ];
           }),
           ...selectedOptionFeatureIds,
-          ...(hasShamanLifeSpirit ? ["channel-energy-1", "channel-energy"] : []),
+          ...(hasLifeSpiritChannel ? ["channel-energy-1", "channel-energy"] : []),
         ]),
       ],
       spellIds: featSpellIds,
@@ -2014,7 +2025,7 @@ export default function Home() {
       featSpellLevels,
       grantedArmorFeatIds,
       hasPlanarOracleCapstone,
-      hasShamanLifeSpirit,
+      hasLifeSpiritChannel,
       level,
       progression.baseAttackBonus,
       progression.features,
@@ -2169,11 +2180,20 @@ export default function Home() {
     return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
   }, [allSelectedArchetypes, effectiveRacialTraits, skillRanks]);
   const lifeSpirit = shamanLifeSpirit(selectedShamanSpirits, shamanClassLevel, combat.abilityModifiers.charisma);
+  const guideLifeSpirit = hasGuideLifeSpirit
+    ? lifeSpiritProgression(oracleClassLevel, combat.abilityModifiers.charisma, { greater: oracleClassLevel >= 15 })
+    : undefined;
+  const lifeSpiritSources = [
+    { title: "Life spirit", progression: lifeSpirit, channelKey: lifeChannelUsedId, quickKey: quickHealingUsedId },
+    { title: "Spirit Guide Life spirit", progression: guideLifeSpirit, channelKey: guideLifeChannelUsedId },
+  ];
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
     const baseAbility = effectiveArchetypeSkillAbility(allSelectedArchetypes, classLevelMap, skill.name, skill.ability);
-    const ability = shamanPassives.benefitOfWisdom && baseAbility === "intelligence" &&
+    const shamanAbility = shamanPassives.benefitOfWisdom && baseAbility === "intelligence" &&
       combatAbilities.wisdom >= combatAbilities.intelligence ? "wisdom" : baseAbility;
+    const ability = guidePassives.benefitOfWisdom && baseAbility === "intelligence" &&
+      combatAbilities.charisma >= combatAbilities[shamanAbility] ? "charisma" : shamanAbility;
     const result = skillTotal(
       skillCharacterClass,
       skill,
@@ -2193,7 +2213,7 @@ export default function Home() {
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
-        (skill.name === "Heal" ? lifeSpirit?.healBonus ?? 0 : 0) +
+        (skill.name === "Heal" ? Math.max(lifeSpirit?.healBonus ?? 0, guideLifeSpirit?.healBonus ?? 0) : 0) +
         (ability === "charisma" && skill.name !== "Intimidate" ? oracleCurse.charismaSkillPenalty : 0) +
         (wieldingBlackBlade && ["Perception", "Sense Motive"].includes(skill.name) ? (ranks >= 10 ? 4 : 2) : 0),
     };
@@ -3734,7 +3754,7 @@ export default function Home() {
   };
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "oracle") setSelectedOptions((current) => Object.fromEntries(
-      Object.entries(current).filter(([id]) => id !== bondedSpiritFeatureId && id !== bondedHexFeatureId),
+      Object.entries(current).filter(([id]) => id !== bondedSpiritFeatureId && id !== bondedHexFeatureId && id !== guideLifeChannelUsedId),
     ));
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
@@ -5951,7 +5971,7 @@ export default function Home() {
                   trainingByWeapon,
                   maneuverTraining,
                   strengthOfStone: groundedStone,
-                  shamanStoneStability: shamanPassives.stoneStability,
+                  shamanStoneStability: stoneStabilityActive,
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
@@ -6291,16 +6311,18 @@ export default function Home() {
               {natureFastHealing > 0 && <section className="class-options" aria-label="Spirit of Nature">
                 <article><h3>Spirit of Nature</h3><p>When damage brings you below 0 HP and you survive, stabilize and gain fast healing {natureFastHealing} for 1d4 rounds.</p></article>
               </section>}
-              {lifeSpirit && <ShamanLifeSpirit
-                progression={lifeSpirit}
-                channelUsed={Math.max(0, Number.parseInt(selectedOptions[lifeChannelUsedId] ?? "", 10) || 0)}
-                quickUsed={Math.max(0, Number.parseInt(selectedOptions[quickHealingUsedId] ?? "", 10) || 0)}
+              {lifeSpiritSources.flatMap(({ title, progression, channelKey, quickKey }) => progression ? [<ShamanLifeSpirit
+                key={channelKey}
+                title={title}
+                progression={progression}
+                channelUsed={recordedDailyUses(selectedOptions[channelKey])}
+                quickUsed={quickKey ? recordedDailyUses(selectedOptions[quickKey]) : 0}
                 onSpend={(channels, quick) => setSelectedOptions((current) => ({
                   ...current,
-                  ...(channels ? { [lifeChannelUsedId]: String(Math.max(0, Number.parseInt(current[lifeChannelUsedId] ?? "", 10) || 0) + channels) } : {}),
-                  ...(quick ? { [quickHealingUsedId]: String(Math.max(0, Number.parseInt(current[quickHealingUsedId] ?? "", 10) || 0) + quick) } : {}),
+                  ...(channels ? { [channelKey]: String(recordedDailyUses(current[channelKey]) + channels) } : {}),
+                  ...(quick && quickKey ? { [quickKey]: String(recordedDailyUses(current[quickKey]) + quick) } : {}),
                 }))}
-              />}
+              />] : [])}
               <CompanionManager
                 companions={companionDescriptors}
                 states={companions}
