@@ -674,6 +674,7 @@ for (const [index, url] of archetypeUrls.entries()) {
   if (archetype.prohibitedCompanionKinds !== undefined && (!Array.isArray(archetype.prohibitedCompanionKinds) || new Set(archetype.prohibitedCompanionKinds).size !== archetype.prohibitedCompanionKinds.length || archetype.prohibitedCompanionKinds.some((kind) => !["animal", "mount", "familiar", "eidolon", "drake", "phantom"].includes(kind)))) errors.push(`${file}: prohibitedCompanionKinds is invalid`);
   const resourceIds = new Set();
   for (const adjustment of archetype.resourceAdjustments ?? []) {
+    if (adjustment.signedAbilityModifier !== undefined && (typeof adjustment.signedAbilityModifier !== "boolean" || !adjustment.abilityModifier)) errors.push(`${file}: resource adjustment has an invalid signedAbilityModifier flag`);
     const prefix = `${file}:${adjustment?.resourceId ?? "unknown resource"}`;
     if (!adjustment || typeof adjustment.resourceId !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(adjustment.resourceId) || resourceIds.has(adjustment.resourceId)) errors.push(`${prefix} has an invalid or duplicate resourceId`);
     else resourceIds.add(adjustment.resourceId);

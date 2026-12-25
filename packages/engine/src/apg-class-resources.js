@@ -89,9 +89,8 @@ export function applyArchetypeResourceAdjustments(maximums, archetypes, level, a
       : boundedLevel(effectiveClassLevel);
     const interval = Math.max(1, Math.trunc(adjustment.interval ?? 1));
     const intervals = Math.floor((progressionLevel - (adjustment.minimumLevel ?? 1)) / interval);
-    const abilityBonus = adjustment.abilityModifier
-      ? nonNegativeModifier(abilityModifiers[adjustment.abilityModifier]) * (adjustment.abilityMultiplier ?? 1)
-      : 0;
+    const modifier = adjustment.abilityModifier ? Math.trunc(Number(abilityModifiers[adjustment.abilityModifier]) || 0) : 0;
+    const abilityBonus = (adjustment.signedAbilityModifier ? modifier : Math.max(0, modifier)) * (adjustment.abilityMultiplier ?? 1);
     const tableMaximum = adjustment.maximumByLevel?.filter(entry => entry.level <= progressionLevel).sort((left, right) => left.level - right.level).at(-1)?.maximum;
     const base = adjustment.baseByLevel?.findLast((step) => step.level <= progressionLevel)?.base ?? adjustment.base;
     const bonusUses = (adjustment.bonusUseOptionIds ?? []).filter((id) => context.selectedOptionIds?.includes(id)).length;
