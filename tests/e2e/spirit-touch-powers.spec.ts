@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+
+test("spirit touch attacks roll against touch AC and track separate daily uses", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const flame = page.getByRole("region", { name: "Touch of Flame (Shaman)", exact: true });
+  const acid = page.getByRole("region", { name: "Touch of Acid (Shaman)", exact: true });
+  const primary = combo("Spirit level 1");
+  const wandering = combo("Wandering Spirit level 4");
+  await combo("Class").selectOption("shaman");
+  await page.getByLabel("Charisma base score").fill("8");
+  await tab("Features");
+  await primary.selectOption("shaman-spirit-flame");
+  await tab("Actions");
+  await expect(flame.getByLabel("Touch of Flame uses")).toHaveText("2/2 uses remaining");
+  await page.evaluate(() => { Math.random = () => 0; });
+  await flame.getByRole("button", { name: "Use Touch of Flame (standard action)" }).click();
+  await expect(flame.getByLabel("Touch of Flame result")).toContainText("Miss.");
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await flame.getByRole("button", { name: "Use Touch of Flame (standard action)" }).click();
+  await expect(flame.getByLabel("Touch of Flame result")).toContainText("Critical hit. 12 fire damage.");
+  await expect(flame.getByRole("button", { name: "Use Touch of Flame (standard action)" })).toBeDisabled();
+
+  await level.fill("4");
+  await tab("Features");
+  await wandering.selectOption("shaman-spirit-stone");
+  await tab("Actions");
+  await expect(acid.getByLabel("Touch of Acid uses")).toHaveText("2/2 uses remaining");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(flame.getByLabel("Touch of Flame uses")).toHaveText("0/2 uses remaining");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(flame.getByLabel("Touch of Flame uses")).toHaveText("2/2 uses remaining");
+
+  await tab("Features");
+  await primary.selectOption("shaman-spirit-bones");
+  await wandering.selectOption("shaman-spirit-wind");
+  await tab("Actions");
+  const grave = page.getByRole("region", { name: "Touch of the Grave (Shaman)", exact: true });
+  await expect(page.getByRole("region", { name: "Shocking Touch (Shaman)" })).toBeVisible();
+  await grave.getByLabel("Heal a willing undead creature").check();
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await grave.getByRole("button", { name: "Use Touch of the Grave (standard action)" }).click();
+  await expect(grave.getByLabel("Touch of the Grave result")).toHaveText("Restore 5 HP to the willing undead creature.");
+
+  await combo("Class").selectOption("oracle");
+  await combo("Archetype").selectOption("oracle-spirit-guide");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Bonded Spirit level 3").selectOption("shaman-spirit-waves");
+  await tab("Actions");
+  const waves = page.getByRole("region", { name: "Wave Strike (Oracle)", exact: true });
+  await expect(waves).toHaveCount(0);
+  await level.fill("7");
+  await button("Use Wave Strike (standard action)").click();
+  await expect(waves.getByLabel("Wave Strike result")).toContainText("7 nonlethal damage. Push the target 5 feet");
+});
