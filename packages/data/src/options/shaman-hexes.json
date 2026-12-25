@@ -162,7 +162,7 @@
     {
       "id": "shaman-spirit-hex-cinder-dance",
       "name": "Cinder Dance",
-      "benefit": "Increase base speed by 10 feet and gain Nimble Moves and Acrobatic Steps at higher levels.",
+      "benefit": "Increase base speed by 10 feet. Gain Nimble Moves at Shaman 5 and Acrobatic Steps at Shaman 10.",
       "shamanHexSpiritIds": [
         "shaman-spirit-flame"
       ]
@@ -282,7 +282,7 @@
     {
       "id": "shaman-spirit-hex-benefit-of-wisdom",
       "name": "Benefit of Wisdom",
-      "benefit": "Use Wisdom in place of Intelligence for Knowledge checks.",
+      "benefit": "Use Wisdom in place of Intelligence for any Intelligence-based skill check.",
       "shamanHexSpiritIds": [
         "shaman-spirit-lore"
       ]
@@ -378,7 +378,7 @@
     {
       "id": "shaman-spirit-hex-stone-stability",
       "name": "Stone Stability",
-      "benefit": "Resist bull rush and trip while on the ground, and gain trip feats as you advance.",
+      "benefit": "Gain +4 CMD against bull rush and trip while grounded. Gain Improved Trip at Shaman 5 and Greater Trip at Shaman 10.",
       "shamanHexSpiritIds": [
         "shaman-spirit-stone"
       ]

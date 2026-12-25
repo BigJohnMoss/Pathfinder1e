@@ -24,7 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { lifeChannelUsedId, lifeSpiritId, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -771,6 +771,7 @@ export default function Home() {
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
   }, [alignment, allSelectedArchetypes, classLevels, progressionClasses, shamanClassLevel, shamanHexes, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
+  const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
   const hasShamanLifeSpirit = selectedShamanSpirits.primary === lifeSpiritId || selectedShamanSpirits.wandering === lifeSpiritId;
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
@@ -1286,6 +1287,7 @@ export default function Home() {
   const selectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
+      ...shamanPassives.featIds,
       ...progression.features.flatMap((feature) =>
         [feature.grantedFeatId, ...(feature.grantedFeatIds ?? [])].filter((featId): featId is string => Boolean(featId)),
       ),
@@ -1305,7 +1307,7 @@ export default function Home() {
         return option?.featId ? [option.featId] : [];
       }),
     ],
-    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants],
+    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds],
   );
   const selectedClassFeatChoiceEntries = useMemo(
     () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
@@ -1715,7 +1717,7 @@ export default function Home() {
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => characterLandSpeed(
-      felineSpeed ?? racialBaseSpeed,
+      (felineSpeed ?? racialBaseSpeed) + (shamanPassives.cinderDance ? 10 : 0),
       armorCategory,
       equipmentLoad,
       allSelectedArchetypes,
@@ -1740,7 +1742,7 @@ export default function Home() {
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame]);
+  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame, shamanPassives.cinderDance]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -2146,7 +2148,9 @@ export default function Home() {
   const lifeSpirit = shamanLifeSpirit(selectedShamanSpirits, shamanClassLevel, combat.abilityModifiers.charisma);
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
-    const ability = effectiveArchetypeSkillAbility(allSelectedArchetypes, classLevelMap, skill.name, skill.ability);
+    const baseAbility = effectiveArchetypeSkillAbility(allSelectedArchetypes, classLevelMap, skill.name, skill.ability);
+    const ability = shamanPassives.benefitOfWisdom && baseAbility === "intelligence" &&
+      combatAbilities.wisdom >= combatAbilities.intelligence ? "wisdom" : baseAbility;
     const result = skillTotal(
       skillCharacterClass,
       skill,
@@ -5673,6 +5677,8 @@ export default function Home() {
                   ...oracleCurse.conditionalModifiers,
                 ]}
               >
+                {(maneuverFeatIds.has("nimble-moves") || maneuverFeatIds.has("acrobatic-steps")) &&
+                  <p aria-label="Difficult terrain allowance">Treat up to {(maneuverFeatIds.has("nimble-moves") ? 5 : 0) + (maneuverFeatIds.has("acrobatic-steps") ? 15 : 0)} feet of difficult terrain as normal each round.</p>}
                 {hasPlanarOracleCapstone && associatedPlane && <section aria-label="Planar Oracle Final Revelation">
                 <label><input type="checkbox" checked={onAssociatedPlane} onChange={(event) =>
                   updateClassOption("oracle-planar-oracle-current-plane", event.target.checked ? associatedPlane.id : "")} /> Currently on {associatedPlane.name}</label>
@@ -5902,6 +5908,7 @@ export default function Home() {
                   trainingByWeapon,
                   maneuverTraining,
                   strengthOfStone: groundedStone,
+                  shamanStoneStability: shamanPassives.stoneStability,
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
