@@ -6,12 +6,11 @@
   "replacesText": "Spirit Magic; Deliver Touch Spells",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Controlling Magic replaces the primary spirit’s spell list, keeps its other powers, and shares the normal spirit magic slots with wandering spirit spells. Spirit Surge delivery through the spirit animal follows the tabletop rules."
   ],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-magic-1"
       ],
       "features": [
