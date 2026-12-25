@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { rollDice } from "../../../packages/engine/src/index.js";
-import { elementalSpiritCooldownPrefix, elementalSpiritUsedPrefix, type ElementalSpiritPower } from "../../../packages/engine/src/elemental-spirit-powers.js";
+import { spiritBurstCooldownPrefix, spiritBurstUsedPrefix, type SpiritBurstPower } from "../../../packages/engine/src/greater-spirit-powers.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 
-export function ElementalSpiritControls({ power, effects, selections, onSpend, onAddEffect }: {
-  power: ElementalSpiritPower;
+export function SpiritBurstControls({ power, effects, selections, onSpend, onAddEffect }: {
+  power: SpiritBurstPower;
   effects: ActiveEffect[];
   selections: Record<string, string>;
   onSpend: (id: string, value: string) => void;
   onAddEffect: (effect: ActiveEffect) => void;
 }) {
   const [result, setResult] = useState("");
-  const usedId = elementalSpiritUsedPrefix + power.key;
+  const usedId = spiritBurstUsedPrefix + power.key;
   const used = Math.max(0, Number.parseInt(selections[usedId] ?? "", 10) || 0);
   const remaining = Math.max(0, 3 - used);
-  const cooldownId = elementalSpiritCooldownPrefix + power.key;
+  const cooldownId = spiritBurstCooldownPrefix + power.key;
   const cooldown = effects.find(({ id }) => id === cooldownId)?.roundsRemaining ?? 0;
   const activate = () => {
     if (!remaining || cooldown) return;

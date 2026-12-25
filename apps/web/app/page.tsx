@@ -5,7 +5,7 @@ import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { updateStabilization, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { activeResistEnergy, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
 import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ancestries,
   archetypes as compactArchetypes,
@@ -28,8 +28,8 @@ import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, 
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
-import { elementalSpiritCooldownPrefix, elementalSpiritPowers, elementalSpiritUsedPrefix } from "../../../packages/engine/src/elemental-spirit-powers.js";
-import { ElementalSpiritControls } from "./elemental-spirit-controls";
+import { spiritBurstCooldownPrefix, greaterSpiritPowers, spiritBurstUsedPrefix } from "../../../packages/engine/src/greater-spirit-powers.js";
+import { SpiritBurstControls } from "./spirit-burst-controls";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -1719,18 +1719,20 @@ export default function Home() {
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
-  const elementalSpirits = elementalSpiritPowers({
+  const greaterSpirits = greaterSpiritPowers({
     shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel,
     oracleSpirit: guideSpirit, oracleLevel: oracleClassLevel, wisdomModifier: combat.abilityModifiers.wisdom,
   });
-  const elementalDr = Math.max(0, ...elementalSpirits.defenses.filter(({ kind }) => kind === "damageReduction").map(({ value }) => value));
+  const spiritDamageReduction = (bypass: string) => Math.max(0, ...greaterSpirits.defenses
+    .filter(({ kind, qualifier }) => kind === "damageReduction" && qualifier === bypass)
+    .map(({ value }) => value));
   const incomingEnergyResistances: IncomingEnergyResistances = { ...resilienceEnergy };
   const incomingEnergyImmunities = resistEnergyTypes.filter((energy) =>
     selectedArchetypeDefenses.some(({ kind, qualifier, condition }) => !condition && kind === "immunity" && qualifier === energy));
   for (const energy of resistEnergyTypes) {
     const resistance = Math.max(0,
       ...ancestryEnergyDefenses.filter(({ qualifier }) => qualifier === energy).map(({ value }) => value),
-      ...elementalSpirits.defenses.filter(({ kind, qualifier }) => kind === "energyResistance" && qualifier === energy).map(({ value }) => value),
+      ...greaterSpirits.defenses.filter(({ kind, qualifier }) => kind === "energyResistance" && qualifier === energy).map(({ value }) => value),
       ...selectedArchetypeDefenses.filter(({ kind, qualifier, condition }) => !condition && kind === "energyResistance" && qualifier === energy).map(({ value }) => value));
     if (resistance) incomingEnergyResistances[energy] = Math.max(incomingEnergyResistances[energy] ?? 0, resistance);
   }
@@ -1753,7 +1755,7 @@ export default function Home() {
     : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
     : normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0);
-  const normalSwimSpeed = elementalSpirits.grantsSwim
+  const normalSwimSpeed = greaterSpirits.grantsSwim
     ? Math.max(feline ? 0 : ancestry.swimSpeed ?? 0, (felineSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
     : feline ? undefined : ancestry.swimSpeed;
   const swimSpeed = normalSwimSpeed === undefined ? undefined
@@ -3765,10 +3767,10 @@ export default function Home() {
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
-        Object.entries(current).filter(([id]) => !id.startsWith(`${elementalSpiritUsedPrefix}${resourceClassId}-`)),
+        Object.entries(current).filter(([id]) => !id.startsWith(`${spiritBurstUsedPrefix}${resourceClassId}-`)),
       ));
       setActiveEffects((current) => current.filter(({ id }) =>
-        !id.startsWith(`${elementalSpiritCooldownPrefix}${resourceClassId}-`),
+        !id.startsWith(`${spiritBurstCooldownPrefix}${resourceClassId}-`),
       ));
     }
     if (resourceClassId === "oracle") setSelectedOptions((current) => Object.fromEntries(
@@ -5383,6 +5385,26 @@ export default function Home() {
     );
   };
 
+  const combatSenses: NonNullable<ComponentProps<typeof CombatPanel>["senses"]> = [
+    ...(feline ? [
+      { sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Guardian Feline" },
+      { sense: "scent", label: "Scent", operation: "grant" as const, source: "Guardian Feline" },
+      ...(feline.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: feline.darkvision, source: "Guardian Feline" }] : []),
+    ] : ancestrySenses),
+    ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
+    ...oracleCurse.senses,
+    ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
+    ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
+  ];
+  if (greaterSpirits.voidAdaptation) {
+    const priorDarkvision = Math.max(0, ...combatSenses.filter(({ sense, operation }) =>
+      sense === "darkvision" && operation === "grant").map(({ range }) => range ?? 0));
+    combatSenses.push({
+      sense: "darkvision", label: "Darkvision", operation: "grant",
+      range: priorDarkvision ? priorDarkvision + 30 : 60, source: "Void Adaptation",
+    }, { sense: "see-in-darkness", label: "See in supernatural darkness", operation: "grant", source: "Void Adaptation" });
+  }
+
   return (
     <main id="character-builder-main" tabIndex={-1}>
       <CharacterWorkspace
@@ -5717,17 +5739,13 @@ export default function Home() {
                 } : landSpeed}
                 armorLimits={armorLimits}
                 equipmentAttackPenalty={equipmentAttackPenalty}
-                senses={[
-                  ...(feline ? [
-                    { sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Guardian Feline" },
-                    { sense: "scent", label: "Scent", operation: "grant" as const, source: "Guardian Feline" },
-                    ...(feline.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: feline.darkvision, source: "Guardian Feline" }] : []),
-                  ] : ancestrySenses), ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"), ...oracleCurse.senses,
-                  ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
-                  ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
-                ]}
+                senses={combatSenses}
                 defenses={[
-                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...elementalSpirits.defenses,
+                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
+                  ...(greaterSpirits.voidAdaptation ? [
+                    { kind: "immunity" as const, value: 0, qualifier: "harm from environmental heat and cold", condition: "Endure Elements (−50°F to 140°F)", source: "Void Adaptation" },
+                    { kind: "immunity" as const, value: 0, qualifier: "suffocation", source: "Void Adaptation" },
+                  ] : []),
                   ...(improvedAcidResistance ? [{ kind: "energyResistance" as const, value: shaitanAcidResistance, qualifier: "acid", source: "Shaitan Skin" }] : []),
                   ...(hasHoneBody && (honeBodyDiseaseWard || honeBodyPassive) ? [{
                     kind: "immunity" as const, value: 0,
@@ -5803,8 +5821,8 @@ export default function Home() {
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
-                magicDamageReduction={magicDamageReduction}
-                adamantineDamageReduction={elementalDr}
+                magicDamageReduction={Math.max(magicDamageReduction, spiritDamageReduction("magic"))}
+                adamantineDamageReduction={spiritDamageReduction("adamantine")}
                 energyImmunities={incomingEnergyImmunities}
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
@@ -6084,7 +6102,7 @@ export default function Home() {
                 onNonlethalDamageChange={setNonlethalDamage}
                 onEffectsChange={setActiveEffects}
               />
-              {elementalSpirits.powers.map((power) => <ElementalSpiritControls key={power.key}
+              {greaterSpirits.powers.map((power) => <SpiritBurstControls key={power.key}
                 power={power}
                 effects={activeEffects}
                 selections={selectedOptions}
