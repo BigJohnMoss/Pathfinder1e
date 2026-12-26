@@ -1,4 +1,5 @@
 import { shamanHexMatchesSpirit, shamanSpirits } from "./shaman-spirit-hexes.js";
+import { spellHasDescriptor } from "./spell-modifiers.js";
 
 const luckMagicId = "shaman-serendipity-shaman-luck-magic-1";
 const replacementLists = Object.entries({
@@ -53,7 +54,9 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
   for (const { id } of extraLists) selectedIds.add(id);
   const availableSpiritLists = [...extraLists, ...spiritOptions];
   const slots = Array.from({ length: maximumSpellLevel }, (_, index) => ({ level: index + 1, base: 1, bonus: 0, count: 1 }));
-  return { slots, spells: spiritMagicSpellList(availableSpiritLists, selectedIds, maximumSpellLevel, spells, "shaman") };
+  const benefactor = shaman.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1");
+  const spiritSpells = spiritMagicSpellList(availableSpiritLists, selectedIds, maximumSpellLevel, spells, "shaman");
+  return { slots, spells: benefactor ? spiritSpells.filter((spell) => !spellHasDescriptor(spell, "curse")) : spiritSpells };
 }
 
 export function spiritMagicSpellList(spiritOptions, selectedIds, maximumSpellLevel, spells, classId) {

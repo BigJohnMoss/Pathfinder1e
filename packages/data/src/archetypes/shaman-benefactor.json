@@ -6,30 +6,29 @@
   "replacesText": "Spellcasting; Hexes;",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Keeps both spirit bonds and standard hex slots. Benefactor Ethos excludes curse spells, and Benefactor Hexes restricts curse effects while opening Boon Reservoir, the three Expanded Boon choices, and Suppress Curse. The ritual and suppression effects are available as rules reference."
+  ],
+  "modifiedFeatureIds": [
+    "shaman-hex-2", "shaman-hex-4", "shaman-wandering-hex-6", "shaman-hex-8",
+    "shaman-hex-10", "shaman-hex-12", "shaman-wandering-hex-14", "shaman-hex-16",
+    "shaman-hex-18", "shaman-hex-20"
   ],
   "replacements": [
     {
       "featureIds": [
-        "shaman-hex-2",
-        "shaman-hex-4",
-        "shaman-hex-8",
-        "shaman-hex-10",
-        "shaman-hex-12",
-        "shaman-hex-16",
-        "shaman-hex-18",
-        "shaman-hex-20",
-        "shaman-spirit-1",
-        "shaman-spirit-animal-1",
-        "shaman-spirit-magic-1",
-        "shaman-wandering-spirit-4",
-        "shaman-wandering-hex-6",
-        "shaman-greater-spirit-10",
-        "shaman-wandering-hex-14",
-        "shaman-true-spirit-16",
-        "shaman-manifestation-20"
+        "shaman-hex-2"
       ],
       "features": [
+        {
+          "id": "shaman-hex-2",
+          "name": "Hex",
+          "level": 2,
+          "type": "selectable",
+          "summary": "Choose a general or spirit hex.",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-hexes",
+          "progressionKey": "shaman-hex"
+        },
         {
           "id": "shaman-benefactor-benefactor-ethos-1",
           "name": "Benefactor Ethos",

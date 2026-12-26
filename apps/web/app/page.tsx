@@ -2648,6 +2648,10 @@ export default function Home() {
                       )
                     : [];
     const deityDomains = selectedDeitiesByClass.get(featureClassId)?.domains;
+    const priorShamanHexIds = feature.optionGroupId === "shaman-hexes"
+      ? new Set(spiritShaman?.features.filter((entry) => entry.optionGroupId === "shaman-hexes" && entry.level < feature.level)
+        .map(({ id }) => selectedOptions[id]))
+      : undefined;
     const options =
       feature.requiredOptionId &&
       !selectedIds.includes(feature.requiredOptionId)
@@ -2657,7 +2661,7 @@ export default function Home() {
               shamanHexSpiritIds?.includes(selectedOptions[bondedSpiritFeatureId]))
         : featureClassId === "shaman" && feature.optionGroupId === "shaman-hexes"
           ? (baseOptions as CharacterOption[]).filter((option) =>
-              shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex") &&
+              shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex", priorShamanHexIds) &&
               (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
         : feature.progressionKey === "shaman-wandering-spirit"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||

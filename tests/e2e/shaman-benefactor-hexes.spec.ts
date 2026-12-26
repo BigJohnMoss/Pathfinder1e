@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+
+test("Benefactor keeps its spirits and applies curse and Boon Reservoir restrictions", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const archetype = combo("Archetype");
+  const firstHex = combo("Hex level 2");
+  const nextHex = combo("Hex level 4");
+  const wanderingHex = combo("Wandering Hex level 6");
+  const option = (id: string) => `option[value="${id}"]`;
+  const boon = "shaman-benefactor-hex-boon-reservoir";
+  const expandedAttack = "shaman-benefactor-hex-expanded-boon-attack";
+  const expandedSkill = "shaman-benefactor-hex-expanded-boon-skill";
+
+  await combo("Class").selectOption("shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Spirit level 1").selectOption("shaman-spirit-heavens");
+  await combo("Wandering Spirit level 4").selectOption("shaman-spirit-flame");
+  await firstHex.selectOption("shaman-spirit-hex-enveloping-void");
+  await wanderingHex.selectOption("shaman-spirit-hex-flame-curse");
+  await tab("Spells");
+  const search = page.getByLabel("Search spells");
+  await search.fill("Itching Curse");
+  await expect(button("Add Itching Curse")).toBeEnabled();
+
+  await archetype.selectOption("shaman-benefactor");
+  await expect(button("Add Itching Curse")).toHaveCount(0);
+  await search.fill("Remove Curse");
+  await expect(button("Add Remove Curse")).toBeEnabled();
+  const spirit = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  await expect(spirit.getByRole("button", { name: "Cast Color Spray", exact: true })).toBeEnabled();
+  await expect(spirit.getByRole("button", { name: "Cast Burning Hands", exact: true })).toBeEnabled();
+
+  await tab("Features");
+  await expect(combo("Spirit level 1")).toHaveValue("shaman-spirit-heavens");
+  await expect(combo("Wandering Spirit level 4")).toHaveValue("shaman-spirit-flame");
+  await expect(combo("Spirit Animal level 1")).toBeVisible();
+  await expect(firstHex).toHaveValue("");
+  await expect(wanderingHex).toHaveValue("");
+  await expect(firstHex.locator(option("shaman-spirit-hex-enveloping-void"))).toHaveCount(0);
+  await expect(wanderingHex.locator(option("shaman-spirit-hex-flame-curse"))).toHaveCount(0);
+  await expect(wanderingHex.locator(option("shaman-benefactor-hex-suppress-curse"))).toHaveCount(1);
+  await expect(nextHex.locator(option(expandedAttack))).toHaveCount(0);
+  await firstHex.selectOption(boon);
+  await nextHex.selectOption(expandedAttack);
+  await expect(wanderingHex.locator(option(expandedAttack))).toHaveCount(0);
+  await wanderingHex.selectOption(expandedSkill);
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(nextHex).toHaveValue(expandedAttack);
+  await expect(wanderingHex).toHaveValue(expandedSkill);
+  await firstHex.selectOption("shaman-hex-healing");
+  await expect(nextHex).toHaveValue("");
+  await expect(wanderingHex).toHaveValue("");
+});
