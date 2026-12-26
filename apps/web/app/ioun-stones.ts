@@ -56,10 +56,12 @@ export function iounStoneBonuses(stones: IounStone[]) {
   const abilityEnhancements: Partial<Record<AbilityName, number>> = {};
   const featIds = new Set<string>();
   let armorClassInsight = 0;
+  let casterLevel = 0;
   for (const { iounStone } of stones) {
     if (iounStone.abilityEnhancement) abilityEnhancements[iounStone.abilityEnhancement] = 2;
     if (iounStone.featId) featIds.add(iounStone.featId);
     armorClassInsight = Math.max(armorClassInsight, iounStone.armorClassInsight ?? 0);
+    casterLevel = Math.max(casterLevel, iounStone.casterLevelBonus ?? 0);
   }
-  return { abilityEnhancements, armorClassInsight, featIds: [...featIds] };
+  return { abilityEnhancements, armorClassInsight, casterLevel, featIds: [...featIds] };
 }

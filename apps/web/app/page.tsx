@@ -939,6 +939,12 @@ export default function Home() {
     effectiveSpellcastingLevelMap[characterClass.id] ?? primaryClassLevel;
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
+  const casterLevelBonus = iounBonuses.casterLevel;
+  const casterLevelsForActions = useMemo(() => casterLevelBonus
+    ? Object.fromEntries(Object.entries(effectiveSpellcastingLevelMap).map(([id, value]) => [id, value > 0 ? value + casterLevelBonus : value]))
+    : effectiveSpellcastingLevelMap, [casterLevelBonus, effectiveSpellcastingLevelMap]);
+  const spellCasterLevel = (casterClassId: string, spellcastingLevel: number) =>
+    concentrationCasterLevel(casterClassId, spellcastingLevel) + casterLevelBonus;
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
   const effectiveAlternateRacialTraits = useMemo(() => {
     const selectedIds = normalizeSelectedAlternateRacialTraits(selectedAlternateRacialTraitIds, ancestry.alternateTraits ?? []);
@@ -4082,7 +4088,7 @@ export default function Home() {
     + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + eldritchSurgeCasterLevelBonus;
   const grappleCastingRules = (castingClass: CharacterClass, spellcastingLevel: number, ability: AbilityName | null): GrappleCastingRules => ({
     condition: grappleCastingCondition,
-    modifier: concentrationCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
+    modifier: spellCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
     divine: spellcastingTradition(castingClass) === "divine",
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
@@ -4119,7 +4125,7 @@ export default function Home() {
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
       classId={characterClass.spellListClassId ?? characterClass.id}
       className={characterClass.name}
-      casterLevel={concentrationCasterLevel(characterClass.id, primarySpellcastingLevel) + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+      casterLevel={spellCasterLevel(characterClass.id, primarySpellcastingLevel) + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
       castingAbilityName={
         castingAbility ? labels[castingAbility] : "casting ability"
       }
@@ -4152,7 +4158,7 @@ export default function Home() {
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
       classId={characterClass.spellListClassId ?? characterClass.id}
       className={characterClass.name}
-      casterLevel={concentrationCasterLevel(characterClass.id, primarySpellcastingLevel) + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+      casterLevel={spellCasterLevel(characterClass.id, primarySpellcastingLevel) + (characterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
       castingAbilityName={
         castingAbility ? labels[castingAbility] : "casting ability"
       }
@@ -4197,7 +4203,7 @@ export default function Home() {
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
         classId={secondaryCharacterClass.spellListClassId ?? secondaryCharacterClass.id}
         className={secondaryCharacterClass.name}
-        casterLevel={concentrationCasterLevel(secondaryCharacterClass.id, secondarySpellcastingLevel) + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+        casterLevel={spellCasterLevel(secondaryCharacterClass.id, secondarySpellcastingLevel) + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
         castingAbilityName={
           secondaryCastingAbility
             ? labels[secondaryCastingAbility]
@@ -4232,7 +4238,7 @@ export default function Home() {
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
         classId={secondaryCharacterClass.spellListClassId ?? secondaryCharacterClass.id}
         className={secondaryCharacterClass.name}
-        casterLevel={concentrationCasterLevel(secondaryCharacterClass.id, secondarySpellcastingLevel) + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
+        casterLevel={spellCasterLevel(secondaryCharacterClass.id, secondarySpellcastingLevel) + (secondaryCharacterClass.id === "arcanist" ? eldritchSurgeCasterLevelBonus : 0)}
         castingAbilityName={
           secondaryCastingAbility
             ? labels[secondaryCastingAbility]
@@ -4280,6 +4286,7 @@ export default function Home() {
         arcaneSpellFailureChance={arcaneSpellFailureChance(extraActiveClass, extraActiveClassLevel.level)}
         spells={spells}
         earnedClassLevel={extraActiveClassLevel.level}
+        casterLevelBonus={casterLevelBonus}
         additionalBaseSpells={extraActiveClass.id === "shaman" ? fluidMagic : undefined}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
@@ -6187,7 +6194,7 @@ export default function Home() {
                     modifier: combat.saves[save] + bonus,
                     description: sources.join(", "),
                   })),
-                  { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(effectiveSpellcastingLevelMap)) + eldritchSurgeCasterLevelBonus },
+                  { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(casterLevelsForActions)) + eldritchSurgeCasterLevelBonus },
                   ...selectedWildEmpathyChecks,
                 ]}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
@@ -6292,7 +6299,7 @@ export default function Home() {
                 shamanLevel={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "shaman-possessed-shaman-crowded-vessel-su-2") && <CrowdedVessel
                 effects={activeEffects} saveModifiers={combat.saves} onEffectsChange={setActiveEffects} />}
-              {greentongueSpeak && greentongueSuggest && <Greentongue shamanLevel={shamanClassLevel} charismaModifier={combat.abilityModifiers.charisma}
+              {greentongueSpeak && greentongueSuggest && <Greentongue casterLevel={shamanClassLevel + casterLevelBonus} charismaModifier={combat.abilityModifiers.charisma}
                 speak={greentongueSpeak} suggestion={greentongueSuggest} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {flowerMinutes && <FlowersForm level={shamanClassLevel} resource={flowerMinutes} effects={activeEffects}
                 otherFormActive={felineFormActive} onEffectsChange={setActiveEffects} />}
@@ -6412,14 +6419,14 @@ export default function Home() {
                   onKnownSpellIdsChange={() => {}}
                   onRefreshDay={() => refreshTrackedClassResources("shaman")}
                   spellTraitBonuses={selectedTraitBonuses.spellBonuses}
-                  casterLevel={concentrationCasterLevel("shaman", shamanCastingLevel)}
+                  casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
                 />}
                 {spiritMagic && progression.features.some(({ id }) => id === "shaman-witch-doctor-counter-curse-su-8") && <WitchDoctorCounterCurse
-                  casterLevel={concentrationCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
+                  casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
                   onSpend={(spellLevel) => {
                     clearSpiritAnimalCharge();
                     setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: 1 }));
@@ -6490,7 +6497,7 @@ export default function Home() {
                 sizeModifier={combatSizeModifier(ancestry.size)}
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 classLevels={classLevelMap}
-                casterLevels={effectiveSpellcastingLevelMap}
+                casterLevels={casterLevelsForActions}
                 selectedOptionIds={effectiveSelectedOptionIds}
                 selectedOptions={selectedOptions}
                 selectedFeats={[...new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds])].flatMap((id) => { const feat = feats.find((candidate) => candidate.id === id); return feat ? [{ id: feat.id, name: feat.name, type: feat.type, types: feat.types }] : []; })}

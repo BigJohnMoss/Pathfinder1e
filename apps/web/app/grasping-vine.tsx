@@ -30,8 +30,8 @@ export function activeFlowerForm(effects: ActiveEffect[], level: number) {
   return form && isIntegerBetween(speed, 5, 200) ? { ...form, speed, effect } : undefined;
 }
 
-export function Greentongue({ shamanLevel, charismaModifier, speak, suggestion, effects, onEffectsChange }: {
-  shamanLevel: number;
+export function Greentongue({ casterLevel, charismaModifier, speak, suggestion, effects, onEffectsChange }: {
+  casterLevel: number;
   charismaModifier: number;
   speak: Resource;
   suggestion: Resource;
@@ -60,14 +60,14 @@ export function Greentongue({ shamanLevel, charismaModifier, speak, suggestion, 
       name: "Greentongue: Speak with Plants",
       description: "You can converse with plants and plant creatures.",
       bonus: 0,
-      roundsRemaining: shamanLevel * roundsPerMinute,
+      roundsRemaining: casterLevel * roundsPerMinute,
     }]);
   };
   const suggest = () => {
     if (!canSuggest) return;
     suggestion.onUsedChange(suggestion.used + 1);
     if (resistance > 0) {
-      const check = rollD20Check(shamanLevel);
+      const check = rollD20Check(casterLevel);
       if (check.total < resistance) {
         setResult(`Caster level check ${check.total} vs. spell resistance ${resistance}. The target resists.`);
         return;
@@ -82,7 +82,7 @@ export function Greentongue({ shamanLevel, charismaModifier, speak, suggestion, 
       name: `Suggestion on ${targetName}`,
       description: "The suggestion ends when the plant creature finishes the task or the spell expires.",
       bonus: 0,
-      roundsRemaining: shamanLevel * roundsPerHour,
+      roundsRemaining: casterLevel * roundsPerHour,
     }]);
   };
 

@@ -62,6 +62,7 @@ export function ClassSpellbook({
   spells,
   classLevel,
   earnedClassLevel = classLevel,
+  casterLevelBonus = 0,
   additionalBaseSpells,
   hauntedSpellAdditions,
   silentCasting = false,
@@ -94,6 +95,7 @@ export function ClassSpellbook({
   spells: CharacterSpell[];
   classLevel: number;
   earnedClassLevel?: number;
+  casterLevelBonus?: number;
   additionalBaseSpells?: CharacterSpell[];
   hauntedSpellAdditions?: Record<string, number>;
   silentCasting?: boolean;
@@ -122,9 +124,10 @@ export function ClassSpellbook({
   const spellcasting = characterClass.spellcasting;
   const castingAbility = spellcasting?.ability ?? "intelligence";
   const abilityScore = abilities[castingAbility];
+  const casterLevel = concentrationCasterLevel(characterClass.id, classLevel) + casterLevelBonus;
   const grappleRules = grappleCasting && {
     condition: grappleCasting.condition,
-    modifier: concentrationCasterLevel(characterClass.id, classLevel) + calculateAbilityModifiers(abilities)[castingAbility] + grappleCasting.bonus,
+    modifier: casterLevel + calculateAbilityModifiers(abilities)[castingAbility] + grappleCasting.bonus,
     divine: spellcastingTradition(characterClass) === "divine",
   };
   const spontaneous = spellcasting?.castingType === "spontaneous";
@@ -244,7 +247,7 @@ export function ClassSpellbook({
   };
   if (spontaneousCasting) return <SpontaneousSpellbook
     key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
-    classId={spellListClassId} className={characterClass.name} casterLevel={concentrationCasterLevel(characterClass.id, classLevel)} castingAbilityName={abilityLabels[castingAbility]}
+    classId={spellListClassId} className={characterClass.name} casterLevel={casterLevel} castingAbilityName={abilityLabels[castingAbility]}
     slots={spontaneousCasting.slots} knownLimits={spontaneousCasting.known} spellDcs={spellDcs} maximumSpellLevel={maximumSpellLevel}
     knownSpellIds={selectedSpellIds} grantedSpellIds={grantedSpellIds} onKnownSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))} onRefreshDay={refreshDay}
@@ -257,7 +260,7 @@ export function ClassSpellbook({
   />;
   return <Spellbook
     key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
-    classId={spellListClassId} className={characterClass.name} casterLevel={concentrationCasterLevel(characterClass.id, classLevel)} castingAbilityName={abilityLabels[castingAbility]}
+    classId={spellListClassId} className={characterClass.name} casterLevel={casterLevel} castingAbilityName={abilityLabels[castingAbility]}
     slots={preparedCasting?.slots ?? []} preparedLimits={preparedLimits} spellDcs={spellDcs} maximumSpellLevel={maximumSpellLevel}
     preparedSpellIds={selectedSpellIds} onPreparedSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))}
