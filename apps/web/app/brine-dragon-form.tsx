@@ -1,9 +1,12 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
+import { resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 
 export const brineDragonFeatureId = "shaman-deep-shaman-brine-dragon-form-su-16";
 export const brineDragonPrefix = "brine-dragon-form-";
+export const brineBreathUsedId = "brine-dragon-breath-used";
+export const brineBreathCooldownId = "brine-dragon-breath-cooldown";
 const roundsPerHour = 60 * roundsPerMinute;
 
 const forms = [
@@ -11,9 +14,24 @@ const forms = [
   { size: "large", level: 16, strength: 6, constitution: 4, naturalArmor: 6, fly: 90, darkvision: 60, blindsense: 0, dr: 5, acidImmune: false },
   { size: "huge", level: 18, strength: 10, constitution: 8, naturalArmor: 8, fly: 120, darkvision: 120, blindsense: 60, dr: 10, acidImmune: true },
 ] as const;
+const attacks = {
+  medium: { bite: "1d8", claw: "1d6", wing: "1d4", tail: "", reach: 5, biteReach: 10, breathDice: 6, line: 60, spellLevel: 6, breathLimit: 1 },
+  large: { bite: "2d6", claw: "1d8", wing: "1d6", tail: "1d8", reach: 5, biteReach: 10, breathDice: 8, line: 80, spellLevel: 7, breathLimit: 2 },
+  huge: { bite: "2d8", claw: "2d6", wing: "1d8", tail: "2d6", reach: 10, biteReach: 15, breathDice: 12, line: 100, spellLevel: 8, breathLimit: null },
+} as const;
 
 const modes = ["land", "submerged", "flight"] as const;
 type Mode = typeof modes[number];
+
+export function brineNaturalAttacks(size: keyof typeof attacks) {
+  const { bite, claw, wing, tail, reach, biteReach } = attacks[size];
+  return [
+    { kind: "bite", name: "Dragon bite", damage: bite, secondary: false, strengthMultiplier: 1.5, reach: biteReach, damageType: "bludgeoning, piercing, and slashing" },
+    ...[1, 2].map((number) => ({ kind: "claw", name: `Dragon claw ${number}`, damage: claw, secondary: false, strengthMultiplier: 1, reach, damageType: "piercing and slashing" })),
+    ...[1, 2].map((number) => ({ kind: "wing", name: `Dragon wing ${number}`, damage: wing, secondary: true, strengthMultiplier: 0.5, reach, damageType: "bludgeoning" })),
+    ...(tail ? [{ kind: "tail-slap", name: "Dragon tail slap", damage: tail, secondary: true, strengthMultiplier: 1.5, reach, damageType: "bludgeoning" }] : []),
+  ];
+}
 
 export function brineFormPaused(id: string) {
   return id.startsWith(brineDragonPrefix) && /-submerged(?:-\d+)?$/.test(id);
@@ -99,6 +117,50 @@ export function BrineDragonForm({ level, active, resource, unavailable, submerge
       <button type="button" className="secondary-button" onClick={remove}>End Brine Dragon Form</button>
       <p>Fly {active.fly} ft. (poor) · breathe underwater</p>
       {active.mode !== "land" && active.pausedRounds > 0 && <p>{active.pausedRounds} paid surface rounds paused {active.mode === "submerged" ? "underwater" : "during flight"}.</p>}
+    </>}
+  </article></section>;
+}
+
+export function BrineDragonBreath({ size, wisdomModifier, used, cooldown, unavailable, onBreath }: {
+  size: keyof typeof attacks;
+  wisdomModifier: number;
+  used: number;
+  cooldown: number;
+  unavailable: boolean;
+  onBreath: (wait: number) => void;
+}) {
+  const [damage, setDamage] = useState<number>();
+  const [modifierInput, setModifierInput] = useState("0");
+  const [result, setResult] = useState("");
+  const profile = attacks[size];
+  const remaining = profile.breathLimit === null ? null : Math.max(0, profile.breathLimit - used);
+  const dc = 10 + profile.spellLevel + wisdomModifier;
+  const canBreathe = !unavailable && !cooldown && remaining !== 0;
+  const modifier = Number(modifierInput);
+  const validSave = modifierInput.trim() && Number.isInteger(modifier) && Math.abs(modifier) <= 999;
+  const breathe = () => {
+    if (!canBreathe) return;
+    setDamage(rollDice(profile.breathDice, 8).total);
+    setResult("");
+    onBreath(size === "medium" ? 0 : rollDice(1, 4).total);
+  };
+  const save = () => {
+    if (damage === undefined || !validSave) return;
+    const roll = rollD20Check(modifier);
+    const passed = resolveAttackRoll(roll, Math.max(1, dc)).hit;
+    setResult(`Reflex ${roll.total} vs. DC ${dc}. ${passed ? "Saved" : "Failed"}. ${passed ? Math.floor(damage / 2) : damage} acid damage.`);
+  };
+  return <section className="class-options" aria-label="Brine Dragon Breath"><article>
+    <h3>Brine Dragon Breath</h3>
+    <p>Standard action · {profile.line}-foot line · {profile.breathDice}d8 acid · Reflex DC {dc} for half</p>
+    <output aria-label="Brine Dragon breath uses">{remaining === null ? "Unlimited uses" : `${remaining}/${profile.breathLimit} uses remaining today`}{cooldown ? ` · ready in ${cooldown} round${cooldown === 1 ? "" : "s"}` : ""}</output>
+    <button type="button" disabled={!canBreathe} onClick={breathe}>Breathe acid</button>
+    {damage !== undefined && <>
+      <p>Rolled {damage} acid damage for the line. A successful save reduces it to {Math.floor(damage / 2)}.</p>
+      <label>Target Reflex modifier<input type="number" min={-999} max={999}
+        value={modifierInput} onChange={(event) => setModifierInput(event.target.value)} /></label>
+      <button type="button" disabled={!validSave} onClick={save}>Roll breath target save</button>
+      {result && <output aria-label="Breath target result">{result}</output>}
     </>}
   </article></section>;
 }
