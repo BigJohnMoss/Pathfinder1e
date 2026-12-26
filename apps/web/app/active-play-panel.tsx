@@ -1,4 +1,5 @@
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
+import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { splitNonlethalDamage } from "../../../packages/engine/src/nonlethal-damage.js";
 import { resolveStabilizationCheck, stabilizationDC, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { ReceiveResistEnergy } from "./resist-energy-cast";
@@ -624,7 +625,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
     onEffectsChange(effects.flatMap((effect) => {
-      if (effect.daysRemaining || effect.id === shaitanStyleId) return [effect];
+      if (effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
@@ -2505,7 +2506,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <p className="hint">Enter whole minutes. Other effects and the combat round are unchanged.</p>
     </div>}
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.resistEnergy && effect.roundsRemaining > 0 ? ` (${resistEnergyTimeLabel(effect.roundsRemaining)})` : ""}
@@ -2517,6 +2518,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         End concentration on {effect.name}
       </button>}
       {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
+      {effect.id === spiritAnimalChargeId && <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== spiritAnimalChargeId))}>Deliver held spell</button>}
       {!effect.id.startsWith(guardianFelinePrefix) && <button type="button"
         aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}
         onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>

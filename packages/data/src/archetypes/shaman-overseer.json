@@ -4,9 +4,9 @@
   "classId": "shaman",
   "summary": "While all shamans use their connection to the spirits of the world to draw upon otherworldly magic powers, the shamans of the Lands of the Linnorm Kings have a unique tradition in which they use the power of patron spirits to directly control their enemies.",
   "replacesText": "Spirit Magic; Deliver Touch Spells",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Controlling Magic replaces the primary spirit’s spell list, keeps its other powers, and shares the normal spirit magic slots with wandering spirit spells. Spirit Surge delivery through the spirit animal follows the tabletop rules."
+    "Controlling Magic replaces the primary spirit’s spell list, keeps its other powers, and shares the normal spirit magic slots with wandering spirit spells. Spirit Surge charges eligible spells for touch delivery, increases caster level, and clears the charge after delivery or another spell cast. Resolve the animal’s touch at the table."
   ],
   "replacements": [
     {
