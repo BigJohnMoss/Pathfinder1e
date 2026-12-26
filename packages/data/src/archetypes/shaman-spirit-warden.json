@@ -4,14 +4,13 @@
   "classId": "shaman",
   "summary": "Not all spirits deserve reverence and respect. Some are twisted and despicable. It’s a spirit warden’s duty to end these spirits’ existence.",
   "replacesText": "Class Skills; Spirit Magic Spells; 2nd and 10th-level Hexes",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Restless Magic replaces the primary spirit’s spell list and shares spirit slots with wandering spells. Unnatural Mien adjusts class skills and provides a demoralize roll. Rebuke Spirits uses its own positive-energy pool to harm undead. Laugh at Death adds its conditional saving throw options."
   ],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-magic-1",
         "shaman-hex-2",
         "shaman-hex-10"
@@ -29,14 +28,38 @@
           "name": "Restless Magic (Su)",
           "level": 1,
           "type": "archetype",
-          "summary": "The spirit warden adds the following spells to the list of spells she can cast using spirit magic: detect undead (1st), command undead (2nd), halt undead (3rd), death ward (4th), possess object UM (5th), undead to death (6th), ethereal jaunt (7th), control undead (8th), foresight (9th). This ability replaces the spirit magic spells gained from the shaman’s spirit."
+          "summary": "The spirit warden adds the following spells to the list of spells she can cast using spirit magic: detect undead (1st), command undead (2nd), halt undead (3rd), death ward (4th), possess object UM (5th), undeath to death (6th), ethereal jaunt (7th), control undead (8th), foresight (9th). This ability replaces the spirit magic spells gained from the shaman’s spirit."
         },
         {
           "id": "shaman-spirit-warden-rebuke-spirits-su-2",
           "name": "Rebuke Spirits (Su)",
           "level": 2,
           "type": "archetype",
-          "summary": "At 2nd level, the spirit warden gains the ability to channel positive energy as a cleric of her level. Regardless of her alignment, she can only use this ability to harm undead creatures. The spirit warden can use this ability a number of times per day equal to 3 + her Charisma modifier. This ability replaces the hex gained at 2nd level."
+          "summary": "At 2nd level, the spirit warden gains the ability to channel positive energy as a cleric of her level. Regardless of her alignment, she can only use this ability to harm undead creatures. The spirit warden can use this ability a number of times per day equal to 3 + her Charisma modifier. This ability replaces the hex gained at 2nd level.",
+          "resourceActions": [
+            {
+              "id": "rebuke-spirits-channel",
+              "label": "Use Rebuke Spirits",
+              "resourceId": "rebukeSpirits",
+              "cost": 1,
+              "actionTypeByLevel": [{ "level": 2, "actionType": "standard" }],
+              "modes": [{ "id": "harm-undead", "label": "Harm undead", "summary": "Channel positive energy against undead within 30 feet." }],
+              "diceRoll": {
+                "label": "Positive energy",
+                "diceCountByLevel": [
+                  { "level": 2, "count": 1 }, { "level": 3, "count": 2 }, { "level": 5, "count": 3 },
+                  { "level": 7, "count": 4 }, { "level": 9, "count": 5 }, { "level": 11, "count": 6 },
+                  { "level": 13, "count": 7 }, { "level": 15, "count": 8 }, { "level": 17, "count": 9 },
+                  { "level": 19, "count": 10 }
+                ],
+                "dieSidesByLevel": [{ "level": 2, "sides": 6 }],
+                "modeEffects": [
+                  { "modeId": "harm-undead", "kind": "damage", "targetSave": { "modifier": "will", "outcome": "half" } }
+                ]
+              },
+              "savingThrow": { "label": "Will", "ability": "charisma", "base": 10, "levelDivisor": 2, "classId": "shaman" }
+            }
+          ]
         },
         {
           "id": "shaman-spirit-warden-laugh-at-death-su-10",
@@ -47,6 +70,11 @@
         }
       ]
     }
+  ],
+  "classSkillAdditions": ["Intimidate"],
+  "classSkillRemovals": ["Diplomacy", "Handle Animal"],
+  "skillBonusAdjustments": [
+    { "sourceFeatureId": "shaman-spirit-warden-unnatural-mien-ex-1", "skill": "Intimidate", "base": 2, "condition": "to demoralize a foe", "checkLabel": "Demoralize" }
   ],
   "resourceAdjustments": [
     { "resourceId": "rebukeSpirits", "label": "Rebuke Spirits", "unit": "use", "minimumLevel": 2, "base": 3, "abilityModifier": "charisma" }
