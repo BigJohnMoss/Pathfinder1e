@@ -24,7 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { normalizeShamanHexChoices, reciprocalResonanceFeatureId, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { normalizeShamanHexChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -2131,6 +2131,7 @@ export default function Home() {
       spellIds: featSpellIds,
       racialSpellLikeAbilities: ancestrySpellLikeAbilities,
       racialTraitIds: [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ id }) => id),
+      racialTraitNames: [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ name }) => name),
       selectedIds: selectedClassFeatIds,
       grantedFeatIds: grantedArmorFeatIds,
       selectedFeatChoices,
@@ -2654,7 +2655,7 @@ export default function Home() {
               shamanHexSpiritIds?.includes(selectedOptions[bondedSpiritFeatureId]))
         : featureClassId === "shaman" && feature.optionGroupId === "shaman-hexes"
           ? (baseOptions as CharacterOption[]).filter((option) =>
-              shamanHexMatchesSpirit(option, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex") &&
+              shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex") &&
               (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
         : feature.progressionKey === "shaman-wandering-spirit"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
@@ -5574,7 +5575,8 @@ export default function Home() {
               archetypeId={archetypeId}
               ancestryId={ancestryId}
               alignment={alignment}
-              selectedFeatIds={selectedFeatIds}
+              racialTraitNames={[...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ name }) => name)}
+              selectedFeatIds={[...selectedFeatIds, ...selectedClassFeatIds]}
               selectedFeatChoices={selectedFeatChoices}
               worshippedDeityId={featDeityId ?? ""}
               worshipChoices={worshipChoices}

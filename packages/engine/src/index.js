@@ -2091,6 +2091,10 @@ export function archetypeEligibilityIssues(archetype, context = {}) {
       issues.push(
         `Requires ${requirement.prerequisites.map((item) => item.id.replace(/-/g, " ")).join(" or ")} ancestry.`,
       );
+    } else if (requirement.type === "any" && requirement.prerequisites.every(({ type }) => type === "racial-trait-name" || type === "feat")) {
+      issues.push(`Requires ${requirement.prerequisites.map((item) => item.type === "racial-trait-name"
+        ? `a racial trait with “${item.contains}” in its name`
+        : `the ${item.id.replace(/-/g, " ")} feat`).join(" or ")}.`);
     } else issues.push("Has an unmet requirement.");
   }
   const allowedAlignments = inferArchetypeAllowedAlignments(archetype);
@@ -3235,6 +3239,8 @@ function prerequisiteMet(prerequisite, context) {
     return context.featureIds?.includes(prerequisite.id);
   if (prerequisite.type === "racial-trait")
     return context.racialTraitIds?.includes(prerequisite.id) ?? false;
+  if (prerequisite.type === "racial-trait-name")
+    return context.racialTraitNames?.some((name) => name.toLowerCase().includes(prerequisite.contains.toLowerCase())) ?? false;
   if (prerequisite.type === "creature-type") return context.creatureType === prerequisite.id;
   if (prerequisite.type === "racial-spell-like-ability")
     return context.racialSpellLikeAbilities?.some(({ name }) => prerequisite.name === undefined || name === prerequisite.name) ?? false;

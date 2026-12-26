@@ -43,6 +43,7 @@ const prerequisiteLabel = (prerequisite: Prerequisite, featNames: Map<string, st
   if (prerequisite.type === "creature-type") return `Creature type: ${prerequisite.id}`;
   if (prerequisite.type === "racial-spell-like-ability") return prerequisite.name ? `${prerequisite.name} racial spell-like ability` : "Any racial spell-like ability";
   if (prerequisite.type === "racial-trait") return `Racial trait: ${prerequisite.id.replaceAll("-", " ")}`;
+  if (prerequisite.type === "racial-trait-name") return `Racial trait with “${prerequisite.contains}” in its name`;
   if (prerequisite.type === "spell-access") return `Able to cast: ${prerequisite.id.replaceAll("-", " ")}`;
   if (prerequisite.type === "deity") return `Worships ${prerequisite.id.replace(/^deity-/, "").split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")}`;
   if (prerequisite.type === "worship") return {
