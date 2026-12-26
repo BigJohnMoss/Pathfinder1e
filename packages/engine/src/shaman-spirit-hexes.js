@@ -1,8 +1,13 @@
+export const visionaryWanderingSpiritId = "shaman-visionary-wandering-spirit-su-12";
+
 export function shamanSpirits(shaman, classLevel, selectedOptions) {
   const hasFeature = (id) => shaman?.features.some((entry) => entry.id === id && entry.level <= classLevel);
+  const visionary = hasFeature(visionaryWanderingSpiritId);
+  const activeWanderingId = visionary ? visionaryWanderingSpiritId : "shaman-wandering-spirit-4";
   return {
     primary: hasFeature("shaman-spirit-1") ? selectedOptions["shaman-spirit-1"] : undefined,
-    wandering: hasFeature("shaman-wandering-spirit-4") ? selectedOptions["shaman-wandering-spirit-4"] : undefined,
+    wandering: hasFeature(activeWanderingId) ? selectedOptions[activeWanderingId] : undefined,
+    ...(visionary ? { wanderingGreaterAt: 20, wanderingTrueAt: Infinity } : {}),
   };
 }
 

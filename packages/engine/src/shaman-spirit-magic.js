@@ -13,6 +13,13 @@ const replacementLists = Object.entries({
   id,
   spiritMagicSpells: spellIds.map((spellId, index) => ({ spellId, spellLevel: index + 1 })),
 }));
+const visionMagic = {
+  id: "shaman-visionary-vision-spirit-magic-4",
+  spiritMagicSpells: [
+    "see-alignment", "see-invisibility", "clairaudience-clairvoyance", "detect-scrying", "prying-eyes",
+    "legend-lore", "vision", "moment-of-prescience", "foresight",
+  ].map((spellId, index) => ({ spellId, spellLevel: index + 1 })),
+};
 const spiritMagicFeatureIds = new Set([
   "shaman-spirit-magic-1", "shaman-draconic-shaman-spirit-magic-4", ...replacementLists.map(({ id }) => id),
 ]);
@@ -26,8 +33,10 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
   const selectedIds = new Set(activeFeatures
     .filter(({ id }) => !replacement || id !== "shaman-spirit-1")
     .map(({ id }) => selectedOptions[id]));
-  if (replacement) selectedIds.add(replacement.id);
-  const availableSpiritLists = replacement ? [replacement, ...spiritOptions] : spiritOptions;
+  const vision = shaman.features.some(({ id, level }) => id === visionMagic.id && level <= classLevel);
+  const extraLists = [replacement, vision ? visionMagic : undefined].filter(Boolean);
+  for (const { id } of extraLists) selectedIds.add(id);
+  const availableSpiritLists = [...extraLists, ...spiritOptions];
   const slots = Array.from({ length: maximumSpellLevel }, (_, index) => ({ level: index + 1, base: 1, bonus: 0, count: 1 }));
   return { slots, spells: spiritMagicSpellList(availableSpiritLists, selectedIds, maximumSpellLevel, spells, "shaman") };
 }

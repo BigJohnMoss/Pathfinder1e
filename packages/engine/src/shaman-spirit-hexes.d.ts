@@ -1,8 +1,12 @@
 import type { CharacterClass, CharacterOption } from "../../types/src/index.js";
-export function shamanSpirits(shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>): {
-  primary: string | undefined;
-  wandering: string | undefined;
+export const visionaryWanderingSpiritId: string;
+export type ShamanSpiritBonds = {
+  primary?: string;
+  wandering?: string;
+  wanderingGreaterAt?: number;
+  wanderingTrueAt?: number;
 };
+export function shamanSpirits(shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>): ShamanSpiritBonds;
 export function shamanHexMatchesSpirit(
   option: CharacterOption,
   spirits: ReturnType<typeof shamanSpirits>,
