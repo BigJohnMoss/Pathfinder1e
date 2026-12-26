@@ -1,6 +1,11 @@
 import { shamanHexMatchesSpirit, shamanSpirits } from "./shaman-spirit-hexes.js";
 
+const luckMagicId = "shaman-serendipity-shaman-luck-magic-1";
 const replacementLists = Object.entries({
+  [luckMagicId]: [
+    "true-strike", "later-spell-aid", "protection-from-energy", "freedom-of-movement", "break-enchantment",
+    "mislead", "spell-turning", "moment-of-prescience", "miracle",
+  ],
   "shaman-overseer-controlling-magic-su-1": [
     "charm-person", "hideous-laughter", "hold-person", "crushing-despair", "feeblemind",
     "suggestion-mass", "power-word-blind", "irresistible-dance", "dominate-monster",
@@ -38,8 +43,10 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
   const activeFeatures = shaman.features.filter(({ optionGroupId, level }) => optionGroupId === "shaman-spirits" && level <= classLevel);
   const replacement = replacementLists.find(({ id }) => shaman.features.some((feature) =>
     feature.id === id && feature.level <= classLevel));
+  const includesPrimary = !replacement || (replacement.id === luckMagicId && shaman.features.some(({ id, level, progressionKey }) =>
+    level <= classLevel && progressionKey === "shaman-hex" && selectedOptions[id] === "shaman-serendipity-hex-spirit-magic"));
   const selectedIds = new Set(activeFeatures
-    .filter(({ id }) => !replacement || id !== "shaman-spirit-1")
+    .filter(({ id }) => includesPrimary || id !== "shaman-spirit-1")
     .map(({ id }) => selectedOptions[id]));
   const vision = shaman.features.some(({ id, level }) => id === visionMagic.id && level <= classLevel);
   const extraLists = [replacement, vision ? visionMagic : undefined].filter(Boolean);

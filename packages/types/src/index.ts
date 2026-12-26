@@ -1084,6 +1084,7 @@ export type Prerequisite =
   | { type: "deity"; id: string }
   | { type: "no-prior-feat"; id: string }
   | { type: "racial-trait"; id: string }
+  | { type: "racial-trait-name"; contains: string }
   | { type: "racial-spell-like-ability"; name?: string }
   | { type: "creature-type"; id: string }
   | { type: "worship"; requirement: "any" | "good-deity" | "matching-alignment" | "within-one-step" }
@@ -1313,6 +1314,8 @@ export interface CharacterTrait {
 
 export interface CharacterOption extends SelectableOption {
   shamanHexSpiritIds?: string[];
+  shamanHexArchetypeFeatureId?: string;
+  shamanHexCanWander?: boolean;
   spiritMagicSpells?: Array<{ spellId: string; spellLevel: number; restriction?: string }>;
   companionRules?: string[];
   companionNaturalArmorBonus?: number;

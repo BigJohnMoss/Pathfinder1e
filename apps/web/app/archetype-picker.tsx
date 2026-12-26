@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import type { Alignment, CharacterArchetype, CharacterClass } from "../../../packages/types/src/index.js";
 import { archetypeConflictReasons, archetypeEligibilityIssues, compatibleArchetypes } from "../../../packages/engine/src/index.js";
 
-export function ArchetypePicker({ className, characterClass, archetypes, selectedIds, ancestryId, alignment, selectedFeatIds = [], selectedFeatChoices = {}, onChange, label = "Archetype" }: {
+export function ArchetypePicker({ className, characterClass, archetypes, selectedIds, ancestryId, alignment, racialTraitNames = [], selectedFeatIds = [], selectedFeatChoices = {}, onChange, label = "Archetype" }: {
   className: string;
   characterClass?: CharacterClass;
   archetypes: CharacterArchetype[];
   selectedIds: string[];
   ancestryId: string;
   alignment: Alignment;
+  racialTraitNames?: string[];
   selectedFeatIds?: string[];
   selectedFeatChoices?: Record<string, string>;
   onChange: (ids: string[]) => void;
@@ -30,7 +31,7 @@ export function ArchetypePicker({ className, characterClass, archetypes, selecte
     : archetype.mechanicalCoverage === "descriptive"
       ? "Rules reference"
       : "Partially automated";
-  const requirementIssues = (archetype: CharacterArchetype) => archetypeEligibilityIssues(archetype, { ancestryId, alignment, selectedIds: selectedFeatIds, selectedFeatChoices });
+  const requirementIssues = (archetype: CharacterArchetype) => archetypeEligibilityIssues(archetype, { ancestryId, alignment, racialTraitNames, selectedIds: selectedFeatIds, selectedFeatChoices });
   const primaryOptions = [...selected, ...filtered.filter(archetype => !selectedIds.includes(archetype.id))];
   useEffect(() => {
     const legalIds = selectedIds.filter(id => {
@@ -38,13 +39,16 @@ export function ArchetypePicker({ className, characterClass, archetypes, selecte
       return archetype && requirementIssues(archetype).length === 0;
     });
     if (legalIds.length !== selectedIds.length) onChange(legalIds);
-  }, [alignment, ancestryId, archetypes, selectedIds.join("|"), selectedFeatIds.join("|"), selectedFeatChoices["racial-heritage"], selectedFeatChoices["planar-heritage"]]);
+  }, [alignment, ancestryId, archetypes, racialTraitNames.join("|"), selectedIds.join("|"), selectedFeatIds.join("|"), selectedFeatChoices["racial-heritage"], selectedFeatChoices["planar-heritage"]]);
   return <section className="archetype-picker" aria-label={`${className} archetypes`}>
     <div className="archetype-picker-heading">
       <label>{label}
         <select aria-label={label} value={selectedIds[0] ?? ""} disabled={archetypes.length === 0} onChange={(event) => onChange(event.target.value ? [event.target.value] : [])}>
           <option value="">{archetypes.length === 0 ? `No ${className} archetypes available` : "Standard class"}</option>
-          {primaryOptions.map(archetype => <option key={archetype.id} value={archetype.id} disabled={requirementIssues(archetype).length > 0}>{archetype.name}</option>)}
+          {primaryOptions.map(archetype => {
+            const issues = requirementIssues(archetype);
+            return <option key={archetype.id} value={archetype.id} disabled={issues.length > 0} title={issues.join(" ") || undefined}>{archetype.name}</option>;
+          })}
         </select>
       </label>
       {archetypes.length > 3 && <label>Search archetypes

@@ -22,6 +22,14 @@ export function shamanHexMatchesSpirit(option, spirits, wanderingHex) {
   return required.includes(spirits.primary) || (wanderingHex && required.includes(spirits.wandering));
 }
 
+export function shamanHexEligible(option, shaman, classLevel, spirits, wanderingHex) {
+  if ((option.minimumLevel ?? 2) > classLevel) return false;
+  if (option.shamanHexArchetypeFeatureId)
+    return (!wanderingHex || option.shamanHexCanWander === true) &&
+      Boolean(shaman?.features.some(({ id, level }) => id === option.shamanHexArchetypeFeatureId && level <= classLevel));
+  return shamanHexMatchesSpirit(option, spirits, wanderingHex);
+}
+
 export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, hexes) {
   const storedHexIds = Object.keys(selectedOptions).filter((id) => /^shaman-(?:wandering-)?hex-\d+$/.test(id));
   if (!storedHexIds.length) return selectedOptions;
@@ -35,7 +43,7 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
   for (const slot of slots) {
     const option = options.get(selectedOptions[slot.id]);
     if (!option || (taken.has(option.id) && !option.repeatable)) continue;
-    if (!shamanHexMatchesSpirit(option, spirits, slot.progressionKey === "shaman-wandering-hex")) continue;
+    if (!shamanHexEligible(option, shaman, classLevel, spirits, slot.progressionKey === "shaman-wandering-hex")) continue;
     valid.add(slot.id);
     taken.add(option.id);
   }

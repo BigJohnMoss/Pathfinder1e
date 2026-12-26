@@ -52,6 +52,7 @@ export type Prerequisite =
   | { type: "no-prior-feat"; id: string }
   | { type: "racial-trait"; id: string }
   | { type: "racial-spell-like-ability"; name?: string }
+  | { type: "racial-trait-name"; contains: string }
   | { type: "creature-type"; id: string }
   | { type: "worship"; requirement: "any" | "good-deity" | "matching-alignment" | "within-one-step" }
   | { type: "alignment"; allowed: Alignment[] }
@@ -62,7 +63,7 @@ export type Prerequisite =
   | { type: "choice-value"; featId: string; key: string; value: string }
   | { type: "any"; prerequisites: Exclude<Prerequisite, { type: "any" }>[] };
 export interface PrerequisiteResult { prerequisite: Prerequisite; met: boolean }
-export interface PrerequisiteContext { deityId?: string; deityAlignment?: Alignment; classId?: string; classLevels?: Record<string, number>; ancestryId?: string; creatureType?: string; alignment?: Alignment; size?: string; classLevel?: number; acquisitionLevel?: number; casterLevel?: number; spellLevels?: Partial<Record<"prepared" | "spontaneous", number>>; abilities?: Partial<AbilityScores>; baseAttackBonus?: number; saves?: Partial<Record<"fortitude" | "reflex" | "will", number>>; skillRanks?: Record<string, number>; selectedIds?: string[]; priorSelectedIds?: string[]; grantedFeatIds?: string[]; featureIds?: string[]; racialTraitIds?: string[]; racialSpellLikeAbilities?: Array<{ name: string }>; spellIds?: string[]; candidateId?: string; selectedFeatChoices?: Record<string, string> }
+export interface PrerequisiteContext { deityId?: string; deityAlignment?: Alignment; classId?: string; classLevels?: Record<string, number>; ancestryId?: string; creatureType?: string; alignment?: Alignment; size?: string; classLevel?: number; acquisitionLevel?: number; casterLevel?: number; spellLevels?: Partial<Record<"prepared" | "spontaneous", number>>; abilities?: Partial<AbilityScores>; baseAttackBonus?: number; saves?: Partial<Record<"fortitude" | "reflex" | "will", number>>; skillRanks?: Record<string, number>; selectedIds?: string[]; priorSelectedIds?: string[]; grantedFeatIds?: string[]; featureIds?: string[]; racialTraitIds?: string[]; racialTraitNames?: string[]; racialSpellLikeAbilities?: Array<{ name: string }>; spellIds?: string[]; candidateId?: string; selectedFeatChoices?: Record<string, string> }
 
 export function abilityModifier(score: number): number;
 export const abilityNames: AbilityName[];

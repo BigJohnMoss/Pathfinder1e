@@ -19,6 +19,46 @@
   },
   "options": [
     {
+      "id": "shaman-serendipity-hex-channel-luck",
+      "name": "Channel Luck",
+      "minimumLevel": 8,
+      "shamanHexArchetypeFeatureId": "shaman-serendipity-shaman-luck-hexes-2",
+      "shamanHexCanWander": true,
+      "benefit": "Channel the Luck variant using your Shaman level. This hex qualifies you for Selective Channeling.",
+      "source": { "title": "Blood of the Beast", "page": 5, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Serendipity%20Shaman" }
+    },
+    {
+      "id": "shaman-serendipity-hex-fortune",
+      "name": "Fortune (Luck Hex)",
+      "shamanHexArchetypeFeatureId": "shaman-serendipity-shaman-luck-hexes-2",
+      "shamanHexCanWander": true,
+      "benefit": "Starting at Shaman 5, use an immediate action to reroll one of your d20 rolls before its outcome is revealed. Keep the new result.",
+      "source": { "title": "Blood of the Beast", "page": 5, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Serendipity%20Shaman" }
+    },
+    {
+      "id": "shaman-serendipity-hex-misfortune",
+      "name": "Misfortune (Luck Hex)",
+      "shamanHexArchetypeFeatureId": "shaman-serendipity-shaman-luck-hexes-2",
+      "shamanHexCanWander": true,
+      "benefit": "One target within 30 feet takes a −2 penalty on saves against your spells for 1 minute or until it hits you.",
+      "source": { "title": "Blood of the Beast", "page": 5, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Serendipity%20Shaman" }
+    },
+    {
+      "id": "shaman-serendipity-hex-spirit-magic",
+      "name": "Spirit Magic (Luck Hex)",
+      "shamanHexArchetypeFeatureId": "shaman-serendipity-shaman-luck-hexes-2",
+      "benefit": "Add the primary spirit’s spells to the Luck domain spells in your spirit magic list. Choose this as a regular hex.",
+      "source": { "title": "Blood of the Beast", "page": 5, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Serendipity%20Shaman" }
+    },
+    {
+      "id": "shaman-serendipity-hex-tweak-the-odds",
+      "name": "Tweak the Odds",
+      "shamanHexArchetypeFeatureId": "shaman-serendipity-shaman-luck-hexes-2",
+      "shamanHexCanWander": true,
+      "benefit": "Spend daily uses as an immediate action to improve a qualifying roll by you or an ally within 30 feet. This cannot grant an automatic hit.",
+      "source": { "title": "Blood of the Beast", "page": 5, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Serendipity%20Shaman" }
+    },
+    {
       "id": "shaman-hex-chant",
       "name": "Chant",
       "benefit": "Extend the duration of the evil eye, fortune, fury, and misfortune hexes."
