@@ -6,14 +6,12 @@
   "replacesText": "Spirit Animal; Wandering Spirit; 8th-level Shaman Hex; Manifestation",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Scion of the Stones retains the primary spirit and spirit animal, adds crystalline companion traits and natural armor, and shows its replacement cost. Reciprocal Resonance trades the basic wandering spirit power for shared, distance-gated damage reduction. Wandering spell and hex choices and later powers are retained. Invoke Latent Facets and Cabochon Form require additional automation."
   ],
+  "modifiedFeatureIds": ["shaman-spirit-animal-1", "shaman-wandering-spirit-4"],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
-        "shaman-spirit-animal-1",
-        "shaman-wandering-spirit-4",
         "shaman-hex-8",
         "shaman-manifestation-20"
       ],

@@ -26,7 +26,7 @@ export function ShamanLifeSpirit({ title = "Life spirit", progression, channelUs
   return <section className="class-options" aria-label={title}>
     <article>
       <h3>{title}</h3>
-      <div className="channel-tracker">
+      {!progression.suppressChannel && <div className="channel-tracker">
         <div><strong>Positive energy {progression.dice}d6</strong><span>Will DC {progression.saveDC}</span></div>
         <output aria-label={`${title} channel uses`}>{channelRemaining}/{progression.usesPerDay} uses remaining</output>
         <label>Channel target <select value={target} onChange={(event) => setTarget(event.target.value === "undead" ? "undead" : "living")}>
@@ -38,7 +38,7 @@ export function ShamanLifeSpirit({ title = "Life spirit", progression, channelUs
           {progression.quickHealingUses > 0 && <button type="button" disabled={!channelRemaining || !quickRemaining} onClick={() => channel(true)}>Channel as a swift action</button>}
         </div>
         {result && <output aria-label={`${title} channel result`}>{result}</output>}
-      </div>
+      </div>}
       {progression.healBonus > 0 && <p><strong>Healer’s Touch</strong> grants +4 Heal. As a standard action, move up to half speed and stabilize up to six dying creatures you touch.</p>}
       {progression.quickHealingUses > 0 && <div className="channel-tracker">
         <output aria-label="Quick Healing uses">{quickRemaining}/{progression.quickHealingUses} uses remaining</output>

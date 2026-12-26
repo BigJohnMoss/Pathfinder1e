@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { confirmCriticalThreat, resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
+import type { ShamanSpiritBonds } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 
 type TouchRule = {
   name: string;
@@ -20,7 +21,7 @@ const touchRules = new Map<string, TouchRule>([
 export const spiritTouchUsedPrefix = "spirit-touch-used-";
 
 export function spiritTouchPowers(
-  shamanSpirits: { primary?: string; wandering?: string },
+  shamanSpirits: ShamanSpiritBonds,
   shamanLevel: number,
   oracleSpirit: string | undefined,
   oracleLevel: number,
@@ -28,7 +29,7 @@ export function spiritTouchPowers(
 ) {
   const bonds = [
     { spirit: shamanSpirits.primary, classId: "shaman", level: shamanLevel, minimum: 1 },
-    { spirit: shamanSpirits.wandering, classId: "shaman", level: shamanLevel, minimum: 4 },
+    { spirit: shamanSpirits.suppressWanderingAbility ? undefined : shamanSpirits.wandering, classId: "shaman", level: shamanLevel, minimum: 4 },
     { spirit: oracleSpirit, classId: "oracle", level: oracleLevel, minimum: 7 },
   ] as const;
   const powers = bonds.flatMap(({ spirit, classId, level, minimum }) => {

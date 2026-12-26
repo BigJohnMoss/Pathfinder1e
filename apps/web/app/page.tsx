@@ -24,7 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { normalizeShamanHexChoices, reciprocalResonanceFeatureId, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -37,6 +37,7 @@ import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
+import { crystalAnimalDistanceId, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -806,6 +807,13 @@ export default function Home() {
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
   }, [alignment, allSelectedArchetypes, archetypeCatalogueLoaded, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
+  const crystalScion = spiritShaman?.features.some(({ id }) => id === scionOfTheStonesFeatureId) ?? false;
+  const crystalResonanceAvailable = shamanClassLevel >= 4 &&
+    (spiritShaman?.features.some(({ id }) => id === reciprocalResonanceFeatureId) ?? false);
+  const hasCrystalAnimal = crystalScion && Boolean(selectedOptions["shaman-spirit-animal-1"]);
+  const crystalAnimalDistance = selectedOptions[crystalAnimalDistanceId] ?? "";
+  const crystalResonanceDr = crystalResonanceAvailable && selectedShamanSpirits.suppressWanderingAbility &&
+    hasCrystalAnimal && spiritAnimalWithin(crystalAnimalDistance, 10) ? Math.floor(shamanClassLevel / 4) : 0;
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
   const guideSpirit = selectedOptions[bondedSpiritFeatureId];
   const guideHex = selectedOptions[bondedHexFeatureId];
@@ -817,7 +825,8 @@ export default function Home() {
     spiritOfNatureFastHealing({ wandering: guideSpirit }, oracleClassLevel >= 15 ? oracleClassLevel : 0),
   );
   const hasGuideLifeSpirit = guideSpirit === lifeSpiritId && oracleClassLevel >= 7;
-  const hasLifeSpiritChannel = hasGuideLifeSpirit || selectedShamanSpirits.primary === lifeSpiritId || selectedShamanSpirits.wandering === lifeSpiritId;
+  const hasLifeSpiritChannel = hasGuideLifeSpirit || selectedShamanSpirits.primary === lifeSpiritId ||
+    (selectedShamanSpirits.wandering === lifeSpiritId && !selectedShamanSpirits.suppressWanderingAbility);
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
@@ -3492,9 +3501,12 @@ export default function Home() {
       const primarySpirit = optionDefinition(selectedShamanSpirits.primary ?? "");
       const plant = spiritAnimal.id === "shaman-grasping-vine-plant-spirit-ex-1";
       add("shaman-spirit-animal", "familiar", selectedOptions[spiritAnimal.id], plant ? "Plant spirit" : "Spirit animal", shamanClassLevel, {
-        bonusNaturalArmor: primarySpirit?.companionNaturalArmorBonus,
+        bonusNaturalArmor: (primarySpirit?.companionNaturalArmorBonus ?? 0) + (crystalScion ? 2 : 0),
         rules: [
-          plant ? "Treated as a plant for spells and abilities." : "Treated as a native outsider for spells and abilities.",
+          crystalScion ? "Native outsider with the earth subtype. Counts as crystalline for spells and abilities."
+            : plant ? "Treated as a plant for spells and abilities." : "Treated as a native outsider for spells and abilities.",
+          ...(crystalScion ? [`Replacing this spirit animal costs ${750 * shamanClassLevel} gp.`] : []),
+          ...(crystalResonanceDr ? [`Reciprocal Resonance grants DR ${crystalResonanceDr}/adamantine.`] : []),
           ...(primarySpirit?.companionRules ?? []),
           ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
         ],
@@ -3556,7 +3568,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, spiritShaman, summonerClassLevel]);
+  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, spiritShaman, summonerClassLevel]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -5850,6 +5862,7 @@ export default function Home() {
                     kind: "immunity" as const, value: 0, qualifier: "poison", source: "Greater Hone Body",
                   }] : []),
                   ...(armorMasteryDefense ? [armorMasteryDefense] : []),
+                  ...(crystalResonanceDr ? [{ kind: "damageReduction" as const, value: crystalResonanceDr, qualifier: "adamantine", source: "Reciprocal Resonance" }] : []),
                   ...activeEffects.flatMap(({ id, bonus }) => id === bonesOfStoneMagicId || (id === bonesOfStoneChaoticId && !stoneSelf) ? [{
                     kind: "damageReduction" as const, value: bonus, qualifier: id === bonesOfStoneMagicId ? "magic" : "chaotic", source: "Bones of Stone",
                   }] : []),
@@ -5917,7 +5930,7 @@ export default function Home() {
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
                 magicDamageReduction={Math.max(magicDamageReduction, spiritDamageReduction("magic"))}
-                adamantineDamageReduction={spiritDamageReduction("adamantine")}
+                adamantineDamageReduction={Math.max(spiritDamageReduction("adamantine"), crystalResonanceDr)}
                 energyImmunities={incomingEnergyImmunities}
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
@@ -6206,6 +6219,10 @@ export default function Home() {
                   <p>After death, return as a star child in three days and mature over the next seven days. Resolve this reincarnation at the table.</p>
                 </article>
               </section>}
+              {crystalResonanceAvailable && <ReciprocalResonance level={shamanClassLevel} distance={crystalAnimalDistance}
+                hasWanderingSpirit={Boolean(selectedShamanSpirits.wandering)} hasSpiritAnimal={hasCrystalAnimal}
+                isChosen={Boolean(selectedShamanSpirits.suppressWanderingAbility)} reduction={crystalResonanceDr}
+                onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
