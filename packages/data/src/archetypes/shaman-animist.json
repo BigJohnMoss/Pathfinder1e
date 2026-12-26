@@ -6,7 +6,7 @@
   "replacesText": "Spirit Magic Spells; 2nd, 8th, 10th, 12th, and 18th-level Hexes; Manifestation",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Animist Spirit Magic replaces the primary spirit spell list and shares slots with wandering magic. Stone Tell represents the listed 6th-level Speak with Stone. Wrangle Condition tracks its daily pool, check thresholds, choice to accept a transfer, and transferred conditions. Apply transferred condition effects at the table. Exorcism, Dominate Spirit, Contact with the Spirit World, and the ethereal spell-like abilities require additional automation."
+    "Animist Spirit Magic replaces the primary list and shares slots with wandering magic. Stone Tell represents the listed 6th-level Speak with Stone. Wrangle Condition tracks checks, automatic removals, transfers and duration. Exorcism tracks the possessing entity’s save, immunity and target wards. Dominate Spirit shares its use pool between creature and object possession. Contact with the Spirit World tracks rounds and identifies ghost-touch attacks. Etherealness, Ethereal Jaunt and Astral Projection use the standard spell-like ability controls. Apply transferred condition penalties and adjudicate possession, ethereal movement, and astral projection at the table."
   ],
   "replacements": [
     {
@@ -46,6 +46,25 @@
           "name": "Dominate Spirit (Sp)",
           "level": 10,
           "type": "archetype",
+          "resourceActions": [
+            {
+              "id": "animist-magic-jar", "label": "Use Dominate Spirit on a creature", "classId": "shaman", "minimumLevel": 10,
+              "resourceId": "animistDominateSpirit", "cost": 1,
+              "spellLikeAbility": { "spellId": "magic-jar", "spellName": "Magic Jar", "cadence": "day" },
+              "actionTypeByLevel": [{ "level": 10, "actionType": "standard" }],
+              "savingThrow": { "label": "Will", "ability": "charisma", "base": 15, "levelDivisor": 999 },
+              "confirmations": [{ "id": "familiar-present", "label": "Your spirit animal is within 10 feet", "requiredForActivation": true }],
+              "summary": "Use your spirit animal as the Magic Jar vessel. The spirit animal keeps control of itself."
+            },
+            {
+              "id": "animist-possess-object", "label": "Use Dominate Spirit on an object", "classId": "shaman", "minimumLevel": 10,
+              "resourceId": "animistDominateSpirit", "cost": 1,
+              "spellLikeAbility": { "spellId": "possess-object", "spellName": "Possess Object", "cadence": "day" },
+              "actionTypeByLevel": [{ "level": 10, "actionType": "standard" }],
+              "savingThrow": { "label": "Will", "ability": "charisma", "base": 15, "levelDivisor": 999 },
+              "summary": "Use Possess Object and apply the object’s usual save and spell resistance rules."
+            }
+          ],
           "summary": "At 10th level, the animist can attempt to possess creatures or objects as magic jar or possess object UM . When the animist is attempting to possess the creature, his familiar acts as the jar and must be within 10 feet when the animist attempts to possess a creature. The animist’s soul can perceive his surroundings through the familiar’s senses, clearly evaluate potential targets for possession, and communicate with his familiar telepathically. The familiar retains its autonomy while acting as the jar, and is not harmed by being used as a vessel for the animist’s soul. The animist can use this ability once per day at 10th level, plus an additional time per day every 4 levels thereafter. This ability replaces the hex gained at 10th level."
         },
         {
@@ -53,6 +72,20 @@
           "name": "Contact with the Spirit World (Su)",
           "level": 12,
           "type": "archetype",
+          "resourceActions": [
+            {
+              "id": "animist-spirit-contact", "label": "Use Contact with the Spirit World", "classId": "shaman", "minimumLevel": 12,
+              "resourceId": "animistSpiritWorldRounds",
+              "variableCost": { "label": "Rounds to use", "minimum": 1 },
+              "actionTypeByLevel": [{ "level": 12, "actionType": "standard" }],
+              "activeEffect": {
+                "name": "Contact with the Spirit World", "targets": ["self"], "bonus": 0,
+                "defaultRounds": 1, "durationFromVariableCost": true, "fixedRounds": true, "replaceExisting": true,
+                "description": "Unarmed strikes and melee weapons have ghost touch. You can see nearby ethereal creatures and strike them as incorporeal."
+              },
+              "summary": "Spend rounds to perceive nearby ethereal creatures and attack them with ghost touch."
+            }
+          ],
           "summary": "At 12th level, the shaman can interact with incorporeal entities as if his unarmed strikes and melee weapons had the ghost touch weapon special ability. While using this ability, he can also see nearby ethereal entities and likewise strike at them as if they were incorporeal. He can use this ability for a number of rounds per day equal to his shaman level. The rounds need not be consecutive. This ability replaces the hex gained at 12th level."
         },
         {
@@ -73,7 +106,9 @@
     }
   ],
   "resourceAdjustments": [
-    { "resourceId": "animistWrangleCondition", "label": "Wrangle Condition", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 2, "abilityModifier": "wisdom", "signedAbilityModifier": true, "dedicatedAction": true }
+    { "resourceId": "animistWrangleCondition", "label": "Wrangle Condition", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 2, "abilityModifier": "wisdom", "signedAbilityModifier": true, "dedicatedAction": true },
+    { "resourceId": "animistDominateSpirit", "label": "Dominate Spirit", "unit": "use", "minimumLevel": 10, "base": 1, "interval": 4, "perInterval": 1 },
+    { "resourceId": "animistSpiritWorldRounds", "label": "Contact with the Spirit World", "unit": "round", "minimumLevel": 12, "base": 0, "levelMultiplier": 1 }
   ],
   "source": {
     "title": "Archives of Nethys",

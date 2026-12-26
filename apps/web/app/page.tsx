@@ -36,7 +36,7 @@ import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-docto
 import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
-import { WrangleCondition } from "./animist-controls";
+import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -65,6 +65,7 @@ import {
   equipmentItems,
   equipmentArmorLimits,
   equippedArmorCategory,
+  isManufacturedMeleeWeapon,
   equippedShieldBonus,
   equippedArcaneSpellFailureChance,
   equippedWeaponAttacks,
@@ -1606,6 +1607,8 @@ export default function Home() {
   const hasSpiritSense = progression.features.some(({ id }) => id === "monk-soul-shepherd-spirit-sense-su-12");
   const hasSoulJudgment = progression.features.some(({ id }) => id === "monk-soul-shepherd-yamaraj-s-judgment-sp-15");
   const spiritSenseActive = hasSpiritSense && activeEffects.some(({ id }) => id === spiritSenseEffectId);
+  const animistSpiritWorld = progression.features.some(({ id }) => id === "shaman-animist-contact-with-the-spirit-world-su-12")
+    && activeEffects.some(({ id }) => id.startsWith("animist-spirit-contact-self-"));
   const honeBodyPassive = !hasAbilityDamage && (currentHitPoints ?? baseCombat.averageHitPoints) >= baseCombat.averageHitPoints;
   const honeBodyDiseaseWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.disease && target === "self");
   const honeBodyPoisonWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.poison && target === "self");
@@ -5934,7 +5937,9 @@ export default function Home() {
                   reflex: combat.saves.reflex,
                 } : undefined}
                 catsLuck={hasCatsLuck ? { used: catsLuckUsed, spend: () => setCatsLuckUsed(true), refresh: () => setCatsLuckUsed(false) } : undefined}
-                attacks={combatAttacks}
+                attacks={animistSpiritWorld ? combatAttacks.map((attack) =>
+                  attack.id === "unarmed-strike" || isManufacturedMeleeWeapon(attack.id)
+                    ? { ...attack, ghostTouch: true } : attack) : combatAttacks}
                 softstrikeDamage={softstrikeDamage}
                 lifeGivingBlows={progression.features.some(({ id }) => id === "monk-softstrike-monk-life-giving-blows-su-6") ? {
                   constructs: monkClassLevel >= 10,
@@ -6230,6 +6235,8 @@ export default function Home() {
               {animistWrangle && <WrangleCondition level={shamanClassLevel}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
                 resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
+                level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}
