@@ -19,6 +19,49 @@
   },
   "options": [
     {
+      "id": "shaman-benefactor-hex-boon-reservoir",
+      "name": "Boon Reservoir",
+      "shamanHexArchetypeFeatureId": "shaman-benefactor-benefactor-hexes-1",
+      "shamanHexCanWander": true,
+      "benefit": "Perform a daily ritual giving yourself and participating allies points that can grant a temporary +2 insight bonus on saves.",
+      "source": { "title": "Healer's Handbook", "page": 26, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Benefactor" }
+    },
+    {
+      "id": "shaman-benefactor-hex-expanded-boon-ability",
+      "name": "Expanded Boon (Ability Checks)",
+      "shamanHexArchetypeFeatureId": "shaman-benefactor-benefactor-hexes-1",
+      "shamanHexCanWander": true,
+      "shamanHexRequiresOptionId": "shaman-benefactor-hex-boon-reservoir",
+      "benefit": "Participants can spend a boon point on a +2 insight bonus to ability checks through the start of their next turn.",
+      "source": { "title": "Healer's Handbook", "page": 26, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Benefactor" }
+    },
+    {
+      "id": "shaman-benefactor-hex-expanded-boon-attack",
+      "name": "Expanded Boon (Attack Rolls)",
+      "shamanHexArchetypeFeatureId": "shaman-benefactor-benefactor-hexes-1",
+      "shamanHexCanWander": true,
+      "shamanHexRequiresOptionId": "shaman-benefactor-hex-boon-reservoir",
+      "benefit": "Participants can spend a boon point on a +2 insight bonus to attack rolls through the start of their next turn.",
+      "source": { "title": "Healer's Handbook", "page": 26, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Benefactor" }
+    },
+    {
+      "id": "shaman-benefactor-hex-expanded-boon-skill",
+      "name": "Expanded Boon (Skill Checks)",
+      "shamanHexArchetypeFeatureId": "shaman-benefactor-benefactor-hexes-1",
+      "shamanHexCanWander": true,
+      "shamanHexRequiresOptionId": "shaman-benefactor-hex-boon-reservoir",
+      "benefit": "Participants can spend a boon point on a +2 insight bonus to skill checks through the start of their next turn.",
+      "source": { "title": "Healer's Handbook", "page": 26, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Benefactor" }
+    },
+    {
+      "id": "shaman-benefactor-hex-suppress-curse",
+      "name": "Suppress Curse",
+      "shamanHexArchetypeFeatureId": "shaman-benefactor-benefactor-hexes-1",
+      "shamanHexCanWander": true,
+      "benefit": "Use a touch and a Remove Curse caster-level check to suppress one curse on a creature or object for one hour.",
+      "source": { "title": "Healer's Handbook", "page": 26, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Benefactor" }
+    },
+    {
       "id": "shaman-serendipity-hex-channel-luck",
       "name": "Channel Luck",
       "minimumLevel": 8,
@@ -242,6 +285,7 @@
     {
       "id": "shaman-spirit-hex-enveloping-void",
       "name": "Enveloping Void",
+      "shamanHexCurseEffect": true,
       "benefit": "Curse a creature with impaired sight. Stronger effects unlock at higher levels.",
       "shamanHexSpiritIds": [
         "shaman-spirit-heavens"

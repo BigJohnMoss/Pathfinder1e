@@ -15,7 +15,7 @@ export function shamanHexMatchesSpirit(
   wanderingHex: boolean,
 ): boolean;
 export function shamanHexEligible(option: CharacterOption, shaman: CharacterClass | undefined, classLevel: number,
-  spirits: ShamanSpiritBonds, wanderingHex: boolean): boolean;
+  spirits: ShamanSpiritBonds, wanderingHex: boolean, priorHexIds?: ReadonlySet<string>): boolean;
 export function normalizeShamanHexChoices(
   shaman: CharacterClass | undefined,
   classLevel: number,

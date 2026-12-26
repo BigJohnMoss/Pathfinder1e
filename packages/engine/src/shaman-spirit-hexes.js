@@ -1,5 +1,6 @@
 export const visionaryWanderingSpiritId = "shaman-visionary-wandering-spirit-su-12";
 export const reciprocalResonanceFeatureId = "shaman-crystal-tender-reciprocal-resonance-su-4";
+const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
 
 export function shamanSpirits(shaman, classLevel, selectedOptions) {
   const hasFeature = (id) => shaman?.features.some((entry) => entry.id === id && entry.level <= classLevel);
@@ -22,11 +23,14 @@ export function shamanHexMatchesSpirit(option, spirits, wanderingHex) {
   return required.includes(spirits.primary) || (wanderingHex && required.includes(spirits.wandering));
 }
 
-export function shamanHexEligible(option, shaman, classLevel, spirits, wanderingHex) {
+export function shamanHexEligible(option, shaman, classLevel, spirits, wanderingHex, priorHexIds) {
   if ((option.minimumLevel ?? 2) > classLevel) return false;
+  if (option.shamanHexRequiresOptionId && !priorHexIds?.has(option.shamanHexRequiresOptionId)) return false;
   if (option.shamanHexArchetypeFeatureId)
     return (!wanderingHex || option.shamanHexCanWander === true) &&
       Boolean(shaman?.features.some(({ id, level }) => id === option.shamanHexArchetypeFeatureId && level <= classLevel));
+  if ((option.shamanHexCurseEffect || /\bcurse\b/i.test(option.name)) &&
+      shaman?.features.some(({ id }) => id === benefactorHexFeatureId)) return false;
   return shamanHexMatchesSpirit(option, spirits, wanderingHex);
 }
 
@@ -43,7 +47,7 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
   for (const slot of slots) {
     const option = options.get(selectedOptions[slot.id]);
     if (!option || (taken.has(option.id) && !option.repeatable)) continue;
-    if (!shamanHexEligible(option, shaman, classLevel, spirits, slot.progressionKey === "shaman-wandering-hex")) continue;
+    if (!shamanHexEligible(option, shaman, classLevel, spirits, slot.progressionKey === "shaman-wandering-hex", taken)) continue;
     valid.add(slot.id);
     taken.add(option.id);
   }

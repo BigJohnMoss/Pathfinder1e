@@ -1316,6 +1316,8 @@ export interface CharacterOption extends SelectableOption {
   shamanHexSpiritIds?: string[];
   shamanHexArchetypeFeatureId?: string;
   shamanHexCanWander?: boolean;
+  shamanHexRequiresOptionId?: string;
+  shamanHexCurseEffect?: boolean;
   spiritMagicSpells?: Array<{ spellId: string; spellLevel: number; restriction?: string }>;
   companionRules?: string[];
   companionNaturalArmorBonus?: number;
