@@ -19,6 +19,7 @@ export function greaterSpiritPowers(input: {
   oracleSpirit?: string;
   oracleLevel: number;
   wisdomModifier: number;
+  deepShaman?: boolean;
 }): {
   powers: SpiritBurstPower[];
   defenses: Array<{ kind: "energyResistance" | "damageReduction"; qualifier: string; value: number; source: string }>;

@@ -19,6 +19,22 @@
   },
   "options": [
     {
+      "id": "shaman-deep-hex-buoyancy-control",
+      "name": "Buoyancy Control",
+      "shamanHexArchetypeFeatureId": "shaman-deep-shaman-aquatic-hexes-su-2",
+      "shamanHexCanWander": true,
+      "benefit": "Set a willing creature’s buoyancy for one minute with a touch, once per creature per day. You can also suspend or resume your own neutral buoyancy.",
+      "source": { "title": "Aquatic Adventures", "page": 51, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Deep%20Shaman" }
+    },
+    {
+      "id": "shaman-deep-hex-deep-heart",
+      "name": "Deep Heart",
+      "shamanHexArchetypeFeatureId": "shaman-deep-shaman-aquatic-hexes-su-2",
+      "shamanHexCanWander": true,
+      "benefit": "Breathe underwater and swim at your unmodified base land speed. At 8th level, halve pressure damage and acclimate after five successful Fortitude saves.",
+      "source": { "title": "Aquatic Adventures", "page": 51, "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Shaman%20Deep%20Shaman" }
+    },
+    {
       "id": "shaman-benefactor-hex-boon-reservoir",
       "name": "Boon Reservoir",
       "shamanHexArchetypeFeatureId": "shaman-benefactor-benefactor-hexes-1",
