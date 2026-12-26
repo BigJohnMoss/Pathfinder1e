@@ -6,7 +6,7 @@
   "replacesText": "Wandering Spirit; Spirit Magic Spells; Wandering Hex; Greater Wandering Spirit; True Wandering Spirit",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Visionary keeps the primary spirit and regular hexes, gains its vision spells and Diviner’s Delving at 4th level, and selects a wandering spirit at 12th level. The wandering spirit gains its greater ability at 20th level. Discern Magical Expertise and the special divination casting rules use tabletop resolution."
+    "Visionary keeps the primary spirit and regular hexes, gains its vision spells and Diviner’s Delving at 4th level, and selects a wandering spirit at 12th level. The wandering spirit gains its greater ability at 20th level. Discern Magical Expertise tracks two rounds of study, the creature’s Will save, and its 24-hour immunity. Resolve the revealed expertise and the special divination casting rules at the table."
   ],
   "replacements": [
     {
