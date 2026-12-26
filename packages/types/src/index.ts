@@ -1230,6 +1230,11 @@ export interface CharacterAncestry {
   source: SourceRef;
 }
 
+type RankedSkillBonus = {
+  bonus: number;
+  rankThreshold?: { minimum: number; bonus: number };
+};
+
 export interface CharacterFeat {
   id: string;
   name: string;
@@ -1248,11 +1253,8 @@ export interface CharacterFeat {
     shieldArmorClass?: number;
     combatManeuverDefense?: { general?: number; dodge?: number };
     hitPoints?: { minimum: number; perLevel: number };
-    skillBonuses?: Record<string, number>;
-    chosenSkill?: {
-      bonus: number;
-      rankThreshold?: { minimum: number; bonus: number };
-    };
+    skillBonuses?: Record<string, number | RankedSkillBonus>;
+    chosenSkill?: RankedSkillBonus;
     chosenWeapon?: {
       attack?: number;
       damage?: number;

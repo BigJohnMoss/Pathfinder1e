@@ -2648,6 +2648,11 @@ export function traitBonuses(
   return result;
 }
 
+function skillBonusAtRanks(rule, ranks) {
+  if (typeof rule === "number") return rule;
+  return rule.rankThreshold && ranks >= rule.rankThreshold.minimum ? rule.rankThreshold.bonus : rule.bonus;
+}
+
 export function featBonuses(
   selectedFeatIds,
   feats,
@@ -2721,18 +2726,14 @@ export function featBonuses(
       result.hitPoints += bonus;
       addSource(feat.name, "Hit points", bonus);
     }
-    for (const [skill, bonus] of Object.entries(effects.skillBonuses ?? {})) {
+    for (const [skill, rule] of Object.entries(effects.skillBonuses ?? {})) {
+      const bonus = skillBonusAtRanks(rule, skillRanks[skill] ?? 0);
       result.skillBonuses[skill] = (result.skillBonuses[skill] ?? 0) + bonus;
       addSource(feat.name, `${skill} checks`, bonus);
     }
     const choice = selectedFeatChoices[feat.id];
     if (choice && effects.chosenSkill) {
-      const ranks = skillRanks[choice] ?? 0;
-      const bonus =
-        effects.chosenSkill.rankThreshold &&
-        ranks >= effects.chosenSkill.rankThreshold.minimum
-          ? effects.chosenSkill.rankThreshold.bonus
-          : effects.chosenSkill.bonus;
+      const bonus = skillBonusAtRanks(effects.chosenSkill, skillRanks[choice] ?? 0);
       result.skillBonuses[choice] = (result.skillBonuses[choice] ?? 0) + bonus;
       addSource(feat.name, `${choice} checks`, bonus, choice);
     }
