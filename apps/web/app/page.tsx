@@ -40,7 +40,7 @@ import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
-import { BuoyancyControl } from "./deep-shaman-controls";
+import { BuoyancyControl, DeepBeckoningChill } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
@@ -6367,6 +6367,8 @@ export default function Home() {
                 onNeutralChange={(neutral) => setSelectedOptions((current) => ({
                   ...current, "shaman-deep-neutral-buoyancy": neutral ? "maintained" : "suspended",
                 }))} />}
+              {deepShaman && effectiveSelectedOptionIds.includes("shaman-spirit-hex-beckoning-chill") && <DeepBeckoningChill
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
