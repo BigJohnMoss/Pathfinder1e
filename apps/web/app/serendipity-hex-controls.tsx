@@ -70,7 +70,7 @@ export function LuckMisfortune({ effects, onEffectsChange }: {
     <article>
       <h3>Misfortune</h3>
       <p>Standard action against one target within 30 feet.</p>
-      <label>Misfortune target<input value={targetInput} maxLength={60}
+      <label>Misfortune target<input value={targetInput} maxLength={80 - misfortunePrefix.length}
         onChange={(event) => setTargetInput(event.target.value)} /></label>
       <button type="button" disabled={!target} onClick={afflict}>Apply Misfortune</button>
       {targets.length > 0 && <>

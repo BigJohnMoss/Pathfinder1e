@@ -4,9 +4,9 @@
   "classId": "shaman",
   "summary": "The serendipitous, shamanistic rites associated with the traditional catfolk worship of the so-called “spirits of creation” focus upon attracting good fortune and banishing ill fortune in the name of these spirits.",
   "replacesText": "Spirit Magic spells",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Limited Calling checks the character’s current racial traits or Defiant Luck. Luck Magic replaces the primary spirit spell list. The Spirit Magic hex restores that list alongside Luck Magic. The primary and wandering spirits keep their powers and share the normal spell slots. Fortune rerolls, Misfortune spell saves and duration, and Tweak the Odds roll adjustments are available in Actions. Channel Luck remains descriptive."
+    "Limited Calling checks current racial traits or Defiant Luck. Luck Magic uses the Luck domain list, and Spirit Magic can restore the primary spirit spells alongside it. Both spirit bonds retain their powers. The Actions tab tracks Fortune, Misfortune, Tweak the Odds and Channel Luck, including Channel Luck's Selective Channeling exception."
   ],
   "modifiedFeatureIds": [
     "shaman-spirit-1", "shaman-hex-2", "shaman-hex-4", "shaman-wandering-hex-6",
@@ -49,7 +49,8 @@
   ],
   "resourceAdjustments": [
     { "resourceId": "serendipityFortune", "label": "Fortune", "unit": "use", "minimumLevel": 5, "base": 1, "interval": 6, "perInterval": 1, "requiredOptionId": "shaman-serendipity-hex-fortune", "dedicatedAction": true },
-    { "resourceId": "serendipityTweakTheOdds", "label": "Tweak the Odds", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 1, "requiredOptionId": "shaman-serendipity-hex-tweak-the-odds", "dedicatedAction": true }
+    { "resourceId": "serendipityTweakTheOdds", "label": "Tweak the Odds", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 1, "requiredOptionId": "shaman-serendipity-hex-tweak-the-odds", "dedicatedAction": true },
+    { "resourceId": "serendipityChannelLuck", "label": "Channel Luck", "unit": "use", "minimumLevel": 8, "base": 3, "abilityModifier": "charisma", "signedAbilityModifier": true, "requiredOptionId": "shaman-serendipity-hex-channel-luck", "dedicatedAction": true }
   ],
   "source": {
     "title": "Archives of Nethys",
