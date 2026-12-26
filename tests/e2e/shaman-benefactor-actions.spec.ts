@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+
+test("Benefactor tracks each ritual pool and temporary curse suppression", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const boon = page.getByRole("region", { name: "Boon Reservoir", exact: true });
+  const ritual = button("Perform Boon Reservoir ritual");
+  const point = button("Spend one boon point");
+  const curse = page.getByRole("region", { name: "Suppress Curse", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-benefactor");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Hex level 2").selectOption("shaman-benefactor-hex-boon-reservoir");
+  await combo("Hex level 4").selectOption("shaman-benefactor-hex-expanded-boon-attack");
+  await combo("Wandering Hex level 6").selectOption("shaman-benefactor-hex-suppress-curse");
+  await tab("Actions");
+  await expect(ritual).toBeDisabled();
+  await boon.getByLabel("Ritual allies, separated by commas").fill("Rory, Mika, Tavi, Min");
+  await expect(ritual).toBeDisabled();
+  await boon.getByLabel("Ritual allies, separated by commas").fill("Rory, Mika");
+  await ritual.click();
+  await expect(ritual).toBeDisabled();
+  await expect(combo("Boon participant").locator("option")).toHaveText(["You · 3 points", "Rory · 3 points", "Mika · 3 points"]);
+  await combo("Boon participant").selectOption("rory");
+  await expect(combo("Boon roll type").locator("option")).toHaveText(["Saving throws", "Attack rolls"]);
+  await combo("Boon roll type").selectOption("attack");
+  await point.click();
+  await expect(point).toBeDisabled();
+  await expect(boon).toContainText("+2 insight on attack rolls");
+  await expect(combo("Boon participant").locator("option:checked")).toHaveText("Rory · 2 points");
+  await boon.getByLabel("Other insight bonus").fill("3");
+  await button("Apply boon to roll").click();
+  await expect(boon.getByLabel("Boon Reservoir result")).toContainText("Adjusted total 13");
+  await button("Next round").click();
+  await expect(point).toBeEnabled();
+
+  await curse.getByLabel("Curse or cursed item").fill("Binding ring");
+  await curse.getByLabel("Curse DC").fill("15");
+  await page.evaluate(() => { Math.random = () => 0.1; });
+  await button("Attempt Suppress Curse").click();
+  await expect(curse.getByLabel("Suppress Curse result")).toContainText("The curse remains active.");
+  await page.evaluate(() => { Math.random = () => 0.75; });
+  await button("Attempt Suppress Curse").click();
+  await expect(curse.getByLabel("Suppress Curse result")).toContainText("Curse suppressed for one hour.");
+  const suppressed = button("Remove Suppressed curse (Binding ring)");
+  await expect(suppressed).toBeVisible();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(combo("Boon participant").locator('option[value="rory"]')).toHaveText("Rory · 2 points");
+  await expect(suppressed).toBeVisible();
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(combo("Boon participant")).toHaveCount(0);
+  await boon.getByLabel("Ritual allies, separated by commas").fill("Rory");
+  await expect(ritual).toBeEnabled();
+});
