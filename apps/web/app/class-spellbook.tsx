@@ -4,6 +4,7 @@ import { useEffect, useMemo, type ComponentProps } from "react";
 import { oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { optionGroups } from "./character-catalogue";
 import { Spellbook } from "./spellbook";
+import type { SpiritAnimalCasting } from "./spirit-animal-casting";
 import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
@@ -83,6 +84,7 @@ export function ClassSpellbook({
   inventory = [],
   grappleCasting,
   unconsciousFromNonlethal,
+  spiritAnimalCasting,
   arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
     spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
     classLevel,
@@ -114,6 +116,7 @@ export function ClassSpellbook({
   inventory?: InventoryEntry[];
   grappleCasting?: { condition: GrappleCondition; bonus: number };
   unconsciousFromNonlethal?: boolean;
+  spiritAnimalCasting?: SpiritAnimalCasting;
   arcaneSpellFailureChance?: number;
 }) {
   const spellcasting = characterClass.spellcasting;
@@ -250,6 +253,7 @@ export function ClassSpellbook({
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}
+    spiritAnimalCasting={spiritAnimalCasting}
   />;
   return <Spellbook
     key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
@@ -268,5 +272,6 @@ export function ClassSpellbook({
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}
+    spiritAnimalCasting={spiritAnimalCasting}
   />;
 }

@@ -33,6 +33,7 @@ import { SpiritBurstControls } from "./spirit-burst-controls";
 import { channelEnergyProgression } from "../../../packages/engine/src/channel-energy.js";
 import { SpiritTouchControls, spiritTouchPowers, spiritTouchUsedPrefix } from "./spirit-touch-controls";
 import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-doctor-controls";
+import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -3994,11 +3995,25 @@ export default function Home() {
   const counterCurseSlots = spiritMagic?.slots.filter(({ level, count }) => level >= 3
     && (shamanSpiritMagicUses[level] ?? 0) < count
     && spiritMagic.spells.some((spell) => spell.levelByClass.shaman === level)).map(({ level }) => level) ?? [];
+  const hasSpiritSurge = progression.features.some(({ id }) => id === "shaman-overseer-spirit-surge-ex-3")
+    && progression.features.some(({ id }) => id === "shaman-spirit-animal-1");
+  const clearSpiritAnimalCharge = () => setActiveEffects((current) => current.some(({ id }) => id === spiritAnimalChargeId)
+    ? current.filter(({ id }) => id !== spiritAnimalChargeId) : current);
+  const spiritAnimalCastingFor = (casterClassId: string): SpiritAnimalCasting | undefined =>
+    hasSpiritSurge || activeEffects.some(({ id }) => id === spiritAnimalChargeId)
+      ? {
+        clearCharge: clearSpiritAnimalCharge,
+        holdCharge: hasSpiritSurge && !["alchemist", "investigator"].includes(casterClassId)
+          ? (spell, casterLevel, saveDc) => addActiveEffect(spiritAnimalCharge(spell, casterLevel, saveDc))
+          : undefined,
+      }
+      : undefined;
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
+      spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4030,6 +4045,7 @@ export default function Home() {
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
+      spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -4075,6 +4091,7 @@ export default function Home() {
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
+        spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4108,6 +4125,7 @@ export default function Home() {
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
+        spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -4167,6 +4185,7 @@ export default function Home() {
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
+        spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
@@ -6265,11 +6284,15 @@ export default function Home() {
                   casterLevel={concentrationCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
+                  spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
                 />}
                 {spiritMagic && progression.features.some(({ id }) => id === "shaman-witch-doctor-counter-curse-su-8") && <WitchDoctorCounterCurse
                   casterLevel={concentrationCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
-                  onSpend={(spellLevel) => setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: 1 }))}
+                  onSpend={(spellLevel) => {
+                    clearSpiritAnimalCharge();
+                    setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: 1 }));
+                  }}
                 />}
               </div>
             ) : (
