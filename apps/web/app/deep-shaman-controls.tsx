@@ -1,4 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
+import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 
 type EffectDispatch = Dispatch<SetStateAction<ActiveEffect[]>>;
@@ -124,4 +125,50 @@ export function DeepBeckoningChill({ effects, onEffectsChange }: {
       </>}
     </article>
   </section>;
+}
+
+export function DeepHeart({ level, fortitude, exposure, onExposureChange }: {
+  level: number;
+  fortitude: number;
+  exposure: string;
+  onExposureChange: (exposure: string) => void;
+}) {
+  const [diceInput, setDiceInput] = useState("1");
+  const [result, setResult] = useState("");
+  const [enteredDice, minutes, successes] = exposure?.split("/").map(Number) ?? [];
+  const validExposure = Number.isInteger(enteredDice) && enteredDice >= 1 && enteredDice <= 100
+    && Number.isSafeInteger(minutes) && minutes >= 0 && Number.isSafeInteger(minutes + 15)
+    && Number.isInteger(successes) && successes >= 0 && successes <= Math.min(5, minutes);
+  const dice = Number(diceInput);
+  const canStart = Number.isInteger(dice) && dice >= 1 && dice <= 100;
+  const acclimated = validExposure && successes === 5;
+  const dc = 15 + minutes;
+
+  const rollMinute = () => {
+    if (!validExposure || acclimated) return;
+    const roll = rollD20Check(fortitude);
+    const passed = roll.outcome === "natural-20" || (roll.outcome !== "natural-1" && roll.total >= dc);
+    const completed = successes + Number(passed);
+    const damage = passed ? 0 : Math.floor(rollDice(enteredDice, 6).total / 2);
+    onExposureChange(`${enteredDice}/${minutes + 1}/${completed}`);
+    setResult(`Fortitude ${roll.total} vs. DC ${dc}. ${passed ? "Succeeded." : `Failed. ${damage} pressure damage after halving.`}`);
+  };
+  return <section className="class-options" aria-label="Deep Heart"><article>
+    <h3>Deep Heart</h3>
+    <p>You can breathe underwater.{level >= 8 && " Take half pressure damage and acclimate after five successful Fortitude saves."}</p>
+    {level >= 8 && <>
+      <label>Pressure damage dice (d6) for the current depth<input type="number" min={1} max={100}
+        value={diceInput} onChange={(event) => setDiceInput(event.target.value)} /></label>
+      <button type="button" disabled={!canStart} onClick={() => {
+        onExposureChange(`${dice}/0/0`);
+        setResult("");
+      }}>Start new pressure exposure</button>
+      {validExposure && <>
+        <output aria-label="Pressure acclimation">{acclimated ? "Acclimated to the current pressure."
+          : `${successes}/5 successful saves · ${enteredDice}d6 pressure damage · Next Fortitude DC ${dc}`}</output>
+        <button type="button" disabled={acclimated} onClick={rollMinute}>Resolve one minute of pressure</button>
+      </>}
+      {result && <output aria-label="Pressure result">{result}</output>}
+    </>}
+  </article></section>;
 }

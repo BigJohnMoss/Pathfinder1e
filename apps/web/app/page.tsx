@@ -40,7 +40,7 @@ import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
-import { BuoyancyControl, DeepBeckoningChill } from "./deep-shaman-controls";
+import { BuoyancyControl, DeepBeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
@@ -6357,10 +6357,9 @@ export default function Home() {
                 hexIds={effectiveSelectedOptionIds} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {effectiveSelectedOptionIds.includes("shaman-benefactor-hex-suppress-curse") && <SuppressCurse
                 level={shamanClassLevel} onEffectsChange={setActiveEffects} />}
-              {deepHeart && <section className="class-options" aria-label="Deep Heart"><article>
-                <h3>Deep Heart</h3>
-                <p>You can breathe underwater.{shamanClassLevel >= 8 && " Take half pressure damage and acclimate after five successful Fortitude saves."}</p>
-              </article></section>}
+              {deepHeart && <DeepHeart level={shamanClassLevel} fortitude={combat.saves.fortitude}
+                exposure={selectedOptions["shaman-deep-pressure-exposure"]}
+                onExposureChange={(exposure) => setSelectedOptions((current) => ({ ...current, "shaman-deep-pressure-exposure": exposure }))} />}
               {effectiveSelectedOptionIds.includes("shaman-deep-hex-buoyancy-control") && <BuoyancyControl
                 neutral={selectedOptions["shaman-deep-neutral-buoyancy"] !== "suspended"}
                 effects={activeEffects} onEffectsChange={setActiveEffects}
