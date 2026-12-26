@@ -12,6 +12,8 @@ export interface SpiritBurstPower {
   saveDc: number;
   damageReduction: number;
   swim?: boolean;
+  pushes?: boolean;
+  proneDc?: number;
 }
 export function greaterSpiritPowers(input: {
   shaman: ShamanSpiritBonds;
@@ -20,6 +22,8 @@ export function greaterSpiritPowers(input: {
   oracleLevel: number;
   wisdomModifier: number;
   deepShaman?: boolean;
+  deepSubmerged?: boolean;
+  deepWaveLevelBonus?: number;
 }): {
   powers: SpiritBurstPower[];
   defenses: Array<{ kind: "energyResistance" | "damageReduction"; qualifier: string; value: number; source: string }>;

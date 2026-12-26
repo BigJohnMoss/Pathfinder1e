@@ -6,7 +6,7 @@
   "replacesText": "Spirit; Spirit Animal; Class Skills; Spirit Abilities",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Deep Spirit fixes the primary spirit to Waves, offers aquatic spirit animals with amphibious breathing, and grants Swim as a class skill. The wandering spirit and spirit magic remain available. Buoyancy Control and Deep Heart replace Mist’s Shroud and Watersight among the hex choices. Other underwater rules and the brine dragon form remain available as rules reference."
+    "Deep Spirit fixes the primary spirit to Waves, offers aquatic spirit animals with amphibious breathing, and grants Swim as a class skill. The wandering spirit and spirit magic remain available. Buoyancy Control tracks temporary states and daily immunity. Deep Heart grants swimming and water breathing. Wave Strike and Fluid Mastery apply underwater damage and range, and Crashing Waves increases their effective level. Beckoning Chill, weapon Impact, pressure resolution, and Brine Dragon Form require manual play."
   ],
   "classSkillAdditions": ["Swim"],
   "modifiedFeatureIds": [
