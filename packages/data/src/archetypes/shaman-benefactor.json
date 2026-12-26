@@ -6,7 +6,7 @@
   "replacesText": "Spellcasting; Hexes;",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps both spirit bonds and standard hex slots. Benefactor Ethos excludes curse spells, and Benefactor Hexes restricts curse effects while opening Boon Reservoir, the three Expanded Boon choices, and Suppress Curse. The ritual and suppression effects are available as rules reference."
+    "Keeps both spirit bonds and standard hex slots. Benefactor Ethos excludes curse spells, and Benefactor Hexes restricts curse effects while opening Boon Reservoir, the three Expanded Boon choices, and Suppress Curse. Actions tracks the daily ritual, each participant’s points, and curse suppression. Curse spell-trigger and spell-completion items require a manual Use Magic Device check."
   ],
   "modifiedFeatureIds": [
     "shaman-hex-2", "shaman-hex-4", "shaman-wandering-hex-6", "shaman-hex-8",
@@ -45,6 +45,9 @@
         }
       ]
     }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "benefactorBoonRitual", "label": "Boon Reservoir ritual", "unit": "use", "minimumLevel": 2, "base": 1, "requiredOptionId": "shaman-benefactor-hex-boon-reservoir", "dedicatedAction": true }
   ],
   "source": {
     "title": "Archives of Nethys",

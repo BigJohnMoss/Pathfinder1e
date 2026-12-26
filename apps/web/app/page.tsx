@@ -39,6 +39,7 @@ import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
+import { benefactorBoonPrefix, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
@@ -3847,6 +3848,7 @@ export default function Home() {
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
   const serendipityChannel = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityChannelLuck");
+  const benefactorBoon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "benefactorBoonRitual");
   const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
@@ -3911,6 +3913,7 @@ export default function Home() {
     ));
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
+      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId),
       ));
@@ -6326,6 +6329,10 @@ export default function Home() {
                 selective={maneuverFeatIds.has("selective-channeling") && abilities.charisma >= 13}
                 resource={serendipityChannel} effects={activeEffects} onEffectsChange={setActiveEffects}
                 onPolarityChange={(polarity) => setSelectedOptions((current) => ({ ...current, "shaman-serendipity-channel-polarity": polarity }))} />}
+              {benefactorBoon && <BoonReservoir level={shamanClassLevel} resource={benefactorBoon}
+                hexIds={effectiveSelectedOptionIds} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {effectiveSelectedOptionIds.includes("shaman-benefactor-hex-suppress-curse") && <SuppressCurse
+                level={shamanClassLevel} onEffectsChange={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
