@@ -1,6 +1,9 @@
 export const visionaryWanderingSpiritId = "shaman-visionary-wandering-spirit-su-12";
 export const reciprocalResonanceFeatureId = "shaman-crystal-tender-reciprocal-resonance-su-4";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
+export const deepSpiritFeatureId = "shaman-deep-shaman-deep-spirit-1";
+export const wavesSpiritId = "shaman-spirit-waves";
+export const deepShamanAnimalIds = new Set(["witch-familiar-crab", "witch-familiar-octopus"]);
 
 export function shamanSpirits(shaman, classLevel, selectedOptions) {
   const hasFeature = (id) => shaman?.features.some((entry) => entry.id === id && entry.level <= classLevel);
@@ -31,6 +34,8 @@ export function shamanHexEligible(option, shaman, classLevel, spirits, wandering
       Boolean(shaman?.features.some(({ id, level }) => id === option.shamanHexArchetypeFeatureId && level <= classLevel));
   if ((option.shamanHexCurseEffect || /\bcurse\b/i.test(option.name)) &&
       shaman?.features.some(({ id }) => id === benefactorHexFeatureId)) return false;
+  if ((option.id === "shaman-spirit-hex-mists-shroud" || option.id === "shaman-spirit-hex-water-sight") &&
+      shaman?.features.some(({ id }) => id === deepSpiritFeatureId)) return false;
   return shamanHexMatchesSpirit(option, spirits, wanderingHex);
 }
 
@@ -52,6 +57,17 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
     taken.add(option.id);
   }
   return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !storedHexIds.includes(id) || valid.has(id)));
+}
+
+export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexes) {
+  if (!classLevel || !shaman?.features.some(({ id }) => id === deepSpiritFeatureId))
+    return normalizeShamanHexChoices(shaman, classLevel, selectedOptions, hexes);
+  const choices = { ...selectedOptions, "shaman-spirit-1": wavesSpiritId };
+  if (!deepShamanAnimalIds.has(choices["shaman-spirit-animal-1"])) delete choices["shaman-spirit-animal-1"];
+  for (const id of ["shaman-wandering-spirit-4", visionaryWanderingSpiritId]) {
+    if (choices[id] === wavesSpiritId) delete choices[id];
+  }
+  return normalizeShamanHexChoices(shaman, classLevel, choices, hexes);
 }
 
 export function shamanPassiveHexes(shaman, classLevel, selectedOptions) {

@@ -1,6 +1,9 @@
 import type { CharacterClass, CharacterOption } from "../../types/src/index.js";
 export const visionaryWanderingSpiritId: string;
 export const reciprocalResonanceFeatureId: string;
+export const deepSpiritFeatureId: string;
+export const wavesSpiritId: string;
+export const deepShamanAnimalIds: ReadonlySet<string>;
 export type ShamanSpiritBonds = {
   primary?: string;
   wandering?: string;
@@ -22,6 +25,7 @@ export function normalizeShamanHexChoices(
   selectedOptions: Record<string, string>,
   hexes: CharacterOption[],
 ): Record<string, string>;
+export const normalizeShamanChoices: typeof normalizeShamanHexChoices;
 
 export function shamanPassiveHexes(
   shaman: CharacterClass | undefined,

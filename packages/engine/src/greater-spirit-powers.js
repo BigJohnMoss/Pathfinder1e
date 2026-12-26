@@ -16,7 +16,7 @@ const manifestationEnergy = {
 export const spiritBurstUsedPrefix = "elemental-spirit-used-";
 export const spiritBurstCooldownPrefix = "elemental-spirit-cooldown-";
 
-export function greaterSpiritPowers({ shaman, shamanLevel, oracleSpirit, oracleLevel, wisdomModifier }) {
+export function greaterSpiritPowers({ shaman, shamanLevel, oracleSpirit, oracleLevel, wisdomModifier, deepShaman }) {
   const bonds = [
     { id: shaman.primary, classId: "shaman", level: shamanLevel, minimum: 8 },
     { id: shaman.wandering, classId: "shaman", level: shamanLevel, minimum: shaman.wanderingGreaterAt ?? 12 },
@@ -24,8 +24,10 @@ export function greaterSpiritPowers({ shaman, shamanLevel, oracleSpirit, oracleL
   ].filter(({ id, level, minimum }) => id && level >= minimum);
   const active = new Map();
   for (const { id, classId, level } of bonds) {
-    const power = powersBySpirit[id];
-    if (!power) continue;
+    const basePower = powersBySpirit[id];
+    if (!basePower) continue;
+    const power = deepShaman && classId === "shaman" && id === "shaman-spirit-waves"
+      ? { ...basePower, swim: false } : basePower;
     const key = `${classId}-${id}`;
     active.set(key, {
       ...power, key, classId,

@@ -24,7 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { normalizeShamanHexChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -783,6 +783,7 @@ export default function Home() {
     [additionalCharacterClasses, characterClass],
   );
   const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const deepShaman = spiritShaman?.features.some(({ id }) => id === deepSpiritFeatureId) ?? false;
   const shamanClassLevel = classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0;
   const shamanHexes = optionGroups.find(({ id }) => id === "shaman-hexes")?.options ?? [];
   const spiritGuide = allSelectedArchetypes.some(({ id }) => id === "oracle-spirit-guide");
@@ -795,7 +796,7 @@ export default function Home() {
       storedSelectedOptions,
     );
     const shamanChoices = archetypeCatalogueLoaded || !allSelectedArchetypes.some(({ classId }) => classId === "shaman")
-      ? normalizeShamanHexChoices(spiritShaman, shamanClassLevel, choices, shamanHexes)
+      ? normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes)
       : choices;
     const guidedChoices = normalizeSpiritGuideChoices(shamanChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
     const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
@@ -1839,7 +1840,7 @@ export default function Home() {
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
   const greaterSpirits = greaterSpiritPowers({
-    shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel,
+    shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel, deepShaman,
     oracleSpirit: guideSpirit, oracleLevel: oracleClassLevel, wisdomModifier: combat.abilityModifiers.wisdom,
   });
   const spiritTouches = spiritTouchPowers(selectedShamanSpirits, shamanClassLevel, guideSpirit, oracleClassLevel, combat.abilityModifiers.charisma);
@@ -1878,8 +1879,10 @@ export default function Home() {
   const normalSwimSpeed = greaterSpirits.grantsSwim
     ? Math.max(gearMelded ? 0 : ancestry.swimSpeed ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
     : gearMelded ? undefined : ancestry.swimSpeed;
-  const swimSpeed = normalSwimSpeed === undefined ? undefined
-    : normalSwimSpeed + (hasteActive ? hasteMovementBonus(normalSwimSpeed) : 0);
+  const deepHeart = deepShaman && effectiveSelectedOptionIds.includes("shaman-deep-hex-deep-heart");
+  const baseSwimSpeed = deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
+  const swimSpeed = baseSwimSpeed === undefined ? undefined
+    : baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0);
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => characterLandSpeed(
@@ -2657,6 +2660,10 @@ export default function Home() {
       feature.requiredOptionId &&
       !selectedIds.includes(feature.requiredOptionId)
         ? []
+        : deepShaman && feature.id === "shaman-spirit-1"
+          ? baseOptions.filter(({ id }) => id === wavesSpiritId)
+        : deepShaman && feature.id === "shaman-spirit-animal-1"
+          ? baseOptions.filter(({ id }) => deepShamanAnimalIds.has(id))
         : feature.id === bondedHexFeatureId
           ? (baseOptions as CharacterOption[]).filter(({ shamanHexSpiritIds }) =>
               shamanHexSpiritIds?.includes(selectedOptions[bondedSpiritFeatureId]))
@@ -2753,7 +2760,7 @@ export default function Home() {
       if (featureId === bondedSpiritFeatureId)
         return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
       return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4" || featureId === visionaryWanderingSpiritId
-        ? normalizeShamanHexChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
+        ? normalizeShamanChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
         : updated;
     });
     const nextAlignment = optionGroups.flatMap((group) => group.options).find((option) => option.id === optionId)?.alignment;
@@ -3560,7 +3567,7 @@ export default function Home() {
           ...(crystalScion ? [`Replacing this spirit animal costs ${750 * shamanClassLevel} gp.`] : []),
           ...(crystalResonanceDr ? [`Reciprocal Resonance grants DR ${crystalResonanceDr}/adamantine.`] : []),
           ...(sharesIounStones ? sharedIounStones : wornByAnimal).map(({ name, iounStone }) => `${name} · ${iounStone.effect}`),
-          ...(primarySpirit?.companionRules ?? []),
+          ...(deepShaman ? ["Aquatic and amphibious. Can breathe both in and out of water. Gains Mobility as a bonus feat."] : primarySpirit?.companionRules ?? []),
           ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
         ],
       });
@@ -3621,7 +3628,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -4740,7 +4747,7 @@ export default function Home() {
     );
     // The compact archetype catalogue omits changes to spirit and hex progression.
     if (archetypeCatalogueLoaded || !draftArchetypes("shaman").length) {
-      draft.selectedOptions = normalizeShamanHexChoices(
+      draft.selectedOptions = normalizeShamanChoices(
         draftProgressionClasses.find(({ id }) => id === "shaman"),
         draft.classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0,
         draft.selectedOptions,
@@ -6333,6 +6340,10 @@ export default function Home() {
                 hexIds={effectiveSelectedOptionIds} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {effectiveSelectedOptionIds.includes("shaman-benefactor-hex-suppress-curse") && <SuppressCurse
                 level={shamanClassLevel} onEffectsChange={setActiveEffects} />}
+              {deepHeart && <section className="class-options" aria-label="Deep Heart"><article>
+                <h3>Deep Heart</h3>
+                <p>You can breathe underwater.{shamanClassLevel >= 8 && " Take half pressure damage and acclimate after five successful Fortitude saves."}</p>
+              </article></section>}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
