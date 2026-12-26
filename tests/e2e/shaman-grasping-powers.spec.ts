@@ -1,0 +1,95 @@
+import { expect, test } from "@playwright/test";
+
+test("Greentongue gates plant suggestions behind Speak with Plants and preserves independent uses", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const greentongue = page.getByRole("region", { name: "Greentongue", exact: true });
+  const suggest = button("Use Greentongue Suggestion");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-grasping-vine");
+  await page.getByLabel("Charisma base score").fill("16");
+  await tab("Actions");
+  await expect(greentongue).toHaveCount(0);
+  await level.fill("6");
+  await expect(greentongue).toContainText("3 of 3 uses remaining");
+  await expect(greentongue).toContainText("2 of 2 uses remaining");
+  await expect(greentongue).toContainText("Will DC 16");
+  await greentongue.getByLabel("Plant creature").fill("Vine guardian");
+  await expect(suggest).toBeDisabled();
+  await button("Use Speak with Plants").click();
+  await expect(greentongue.getByLabel("Speak with Plants duration")).toHaveText("60 rounds remaining");
+  await greentongue.getByLabel("Target spell resistance").fill("20");
+  await page.evaluate(() => { Math.random = () => 0.1; });
+  await suggest.click();
+  await expect(greentongue.getByLabel("Greentongue result")).toContainText("spell resistance 20. The target resists.");
+  await greentongue.getByLabel("Target spell resistance").fill("0");
+  await suggest.click();
+  await expect(greentongue.getByLabel("Greentongue result")).toContainText("The suggestion takes effect.");
+  await expect(suggest).toBeDisabled();
+  await button("Next round").click();
+  await expect(greentongue.getByLabel("Speak with Plants duration")).toHaveText("59 rounds remaining");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(greentongue).toContainText("0 of 2 uses remaining");
+  await expect(greentongue).toContainText("2 of 3 uses remaining");
+  await expect(greentongue.getByLabel("Speak with Plants duration")).toHaveText("59 rounds remaining");
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(greentongue).toContainText("3 of 3 uses remaining");
+  await expect(greentongue).toContainText("2 of 2 uses remaining");
+});
+
+test("Flower’s Form gates sizes, changes combat stats, and persists the remaining duration", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const form = page.getByRole("region", { name: "Flower’s Form", exact: true });
+  const size = combo("Plant form size");
+  const stats = page.locator(".combat-panel");
+  const ac = stats.getByText("AC / touch / flat-footed").locator("..").locator("dd");
+  const landSpeed = stats.getByText("Land speed", { exact: true }).locator("..").locator("dd");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-grasping-vine");
+  await tab("Actions");
+  await level.fill("8");
+  await expect(size.locator("option")).toHaveCount(2);
+  await level.fill("12");
+  await expect(size.locator("option")).toHaveCount(3);
+  await level.fill("16");
+  await expect(size.locator("option")).toHaveCount(4);
+  await expect(form).toContainText("Plant Shape III");
+  await size.selectOption("huge");
+  await form.getByLabel("Plant form name").fill("Treant");
+  await form.getByLabel("Plant land speed in feet").fill("20");
+  await form.getByLabel("Minutes to use").fill("2");
+  await button("Assume plant form").click();
+  await expect(form).toContainText("14 of 16 minutes remaining");
+  await expect(form.getByLabel("Flower’s Form duration")).toContainText("20 rounds remaining");
+  await button("Next round").click();
+  await tab("Basic info");
+  await expect(landSpeed).toHaveText("20 ft.");
+  await expect(ac).toHaveText("13 / 7 / 13");
+  await expect(stats).toContainText("Treant (huge plant)");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(form.getByLabel("Flower’s Form duration")).toContainText("19 rounds remaining");
+  await expect(form).toContainText("14 of 16 minutes remaining");
+  await button("End Flower’s Form").click();
+  await tab("Basic info");
+  await expect(landSpeed).toHaveText("30 ft.");
+  await expect(ac).toHaveText("10 / 10 / 10");
+});

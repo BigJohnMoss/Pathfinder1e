@@ -10,6 +10,7 @@ test("combat size adjusts AC, attacks, and maneuvers independently of base attac
   const small = characterCombatStats(fighter, 4, scores, "Small");
   const tiny = characterCombatStats(fighter, 4, scores, "tiny");
   const large = characterCombatStats(fighter, 4, scores, "large");
+  const slowHuge = characterCombatStats(fighter, 4, { ...scores, dexterity: 8 }, "huge");
 
   assert.deepEqual(["fine", "diminutive", "tiny", "small", "medium", "large", "huge", "gargantuan", "colossal"].map(combatSizeModifier), [8, 4, 2, 1, 0, -1, -2, -4, -8]);
   assert.equal(small.baseAttackBonus, medium.baseAttackBonus);
@@ -22,4 +23,5 @@ test("combat size adjusts AC, attacks, and maneuvers independently of base attac
   assert.deepEqual(large.armorClass, { normal: 11, touch: 11, flatFooted: 9 });
   assert.equal(large.combatManeuverBonus, 8);
   assert.equal(large.combatManeuverDefense, 20);
+  assert.deepEqual(slowHuge.armorClass, { normal: 7, touch: 7, flatFooted: 7 });
 });

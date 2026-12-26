@@ -37,7 +37,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Reusable subsystem | Archetypes |
 |---|---:|
-| Resources and limited uses | 130 |
+| Resources and limited uses | 131 |
 | Companions and effective levels | 43 |
 | Spell lists, slots, and casting | 60 |
 | Class skills and skill-rank progressions | 63 |
@@ -56,7 +56,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Companions, mounts, familiars, and eidolons | 183 |
 | Spell lists, slots, and casting | 504 |
 | Selectable progressions and dependent choices | 625 |
-| Combat statistics and proficiencies | 719 |
+| Combat statistics and proficiencies | 720 |
 | Skills | 526 |
 | Feats | 409 |
 | Narrative or uncategorized effects | 2 |
