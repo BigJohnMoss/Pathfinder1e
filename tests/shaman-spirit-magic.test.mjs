@@ -33,6 +33,19 @@ test("saved spirit magic uses contain only expended single slots", () => {
   assert.deepEqual(normalizeSpiritMagicUses({ 0: 1, 1: 1, 2: 2, 3: 0, 5: 1, 9: "1", 10: 1 }), { 1: 1, 5: 1 });
 });
 
+test("Verdant Magic replaces only Grasping Vine's primary list", () => {
+  const graspingVine = applyArchetype(shaman, archetypes.find(({ id }) => id === "shaman-grasping-vine"));
+  const verdant = available(graspingVine, 17, 9, "battle");
+  assert.deepEqual(verdant.spells.map(({ baseSpellId }) => baseSpellId), [
+    "entangle", "barkskin", "later-spell-thorny-entanglement", "command-plants", "wall-of-thorns",
+    "fire-seeds", "animate-plants", "horrid-wilting", "shambler",
+  ]);
+  const combined = available(graspingVine, 4, 2, "battle", "flame");
+  assert.equal(combined.slots.length, 2);
+  assert.deepEqual(combined.spells.map(({ baseSpellId }) => baseSpellId).sort(),
+    ["barkskin", "burning-hands", "entangle", "resist-energy"]);
+});
+
 test("Fluid Magic prepares active spirit spells at their spirit levels only while the hex is active", () => {
   const choices = {
     "shaman-spirit-1": "shaman-spirit-waves",
