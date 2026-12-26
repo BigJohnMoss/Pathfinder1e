@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+
+test("Deep Beckoning Chill separates water exposure from cold, extends entanglement and remembers targets", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const chill = page.getByRole("region", { name: "Deep Shaman Beckoning Chill", exact: true });
+  const entangle = button("Record damage and entangle");
+  const apply = button("Apply Beckoning Chill");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-deep-shaman");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Hex level 2").selectOption("shaman-spirit-hex-beckoning-chill");
+  await tab("Actions");
+  await chill.getByLabel("Beckoning Chill target").fill("Diver");
+  await chill.getByLabel("Target is in the water").check();
+  await apply.click();
+  await expect(chill).toContainText("Fatigued by hypothermia");
+  await combo("Chilled creature took damage from").selectOption("water");
+  await entangle.click();
+  await combo("Chilled creature took damage from").selectOption("spirit");
+  await entangle.click();
+  const tracked = page.getByRole("listitem").filter({ has: button("Remove Entangled (Diver)") });
+  await expect(tracked).toContainText("2 rounds");
+  await button("Next round").click();
+  await expect(tracked).toContainText("1 round");
+
+  await chill.getByLabel("Beckoning Chill target").fill("Guard");
+  await chill.getByLabel("Target is in the water").uncheck();
+  await apply.click();
+  await expect(chill).not.toContainText("Fatigued by hypothermia");
+  await combo("Chilled creature took damage from").selectOption("water");
+  await expect(entangle).toBeDisabled();
+  await combo("Chilled creature took damage from").selectOption("cold");
+  await entangle.click();
+  await expect(button("Remove Entangled (Guard)")).toBeVisible();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await chill.getByLabel("Beckoning Chill target").fill("diver");
+  await expect(apply).toBeDisabled();
+  await expect(button("Remove Entangled (Guard)")).toBeVisible();
+  await button("Next round").click();
+  await expect(button("Remove Entangled (Guard)")).toHaveCount(0);
+  await button("Advance day for active effects").click();
+  await expect(apply).toBeEnabled();
+});
