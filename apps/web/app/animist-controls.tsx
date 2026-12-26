@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { rollD20Check } from "../../../packages/engine/src/index.js";
+import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 
 const conditionRules = [
@@ -10,6 +10,8 @@ const conditionRules = [
 ].flatMap(({ names, ...rule }) => names.map((name) => ({ name, ...rule })));
 const offerPrefix = "animist-wrangle-offer-";
 const conditionPrefix = "animist-wrangle-condition-";
+const immunityPrefix = "animist-exorcism-immunity-";
+const wardPrefix = "animist-exorcism-ward-";
 
 export function WrangleCondition({ level, diplomacy, resource, effects, onEffectsChange }: {
   level: number;
@@ -92,6 +94,58 @@ export function WrangleCondition({ level, diplomacy, resource, effects, onEffect
         <button type="button" className="secondary-button" onClick={() => resolveOffer(false)}>Decline condition transfer</button>
       </div>}
       {result && <output aria-label="Wrangle Condition result">{result}</output>}
+    </article>
+  </section>;
+}
+
+export function AnimistExorcism({ level, wisdomModifier, effects, onEffectsChange }: {
+  level: number;
+  wisdomModifier: number;
+  effects: ActiveEffect[];
+  onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
+}) {
+  const [entityInput, setEntityInput] = useState("");
+  const [targetInput, setTargetInput] = useState("");
+  const [saveInput, setSaveInput] = useState("0");
+  const [result, setResult] = useState("");
+  const entity = entityInput.trim().replace(/\s+/g, " ");
+  const target = targetInput.trim().replace(/\s+/g, " ");
+  const save = Number(saveInput);
+  const dc = 10 + Math.floor(level / 2) + wisdomModifier;
+  const immunityId = immunityPrefix + entity.toLowerCase();
+  const wardId = wardPrefix + entity.toLowerCase() + " → " + target.toLowerCase();
+  const immune = effects.some(({ id }) => id === immunityId);
+  const warded = effects.some(({ id }) => id === wardId);
+  const canExorcise = Boolean(entity && target && saveInput.trim()) && !immune && !warded
+    && Number.isInteger(save) && Math.abs(save) <= 999;
+  const attempt = () => {
+    if (!canExorcise) return;
+    const roll = rollD20Check(save);
+    const saved = resolveAttackRoll(roll, dc).hit;
+    onEffectsChange((current) => [...current, {
+      id: saved ? immunityId : wardId,
+      name: saved ? `Exorcism immunity: ${entity}` : `Exorcism ward: ${target}`,
+      target: "enemy",
+      bonus: 0,
+      roundsRemaining: 1,
+      daysRemaining: 1,
+      description: saved ? `${entity} is immune to this animist’s Exorcism for 24 hours.`
+        : `${entity} cannot dominate or possess ${target} for 24 hours.`,
+    }]);
+    setResult(`Will ${roll.total} vs. DC ${dc}. ${saved ? `${entity} resists Exorcism.`
+      : `${entity} is expelled or loses control of ${target}.`}`);
+  };
+  return <section className="class-options" aria-label="Animist Exorcism">
+    <article>
+      <h3>Exorcism</h3>
+      <p>Full-round action · touch the creature or object · possessing entity’s Will DC {dc}</p>
+      <label>Possessing entity<input maxLength={24} value={entityInput} onChange={(event) => setEntityInput(event.target.value)} /></label>
+      <label>Possessed creature or object<input maxLength={24} value={targetInput} onChange={(event) => setTargetInput(event.target.value)} /></label>
+      <label>Entity Will modifier<input type="number" min={-999} max={999} value={saveInput} onChange={(event) => setSaveInput(event.target.value)} /></label>
+      {immune && <p>This entity is immune to your Exorcism for 24 hours.</p>}
+      {warded && <p>This entity cannot control this target for 24 hours.</p>}
+      <button type="button" disabled={!canExorcise} onClick={attempt}>Roll Exorcism</button>
+      {result && <output aria-label="Exorcism result">{result}</output>}
     </article>
   </section>;
 }

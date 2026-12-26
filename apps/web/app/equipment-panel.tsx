@@ -42,6 +42,7 @@ export type EquipmentAttack = {
   damage: string;
   damageBonus: number;
   critical: string;
+  ghostTouch?: boolean;
   range?: number;
   meleeReach?: number;
   naturalReach?: number;

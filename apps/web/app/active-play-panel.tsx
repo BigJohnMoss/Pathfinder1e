@@ -2267,7 +2267,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
             </select></label>}
             {inGrapple && attack.oneHandedFiringPenalty !== undefined && <small>Fire one-handed only if already loaded{attack.oneHandedFiringPenalty ? ` (${attack.oneHandedFiringPenalty} attack)` : ""}.</small>}
             {grabReady && attack.id === "unarmed-strike" && <small>Grab available under Combat maneuvers.</small>}
-            {ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike" && <small>Ghost touch</small>}
+            {(attack.ghostTouch || (ghostTouchGrappleDc !== undefined && attack.id === "unarmed-strike")) && <small>Ghost touch</small>}
           </div>
           <div className="attack-roll-actions">
             {!attack.rake && <button type="button" onClick={() => rollOrdinaryAttack(attack)} disabled={attackBlocked || fullAttackTurn?.committed}>Roll {attack.name} attack</button>}
