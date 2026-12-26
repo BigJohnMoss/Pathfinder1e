@@ -6,7 +6,7 @@
   "replacesText": "Spirit Animal; Wandering Spirit; 8th-level Shaman Hex; Manifestation",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Scion of the Stones retains the primary spirit and spirit animal, adds crystalline companion traits and natural armor, and shows its replacement cost. Reciprocal Resonance trades the basic wandering spirit power for shared, distance-gated damage reduction. Wandering spells, hexes, and later powers remain available. Cabochon Form tracks one daily use and applies its 12-hour combat modifiers and crystalline vulnerability. Invoke Latent Facets still requires ioun stone tracking."
+    "Scion of the Stones applies the companion’s crystalline traits, natural armor, and replacement cost. Reciprocal Resonance exchanges the basic wandering spirit power for shared damage reduction. Invoke Latent Facets tracks core ioun stones, Charisma-based embedding limits, dropped stones, and sharing within 100 feet. Ability enhancements, insight Armor Class, and Alertness apply to the Shaman’s sheet. Other ioun stone effects use the listed rules at the table. Cabochon Form tracks daily use and applies the 12-hour Iron Body benefits with crystalline vulnerabilities."
   ],
   "modifiedFeatureIds": ["shaman-spirit-animal-1", "shaman-wandering-spirit-4"],
   "replacements": [

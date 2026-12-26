@@ -37,7 +37,8 @@ import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
-import { crystalAnimalDistanceId, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
+import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
+import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -814,6 +815,19 @@ export default function Home() {
   const crystalAnimalDistance = selectedOptions[crystalAnimalDistanceId] ?? "";
   const crystalResonanceDr = crystalResonanceAvailable && selectedShamanSpirits.suppressWanderingAbility &&
     hasCrystalAnimal && spiritAnimalWithin(crystalAnimalDistance, 10) ? Math.floor(shamanClassLevel / 4) : 0;
+  const latentFacets = shamanClassLevel >= 8 &&
+    (spiritShaman?.features.some(({ id }) => id === invokeLatentFacetsFeatureId) ?? false);
+  const sharesIounStones = latentFacets && hasCrystalAnimal && spiritAnimalWithin(crystalAnimalDistance, 100);
+  const storedCrystalStones = selectedOptions[crystalIounStonesId];
+  const crystalStones = useMemo(() => readCompanionIounStones(storedCrystalStones), [storedCrystalStones]);
+  const crystalAnimalUnavailable = selectedOptions[crystalAnimalUnavailableId] === "yes";
+  const wornByAnimal = useMemo(() => latentFacets && hasCrystalAnimal ? animalWornIounStones(crystalStones, crystalAnimalUnavailable)
+    : [], [crystalAnimalUnavailable, crystalStones, hasCrystalAnimal, latentFacets]);
+  const wornByCharacter = useMemo(() => wornIounStones(inventory), [inventory]);
+  const sharedIounStones = useMemo(() => [...new Map([...wornByCharacter, ...wornByAnimal].map((stone) => [stone.id, stone])).values()],
+    [wornByAnimal, wornByCharacter]);
+  const iounBonuses = useMemo(() => iounStoneBonuses(sharesIounStones ? sharedIounStones : wornByCharacter),
+    [sharedIounStones, sharesIounStones, wornByCharacter]);
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
   const guideSpirit = selectedOptions[bondedSpiritFeatureId];
   const guideHex = selectedOptions[bondedHexFeatureId];
@@ -1064,13 +1078,15 @@ export default function Home() {
             (choiceAmount && ability === humanAbility ? choiceAmount : 0) +
             abilityBoosts.filter((boost) => boost === ability).length +
             selectedArchetypeAbilityScoreBonuses[ability as keyof typeof selectedArchetypeAbilityScoreBonuses] +
+            Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0, ironBodyActive && ability === "strength" ? 6 : 0) +
             activeEffects.filter((effect) => effect.target === ability).reduce((total, effect) => total + effect.bonus, 0),
         ]),
       ) as typeof baseAbilities;
-      return ironBodyActive ? { ...scores, strength: scores.strength + 6, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
+      return ironBodyActive ? { ...scores, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
     },
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, ironBodyActive, selectedArchetypeAbilityScoreBonuses],
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, selectedArchetypeAbilityScoreBonuses],
   );
+  const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
   const pinning = grappleCondition === "pinning";
   const grappled = grappleCondition === "grappled" || (pinning && grabHold !== "one-limb");
@@ -1162,7 +1178,7 @@ export default function Home() {
     : 0;
   const progression = useMemo(() => {
     const options = {
-      intelligenceScore: abilities.intelligence,
+      intelligenceScore: intelligenceForSkillRanks,
       racialSkillBonusPerLevel: effectiveRacialTraits.some(
         (trait) => trait.id === "skilled",
       )
@@ -1177,7 +1193,7 @@ export default function Home() {
         : classProgression(characterClass, level, options);
     return { ...base, skillRanks: base.skillRanks + favoredClassSkillRanks };
   }, [
-    abilities.intelligence,
+    intelligenceForSkillRanks,
     additionalCharacterClasses.length,
     ancestry,
     ancestryBonusFeats,
@@ -1259,7 +1275,7 @@ export default function Home() {
   const nextProgression = useMemo(() => {
     if (level >= 20) return null;
     const options = {
-      intelligenceScore: abilities.intelligence,
+      intelligenceScore: intelligenceForSkillRanks,
       racialSkillBonusPerLevel: effectiveRacialTraits.some(
         (trait) => trait.id === "skilled",
       )
@@ -1288,7 +1304,7 @@ export default function Home() {
       ? multiclassProgression(nextClasses, nextClassLevels, options)
       : classProgression(characterClass, level + 1, options);
   }, [
-    abilities.intelligence,
+    intelligenceForSkillRanks,
     ancestry,
     ancestryBonusFeats,
     characterClass,
@@ -1418,8 +1434,8 @@ export default function Home() {
     ],
   }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds, selectedClassFeatChoiceEntries, selectedClassFeatChoices, selectedFeatChoices]);
   const activeTemporaryFeatIds = useMemo(
-    () => [...new Set(activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []))],
-    [activeEffects],
+    () => [...new Set([...iounBonuses.featIds, ...activeEffects.flatMap((effect) => effect.grantedFeatIds ?? [])])],
+    [activeEffects, iounBonuses.featIds],
   );
   const maneuverFeatIds = useMemo(
     () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
@@ -1657,7 +1673,7 @@ export default function Home() {
     const pinnedArmorPenalty = penalizedWhilePinned ? 4 : 0;
     const lostDexterityToAc = deniedDexterityToAc ? Math.max(0, baseCombat.abilityModifiers.dexterity - dexterityReduction) : 0;
     const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
-    const maneuverDefense = baseCombat.combatManeuverDefense
+    const maneuverDefense = baseCombat.combatManeuverDefense + iounBonuses.armorClassInsight
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
       + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty;
     const activeBonus = (target: ActiveEffect["target"]) =>
@@ -1699,7 +1715,7 @@ export default function Home() {
       },
       armorClass: {
         normal:
-          baseCombat.armorClass.normal + formArmor +
+          baseCombat.armorClass.normal + formArmor + iounBonuses.armorClassInsight +
           selectedArchetypeCombatBonuses.armorClass.normal +
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
@@ -1707,7 +1723,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         touch:
-          baseCombat.armorClass.touch +
+          baseCombat.armorClass.touch + iounBonuses.armorClassInsight +
           selectedArchetypeCombatBonuses.armorClass.touch +
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
@@ -1715,7 +1731,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
-          baseCombat.armorClass.flatFooted + formArmor +
+          baseCombat.armorClass.flatFooted + formArmor + iounBonuses.armorClassInsight +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
@@ -1743,6 +1759,7 @@ export default function Home() {
     armorLimits.maximumDexterityBonus,
     combatSize,
     formArmor,
+    iounBonuses.armorClassInsight,
     shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
@@ -1773,6 +1790,23 @@ export default function Home() {
     () => archetypeConditionalSavingThrowBonuses(allSelectedArchetypes, classLevelMap, combat.abilityModifiers),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers],
   );
+  const embeddedStoneLimit = Math.max(0, combat.abilityModifiers.charisma);
+  useEffect(() => {
+    if (!latentFacets || !hasCrystalAnimal) return;
+    if (!crystalStones.some(({ position }) => position === "embedded")) return;
+    const embeddedCount = crystalStones.filter(({ position }) => position === "embedded").length;
+    if (!crystalAnimalUnavailable && embeddedCount <= embeddedStoneLimit) return;
+    setSelectedOptions((current) => {
+      let embedded = 0;
+      const stones = readCompanionIounStones(current[crystalIounStonesId]).map((stone) => {
+        if (stone.position !== "embedded") return stone;
+        if (crystalAnimalUnavailable) return { ...stone, position: "dropped" };
+        embedded += 1;
+        return embedded > embeddedStoneLimit ? { ...stone, position: "orbiting" } : stone;
+      });
+      return { ...current, [crystalIounStonesId]: JSON.stringify(stones) };
+    });
+  }, [crystalAnimalUnavailable, crystalStones, embeddedStoneLimit, hasCrystalAnimal, latentFacets]);
   const monkFastMovement = !flurryEquipmentRestriction && armorCategory === "none"
     && progression.features.some(({ id }) => id === "monk-fast-movement-3")
     ? 10 * Math.floor(monkClassLevel / 3) : 0;
@@ -3511,6 +3545,7 @@ export default function Home() {
             : plant ? "Treated as a plant for spells and abilities." : "Treated as a native outsider for spells and abilities.",
           ...(crystalScion ? [`Replacing this spirit animal costs ${750 * shamanClassLevel} gp.`] : []),
           ...(crystalResonanceDr ? [`Reciprocal Resonance grants DR ${crystalResonanceDr}/adamantine.`] : []),
+          ...(sharesIounStones ? sharedIounStones : wornByAnimal).map(({ name, iounStone }) => `${name} · ${iounStone.effect}`),
           ...(primarySpirit?.companionRules ?? []),
           ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
         ],
@@ -3572,7 +3607,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, spiritShaman, summonerClassLevel]);
+  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -6228,6 +6263,13 @@ export default function Home() {
                 hasWanderingSpirit={Boolean(selectedShamanSpirits.wandering)} hasSpiritAnimal={hasCrystalAnimal}
                 isChosen={Boolean(selectedShamanSpirits.suppressWanderingAbility)} reduction={crystalResonanceDr}
                 onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))} />}
+              {latentFacets && hasCrystalAnimal && <InvokeLatentFacets stones={crystalStones} embeddedLimit={embeddedStoneLimit}
+                animalUnavailable={crystalAnimalUnavailable} sharing={sharesIounStones}
+                sharedBenefits={sharedIounStones.map(({ name, iounStone }) => `${name} · ${iounStone.effect}`)}
+                onChange={(stones, unavailable) => setSelectedOptions((current) => ({ ...current,
+                  [crystalIounStonesId]: JSON.stringify(stones),
+                  [crystalAnimalUnavailableId]: unavailable ? "yes" : "",
+                }))} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);

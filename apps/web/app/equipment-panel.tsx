@@ -1,7 +1,7 @@
 import { combatSizeModifier, encumbrance, parseCriticalThreatRange } from "../../../packages/engine/src/index.js";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
-import type { ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
+import type { AbilityName, ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
 import { armorItemProficiency, type ArmorProficiency } from "./armor-proficiencies";
 
 export type InventoryEntry = { itemId: string; quantity: number; equipped: boolean; enhancementBonus?: number; broken?: boolean };
@@ -34,6 +34,7 @@ export type EquipmentItem = {
   wooden?: boolean;
   meleeReach?: number;
   magicBonus?: { armorClass?: { deflection?: number; natural?: number }; saves?: number };
+  iounStone?: { effect: string; abilityEnhancement?: AbilityName; armorClassInsight?: number; featId?: string };
 };
 export type EquipmentAttack = {
   id: string;
@@ -375,6 +376,7 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
         <div><strong>{item.name}{enhancement > 0 ? ` +${enhancement}` : ""}</strong>
           <span>{item.category} · {equipmentEntryWeight(item, entry, wornArmorWeightMultiplier)} lb. · {equipmentMarketPrice(entry) * entry.quantity} gp{item.arcaneSpellFailure ? ` · ${item.arcaneSpellFailure}% arcane spell failure` : ""}</span>
           {attack && <small>Attack {signed(attack.attack + attackPenalty)} · Damage {attack.damage}{attack.damageBonus !== 0 ? ` ${signed(attack.damageBonus)}` : ""} · Critical {attack.critical}{item.range ? ` · Range ${item.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${signed(attack.nonproficiencyPenalty)}` : ""}</small>}
+          {item.iounStone && <small>{item.iounStone.effect}</small>}
           {temporarilySound && <small>Wood Affinity is active.</small>}
         </div>
         <label>Qty<input aria-label={`${item.name} quantity`} type="number" min="1" max="999" value={entry.quantity} onChange={(event) => updateEntry(entry.itemId, { quantity: Math.max(1, Math.min(999, Number.parseInt(event.target.value, 10) || 1)) })} /></label>

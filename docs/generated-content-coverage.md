@@ -13,7 +13,7 @@ This report is generated from the application's source data by `npm run coverage
 | Feats | 3447 |
 | Traits | 42 |
 | Spells | 2858 |
-| Equipment | 90 |
+| Equipment | 106 |
 
 ## Feat prerequisites
 

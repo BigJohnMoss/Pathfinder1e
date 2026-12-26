@@ -109,14 +109,19 @@ function checkFeatEffects(effects, file) {
     value && typeof value === "object" && !Array.isArray(value) &&
     Object.entries(value).every(([key, bonus]) => keys.includes(key) && typeof bonus === "number")
   );
+  const rankedSkillBonus = (rule) => rule && typeof rule.bonus === "number" &&
+    (rule.rankThreshold === undefined || (Number.isInteger(rule.rankThreshold?.minimum) &&
+      rule.rankThreshold.minimum >= 0 && typeof rule.rankThreshold?.bonus === "number"));
   if (effects.initiative !== undefined && typeof effects.initiative !== "number") errors.push(`${file}: initiative effect must be numeric`);
   if (!numericRecord(effects.saves, ["fortitude", "reflex", "will"])) errors.push(`${file}: invalid save effects`);
   if (!numericRecord(effects.combatManeuverDefense, ["general", "dodge"])) errors.push(`${file}: invalid combat maneuver defense effects`);
   if (!numericRecord(effects.armorClass, ["normal", "touch", "flatFooted"])) errors.push(`${file}: invalid armor class effects`);
   if (effects.shieldArmorClass !== undefined && (!Number.isInteger(effects.shieldArmorClass) || effects.shieldArmorClass < 1)) errors.push(`${file}: shield armor class effect must be a positive integer`);
-  if (!numericRecord(effects.skillBonuses, Object.keys(effects.skillBonuses ?? {}))) errors.push(`${file}: invalid skill bonus effects`);
+  if (effects.skillBonuses !== undefined && (!effects.skillBonuses || typeof effects.skillBonuses !== "object" ||
+    Array.isArray(effects.skillBonuses) || Object.values(effects.skillBonuses).some((bonus) =>
+      typeof bonus !== "number" && !rankedSkillBonus(bonus)))) errors.push(`${file}: invalid skill bonus effects`);
   if (effects.hitPoints !== undefined && (!effects.hitPoints || !Number.isInteger(effects.hitPoints.minimum) || effects.hitPoints.minimum < 0 || !Number.isInteger(effects.hitPoints.perLevel) || effects.hitPoints.perLevel < 0)) errors.push(`${file}: invalid hit point effect`);
-  if (effects.chosenSkill !== undefined && (!effects.chosenSkill || typeof effects.chosenSkill.bonus !== "number" || (effects.chosenSkill.rankThreshold !== undefined && (!Number.isInteger(effects.chosenSkill.rankThreshold?.minimum) || effects.chosenSkill.rankThreshold.minimum < 0 || typeof effects.chosenSkill.rankThreshold?.bonus !== "number")))) errors.push(`${file}: invalid chosen skill effect`);
+  if (effects.chosenSkill !== undefined && !rankedSkillBonus(effects.chosenSkill)) errors.push(`${file}: invalid chosen skill effect`);
   if (effects.chosenWeapon !== undefined && (!effects.chosenWeapon || typeof effects.chosenWeapon !== "object" || Array.isArray(effects.chosenWeapon) || (effects.chosenWeapon.attack !== undefined && typeof effects.chosenWeapon.attack !== "number") || (effects.chosenWeapon.damage !== undefined && typeof effects.chosenWeapon.damage !== "number"))) errors.push(`${file}: invalid chosen weapon effect`);
 }
 function checkProgressionTable(table, file, key, width) {
@@ -850,6 +855,13 @@ for (const url of await jsonFiles("equipment/")) {
     if(!item.id||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id)||equipmentIds.has(item.id)) errors.push(`${file}: invalid or duplicate equipment id ${item.id??"unknown"}`); else equipmentIds.add(item.id);
     if(typeof item.name!=="string"||!item.name.trim()||!["armor","shield","weapon","gear","magic"].includes(item.category)) errors.push(`${file}:${item.id??"unknown"} has invalid identity or category`);
     if(typeof item.costGp!=="number"||item.costGp<0||typeof item.weight!=="number"||item.weight<0) errors.push(`${file}:${item.id??"unknown"} has invalid cost or weight`);
+    if (item.iounStone !== undefined) {
+      const { effect, abilityEnhancement, armorClassInsight, featId } = item.iounStone ?? {};
+      if (item.category !== "magic" || typeof effect !== "string" || !effect.trim() ||
+        (abilityEnhancement !== undefined && !abilities.has(abilityEnhancement)) ||
+        (armorClassInsight !== undefined && (!Number.isInteger(armorClassInsight) || armorClassInsight <= 0)) ||
+        (featId !== undefined && !featIds.has(featId))) errors.push(`${file}:${item.id} has invalid ioun stone rules`);
+    }
     if (item.category === "weapon") {
       weaponIds.add(item.id);
       if (!weaponProficiencyTypes.has(item.weaponProficiency)) errors.push(`${file}:${item.id} has invalid weapon proficiency category`);

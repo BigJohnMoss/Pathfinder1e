@@ -1,1 +1,14 @@
-{"id":"alertness","name":"Alertness","type":"general","prerequisites":[],"benefit":"Gain a +2 bonus on Perception and Sense Motive checks; this increases to +4 with 10 or more ranks.","source":{"title":"Core Rulebook","page":null,"url":"https://aonprd.com/FeatDisplay.aspx?ItemName=Alertness"}}
+{
+  "id": "alertness",
+  "name": "Alertness",
+  "type": "general",
+  "prerequisites": [],
+  "benefit": "Gain a +2 bonus on Perception and Sense Motive checks; this increases to +4 with 10 or more ranks.",
+  "effects": {
+    "skillBonuses": {
+      "Perception": { "bonus": 2, "rankThreshold": { "minimum": 10, "bonus": 4 } },
+      "Sense Motive": { "bonus": 2, "rankThreshold": { "minimum": 10, "bonus": 4 } }
+    }
+  },
+  "source": { "title": "Core Rulebook", "page": null, "url": "https://aonprd.com/FeatDisplay.aspx?ItemName=Alertness" }
+}
