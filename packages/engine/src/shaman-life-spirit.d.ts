@@ -6,7 +6,7 @@ export function shamanLifeSpirit(
   spirits: ShamanSpiritBonds,
   shamanLevel: number,
   charismaModifier: number,
-): ReturnType<typeof lifeSpiritProgression> | undefined;
+): (ReturnType<typeof lifeSpiritProgression> & { suppressChannel?: boolean }) | undefined;
 export function lifeSpiritProgression(
   level: number, charismaModifier: number, features?: { greater?: boolean; trueSpirit?: boolean },
 ): { dice: number; saveDC: number; usesPerDay: number; healBonus: number; quickHealingUses: number };

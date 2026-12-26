@@ -1,8 +1,10 @@
 import type { CharacterClass, CharacterOption } from "../../types/src/index.js";
 export const visionaryWanderingSpiritId: string;
+export const reciprocalResonanceFeatureId: string;
 export type ShamanSpiritBonds = {
   primary?: string;
   wandering?: string;
+  suppressWanderingAbility?: boolean;
   wanderingGreaterAt?: number;
   wanderingTrueAt?: number;
 };

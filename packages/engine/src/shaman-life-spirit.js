@@ -8,10 +8,12 @@ export function shamanLifeSpirit(spirits, shamanLevel, charismaModifier) {
   const primary = spirits.primary === lifeSpiritId;
   const wandering = spirits.wandering === lifeSpiritId;
   if ((!primary && !wandering) || shamanLevel < (primary ? 1 : 4)) return undefined;
-  return lifeSpiritProgression(shamanLevel, charismaModifier, {
-    greater: shamanLevel >= (primary ? 8 : spirits.wanderingGreaterAt ?? 12),
-    trueSpirit: shamanLevel >= (primary ? 16 : spirits.wanderingTrueAt ?? 20),
-  });
+  const greater = shamanLevel >= (primary ? 8 : spirits.wanderingGreaterAt ?? 12);
+  const trueSpirit = shamanLevel >= (primary ? 16 : spirits.wanderingTrueAt ?? 20);
+  const suppressChannel = !primary && spirits.suppressWanderingAbility;
+  if (suppressChannel && !greater && !trueSpirit) return undefined;
+  const progression = lifeSpiritProgression(shamanLevel, charismaModifier, { greater, trueSpirit });
+  return suppressChannel ? { ...progression, usesPerDay: 0, suppressChannel: true } : progression;
 }
 
 export function lifeSpiritProgression(level, charismaModifier, { greater = false, trueSpirit = false } = {}) {

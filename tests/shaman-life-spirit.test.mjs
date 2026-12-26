@@ -14,4 +14,10 @@ test("Life spirit scales channel energy and gates its greater and true powers by
   assert.equal(shamanLifeSpirit(wandering, 19, 2).quickHealingUses, 0);
   assert.equal(shamanLifeSpirit(wandering, 20, 2).quickHealingUses, 2);
   assert.equal(shamanLifeSpirit(primary, 20, -2).usesPerDay, 0);
+  const resonance = { ...wandering, suppressWanderingAbility: true };
+  assert.equal(shamanLifeSpirit(resonance, 11, 2), undefined);
+  const greater = shamanLifeSpirit(resonance, 12, 2);
+  assert.equal(greater.usesPerDay, 0);
+  assert.equal(greater.healBonus, 4);
+  assert.equal(shamanLifeSpirit(resonance, 20, 2).quickHealingUses, 2);
 });
