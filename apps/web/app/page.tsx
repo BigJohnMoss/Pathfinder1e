@@ -1044,8 +1044,12 @@ export default function Home() {
     () => archetypeAbilityScoreBonuses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
-  const ironBodyActive = activeEffects.some(({ id, target }) =>
+  const cabochonFormActive = shamanClassLevel >= 20 &&
+    spiritShaman?.features.some(({ id }) => id === "shaman-crystal-tender-cabochon-form-sp-20") &&
+    activeEffects.some(({ id, target }) => id.startsWith("crystal-tender-cabochon-form-self-") && target === "self");
+  const ironBodyActive = Boolean(cabochonFormActive) || activeEffects.some(({ id, target }) =>
     id.startsWith("monk-tetori-iron-body-su-19-resource-spell-iron-body-") && target === "self");
+  const ironBodySource = cabochonFormActive ? "Cabochon Form" : "Iron Body";
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -1858,10 +1862,10 @@ export default function Home() {
     const finalSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
     const adjustments = [...adjusted.adjustments];
     if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
-    if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
+    if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: ironBodySource });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
+  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -5867,8 +5871,8 @@ export default function Home() {
                     kind: "damageReduction" as const, value: bonus, qualifier: id === bonesOfStoneMagicId ? "magic" : "chaotic", source: "Bones of Stone",
                   }] : []),
                   ...(ironBodyActive ? [
-                    { kind: "damageReduction" as const, value: 15, qualifier: "adamantine", source: "Iron Body" },
-                    { kind: "immunity" as const, value: 0, qualifier: "blindness, critical hits, ability damage, deafness, disease, drowning, electricity, poison, stunning, and effects requiring physiology or respiration", source: "Iron Body" },
+                    { kind: "damageReduction" as const, value: 15, qualifier: "adamantine", source: ironBodySource },
+                    { kind: "immunity" as const, value: 0, qualifier: "blindness, critical hits, ability damage, deafness, disease, drowning, electricity, poison, stunning, and effects requiring physiology or respiration", source: ironBodySource },
                   ] : []),
                 ]}
                 modifierSources={selectedFeatBonuses.sources}
@@ -5934,6 +5938,7 @@ export default function Home() {
                 energyImmunities={incomingEnergyImmunities}
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
+                ironBodySource={ironBodySource}
                 guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
                   cannotTransform: immobilizedOrHelpless || pinned || flowerFormActive, strength: combat.abilityModifiers.strength,
                   trampleDc: 10 + Math.floor(level / 2) + combat.abilityModifiers.strength } : undefined}

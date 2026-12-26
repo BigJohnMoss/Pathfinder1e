@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+test("Cabochon Form spends one daily use and persists the 12-hour crystalline transformation", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const useForm = button("Use Cabochon Form");
+  const stats = page.locator(".combat-panel");
+  const landSpeed = stats.getByText("Land speed", { exact: true }).locator("..").locator("dd");
+  const hp = page.getByLabel("Current HP", { exact: true });
+  const damage = page.getByLabel("Hit point adjustment", { exact: true });
+  const damageType = combo("Incoming damage type");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-crystal-tender");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("19");
+  await tab("Features");
+  await expect(useForm).toHaveCount(0);
+  await level.fill("20");
+  await expect(useForm).toBeEnabled();
+  await useForm.click();
+  await expect(useForm).toBeDisabled();
+  await tab("Actions");
+  await expect(landSpeed).toHaveText("15 ft.");
+  await expect(stats).toContainText("DR 15/adamantine");
+  await expect(page.getByText(/vulnerable to effects that harm crystalline creatures/)).toBeVisible();
+  await expect(page.getByText(/Living gemstone grants the benefits and limitations/)).toContainText("7200 rounds");
+  await hp.fill("60");
+  await damage.fill("20");
+  await button("Take 20 damage").click();
+  await expect(hp).toHaveValue("55");
+  await damageType.selectOption("fire");
+  await button("Take 20 damage").click();
+  await expect(hp).toHaveValue("45");
+  await damageType.selectOption("electricity");
+  await button("Take 20 damage").click();
+  await expect(hp).toHaveValue("45");
+  await button("Next round").click();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(landSpeed).toHaveText("15 ft.");
+  await expect(page.getByText(/Living gemstone grants the benefits and limitations/)).toContainText("7199 rounds");
+  await button("Remove Cabochon Form").click();
+  await expect(landSpeed).toHaveText("30 ft.");
+  await tab("Features");
+  await expect(useForm).toBeDisabled();
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Features");
+  await expect(useForm).toBeEnabled();
+});
