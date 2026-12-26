@@ -34,6 +34,7 @@ import { channelEnergyProgression } from "../../../packages/engine/src/channel-e
 import { SpiritTouchControls, spiritTouchPowers, spiritTouchUsedPrefix } from "./spirit-touch-controls";
 import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-doctor-controls";
 import { VisionaryExpertise } from "./visionary-expertise";
+import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -1395,6 +1396,35 @@ export default function Home() {
     () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
     [selectedFeatIds, selectedClassFeatIds, activeTemporaryFeatIds],
   );
+  const displayedSkills = useMemo(() => {
+    const standardNames = new Set(skills.map((skill) => skill.name));
+    const specialized = [...new Set([
+      ...allSelectedArchetypes.flatMap((archetype) =>
+        archetypeSkillBonusAdjustments(archetype).map((adjustment) => adjustment.skill),
+      ),
+      ...effectiveRacialTraits.flatMap((trait) => Object.keys(trait.skillBonuses ?? {})),
+      ...Object.keys(skillRanks).filter((name) => skillRanks[name] > 0),
+    ])].flatMap((name) => {
+      const ability = abilityForSpecializedSkill(name);
+      return !standardNames.has(name as (typeof skills)[number]["name"]) && ability ? [{ name, ability }] : [];
+    });
+    return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
+  }, [allSelectedArchetypes, effectiveRacialTraits, skillRanks]);
+  const hasSharedSkill = spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-shared-skill-su-1") ?? false;
+  const hasWanderingSkills = shamanClassLevel >= 6 &&
+    (spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-wandering-skills-su-6") ?? false);
+  const hasWanderingSkillSpirit = Boolean(selectedShamanSpirits.wandering);
+  const possessedChoices = useMemo(() => hasSharedSkill
+    ? possessedSkillChoices(displayedSkills, selectedOptions, hasWanderingSkills && hasWanderingSkillSpirit)
+    : undefined, [displayedSkills, hasSharedSkill, hasWanderingSkillSpirit, hasWanderingSkills, selectedOptions]);
+  const effectiveSkillRanks = useMemo(() => {
+    if (!possessedChoices) return skillRanks;
+    const ranks = { ...skillRanks };
+    for (const skill of [possessedChoices.first, possessedChoices.second, possessedChoices.wandering]) {
+      if (skill) ranks[skill.name] = Math.max(shamanClassLevel, ranks[skill.name] ?? 0);
+    }
+    return ranks;
+  }, [possessedChoices, shamanClassLevel, skillRanks]);
   const shieldEquipped = useMemo(() => effectiveInventory.some(({ itemId, equipped }) => equipped
     && equipmentItems.some(({ id, category }) => id === itemId && category === "shield")), [effectiveInventory]);
   const selectedFeatBonuses = useMemo(
@@ -1403,7 +1433,7 @@ export default function Home() {
         [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds],
         feats,
         { ...selectedFeatChoices, ...selectedClassFeatChoices },
-        { level, skillRanks, shieldEquipped, additionalWeaponChoices: kensaiWeapon ? { "weapon-focus": [kensaiWeapon] } : undefined },
+        { level, skillRanks: effectiveSkillRanks, shieldEquipped, additionalWeaponChoices: kensaiWeapon ? { "weapon-focus": [kensaiWeapon] } : undefined },
       ),
     [
       level,
@@ -1414,7 +1444,7 @@ export default function Home() {
       selectedFeatChoices,
       selectedFeatIds,
       shieldEquipped,
-      skillRanks,
+      effectiveSkillRanks,
     ],
   );
   const selectedArchetypeInitiativeBonus = useMemo(
@@ -2011,7 +2041,7 @@ export default function Home() {
       abilities,
       baseAttackBonus: progression.baseAttackBonus + bardLevelAsBab,
       saves: progression.saves,
-      skillRanks,
+      skillRanks: effectiveSkillRanks,
       featureIds: [
         ...new Set([
           ...progression.features.flatMap((feature) => {
@@ -2062,7 +2092,7 @@ export default function Home() {
       selectedClassFeatIds,
       selectedFeatChoices,
       selectedOptionFeatureIds,
-      skillRanks,
+      effectiveSkillRanks,
     ],
   );
   const featChoices = featSlots.map((slot) => {
@@ -2193,20 +2223,6 @@ export default function Home() {
     ? selectedOptions["arcanist-blade-adept-sword-bond-su-1-weapon"]?.trim().toLowerCase()
     : bladeAdeptBondOption?.replace("blade-adept-bond-", "");
   const wieldingBlackBlade = selectedArchetypes.some((archetype) => archetype.id === "arcanist-blade-adept") && (classLevelMap.arcanist ?? 0) >= 3 && Boolean(bladeAdeptWeaponKey) && inventory.some((entry) => entry.equipped && entry.itemId === bladeAdeptWeaponKey);
-  const displayedSkills = useMemo(() => {
-    const standardNames = new Set(skills.map((skill) => skill.name));
-    const specialized = [...new Set([
-      ...allSelectedArchetypes.flatMap((archetype) =>
-        archetypeSkillBonusAdjustments(archetype).map((adjustment) => adjustment.skill),
-      ),
-      ...effectiveRacialTraits.flatMap((trait) => Object.keys(trait.skillBonuses ?? {})),
-      ...Object.keys(skillRanks).filter((name) => skillRanks[name] > 0),
-    ])].flatMap((name) => {
-      const ability = abilityForSpecializedSkill(name);
-      return !standardNames.has(name as (typeof skills)[number]["name"]) && ability ? [{ name, ability }] : [];
-    });
-    return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
-  }, [allSelectedArchetypes, effectiveRacialTraits, skillRanks]);
   const lifeSpirit = shamanLifeSpirit(selectedShamanSpirits, shamanClassLevel, combat.abilityModifiers.charisma);
   const guideLifeSpirit = hasGuideLifeSpirit
     ? lifeSpiritProgression(oracleClassLevel, combat.abilityModifiers.charisma, { greater: oracleClassLevel >= 15 })
@@ -2221,22 +2237,27 @@ export default function Home() {
   ];
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
+    const effectiveRanks = effectiveSkillRanks[skill.name] ?? 0;
     const baseAbility = effectiveArchetypeSkillAbility(allSelectedArchetypes, classLevelMap, skill.name, skill.ability);
     const shamanAbility = shamanPassives.benefitOfWisdom && baseAbility === "intelligence" &&
       combatAbilities.wisdom >= combatAbilities.intelligence ? "wisdom" : baseAbility;
-    const ability = guidePassives.benefitOfWisdom && baseAbility === "intelligence" &&
+    const spiritAbility = guidePassives.benefitOfWisdom && baseAbility === "intelligence" &&
       combatAbilities.charisma >= combatAbilities[shamanAbility] ? "charisma" : shamanAbility;
+    const usesSharedWisdom = [possessedChoices?.first, possessedChoices?.second, possessedChoices?.wandering]
+      .some((choice) => choice?.name === skill.name);
+    const ability = usesSharedWisdom ? "wisdom" : spiritAbility;
     const result = skillTotal(
       skillCharacterClass,
       skill,
       combatAbilities[ability],
-      ranks,
+      effectiveRanks,
       combatSize,
     );
     return {
       ...skill,
       ability,
       ranks,
+      effectiveRanks,
       ...result,
       total:
         result.total + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
@@ -2247,7 +2268,7 @@ export default function Home() {
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
         (skill.name === "Heal" ? Math.max(lifeSpirit?.healBonus ?? 0, guideLifeSpirit?.healBonus ?? 0) : 0) +
         (ability === "charisma" && skill.name !== "Intimidate" ? oracleCurse.charismaSkillPenalty : 0) +
-        (wieldingBlackBlade && ["Perception", "Sense Motive"].includes(skill.name) ? (ranks >= 10 ? 4 : 2) : 0),
+        (wieldingBlackBlade && ["Perception", "Sense Motive"].includes(skill.name) ? (effectiveRanks >= 10 ? 4 : 2) : 0),
     };
   });
   const selectedWildEmpathyChecks = archetypeWildEmpathyChecks(
@@ -6089,7 +6110,7 @@ export default function Home() {
                   { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(effectiveSpellcastingLevelMap)) + eldritchSurgeCasterLevelBonus },
                   ...selectedWildEmpathyChecks,
                 ]}
-                skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.ranks }))}
+                skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
                 movementAcrobatics={{
                   fullSpeedPenalty: progression.features.some(({ id }) => id === "monk-underfoot-adept-improved-underfoot-grace-ex-5") ? 0
                     : progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-grace-ex-1") ? 5 : 10,
@@ -6178,6 +6199,8 @@ export default function Home() {
                 shamanLevel={shamanClassLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "shaman-visionary-discern-magical-expertise-ex-4") && <VisionaryExpertise
                 shamanLevel={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {progression.features.some(({ id }) => id === "shaman-possessed-shaman-crowded-vessel-su-2") && <CrowdedVessel
+                effects={activeEffects} saveModifiers={combat.saves} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}
@@ -6306,7 +6329,9 @@ export default function Home() {
             ) : (
               <p className="empty-tab">These classes do not cast spells.</p>
             ))}
-          {activeTab === "skills" && (
+          {activeTab === "skills" && (<>
+            {possessedChoices && <PossessedShamanSkills skills={displayedSkills} choices={possessedChoices} shamanLevel={shamanClassLevel}
+              hasWanderingSkillFeature={hasWanderingSkills} hasWanderingSpirit={hasWanderingSkillSpirit} onChoose={setSelectedOptions} />}
             <SkillAllocation
               skills={skillEntries}
               allocatedRanks={allocatedSkillRanks}
@@ -6315,7 +6340,7 @@ export default function Home() {
               armorCheckPenalty={armorLimits.armorCheckPenalty}
               onRankChange={updateSkill}
             />
-          )}
+          </>)}
           {activeTab === "feats" && (
             <>
               {featCatalogueLoading && (
