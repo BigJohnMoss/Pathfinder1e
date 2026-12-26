@@ -40,6 +40,7 @@ import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
+import { BuoyancyControl } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
@@ -1839,11 +1840,16 @@ export default function Home() {
     ? Math.max(0, combat.baseAttackBonus + monkBabAdjustment)
     : 0;
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
+  const deepEnvironment = selectedOptions["shaman-deep-environment"] ?? "dry";
+  const deepSubmerged = deepShaman && deepEnvironment === "submerged";
+  const deepWaveLevelBonus = deepShaman && effectiveSelectedOptionIds.includes("shaman-spirit-hex-crashing-waves")
+    ? shamanClassLevel >= 8 ? 2 : 1 : 0;
   const greaterSpirits = greaterSpiritPowers({
-    shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel, deepShaman,
+    shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel, deepShaman, deepSubmerged, deepWaveLevelBonus,
     oracleSpirit: guideSpirit, oracleLevel: oracleClassLevel, wisdomModifier: combat.abilityModifiers.wisdom,
   });
-  const spiritTouches = spiritTouchPowers(selectedShamanSpirits, shamanClassLevel, guideSpirit, oracleClassLevel, combat.abilityModifiers.charisma);
+  const spiritTouches = spiritTouchPowers(selectedShamanSpirits, shamanClassLevel, guideSpirit, oracleClassLevel, combat.abilityModifiers.charisma,
+    deepShaman ? { submerged: deepSubmerged, levelBonus: deepWaveLevelBonus, wisdomModifier: combat.abilityModifiers.wisdom } : undefined);
   const spiritDamageReduction = (bypass: string) => Math.max(0, ...greaterSpirits.defenses
     .filter(({ kind, qualifier }) => kind === "damageReduction" && qualifier === bypass)
     .map(({ value }) => value));
@@ -6298,6 +6304,17 @@ export default function Home() {
                   [crystalIounStonesId]: JSON.stringify(stones),
                   [crystalAnimalUnavailableId]: unavailable ? "yes" : "",
                 }))} />}
+              {deepShaman && <section className="class-options" aria-label="Deep Shaman water conditions"><article>
+                <h3>Deep Shaman water conditions</h3>
+                <label>Water conditions<select value={deepEnvironment} onChange={(event) => {
+                  const environment = event.target.value;
+                  setSelectedOptions((current) => ({ ...current, "shaman-deep-environment": environment }));
+                }}>
+                  <option value="dry">Out of water</option><option value="surface">In water at the surface</option><option value="submerged">Underwater</option>
+                </select></label>
+                {shamanClassLevel >= 8 && deepEnvironment !== "dry" && <p>Fluid Mastery grants 30 feet of tremorsense.</p>}
+                {shamanClassLevel >= 11 && deepSubmerged && <p>Your held weapons gain Impact while underwater. Apply the weapon damage adjustment at the table.</p>}
+              </article></section>}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
@@ -6344,6 +6361,12 @@ export default function Home() {
                 <h3>Deep Heart</h3>
                 <p>You can breathe underwater.{shamanClassLevel >= 8 && " Take half pressure damage and acclimate after five successful Fortitude saves."}</p>
               </article></section>}
+              {effectiveSelectedOptionIds.includes("shaman-deep-hex-buoyancy-control") && <BuoyancyControl
+                neutral={selectedOptions["shaman-deep-neutral-buoyancy"] !== "suspended"}
+                effects={activeEffects} onEffectsChange={setActiveEffects}
+                onNeutralChange={(neutral) => setSelectedOptions((current) => ({
+                  ...current, "shaman-deep-neutral-buoyancy": neutral ? "maintained" : "suspended",
+                }))} />}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
