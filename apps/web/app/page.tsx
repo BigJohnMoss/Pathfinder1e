@@ -37,6 +37,7 @@ import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
+import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
@@ -3838,6 +3839,8 @@ export default function Home() {
   const greentongueSuggest = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSuggest");
   const flowerMinutes = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "flowersFormMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
+  const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
+  const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
   const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
@@ -6308,6 +6311,10 @@ export default function Home() {
               {animistWrangle && <WrangleCondition level={shamanClassLevel}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
                 resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {serendipityFortune && <LuckFortune resource={serendipityFortune} />}
+              {effectiveSelectedOptionIds.includes("shaman-serendipity-hex-misfortune") && <LuckMisfortune
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {serendipityTweak && <TweakTheOdds level={shamanClassLevel} resource={serendipityTweak} />}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls

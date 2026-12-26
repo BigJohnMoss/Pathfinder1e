@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+test("Serendipity hexes spend daily uses, track targets and preserve natural attack outcomes", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const fortune = page.getByRole("region", { name: "Serendipity Fortune", exact: true });
+  const misfortune = page.getByRole("region", { name: "Serendipity Misfortune", exact: true });
+  const tweak = page.getByRole("region", { name: "Tweak the Odds", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Ancestry").selectOption("halfling");
+  await combo("Archetype").selectOption("shaman-serendipity-shaman");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Hex level 2").selectOption("shaman-serendipity-hex-fortune");
+  await combo("Hex level 4").selectOption("shaman-serendipity-hex-misfortune");
+  await tab("Actions");
+  await expect(fortune).toHaveCount(0);
+  await level.fill("12");
+  await tab("Features");
+  await combo("Wandering Hex level 6").selectOption("shaman-serendipity-hex-tweak-the-odds");
+  await tab("Actions");
+  await expect(fortune.getByLabel("Fortune uses")).toHaveText("2/2 uses remaining");
+  await page.evaluate(() => { Math.random = () => 0.45; });
+  await fortune.getByLabel("Fortune roll modifier").fill("3");
+  await button("Reroll with Fortune").click();
+  await expect(fortune.getByLabel("Fortune result")).toHaveText("Rolled 10. Keep the new total of 13.");
+
+  await misfortune.getByLabel("Misfortune target").fill("Guard");
+  await button("Apply Misfortune").click();
+  await expect(combo("Afflicted creature").locator("option:checked")).toContainText("10 rounds");
+  await misfortune.getByLabel("Misfortune save modifier").fill("6");
+  await button("Roll afflicted spell save").click();
+  await expect(misfortune.getByLabel("Misfortune result")).toContainText("total 14 vs. DC 15");
+  await expect(misfortune.getByLabel("Misfortune result")).toContainText("Failed.");
+  await button("Next round").click();
+  await expect(combo("Afflicted creature").locator("option:checked")).toContainText("9 rounds");
+  await button("Afflicted target hit you").click();
+  await expect(combo("Afflicted creature")).toHaveCount(0);
+
+  await tweak.getByLabel("Uses to spend").fill("4");
+  await expect(button("Adjust roll with Tweak the Odds")).toBeDisabled();
+  await tweak.getByLabel("Uses to spend").fill("3");
+  await tweak.getByLabel("Resolve an attack").check();
+  await tweak.getByLabel("Natural attack roll").fill("17");
+  await tweak.getByLabel("Original roll total").fill("21");
+  await tweak.getByLabel("Target AC").fill("30");
+  await button("Adjust roll with Tweak the Odds").click();
+  await expect(tweak.getByLabel("Tweak the Odds result")).toHaveText("Adjusted total 24 (+3). Miss.");
+  await tweak.getByLabel("Target AC").fill("24");
+  await button("Adjust roll with Tweak the Odds").click();
+  await expect(tweak.getByLabel("Tweak the Odds result")).toContainText("Critical threat.");
+  await tweak.getByLabel("Keen or Improved Critical").check();
+  await button("Adjust roll with Tweak the Odds").click();
+  await expect(tweak.getByLabel("Tweak the Odds result")).toHaveText("Adjusted total 24 (+3). Hit.");
+  await expect(tweak.getByLabel("Tweak the Odds uses")).toHaveText("3/12 uses remaining");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(fortune.getByLabel("Fortune uses")).toHaveText("1/2 uses remaining");
+  await expect(tweak.getByLabel("Tweak the Odds uses")).toHaveText("3/12 uses remaining");
+});
