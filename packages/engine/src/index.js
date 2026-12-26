@@ -345,7 +345,7 @@ export function characterCombatStats(characterClass, level, abilities, size = "m
     armorClass: {
       normal: 10 + modifiers.dexterity + sizeModifier,
       touch: 10 + modifiers.dexterity + sizeModifier,
-      flatFooted: 10 + sizeModifier,
+      flatFooted: 10 + Math.min(0, modifiers.dexterity) + sizeModifier,
     },
     combatManeuverBonus: bab + maneuverAbility - sizeModifier,
     combatManeuverDefense: 10 + bab + modifiers.strength + modifiers.dexterity - sizeModifier,

@@ -35,6 +35,7 @@ import { SpiritTouchControls, spiritTouchPowers, spiritTouchUsedPrefix } from ".
 import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-doctor-controls";
 import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
+import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -837,22 +838,33 @@ export default function Home() {
     && features.some(({ id }) => id === guardianFelineFeatureId)) ? classLevelMap.monk ?? 0 : 0;
   const feline = activeGuardianFeline(activeEffects, guardianFelineLevel);
   const felineFormActive = Boolean(feline);
-  const combatSize = feline?.size ?? ancestry.size;
+  const flowerFormLevel = spiritShaman?.features.some(({ id }) => id === "shaman-grasping-vine-flower-s-form-sp-8")
+    ? shamanClassLevel : 0;
+  const flowerForm = felineFormActive ? undefined : activeFlowerForm(activeEffects, flowerFormLevel);
+  const flowerFormActive = Boolean(flowerForm);
+  const gearMelded = felineFormActive || flowerFormActive;
+  const combatSize = flowerForm?.size ?? feline?.size ?? ancestry.size;
   const effectiveInventory = useMemo(() => {
-    if (!temporarilySoundItemIds.size && !felineFormActive) return inventory;
+    if (!temporarilySoundItemIds.size && !gearMelded) return inventory;
     return inventory.map((entry) => {
       const sound = entry.broken && temporarilySoundItemIds.has(entry.itemId) ? { ...entry, broken: false } : entry;
-      const item = felineFormActive ? equipmentItems.find(({ id }) => id === entry.itemId) : undefined;
+      const item = gearMelded ? equipmentItems.find(({ id }) => id === entry.itemId) : undefined;
       const melded = item && ["armor", "shield", "weapon"].includes(item.category);
       return melded ? { ...sound, equipped: false } : sound;
     });
-  }, [felineFormActive, inventory, temporarilySoundItemIds]);
+  }, [gearMelded, inventory, temporarilySoundItemIds]);
   useEffect(() => {
     if ((!hasSelectedArchetype || archetypeCatalogueLoaded) && !felineFormActive
       && activeEffects.some(({ id }) => id.startsWith(guardianFelinePrefix))) {
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(guardianFelinePrefix)));
     }
   }, [activeEffects, archetypeCatalogueLoaded, felineFormActive, hasSelectedArchetype]);
+  useEffect(() => {
+    if ((!hasSelectedArchetype || archetypeCatalogueLoaded) && !flowerFormActive
+      && activeEffects.some(({ id }) => id.startsWith(flowerFormPrefix))) {
+      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(flowerFormPrefix)));
+    }
+  }, [activeEffects, archetypeCatalogueLoaded, flowerFormActive, hasSelectedArchetype]);
   const effectiveSelectedOptionIds = useMemo(
     () => [...new Set([
       ...Object.values(selectedOptions),
@@ -918,7 +930,7 @@ export default function Home() {
     return grant ? [grant] : [];
   }), [ancestry, selectedAlternateRacialTraitIds, selectedRacialTraitChoices]);
   const hasCatsLuck = effectiveRacialTraits.some(({ id }) => id === "catfolk-cats-luck");
-  const hasSprinter = !felineFormActive && effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
+  const hasSprinter = !gearMelded && effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
   const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
     sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
   );
@@ -1050,15 +1062,17 @@ export default function Home() {
   const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
-  const felineStrength = feline?.strength ?? 0;
-  const felineDexterity = feline?.dexterity ?? 0;
-  const felineArmor = feline?.naturalArmor ?? 0;
-  const felineSpeed = feline?.speed;
+  const formStrength = flowerForm?.strength ?? feline?.strength ?? 0;
+  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? 0;
+  const formConstitution = flowerForm?.constitution ?? 0;
+  const formArmor = flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0;
+  const formSpeed = flowerForm?.speed ?? feline?.speed;
   const combatAbilities = useMemo(() => ({
     ...abilities,
-    strength: Math.max(1, abilities.strength + felineStrength),
-    dexterity: Math.max(1, abilities.dexterity + felineDexterity - grappleDexterityPenalty),
-  }), [abilities, felineDexterity, felineStrength, grappleDexterityPenalty]);
+    strength: Math.max(1, abilities.strength + formStrength),
+    dexterity: Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty),
+    constitution: abilities.constitution + formConstitution,
+  }), [abilities, formConstitution, formDexterity, formStrength, grappleDexterityPenalty]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp ?? combat.averageHitPoints;
@@ -1517,8 +1531,8 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap],
   );
   const equipmentLoad = useMemo(
-    () => felineFormActive ? "light" : equipmentEncumbrance(abilities.strength, inventory, ancestry.size, wornArmorWeightMultiplier).load,
-    [abilities.strength, ancestry.size, felineFormActive, inventory, wornArmorWeightMultiplier],
+    () => gearMelded ? "light" : equipmentEncumbrance(abilities.strength, inventory, ancestry.size, wornArmorWeightMultiplier).load,
+    [abilities.strength, ancestry.size, gearMelded, inventory, wornArmorWeightMultiplier],
   );
   const classArmor = useMemo(
     () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds),
@@ -1668,7 +1682,7 @@ export default function Home() {
       },
       armorClass: {
         normal:
-          baseCombat.armorClass.normal + felineArmor +
+          baseCombat.armorClass.normal + formArmor +
           selectedArchetypeCombatBonuses.armorClass.normal +
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
@@ -1684,7 +1698,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
-          baseCombat.armorClass.flatFooted + felineArmor +
+          baseCombat.armorClass.flatFooted + formArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
@@ -1711,7 +1725,7 @@ export default function Home() {
     willAbility,
     armorLimits.maximumDexterityBonus,
     combatSize,
-    felineArmor,
+    formArmor,
     shieldArmorClass,
     baseCombat,
     favoredClassHitPoints,
@@ -1798,18 +1812,18 @@ export default function Home() {
     .find(({ id }) => id === selectedOptions["oracle-planar-oracle-associated-plane-1"]);
   const onAssociatedPlane = Boolean(associatedPlane && selectedOptions["oracle-planar-oracle-current-plane"] === associatedPlane.id);
   const normalClimbSpeed = feline ? feline.climb
-    : ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
+    : flowerForm || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
     : normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0);
   const normalSwimSpeed = greaterSpirits.grantsSwim
-    ? Math.max(feline ? 0 : ancestry.swimSpeed ?? 0, (felineSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
-    : feline ? undefined : ancestry.swimSpeed;
+    ? Math.max(gearMelded ? 0 : ancestry.swimSpeed ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
+    : gearMelded ? undefined : ancestry.swimSpeed;
   const swimSpeed = normalSwimSpeed === undefined ? undefined
     : normalSwimSpeed + (hasteActive ? hasteMovementBonus(normalSwimSpeed) : 0);
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const calculate = (sprinting: boolean) => characterLandSpeed(
-      (felineSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0),
+      (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0),
       armorCategory,
       equipmentLoad,
       allSelectedArchetypes,
@@ -1834,7 +1848,7 @@ export default function Home() {
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: "Iron Body" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, felineSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
+  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -3758,6 +3772,9 @@ export default function Home() {
     spend: () => sleeperHoldResource.onUsedChange(sleeperHoldResource.used + 1),
   } : undefined;
   const communitySpiritResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianSpirit");
+  const greentongueSpeak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSpeak");
+  const greentongueSuggest = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSuggest");
+  const flowerMinutes = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "flowersFormMinutes");
   const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
@@ -5802,7 +5819,8 @@ export default function Home() {
                 burrowSpeed={burrowSpeed}
                 creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
                   : stoneSelf ? "Outsider (native, earth)" : undefined}
-                form={feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
+                form={flowerForm ? `${flowerForm.effect.name} (${flowerForm.size} plant)`
+                  : feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
                 sprintSpeed={grappled || pinned ? undefined : landSpeed.sprintSpeed}
                 landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
@@ -5888,7 +5906,7 @@ export default function Home() {
                 ignoresFlatFooted={uncannyDodge}
                 phantomPresence={progression.features.some(({ id }) => id === "rogue-cat-burglar-phantom-presence-ex-4")}
                 trapSaboteur={progression.features.some(({ id }) => id === "rogue-cat-burglar-trap-saboteur-su-8") ? {
-                  hasTools: !felineFormActive && effectiveInventory.some(({ itemId, quantity, broken }) => itemId === "thieves-tools" && quantity > 0 && !broken),
+                  hasTools: !gearMelded && effectiveInventory.some(({ itemId, quantity, broken }) => itemId === "thieves-tools" && quantity > 0 && !broken),
                   trapfindingBonus: progression.features.some(({ id }) => id === "trapfinding-1")
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
@@ -5899,7 +5917,7 @@ export default function Home() {
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
                 guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
-                  cannotTransform: immobilizedOrHelpless || pinned, strength: combat.abilityModifiers.strength,
+                  cannotTransform: immobilizedOrHelpless || pinned || flowerFormActive, strength: combat.abilityModifiers.strength,
                   trampleDc: 10 + Math.floor(level / 2) + combat.abilityModifiers.strength } : undefined}
                 defensiveAid={defensiveAidResource && defensiveAidResource.maximum !== null ? {
                   remaining: Math.max(0, defensiveAidResource.maximum - defensiveAidResource.used),
@@ -6203,6 +6221,10 @@ export default function Home() {
                 shamanLevel={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "shaman-possessed-shaman-crowded-vessel-su-2") && <CrowdedVessel
                 effects={activeEffects} saveModifiers={combat.saves} onEffectsChange={setActiveEffects} />}
+              {greentongueSpeak && greentongueSuggest && <Greentongue shamanLevel={shamanClassLevel} charismaModifier={combat.abilityModifiers.charisma}
+                speak={greentongueSpeak} suggestion={greentongueSuggest} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {flowerMinutes && <FlowersForm level={shamanClassLevel} resource={flowerMinutes} effects={activeEffects}
+                otherFormActive={felineFormActive} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}
