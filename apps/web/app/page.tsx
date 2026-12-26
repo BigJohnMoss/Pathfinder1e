@@ -33,6 +33,7 @@ import { SpiritBurstControls } from "./spirit-burst-controls";
 import { channelEnergyProgression } from "../../../packages/engine/src/channel-energy.js";
 import { SpiritTouchControls, spiritTouchPowers, spiritTouchUsedPrefix } from "./spirit-touch-controls";
 import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-doctor-controls";
+import { VisionaryExpertise } from "./visionary-expertise";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -6175,6 +6176,8 @@ export default function Home() {
               />)}
               {progression.features.some(({ id }) => id === "shaman-witch-doctor-countering-hex-su-10") && <WitchDoctorCounteringHex
                 shamanLevel={shamanClassLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {progression.features.some(({ id }) => id === "shaman-visionary-discern-magical-expertise-ex-4") && <VisionaryExpertise
+                shamanLevel={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}

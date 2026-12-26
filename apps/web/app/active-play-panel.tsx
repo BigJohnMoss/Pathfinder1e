@@ -1,5 +1,6 @@
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
+import { magicalExpertiseStudyPrefix } from "./visionary-expertise";
 import { splitNonlethalDamage } from "../../../packages/engine/src/nonlethal-damage.js";
 import { resolveStabilizationCheck, stabilizationDC, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { ReceiveResistEnergy } from "./resist-energy-cast";
@@ -628,6 +629,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
+      if (effect.id.startsWith(magicalExpertiseStudyPrefix)) return [effect];
       return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
     }));
   };
@@ -2506,7 +2508,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <p className="hint">Enter whole minutes. Other effects and the combat round are unchanged.</p>
     </div>}
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id.startsWith(magicalExpertiseStudyPrefix) ? "Expertise study" : effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.resistEnergy && effect.roundsRemaining > 0 ? ` (${resistEnergyTimeLabel(effect.roundsRemaining)})` : ""}

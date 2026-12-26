@@ -1,6 +1,7 @@
 import type { AbilityName, CharacterClass, SpellDescriptor } from "../../../packages/types/src/index.js";
 
 export type PreparedSpellAutomation = {
+  improvedDivination?: boolean;
   spellstrike?: {
     label: string;
     closeRange: boolean;
@@ -113,11 +114,14 @@ export function classSpellAutomation(
     (feature) => feature.spellAutomation?.descriptorReservoirBoost,
   );
   const descriptorBoost = descriptorBoostFeature?.spellAutomation?.descriptorReservoirBoost;
+  const improvedDivination = characterClass.features.some(({ id, level }) =>
+    id === "shaman-visionary-improved-divination-su-6" && level <= classLevel);
   const spellstrike = selectedOptionIds.includes("blade-adept-spell-strike");
   const criticalStrike = selectedOptionIds.includes("blade-adept-magus-arcana-critical-strike");
-  if (!share && !extend && !conversion && optionConversionSpellIds.length === 0 && !armament && !fastHealing && !descriptorBoost && !spellstrike && !criticalStrike) return undefined;
+  if (!share && !extend && !conversion && optionConversionSpellIds.length === 0 && !armament && !fastHealing && !descriptorBoost && !spellstrike && !criticalStrike && !improvedDivination) return undefined;
 
   return {
+    ...(improvedDivination ? { improvedDivination } : {}),
     ...(spellstrike ? { spellstrike: { label: "Spellstrike", closeRange: selectedOptionIds.includes("blade-adept-magus-arcana-close-range") } } : {}),
     ...(criticalStrike ? { criticalStrike: { label: "Critical Strike" } } : {}),
     ...(share

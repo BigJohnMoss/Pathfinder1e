@@ -15,6 +15,7 @@ import {
 import type { AbilityName, ActiveEffect, CharacterSpell, EnergyType } from "../../../packages/types/src/index.js";
 import type { PreparedSpellAutomation } from "./archetype-spell-automation";
 import { SpellDetails } from "./spell-details";
+import { VisionaryDivination, type VisionaryDivinationCast } from "./visionary-divination";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
@@ -155,6 +156,7 @@ export function Spellbook({
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
+  const [divinationCast, setDivinationCast] = useState<VisionaryDivinationCast>();
   const [sourceQuery, setSourceQuery] = useState("");
   const [sourceLevel, setSourceLevel] = useState("all");
   const [visibleLimit, setVisibleLimit] = useState(250);
@@ -341,6 +343,11 @@ export function Spellbook({
   const canTrackResistEnergy = (spell: Spell) => onAddEffect && classId !== "alchemist" && classId !== "investigator" && isResistEnergy(spell);
   const effectiveCasterLevel = (spell: Spell, extraCasterLevel = 0) =>
     (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel;
+  const recordImprovedDivination = (spell: Spell, extraCasterLevel: number) => {
+    const kind = spell.baseSpellId ?? spell.id;
+    if (!spellAutomation?.improvedDivination || (kind !== "augury" && kind !== "divination" && kind !== "scrying")) return;
+    setDivinationCast((current) => ({ kind, casterLevel: effectiveCasterLevel(spell, extraCasterLevel), sequence: (current?.sequence ?? 0) + 1 }));
+  };
   const selfHasteEffect = (spell: Spell, extraCasterLevel = 0) =>
     onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel(spell, extraCasterLevel));
   const addResistEnergyEffect = (spell: Spell, energy: EnergyType, extraCasterLevel: number) => {
@@ -377,6 +384,7 @@ export function Spellbook({
     const extraCasterLevel = spendCasterLevelBoost(spell, "quick", true);
     useSpellSlot(level);
     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+    recordImprovedDivination(spell, extraCasterLevel);
     const effect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
     if (effect) onAddEffect?.(effect);
     if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
@@ -622,6 +630,7 @@ export function Spellbook({
           {descriptorBoostResult && <output aria-label={`${descriptorBoostRules.label} result`}>{descriptorBoostResult}</output>}
         </section>
       )}
+      {spellAutomation?.improvedDivination && divinationCast && <VisionaryDivination key={divinationCast.sequence} cast={divinationCast} />}
       <div className="spell-day-controls">
         <button type="button" onClick={onRefreshDay}>
           Refresh day
@@ -997,6 +1006,7 @@ export function Spellbook({
                         [level]: (slotUses[level] ?? 0) + 1,
                       });
                     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+                    if (prepared > 0) recordImprovedDivination(spell, extraCasterLevel);
                     const selfEffect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
                     if (selfEffect) onAddEffect?.(selfEffect);
                     if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
@@ -1190,7 +1200,7 @@ export function Spellbook({
                         </div>
                       </div>
                       <SpellDetails
-                        spell={spell}
+                        spell={spellAutomation?.improvedDivination && (spell.baseSpellId ?? spell.id) === "scrying" ? { ...spell, castingTime: "1 minute" } : spell}
                         silentCasting={silentCasting}
                         derivedDuration={automaticDuration ? {
                           label: spellAutomation!.automaticExtendDuration!.label,

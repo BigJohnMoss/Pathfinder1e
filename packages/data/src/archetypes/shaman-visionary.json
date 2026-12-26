@@ -4,9 +4,9 @@
   "classId": "shaman",
   "summary": "The visionary is a master at divination, drawing upon her intimate relationship with the spirit world to ferret out all manner of secrets and insights about the world around her and beyond.",
   "replacesText": "Wandering Spirit; Spirit Magic Spells; Wandering Hex; Greater Wandering Spirit; True Wandering Spirit",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Visionary keeps the primary spirit and regular hexes, gains its vision spells and Diviner’s Delving at 4th level, and selects a wandering spirit at 12th level. The wandering spirit gains its greater ability at 20th level. Discern Magical Expertise and the special divination casting rules use tabletop resolution."
+    "Visionary keeps the primary spirit and regular hexes, gains its vision spells and Diviner’s Delving at 4th level, and selects a wandering spirit at 12th level. The wandering spirit gains its greater ability at 20th level. Discern Magical Expertise tracks two rounds of study, the creature’s Will save, and its 24-hour immunity. Improved Divination calculates accuracy and sensor chances and applies the shorter Scrying casting time. The GM provides the answer and adjudicates detection conditions and the Scrying target’s save."
   ],
   "replacements": [
     {
