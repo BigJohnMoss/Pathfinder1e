@@ -9,6 +9,10 @@ const replacementLists = Object.entries({
     "detect-undead", "command-undead", "halt-undead", "death-ward", "possess-object",
     "undeath-to-death", "ethereal-jaunt", "control-undead", "foresight",
   ],
+  "shaman-grasping-vine-verdant-magic-1": [
+    "entangle", "barkskin", "later-spell-thorny-entanglement", "command-plants", "wall-of-thorns",
+    "fire-seeds", "animate-plants", "horrid-wilting", "shambler",
+  ],
 }).map(([id, spellIds]) => ({
   id,
   spiritMagicSpells: spellIds.map((spellId, index) => ({ spellId, spellLevel: index + 1 })),

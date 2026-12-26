@@ -3469,12 +3469,14 @@ export default function Home() {
     };
     add("eidolon", "eidolon", eidolonBaseFormId, "Eidolon", summonerClassLevel, { bonusHitPoints: reward("gnome-summoner-eidolon-hp"), bonusSkillRanks: reward("halfling-summoner-eidolon-skill") });
     add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
-    if (spiritShaman?.features.some(({ id }) => id === "shaman-spirit-animal-1")) {
+    const spiritAnimal = spiritShaman?.features.find(({ optionGroupId }) => optionGroupId === "shaman-spirit-animals");
+    if (spiritAnimal) {
       const primarySpirit = optionDefinition(selectedShamanSpirits.primary ?? "");
-      add("shaman-spirit-animal", "familiar", selectedValue("shaman-spirit-animal-"), "Spirit animal", shamanClassLevel, {
+      const plant = spiritAnimal.id === "shaman-grasping-vine-plant-spirit-ex-1";
+      add("shaman-spirit-animal", "familiar", selectedOptions[spiritAnimal.id], plant ? "Plant spirit" : "Spirit animal", shamanClassLevel, {
         bonusNaturalArmor: primarySpirit?.companionNaturalArmorBonus,
         rules: [
-          "Treated as a native outsider for spells and abilities.",
+          plant ? "Treated as a plant for spells and abilities." : "Treated as a native outsider for spells and abilities.",
           ...(primarySpirit?.companionRules ?? []),
           ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
         ],

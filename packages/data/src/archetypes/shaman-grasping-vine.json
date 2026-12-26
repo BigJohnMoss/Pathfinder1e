@@ -3,15 +3,14 @@
   "name": "Grasping Vine",
   "classId": "shaman",
   "summary": "Grasping vine shamans are typically adherents of one of several scattered sects dedicated to the Green Mother. They revere plant life in all its forms, with a special fondness for poisonous or carnivorous plants.",
-  "replacesText": "Spirit Animal; Spirit Magic; 2nd, 8th-level Hex",
+  "replacesText": "Spirit Animal; Primary Spirit Magic; 2nd-level and 8th-level Hexes",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Plant Spirit retains familiar progression and the primary spirit's companion benefits, with the plant type for spells and abilities. Verdant Magic replaces the primary spirit's spells and shares slots with wandering spirit magic. Greentongue and Flower’s Form remain descriptive."
   ],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-animal-1",
         "shaman-spirit-magic-1",
         "shaman-hex-2",
@@ -19,17 +18,13 @@
       ],
       "features": [
         {
-          "id": "shaman-grasping-vine-spirit-1",
-          "name": "Spirit",
-          "level": 1,
-          "type": "archetype",
-          "summary": "Though a grasping vine is not limited to a particular choice of spirit, common selections are Life, Nature, or Wood ( Pathfinder Player Companion Heroes of the Wild 26)."
-        },
-        {
           "id": "shaman-grasping-vine-plant-spirit-ex-1",
           "name": "Plant Spirit (Ex)",
           "level": 1,
-          "type": "archetype",
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-spirit-animals",
+          "progressionKey": "shaman-spirit-animal",
           "summary": "A shaman’s spirit animal is made of leaves and thorny vines. This plant spirit has the statistics and abilities as a shaman’s spirit animal, but it is treated as a creature of the plant type rather than a native outsider. This ability alters the shaman’s spirit animal."
         },
         {
