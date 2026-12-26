@@ -6,7 +6,7 @@
   "replacesText": "Spirit Magic spells",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Limited Calling checks the character’s current racial traits or Defiant Luck. Luck Magic replaces the primary spirit spell list. The Spirit Magic hex restores that list alongside Luck Magic. The primary and wandering spirits keep their powers and share the normal spell slots. Other luck hex effects require additional automation."
+    "Limited Calling checks the character’s current racial traits or Defiant Luck. Luck Magic replaces the primary spirit spell list. The Spirit Magic hex restores that list alongside Luck Magic. The primary and wandering spirits keep their powers and share the normal spell slots. Fortune rerolls, Misfortune spell saves and duration, and Tweak the Odds roll adjustments are available in Actions. Channel Luck remains descriptive."
   ],
   "modifiedFeatureIds": [
     "shaman-spirit-1", "shaman-hex-2", "shaman-hex-4", "shaman-wandering-hex-6",
@@ -46,6 +46,10 @@
         }
       ]
     }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "serendipityFortune", "label": "Fortune", "unit": "use", "minimumLevel": 5, "base": 1, "interval": 6, "perInterval": 1, "requiredOptionId": "shaman-serendipity-hex-fortune", "dedicatedAction": true },
+    { "resourceId": "serendipityTweakTheOdds", "label": "Tweak the Odds", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 1, "requiredOptionId": "shaman-serendipity-hex-tweak-the-odds", "dedicatedAction": true }
   ],
   "source": {
     "title": "Archives of Nethys",
