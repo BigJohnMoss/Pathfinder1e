@@ -164,3 +164,65 @@ export function BrineDragonBreath({ size, wisdomModifier, used, cooldown, unavai
     </>}
   </article></section>;
 }
+
+const frightfulPrefix = "brine-frightful-";
+const frightfulImmunityPrefix = "brine-frightful-ward-";
+
+export function BrineFrightfulPresence({ hitDice, wisdomModifier, effects, onEffectsChange }: {
+  hitDice: number;
+  wisdomModifier: number;
+  effects: ActiveEffect[];
+  onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
+}) {
+  const [targetInput, setTargetInput] = useState("");
+  const [hitDiceInput, setHitDiceInput] = useState("1");
+  const [modifierInput, setModifierInput] = useState("0");
+  const [inRange, setInRange] = useState(false);
+  const [fearImmune, setFearImmune] = useState(false);
+  const [result, setResult] = useState("");
+  const target = targetInput.trim();
+  const targetHitDice = Number(hitDiceInput);
+  const modifier = Number(modifierInput);
+  const dc = 10 + attacks.huge.spellLevel + wisdomModifier;
+  const targetKey = target.toLowerCase();
+  const immunityId = frightfulImmunityPrefix + targetKey;
+  const immune = effects.some(({ id }) => id === immunityId);
+  const valid = target && inRange && !fearImmune && !immune && Number.isInteger(targetHitDice)
+    && targetHitDice >= 1 && targetHitDice < hitDice && modifierInput.trim()
+    && Number.isInteger(modifier) && Math.abs(modifier) <= 999;
+
+  const frighten = () => {
+    if (!valid) return;
+    const roll = rollD20Check(modifier);
+    const saved = resolveAttackRoll(roll, Math.max(1, dc)).hit;
+    const condition = targetHitDice <= 4 ? "Panicked" : "Shaken";
+    const rounds = saved ? 1 : rollDice(5, 6).total;
+    const id = saved ? immunityId : frightfulPrefix + targetKey;
+    onEffectsChange((current) => [...current.filter((effect) => effect.id !== id), {
+      id, name: saved ? `Frightful Presence immunity (${target})` : `${condition} (${target})`,
+      target: "enemy", bonus: 0, roundsRemaining: rounds,
+      ...(saved ? { daysRemaining: 1, description: "Immune to this Shaman’s frightful presence for 24 hours." }
+        : { description: `${condition} from Brine Dragon Form’s frightful presence.` }),
+    }]);
+    setResult(`Will ${roll.total} vs. DC ${dc}. ${saved ? "Saved. Immune for 24 hours." : `${condition} for ${rounds} rounds.`}`);
+  };
+
+  return <section className="class-options" aria-label="Brine Dragon Frightful Presence"><article>
+    <h3>Frightful Presence</h3>
+    <p>Free action during an attack or charge · 30 feet · Will DC {dc} · mind-affecting fear</p>
+    <label>Frightful Presence target<input maxLength={54} value={targetInput} onChange={(event) => {
+      setTargetInput(event.target.value);
+      setResult("");
+    }} /></label>
+    <label>Target Hit Dice<input type="number" min={1} value={hitDiceInput} onChange={(event) => setHitDiceInput(event.target.value)} /></label>
+    <label>Target Will modifier<input type="number" min={-999} max={999} value={modifierInput} onChange={(event) => setModifierInput(event.target.value)} /></label>
+    <label><input type="checkbox" checked={inRange} onChange={(event) => setInRange(event.target.checked)} />
+      Opponent witnessed the action within 30 feet</label>
+    <label><input type="checkbox" checked={fearImmune} onChange={(event) => setFearImmune(event.target.checked)} />
+      Opponent is immune to mind-affecting fear</label>
+    {targetHitDice >= hitDice && <p>Frightful Presence affects opponents with fewer than {hitDice} Hit Dice.</p>}
+    {immune && <p>This opponent saved and is immune for 24 hours.</p>}
+    <button type="button" disabled={!valid} onClick={frighten}>Resolve Frightful Presence</button>
+    {result && <output aria-label="Frightful Presence result">{result}</output>}
+  </article></section>;
+}
