@@ -6,7 +6,7 @@
   "replacesText": "Spirit Animal; Wandering Spirit; 8th-level Shaman Hex; Manifestation",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Scion of the Stones retains the primary spirit and spirit animal, adds crystalline companion traits and natural armor, and shows its replacement cost. Reciprocal Resonance trades the basic wandering spirit power for shared, distance-gated damage reduction. Wandering spell and hex choices and later powers are retained. Invoke Latent Facets and Cabochon Form require additional automation."
+    "Scion of the Stones retains the primary spirit and spirit animal, adds crystalline companion traits and natural armor, and shows its replacement cost. Reciprocal Resonance trades the basic wandering spirit power for shared, distance-gated damage reduction. Wandering spells, hexes, and later powers remain available. Cabochon Form tracks one daily use and applies its 12-hour combat modifiers and crystalline vulnerability. Invoke Latent Facets still requires ioun stone tracking."
   ],
   "modifiedFeatureIds": ["shaman-spirit-animal-1", "shaman-wandering-spirit-4"],
   "replacements": [
@@ -42,10 +42,35 @@
           "name": "Cabochon Form (Sp)",
           "level": 20,
           "type": "archetype",
+          "resourceActions": [
+            {
+              "id": "crystal-tender-cabochon-form",
+              "label": "Use Cabochon Form",
+              "classId": "shaman",
+              "minimumLevel": 20,
+              "resourceId": "crystalTenderCabochonForm",
+              "cost": 1,
+              "actionTypeByLevel": [{ "level": 20, "actionType": "standard" }],
+              "spellLikeAbility": { "spellId": "iron-body", "spellName": "Cabochon Form", "cadence": "day" },
+              "activeEffect": {
+                "name": "Cabochon Form",
+                "targets": ["self"],
+                "bonus": 0,
+                "defaultRounds": 7200,
+                "fixedRounds": true,
+                "replaceExisting": true,
+                "description": "Living gemstone grants the benefits and limitations of Iron Body for 12 hours. Crystalline vulnerabilities such as Shatter apply."
+              },
+              "summary": "Transform into living gemstone for 12 hours."
+            }
+          ],
           "summary": "At 20th level, as a standard action, a crystal tender can transform her body into a living gemstone as per iron body with a duration of 12 hours. Instead of being vulnerable to effects that can harm an iron golem while in this form, she is vulnerable to effects that can harm a crystalline creature (such as shatter ). She can use this ability once per day. This replaces manifestation."
         }
       ]
     }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "crystalTenderCabochonForm", "label": "Cabochon Form", "unit": "use", "minimumLevel": 20, "base": 1 }
   ],
   "source": {
     "title": "Archives of Nethys",
