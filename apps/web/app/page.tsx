@@ -36,6 +36,7 @@ import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-docto
 import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
+import { WrangleCondition } from "./animist-controls";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -3775,6 +3776,7 @@ export default function Home() {
   const greentongueSpeak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSpeak");
   const greentongueSuggest = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSuggest");
   const flowerMinutes = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "flowersFormMinutes");
+  const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
@@ -6225,6 +6227,9 @@ export default function Home() {
                 speak={greentongueSpeak} suggestion={greentongueSuggest} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {flowerMinutes && <FlowersForm level={shamanClassLevel} resource={flowerMinutes} effects={activeEffects}
                 otherFormActive={felineFormActive} onEffectsChange={setActiveEffects} />}
+              {animistWrangle && <WrangleCondition level={shamanClassLevel}
+                diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
+                resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}
                 charismaModifier={combat.abilityModifiers.charisma}

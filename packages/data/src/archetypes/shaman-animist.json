@@ -6,12 +6,11 @@
   "replacesText": "Spirit Magic Spells; 2nd, 8th, 10th, 12th, and 18th-level Hexes; Manifestation",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Animist Spirit Magic replaces the primary spirit spell list and shares slots with wandering magic. Stone Tell represents the listed 6th-level Speak with Stone. Wrangle Condition tracks its daily pool, check thresholds, choice to accept a transfer, and transferred conditions. Apply transferred condition effects at the table. Exorcism, Dominate Spirit, Contact with the Spirit World, and the ethereal spell-like abilities require additional automation."
   ],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-magic-1",
         "shaman-hex-2",
         "shaman-hex-8",
@@ -72,6 +71,9 @@
         }
       ]
     }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "animistWrangleCondition", "label": "Wrangle Condition", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 2, "abilityModifier": "wisdom", "signedAbilityModifier": true, "dedicatedAction": true }
   ],
   "source": {
     "title": "Archives of Nethys",

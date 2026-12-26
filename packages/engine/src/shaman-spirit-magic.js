@@ -13,6 +13,10 @@ const replacementLists = Object.entries({
     "entangle", "barkskin", "later-spell-thorny-entanglement", "command-plants", "wall-of-thorns",
     "fire-seeds", "animate-plants", "horrid-wilting", "shambler",
   ],
+  "shaman-animist-animist-spirit-magic-1": [
+    "speak-with-animals", "skinsend", "speak-with-plants", "malfunction", "dream",
+    "stone-tell", "control-construct", "trap-the-soul", "soul-bind",
+  ],
 }).map(([id, spellIds]) => ({
   id,
   spiritMagicSpells: spellIds.map((spellId, index) => ({ spellId, spellLevel: index + 1 })),
