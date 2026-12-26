@@ -6,7 +6,7 @@
   "replacesText": "Spirit; Spirit Animal; Class Skills; Spirit Abilities",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Deep Spirit fixes the primary spirit to Waves, offers aquatic spirit animals with amphibious breathing, and grants Swim as a class skill. The wandering spirit and spirit magic remain available. Buoyancy Control tracks temporary states and daily immunity. Deep Heart grants swimming and water breathing and tracks pressure acclimation from level 8 with the damage dice supplied for the current depth. Wave Strike and Fluid Mastery apply underwater damage and range, and Crashing Waves increases their effective level. Beckoning Chill tracks fatigue, qualifying damage, entanglement, and repeat targeting. Weapon Impact and Brine Dragon Form require manual play."
+    "Deep Spirit fixes the primary spirit to Waves, offers aquatic spirit animals with amphibious breathing, and grants Swim as a class skill. The wandering spirit and spirit magic remain available. Buoyancy Control tracks temporary states and daily immunity. Deep Heart grants swimming and water breathing and tracks pressure acclimation from level 8 with the damage dice supplied for the current depth. Wave Strike and Fluid Mastery apply underwater damage and range, and Crashing Waves increases their effective level. Beckoning Chill tracks fatigue, qualifying damage, entanglement, and repeat targeting. Brine Dragon Form tracks daily duration, underwater pauses, and flight, and applies its size, physical bonuses, speeds, senses, and defenses. Weapon Impact and the dragon’s attacks require additional automation."
   ],
   "classSkillAdditions": ["Swim"],
   "modifiedFeatureIds": [
@@ -73,6 +73,9 @@
         }
       ]
     }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "brineDragonHours", "label": "Brine Dragon Form", "unit": "hour", "minimumLevel": 16, "base": 0, "levelDivisor": 1, "dedicatedAction": true }
   ],
   "source": {
     "title": "Archives of Nethys",

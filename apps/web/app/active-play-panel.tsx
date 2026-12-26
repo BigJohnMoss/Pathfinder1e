@@ -1,4 +1,5 @@
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
+import { brineDragonPrefix, brineFormPaused, resumeBrineSurfaceTime } from "./brine-dragon-form";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { magicalExpertiseStudyPrefix } from "./visionary-expertise";
 import { splitNonlethalDamage } from "../../../packages/engine/src/nonlethal-damage.js";
@@ -627,11 +628,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
     onEffectsChange(effects.flatMap((effect) => {
-      if (effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId) return [effect];
+      if (effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       if (effect.id.startsWith(magicalExpertiseStudyPrefix)) return [effect];
-      return effect.roundsRemaining > 1 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }] : [];
+      if (effect.roundsRemaining > 1) return [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }];
+      const resumed = effect.id.startsWith(brineDragonPrefix) ? resumeBrineSurfaceTime(effect) : undefined;
+      return resumed ? [resumed] : [];
     }));
   };
   const healingEffectId = (rule: RecurringHealingRule) => `archetype-healing-${rule.id}`;
@@ -2511,7 +2514,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
       <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id.startsWith(magicalExpertiseStudyPrefix) ? "Expertise study" : effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
-        : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
+        : brineFormPaused(effect.id) ? "Underwater" : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.resistEnergy && effect.roundsRemaining > 0 ? ` (${resistEnergyTimeLabel(effect.roundsRemaining)})` : ""}
         {effect.resistEnergy && effect.resistEnergy.value < (currentResistEnergy[effect.resistEnergy.energy] ?? 0)
           ? " · Overlapped by another Resist Energy cast" : ""}
