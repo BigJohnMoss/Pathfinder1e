@@ -9,8 +9,11 @@
       "minimum": 13
     },
     {
-      "type": "feature",
-      "id": "channel-energy"
+      "type": "any",
+      "prerequisites": [
+        { "type": "feature", "id": "channel-energy" },
+        { "type": "feature", "id": "shaman-serendipity-hex-channel-luck" }
+      ]
     }
   ],
   "benefit": "Choose whom to affect with channel energy",

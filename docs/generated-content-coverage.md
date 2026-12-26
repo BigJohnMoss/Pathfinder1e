@@ -19,7 +19,7 @@ This report is generated from the application's source data by `npm run coverage
 
 | Coverage | Count |
 |---|---:|
-| Structured prerequisite rules | 7298 |
+| Structured prerequisite rules | 7300 |
 | Manual-review prerequisite rules | 1367 |
 | Feats containing a manual-review rule | 1036 |
 
@@ -29,8 +29,8 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Coverage | Count |
 |---|---:|
-| Fully automated | 296 |
-| Partially automated | 899 |
+| Fully automated | 297 |
+| Partially automated | 898 |
 | Rules reference only | 0 |
 
 ### Structured automation
@@ -54,11 +54,11 @@ These rule-text signals are multi-label: one archetype can contribute to several
 |---|---:|
 | Resources and limited uses | 521 |
 | Companions, mounts, familiars, and eidolons | 184 |
-| Spell lists, slots, and casting | 506 |
-| Selectable progressions and dependent choices | 625 |
-| Combat statistics and proficiencies | 720 |
-| Skills | 526 |
-| Feats | 409 |
+| Spell lists, slots, and casting | 505 |
+| Selectable progressions and dependent choices | 624 |
+| Combat statistics and proficiencies | 719 |
+| Skills | 525 |
+| Feats | 408 |
 | Narrative or uncategorized effects | 2 |
 
 ## Spell details
