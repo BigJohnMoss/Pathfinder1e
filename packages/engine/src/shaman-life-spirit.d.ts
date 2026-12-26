@@ -1,8 +1,9 @@
+import type { ShamanSpiritBonds } from "./shaman-spirit-hexes.js";
 export const lifeSpiritId: string;
 export const lifeChannelUsedId: string;
 export const quickHealingUsedId: string;
 export function shamanLifeSpirit(
-  spirits: { primary?: string; wandering?: string },
+  spirits: ShamanSpiritBonds,
   shamanLevel: number,
   charismaModifier: number,
 ): ReturnType<typeof lifeSpiritProgression> | undefined;

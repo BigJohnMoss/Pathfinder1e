@@ -1,3 +1,4 @@
+import type { ShamanSpiritBonds } from "./shaman-spirit-hexes.js";
 export const spiritBurstUsedPrefix: string;
 export const spiritBurstCooldownPrefix: string;
 export interface SpiritBurstPower {
@@ -13,7 +14,7 @@ export interface SpiritBurstPower {
   swim?: boolean;
 }
 export function greaterSpiritPowers(input: {
-  shaman: { primary?: string; wandering?: string };
+  shaman: ShamanSpiritBonds;
   shamanLevel: number;
   oracleSpirit?: string;
   oracleLevel: number;

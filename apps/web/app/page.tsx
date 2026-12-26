@@ -24,7 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits, spiritHexPassives } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { normalizeShamanHexChoices, shamanHexMatchesSpirit, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -784,7 +784,9 @@ export default function Home() {
       allSelectedArchetypes.some(({ id }) => id === "ranger-sable-company-marine"),
       storedSelectedOptions,
     );
-    const shamanChoices = normalizeShamanHexChoices(spiritShaman, shamanClassLevel, choices, shamanHexes);
+    const shamanChoices = archetypeCatalogueLoaded || !allSelectedArchetypes.some(({ classId }) => classId === "shaman")
+      ? normalizeShamanHexChoices(spiritShaman, shamanClassLevel, choices, shamanHexes)
+      : choices;
     const guidedChoices = normalizeSpiritGuideChoices(shamanChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
     const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
     const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
@@ -797,7 +799,7 @@ export default function Home() {
       .find(({ id }) => id === selections["cleric-deity-1"]);
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
-  }, [alignment, allSelectedArchetypes, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
+  }, [alignment, allSelectedArchetypes, archetypeCatalogueLoaded, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
   const guideSpirit = selectedOptions[bondedSpiritFeatureId];
@@ -2561,7 +2563,7 @@ export default function Home() {
           ? (baseOptions as CharacterOption[]).filter((option) =>
               shamanHexMatchesSpirit(option, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex") &&
               (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
-        : feature.id === "shaman-wandering-spirit-4"
+        : feature.progressionKey === "shaman-wandering-spirit"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
               !featureCharacterClass?.features.some((entry) => entry.id === "shaman-spirit-1"))
         : feature.id === "inquisitor-domain-1" && deityDomains
@@ -2649,7 +2651,7 @@ export default function Home() {
       const updated = { ...current, [featureId]: optionId };
       if (featureId === bondedSpiritFeatureId)
         return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
-      return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4"
+      return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4" || featureId === visionaryWanderingSpiritId
         ? normalizeShamanHexChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
         : updated;
     });
@@ -4619,12 +4621,15 @@ export default function Home() {
       draftArchetypes("ranger").some(({ id }) => id === "ranger-sable-company-marine"),
       draft.selectedOptions,
     );
-    draft.selectedOptions = normalizeShamanHexChoices(
-      draftProgressionClasses.find(({ id }) => id === "shaman"),
-      draft.classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0,
-      draft.selectedOptions,
-      shamanHexes,
-    );
+    // The compact archetype catalogue omits changes to spirit and hex progression.
+    if (archetypeCatalogueLoaded || !draftArchetypes("shaman").length) {
+      draft.selectedOptions = normalizeShamanHexChoices(
+        draftProgressionClasses.find(({ id }) => id === "shaman"),
+        draft.classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0,
+        draft.selectedOptions,
+        shamanHexes,
+      );
+    }
     draft.selectedOptions = normalizeSpiritGuideChoices(
       draft.selectedOptions,
       draftArchetypes("oracle").some(({ id }) => id === "oracle-spirit-guide"),

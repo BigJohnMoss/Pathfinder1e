@@ -19,7 +19,7 @@ export const spiritBurstCooldownPrefix = "elemental-spirit-cooldown-";
 export function greaterSpiritPowers({ shaman, shamanLevel, oracleSpirit, oracleLevel, wisdomModifier }) {
   const bonds = [
     { id: shaman.primary, classId: "shaman", level: shamanLevel, minimum: 8 },
-    { id: shaman.wandering, classId: "shaman", level: shamanLevel, minimum: 12 },
+    { id: shaman.wandering, classId: "shaman", level: shamanLevel, minimum: shaman.wanderingGreaterAt ?? 12 },
     { id: oracleSpirit, classId: "oracle", level: oracleLevel, minimum: 15 },
   ].filter(({ id, level, minimum }) => id && level >= minimum);
   const active = new Map();
