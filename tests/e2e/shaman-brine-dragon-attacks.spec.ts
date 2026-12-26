@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+
+test("Brine Dragon Form rolls natural attacks and shares its breath limit across transformations", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const breath = page.getByRole("region", { name: "Brine Dragon Breath", exact: true });
+  const uses = breath.getByLabel("Brine Dragon breath uses");
+  const breathe = button("Breathe acid");
+  const assume = button("Assume Brine Dragon Form");
+  const end = button("End Brine Dragon Form");
+  const next = button("Next round");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-deep-shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByLabel("Strength base score").fill("14");
+  await level.fill("16");
+  await tab("Actions");
+  await expect(breath).toHaveCount(0);
+  await combo("Brine dragon activity").selectOption("submerged");
+  await assume.click();
+  await expect(button("Roll Dragon bite damage")).toBeEnabled();
+  await expect(button("Roll Dragon wing 2 attack")).toBeEnabled();
+  await expect(button("Roll Dragon tail slap attack")).toBeEnabled();
+  await expect(breath).toContainText("80-foot line · 8d8 acid · Reflex DC 21");
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await breathe.click();
+  await expect(uses).toHaveText("1/2 uses remaining today · ready in 3 rounds");
+  await breath.getByLabel("Target Reflex modifier").fill("10");
+  await button("Roll breath target save").click();
+  await expect(breath.getByLabel("Breath target result")).toContainText("Saved. 20 acid damage.");
+  await expect(breathe).toBeDisabled();
+
+  await end.click();
+  await assume.click();
+  await expect(breathe).toBeDisabled();
+  await next.click();
+  await next.click();
+  await next.click();
+  await breathe.click();
+  await expect(uses).toContainText("0/2 uses remaining today");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(uses).toContainText("0/2 uses remaining today");
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(uses).toHaveText("2/2 uses remaining today");
+
+  await end.click();
+  await level.fill("18");
+  await combo("Brine dragon size").selectOption("huge");
+  await assume.click();
+  await expect(breath).toContainText("100-foot line · 12d8 acid · Reflex DC 22");
+  await expect(uses).toHaveText("Unlimited uses");
+  await expect(breathe).toBeEnabled();
+});

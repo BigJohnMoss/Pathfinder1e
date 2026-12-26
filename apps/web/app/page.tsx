@@ -36,7 +36,7 @@ import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-docto
 import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
-import { activeBrineDragon, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm } from "./brine-dragon-form";
+import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, brineNaturalAttacks } from "./brine-dragon-form";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
@@ -3939,9 +3939,9 @@ export default function Home() {
     ));
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
-      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)));
+      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix) && id !== brineBreathCooldownId));
       setSelectedOptions((current) => Object.fromEntries(
-        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId),
+        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId),
       ));
     }
     setClassResourceUsesByClass((current) => ({
@@ -4580,6 +4580,18 @@ export default function Home() {
       damageBonus: (secondary && strength > 0 ? Math.floor(strength / 2) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : "piercing and slashing",
       naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true, rake: natural.rake,
+      maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
+    };
+  }) : []), ...(brineDragon ? brineNaturalAttacks(brineDragon.size).map((natural, index) => {
+    const bonus = equipmentWeaponBonuses[natural.kind] ?? { attack: 0, damage: 0 };
+    const strength = combat.abilityModifiers.strength;
+    const naturalPenalty = natural.secondary ? (maneuverFeatIds.has("multiattack") ? 2 : 5) : 0;
+    return {
+      id: `brine-natural-${index}`, name: natural.name, damage: natural.damage, critical: "×2",
+      attack: progression.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
+        - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+      damageBonus: (strength > 0 ? Math.floor(strength * natural.strengthMultiplier) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
+      physicalDamageType: natural.damageType, naturalReach: natural.reach, cannotBeDisarmed: true,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : [])];
@@ -6369,6 +6381,14 @@ export default function Home() {
                 onEnvironmentChange={(mode) => setSelectedOptions((current) => ({
                   ...current, "shaman-deep-environment": mode === "submerged" ? "submerged" : "dry",
                 }))} />}
+              {brineDragon && <BrineDragonBreath key={brineDragon.size} size={brineDragon.size} wisdomModifier={combat.abilityModifiers.wisdom}
+                used={Math.max(0, Number.parseInt(selectedOptions[brineBreathUsedId] ?? "", 10) || 0)}
+                cooldown={activeEffects.find(({ id }) => id === brineBreathCooldownId)?.roundsRemaining ?? 0}
+                unavailable={immobilizedOrHelpless} onBreath={(wait) => {
+                  setSelectedOptions((current) => ({ ...current, [brineBreathUsedId]: String((Number(current[brineBreathUsedId]) || 0) + 1) }));
+                  if (wait) addActiveEffect({ id: brineBreathCooldownId, name: "Brine Dragon Breath cooldown",
+                    target: "self", bonus: 0, roundsRemaining: wait, description: "Rounds until you can breathe acid again." });
+                }} />}
               {animistWrangle && <WrangleCondition level={shamanClassLevel}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
                 resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
