@@ -3,17 +3,17 @@
   "name": "Possessed Shaman",
   "classId": "shaman",
   "summary": "For a possessed shaman, merely communing with the spirit world is insufficient. Instead, she invites the spirits to share her body, granting them the chance to experience corporeal existence.",
-  "replacesText": "Spirit Magic; 2nd and 6th-level Hexes",
-  "mechanicalCoverage": "partial",
+  "replacesText": "Spirit Magic; 2nd-level Hex; 6th-level Wandering Hex",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Shared Skill grants two skills keyed to the same ability. Wandering Skills adds a choice while a wandering spirit is bonded. Both use Wisdom and the higher of allocated ranks or Shaman level. Crowded Vessel tracks the retry for a failed charm or compulsion save at the original DC. Apply the result to the original effect at the table."
   ],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-magic-1",
-        "shaman-hex-2"
+        "shaman-hex-2",
+        "shaman-wandering-hex-6"
       ],
       "features": [
         {
