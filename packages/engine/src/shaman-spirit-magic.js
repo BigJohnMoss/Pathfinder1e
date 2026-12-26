@@ -1,25 +1,33 @@
 import { shamanHexMatchesSpirit, shamanSpirits } from "./shaman-spirit-hexes.js";
 
-const controllingMagicId = "shaman-overseer-controlling-magic-su-1";
-const spiritMagicFeatureIds = new Set(["shaman-spirit-magic-1", "shaman-draconic-shaman-spirit-magic-4", controllingMagicId]);
-const controllingMagic = {
-  id: controllingMagicId,
-  spiritMagicSpells: [
+const replacementLists = Object.entries({
+  "shaman-overseer-controlling-magic-su-1": [
     "charm-person", "hideous-laughter", "hold-person", "crushing-despair", "feeblemind",
     "suggestion-mass", "power-word-blind", "irresistible-dance", "dominate-monster",
-  ].map((spellId, index) => ({ spellId, spellLevel: index + 1 })),
-};
+  ],
+  "shaman-spirit-warden-restless-magic-su-1": [
+    "detect-undead", "command-undead", "halt-undead", "death-ward", "possess-object",
+    "undeath-to-death", "ethereal-jaunt", "control-undead", "foresight",
+  ],
+}).map(([id, spellIds]) => ({
+  id,
+  spiritMagicSpells: spellIds.map((spellId, index) => ({ spellId, spellLevel: index + 1 })),
+}));
+const spiritMagicFeatureIds = new Set([
+  "shaman-spirit-magic-1", "shaman-draconic-shaman-spirit-magic-4", ...replacementLists.map(({ id }) => id),
+]);
 
 export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
   if (!shaman?.features.some(({ id, level }) => spiritMagicFeatureIds.has(id) && level <= classLevel))
     return undefined;
   const activeFeatures = shaman.features.filter(({ optionGroupId, level }) => optionGroupId === "shaman-spirits" && level <= classLevel);
-  const hasControllingMagic = shaman.features.some(({ id, level }) => id === controllingMagicId && level <= classLevel);
+  const replacement = replacementLists.find(({ id }) => shaman.features.some((feature) =>
+    feature.id === id && feature.level <= classLevel));
   const selectedIds = new Set(activeFeatures
-    .filter(({ id }) => !hasControllingMagic || id !== "shaman-spirit-1")
+    .filter(({ id }) => !replacement || id !== "shaman-spirit-1")
     .map(({ id }) => selectedOptions[id]));
-  if (hasControllingMagic) selectedIds.add(controllingMagicId);
-  const availableSpiritLists = hasControllingMagic ? [controllingMagic, ...spiritOptions] : spiritOptions;
+  if (replacement) selectedIds.add(replacement.id);
+  const availableSpiritLists = replacement ? [replacement, ...spiritOptions] : spiritOptions;
   const slots = Array.from({ length: maximumSpellLevel }, (_, index) => ({ level: index + 1, base: 1, bonus: 0, count: 1 }));
   return { slots, spells: spiritMagicSpellList(availableSpiritLists, selectedIds, maximumSpellLevel, spells, "shaman") };
 }
