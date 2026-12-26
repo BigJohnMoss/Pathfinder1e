@@ -856,11 +856,12 @@ for (const url of await jsonFiles("equipment/")) {
     if(typeof item.name!=="string"||!item.name.trim()||!["armor","shield","weapon","gear","magic"].includes(item.category)) errors.push(`${file}:${item.id??"unknown"} has invalid identity or category`);
     if(typeof item.costGp!=="number"||item.costGp<0||typeof item.weight!=="number"||item.weight<0) errors.push(`${file}:${item.id??"unknown"} has invalid cost or weight`);
     if (item.iounStone !== undefined) {
-      const { effect, abilityEnhancement, armorClassInsight, featId } = item.iounStone ?? {};
+      const { effect, abilityEnhancement, armorClassInsight, featId, casterLevelBonus } = item.iounStone ?? {};
       if (item.category !== "magic" || typeof effect !== "string" || !effect.trim() ||
         (abilityEnhancement !== undefined && !abilities.has(abilityEnhancement)) ||
         (armorClassInsight !== undefined && (!Number.isInteger(armorClassInsight) || armorClassInsight <= 0)) ||
-        (featId !== undefined && !featIds.has(featId))) errors.push(`${file}:${item.id} has invalid ioun stone rules`);
+        (featId !== undefined && !featIds.has(featId)) ||
+        (casterLevelBonus !== undefined && (!Number.isInteger(casterLevelBonus) || casterLevelBonus <= 0))) errors.push(`${file}:${item.id} has invalid ioun stone rules`);
     }
     if (item.category === "weapon") {
       weaponIds.add(item.id);
