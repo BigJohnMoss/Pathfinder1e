@@ -6,13 +6,19 @@
   "replacesText": "Class Skills; Spirit Animal; Wandering Spirit; Wandering Hex; 8th-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and all regular hexes except the 8th-level hex. Applies the exchanged class skills and grants Ritual Hex as a bonus feat. Occult Grimoire enables preparation of primary-spirit spells and prevents new preparation and Spirit Magic while unavailable. Wandering Ritual tracks daily uses and the one-hour bond, with spirit spells and supported powers. Replacing the grimoire, the scarab, Esoteric Rites, and performing the Ritual Hex occult ritual are handled at the table."
+    "Keeps the primary spirit and all regular hexes except the 8th-level hex. Applies the exchanged class skills and grants Ritual Hex as a bonus feat. Occult Grimoire enables preparation of primary-spirit spells and prevents new preparation and Spirit Magic while unavailable. Wandering Ritual tracks daily uses and the one-hour bond, with spirit spells and supported powers. Esoteric Rites displays its situational skill and caster level bonuses using the published four-level progression, reaching +4 at Shaman 20. Replacing the grimoire, the scarab, and performing occult rituals are handled at the table."
   ],
   "classSkillAdditions": ["Knowledge", "Linguistics", "Sense Motive"],
   "classSkillRemovals": ["Handle Animal", "Survival"],
   "resourceAdjustments": [
     { "resourceId": "wanderingRitual", "label": "Wandering Ritual", "unit": "use", "minimumLevel": 6, "base": 1,
       "maximumByLevel": [{ "level": 6, "maximum": 1 }, { "level": 8, "maximum": 2 }, { "level": 14, "maximum": 3 }], "dedicatedAction": true }
+  ],
+  "conditionalModifiers": [
+    { "sourceFeatureId": "shaman-true-silvered-throne-esoteric-rites-ex-8", "label": "Esoteric Rites (skill checks)",
+      "condition": "insight bonus on skill checks attempted as part of an occult ritual", "minimumLevel": 8, "base": 1, "perInterval": 1, "interval": 4, "maximum": 5 },
+    { "sourceFeatureId": "shaman-true-silvered-throne-esoteric-rites-ex-8", "label": "Esoteric Rites (ritual caster level)",
+      "condition": "caster level of an occult ritual’s effect while you are the primary caster", "minimumLevel": 8, "base": 1, "perInterval": 1, "interval": 4, "maximum": 5 }
   ],
   "replacements": [
     {
