@@ -4046,6 +4046,7 @@ export default function Home() {
   const speakerWarrior = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritWarriorRounds");
   const speakerCouncil = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSacredCouncil");
   const speakerGlimpse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerMomentaryGlimpse");
+  const speakerRewind = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerRewindTime");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -6523,6 +6524,7 @@ export default function Home() {
                 ]}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
                 knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
+                rewindTime={speakerRewind}
                 movementAcrobatics={{
                   fullSpeedPenalty: progression.features.some(({ id }) => id === "monk-underfoot-adept-improved-underfoot-grace-ex-5") ? 0
                     : progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-grace-ex-1") ? 5 : 10,

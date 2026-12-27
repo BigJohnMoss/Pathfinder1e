@@ -50,6 +50,7 @@ export type IncomingEnergyResistances = Partial<Record<IncomingEnergy, number>>;
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean;
   temporalCelerity?: { rolls: 2 | 3; surpriseRound: boolean } };
 type InitiativeChoices = { modifier: number; rolls: ReturnType<typeof rollD20Check>[] };
+type ConcealedRewind = { label: string; resolve: (reroll: boolean) => void };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string;
   knowledge?: { round: number; modifier: number } };
 type CraftingOppositionSchool = { id: string; name: string };
@@ -168,7 +169,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -250,6 +251,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   onRoundReset?: () => void;
   checks: CheckRoll[];
   knowledgeOfAges?: { resource: DailyResource; insight: number };
+  rewindTime?: DailyResource;
   skills: CheckRoll[];
   movementAcrobatics?: { fullSpeedPenalty: number; speedRestricted: boolean };
   effects: ActiveEffect[];
@@ -364,6 +366,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [flurryTurn, setFlurryTurn] = useState(0);
   const [rollHistory, setRollHistory] = useState<RollHistory[]>([]);
   const [knowledgeRollId, setKnowledgeRollId] = useState("");
+  const [rewindArmed, setRewindArmed] = useState(false);
+  const [concealedRewind, setConcealedRewind] = useState<ConcealedRewind>();
+  const rewindRemaining = rewindTime ? Math.max(0, (rewindTime.maximum ?? 0) - rewindTime.used) : 0;
   const [initiativeChoices, setInitiativeChoices] = useState<InitiativeChoices>();
   const initiativeCheck = checks.find(({ id }) => id === "initiative");
   const temporalCelerity = initiativeCheck?.temporalCelerity;
@@ -484,6 +489,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     });
     if (changed) onEffectsChange(next);
   }, [effects, onEffectsChange, recurringHealing]);
+  const concealRewindRoll = (label: string, modifier: number, resolve: (result: ReturnType<typeof rollD20Check>) => void) => {
+    if (!rewindArmed || !rewindRemaining || concealedRewind) return false;
+    const original = rollD20Check(modifier);
+    setConcealedRewind({ label, resolve: (reroll) => resolve(reroll ? rollD20Check(modifier) : original) });
+    setRewindArmed(false);
+    return true;
+  };
+  const revealRewindRoll = (reroll: boolean) => {
+    if (!concealedRewind || (reroll && (!rewindTime || !rewindRemaining))) return;
+    if (reroll && rewindTime) rewindTime.onUsedChange(rewindTime.used + 1);
+    setConcealedRewind(undefined);
+    concealedRewind.resolve(reroll);
+  };
   const useSpeakerRollBonus = (kind: SpeakerRollKind, currentInsight = 0) => {
     const { council, glimpse } = speakerRollEffects(effects, kind);
     if (!council && !glimpse) return 0;
@@ -1366,8 +1384,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       }
     }
   };
-  const rollAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike, defenseReaction, felineCharge, fullAttackNumber }: AttackOptions = {}) => {
-    if (!felineCharge && outOfMeleeReach(attack)) return;
+  const rollAttack = (attack: EquipmentAttack, options: AttackOptions = {}) => {
+    const { felineCharge, flurryStrike, defenseReaction } = options;
+    if (concealedRewind || (!felineCharge && outOfMeleeReach(attack))) return;
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
       && !elementalFist.spentThisRound && elementalFist.remaining > 0
@@ -1380,7 +1399,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
     const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0) + useSpeakerRollBonus("attack");
-    const result = rollD20Check(attackModifier);
+    const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
+    if (!defenseReaction && concealRewindRoll(`${attack.name} attack`, attackModifier, resolve)) return;
+    return resolve(rollD20Check(attackModifier));
+  };
+  const resolveRolledAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike,
+    defenseReaction, felineCharge, fullAttackNumber }: AttackOptions, attackModifier: number,
+    result: ReturnType<typeof rollD20Check>, fistEnergy: FistEnergy | undefined) => {
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
     const vision = attackConcealment(attack);
     const missChance = Math.max(vision.missChance, counterMissChance ?? 0);
@@ -1608,7 +1633,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     hasted: Boolean(hasteAttackEffect), speedWeapon, pathfindersPast: pathfindersPastAttack,
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
-  const primaryAttackBlocked = (attack: EquipmentAttack) => unconsciousFromNonlethal || grappleCondition === "pinned"
+  const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind) || unconsciousFromNonlethal || grappleCondition === "pinned"
     || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
@@ -1755,7 +1780,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const escapeArtistBonus = escapeArtistEffects.reduce((total, effect) => total + effect.bonus, 0);
   const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard", useCatsLuck = false,
     describe?: (roll: ReturnType<typeof rollD20Check>) => string) => {
-    if (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex")) return;
+    if (concealedRewind || (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex"))) return;
     const chooseInitiative = check.automaticNatural20 ? undefined : check.temporalCelerity;
     if (chooseInitiative && initiativeChoices) return;
     const isSave = ["fortitude", "reflex", "will"].includes(check.id) || check.id.startsWith("conditional-save-");
@@ -1770,16 +1795,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       consumeOneShotEffects("initiative");
       return;
     }
-    const result = rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined);
-    const second = useCatsLuck ? rollD20Check(modifier) : undefined;
-    if (useCatsLuck) catsLuck?.spend();
-    const best = second && second.natural > result.natural ? second : result;
-    const rolls = second ? [result.natural, second.natural] : result.rolls;
-    const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
-    const knowledge = knowledgeOfAges && kind === "skill" && check.id.startsWith("Knowledge (") ? { round: combatRound, modifier: baseModifier } : undefined;
-    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome,
-      verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined, knowledge });
-    if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
+    const finish = (result: ReturnType<typeof rollD20Check>) => {
+      const second = useCatsLuck ? rollD20Check(modifier) : undefined;
+      if (useCatsLuck) catsLuck?.spend();
+      const best = second && second.natural > result.natural ? second : result;
+      const rolls = second ? [result.natural, second.natural] : result.rolls;
+      const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
+      const knowledge = knowledgeOfAges && kind === "skill" && check.id.startsWith("Knowledge (")
+        ? { round: combatRound, modifier: baseModifier } : undefined;
+      recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome,
+        verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined, knowledge });
+      if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
+    };
+    if (!check.automaticNatural20 && !useCatsLuck && concealRewindRoll(check.name, modifier, finish)) return;
+    finish(rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined));
   };
   const keepInitiative = (index: number) => {
     const chosen = initiativeChoices?.rolls[index];
@@ -1869,10 +1898,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     consumeOneShotEffects("skillChecks");
   };
   const rollCustom = () => {
-    const modifier = customModifier + (customCount === 1 && customSides === 20 ? useSpeakerRollBonus("other") : 0);
-    const result = rollDice(customCount, customSides, modifier);
-    recordRoll({ label: "Custom roll", formula: `${customCount}d${customSides}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`,
+    if (concealedRewind) return;
+    const singleD20 = customCount === 1 && customSides === 20;
+    const modifier = customModifier + (singleD20 ? useSpeakerRollBonus("other") : 0);
+    const finish = (result: { rolls: number[]; total: number }) => recordRoll({ label: "Custom roll",
+      formula: `${customCount}d${customSides}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`,
       rolls: result.rolls, total: result.total });
+    if (singleD20 && concealRewindRoll("Custom roll", modifier, finish)) return;
+    finish(rollDice(customCount, customSides, modifier));
   };
   const rollMagicItemCraftingCheck = () => {
     const skill = skills.find((item) => item.id === craftingSkillId);
@@ -1910,7 +1943,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   return <section className="active-play" aria-labelledby="active-play-heading">
     <div className="active-play-heading">
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
-      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); setRollHistory((current) => current.map(({ knowledge, ...roll }) => roll)); resetRoundActions(); }}>Reset rounds</button></div>
+      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" disabled={Boolean(concealedRewind)} onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" disabled={Boolean(concealedRewind)} onClick={() => { setCombatRound(1); setRollHistory((current) => current.map(({ knowledge, ...roll }) => roll)); resetRoundActions(); }}>Reset rounds</button></div>
       {nextSwiftReason ? <p className="hint">Your next turn’s swift action is spent on the immediate {nextSwiftReason}.</p>
         : swiftMaintenanceSpent ? <p className="hint">Swift action used this turn.</p> : null}
     </div>
@@ -2467,7 +2500,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     />}
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
-      <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} disabled={Boolean(check.temporalCelerity && initiativeChoiceCount && initiativeChoices)} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
+      <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} disabled={Boolean(concealedRewind || (check.temporalCelerity && initiativeChoiceCount && initiativeChoices))} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
+      {(rewindTime || concealedRewind) && <fieldset className="quick-rolls">
+        <legend>Rewind Time</legend>
+        <p>{rewindRemaining} of {rewindTime?.maximum ?? 0} daily rerolls remaining · Immediate action</p>
+        {concealedRewind ? <>
+          <output aria-label="Concealed roll">{concealedRewind.label} is concealed.</output>
+          <button type="button" onClick={() => revealRewindRoll(false)}>Keep and reveal roll</button>
+          <button type="button" disabled={!rewindRemaining} onClick={() => revealRewindRoll(true)}>Rewind and reveal new roll</button>
+        </> : <>
+          <p>Conceal an attack, ordinary check, saving throw, or single custom d20 before seeing the outcome.</p>
+          <button type="button" disabled={!rewindRemaining} onClick={() => setRewindArmed(!rewindArmed)}>
+            {rewindArmed ? "Stop concealing rolls" : "Conceal next d20 roll"}
+          </button>
+        </>}
+      </fieldset>}
       {temporalCelerity?.surpriseRound && <p className="hint">Temporal Celerity lets you act in the surprise round. If you did not notice the ambush, act last in that round.</p>}
       {initiativeChoiceCount && initiativeChoices && <fieldset className="quick-rolls">
         <legend>Choose an initiative result</legend>
@@ -2508,7 +2555,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </div>}
       <div className="skill-roll">
         <label>Skill<select aria-label="Skill to roll" value={selectedSkill} onChange={event => setSelectedSkill(event.target.value)}>{skills.map(skill => <option key={skill.id} value={skill.id}>{skill.name} ({skill.modifier >= 0 ? "+" : ""}{skill.modifier})</option>)}</select></label>
-        <button type="button" disabled={!selectedSkill} onClick={() => { const skill = skills.find(item => item.id === selectedSkill); if (skill) rollCheck(skill, "skill"); }}>Roll selected skill</button>
+        <button type="button" disabled={!selectedSkill || Boolean(concealedRewind)} onClick={() => { const skill = skills.find(item => item.id === selectedSkill); if (skill) rollCheck(skill, "skill"); }}>Roll selected skill</button>
       </div>
       {movementAcrobatics && acrobatics && <AcrobaticsMovement {...movementAcrobatics} ranks={acrobatics.ranks ?? 0}
         modifier={acrobaticsMovementModifier} onRoll={({ dc, throughSpace, action }) => {
@@ -2555,7 +2602,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         <label>Dice<input aria-label="Custom dice count" type="number" min="1" max="100" value={customCount} onChange={event => setCustomCount(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} /></label>
         <label>Sides<select aria-label="Custom die sides" value={customSides} onChange={event => setCustomSides(Number(event.target.value))}>{[4,6,8,10,12,20,100].map(sides => <option key={sides} value={sides}>d{sides}</option>)}</select></label>
         <label>Modifier<input aria-label="Custom roll modifier" type="number" min="-999" max="999" value={customModifier} onChange={event => setCustomModifier(Math.max(-999, Math.min(999, Number(event.target.value) || 0)))} /></label>
-        <button type="button" onClick={rollCustom}>Roll custom dice</button>
+        <button type="button" disabled={Boolean(concealedRewind)} onClick={rollCustom}>Roll custom dice</button>
       </div>
       {craftingOppositionSchools.length > 0 && <section className="magic-item-crafting" aria-labelledby="magic-item-crafting-heading">
         <div><h5 id="magic-item-crafting-heading">Opposition-school item crafting</h5><p>The required −4 penalty is applied automatically when a prerequisite spell belongs to an opposition school.</p></div>
