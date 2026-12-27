@@ -786,3 +786,55 @@ test("Sacred Council spends one roll and Momentary Glimpse waits a round", async
   await button("Roll selected skill").click();
   await expect(skillTotal).toHaveText(String(baselineSkill));
 });
+
+test("Spirit of the Warrior changes combat BAB, physical scores, and the chosen weapon", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const warrior = page.getByRole("region", { name: "Spirit of the Warrior", exact: true });
+  const baseAttack = page.getByText("Base attack", { exact: true }).locator("..").locator("strong");
+  const armor = page.getByText("Armor class", { exact: true }).locator("..").locator("strong");
+  const greatsword = page.getByRole("region", { name: "Equipped attacks" }).locator("article").filter({ hasText: "Greatsword" });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  for (const ability of ["Strength", "Dexterity", "Constitution"]) await page.getByLabel(`${ability} base score`).fill("10");
+  await level.fill("12");
+  await tab("Features");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-spirit-of-the-warrior");
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("greatsword");
+  await page.locator("article").filter({ hasText: "Greatsword" }).getByRole("checkbox", { name: "Equipped" }).check();
+
+  await tab("Actions");
+  await expect(baseAttack).toHaveText("+9");
+  await expect(armor).toHaveText("10");
+  const originalStats = /Attack ([+-]\d+) · Damage 2d6(?:\s+([+-]\d+))?/.exec(await greatsword.textContent() ?? "");
+  expect(originalStats).not.toBeNull();
+  const ordinaryAttack = Number(originalStats?.[1]);
+  const ordinaryDamage = Number(originalStats?.[2] ?? 0);
+  await expect(greatsword).toContainText("Critical 19–20/×2");
+  await expect(warrior).toContainText("6 of 6 rounds remaining");
+  await combo("Spirit of the Warrior weapon").selectOption("greatsword");
+  await warrior.getByLabel("Possession rounds").fill("2");
+  await button("Channel Spirit of the Warrior").click();
+  await expect(warrior).toContainText("4 of 6 rounds remaining");
+  await expect(baseAttack).toHaveText("+12");
+  await expect(armor).toHaveText("16");
+  await expect(greatsword).toContainText(`Attack +${ordinaryAttack + 5} · Damage 2d6 +${ordinaryDamage + 3}`);
+  await expect(greatsword).toContainText("Critical 17–20/×2");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(warrior.getByLabel("Spirit of the Warrior duration")).toContainText("2 rounds remaining");
+  await expect(greatsword).toContainText("Critical 17–20/×2");
+  await button("Next round").click();
+  await button("Next round").click();
+  await expect(baseAttack).toHaveText("+9");
+  await expect(armor).toHaveText("10");
+  await expect(greatsword).toContainText("Critical 19–20/×2");
+});

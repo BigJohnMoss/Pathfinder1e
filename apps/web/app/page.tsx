@@ -59,6 +59,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
+import { SpeakerSpiritWarrior, spiritWarriorEffectId, warriorImprovedCritical } from "./speaker-spirit-warrior";
 import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId } from "./speaker-roll-revelations";
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
@@ -94,6 +95,7 @@ import {
   softstrikeUnarmedDamage,
   unarmedStrikeAttack,
   type CoinPurse,
+  type EquipmentAttack,
   type InventoryEntry,
 } from "./equipment-panel";
 import { LevelUpPanel } from "./level-up-panel";
@@ -984,6 +986,9 @@ export default function Home() {
     [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const speakerTemporalCelerity = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-temporal-celerity");
+  const spiritWarrior = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-of-the-warrior")
+    ? activeEffects.find(({ id }) => id === spiritWarriorEffectId) : undefined;
+  const warriorWeapon = spiritWarrior?.weaponIds?.[0];
   const spiritWalkActive = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-walk")
     && activeEffects.some(({ id }) => id === speakerSpiritWalkId);
   const heldAncestralWeapon = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-ancestral-weapon")
@@ -1175,13 +1180,15 @@ export default function Home() {
             (choiceAmount && ability === humanAbility ? choiceAmount : 0) +
             abilityBoosts.filter((boost) => boost === ability).length +
             selectedArchetypeAbilityScoreBonuses[ability as keyof typeof selectedArchetypeAbilityScoreBonuses] +
-            Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0, ironBodyActive && ability === "strength" ? 6 : 0) +
+            Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0,
+              ironBodyActive && ability === "strength" ? 6 : 0,
+              spiritWarrior && ["strength", "dexterity", "constitution"].includes(ability) ? 4 : 0) +
             activeEffects.filter((effect) => effect.target === ability).reduce((total, effect) => total + effect.bonus, 0),
         ]),
       ) as typeof baseAbilities;
       return ironBodyActive ? { ...scores, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
     },
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, selectedArchetypeAbilityScoreBonuses],
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, selectedArchetypeAbilityScoreBonuses, spiritWarrior],
   );
   const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
@@ -1193,7 +1200,7 @@ export default function Home() {
   const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? 2 * primalSizeShift;
   const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? -2 * primalSizeShift;
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? 0;
-  const formArmor = brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0;
+  const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed;
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -1418,21 +1425,25 @@ export default function Home() {
   const baseCombat = useMemo(() => {
     const base = characterCombatStats(characterClass, level, combatAbilities, combatSize);
     const willModifier = willAbility ? base.abilityModifiers[willAbility] : base.abilityModifiers.wisdom;
-    if (additionalCharacterClasses.length === 0) return willAbility
-      ? { ...base, saves: { ...base.saves, will: base.saves.will - base.abilityModifiers.wisdom + willModifier } }
-      : base;
-    const saves = progression.saves;
-    const babAdjustment = progression.baseAttackBonus - base.baseAttackBonus;
-    return {
+    const baseAttackBonus = spiritWarrior ? shamanClassLevel : additionalCharacterClasses.length ? progression.baseAttackBonus : base.baseAttackBonus;
+    const babAdjustment = baseAttackBonus - base.baseAttackBonus;
+    const baseWithManeuvers = {
       ...base,
-      baseAttackBonus: progression.baseAttackBonus,
+      baseAttackBonus,
+      combatManeuverBonus: base.combatManeuverBonus + babAdjustment,
+      combatManeuverDefense: base.combatManeuverDefense + babAdjustment,
+    };
+    if (additionalCharacterClasses.length === 0) return willAbility
+      ? { ...baseWithManeuvers, saves: { ...base.saves, will: base.saves.will - base.abilityModifiers.wisdom + willModifier } }
+      : baseWithManeuvers;
+    const saves = progression.saves;
+    return {
+      ...baseWithManeuvers,
       saves: {
         fortitude: saves.fortitude + base.abilityModifiers.constitution,
         reflex: saves.reflex + base.abilityModifiers.dexterity,
         will: saves.will + willModifier,
       },
-      combatManeuverBonus: base.combatManeuverBonus + babAdjustment,
-      combatManeuverDefense: base.combatManeuverDefense + babAdjustment,
       averageHitPoints: multiclassAverageHitPoints(
         progressionClasses,
         classLevels,
@@ -1450,6 +1461,8 @@ export default function Home() {
     progression.baseAttackBonus,
     progression.saves,
     progressionClasses,
+    shamanClassLevel,
+    spiritWarrior,
   ]);
   const weaponChoices = useMemo(
     () => selectedWeaponProficiencies(allSelectedArchetypes, selectableProgressionFeatures, optionGroups, selectedOptions),
@@ -4030,6 +4043,7 @@ export default function Home() {
   const speakerBlood = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerBloodOfHeroes");
   const speakerWeapon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAncestralWeaponMinutes");
   const speakerWalk = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritWalk");
+  const speakerWarrior = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritWarriorRounds");
   const speakerCouncil = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSacredCouncil");
   const speakerGlimpse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerMomentaryGlimpse");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
@@ -4751,7 +4765,7 @@ export default function Home() {
   } : undefined;
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
     + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty;
-  const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
+  const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
@@ -4760,7 +4774,7 @@ export default function Home() {
   const ancestralAttackBonus = ancestralProfile.masterwork && !ancestralProfile.enhancement ? 1 : 0;
   const ancestralAttacks = heldAncestralWeapon && !gearMelded ? equippedWeaponAttacks([
     { itemId: heldAncestralWeapon.id, quantity: 1, equipped: true, enhancementBonus: ancestralProfile.enhancement },
-  ], progression.baseAttackBonus, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity,
+  ], combat.baseAttackBonus, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity,
   equipmentWeaponBonuses, {}, combatSize, undefined, finesse).map((attack) => ({
     ...attack, id: `ancestral-${attack.id}`, name: `Ancestral ${attack.name}`, ghostTouch: ancestralProfile.ghostTouch,
     attack: attack.attack + ancestralAttackBonus + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone)
@@ -4768,9 +4782,9 @@ export default function Home() {
     damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
     maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier + ancestralAttackBonus,
   })) : [];
-  const spiritAttacks = [...ancestralAttacks, ...equippedWeaponAttacks(
+  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...equippedWeaponAttacks(
     effectiveInventory,
-    progression.baseAttackBonus,
+    combat.baseAttackBonus,
     combat.abilityModifiers.strength,
     combat.abilityModifiers.dexterity,
     equipmentWeaponBonuses,
@@ -4811,7 +4825,7 @@ export default function Home() {
     const attackAbility = strength + (finesse?.attack ?? 0);
     return {
       id: "guardian-feline-natural-" + index, name: natural.name, damage: natural.damage, critical: "×2",
-      attack: progression.baseAttackBonus + attackAbility + combatSizeModifier(combatSize) + bonus.attack
+      attack: combat.baseAttackBonus + attackAbility + combatSizeModifier(combatSize) + bonus.attack
         - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: (secondary && strength > 0 ? Math.floor(strength / 2) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : "piercing and slashing",
@@ -4824,15 +4838,20 @@ export default function Home() {
     const naturalPenalty = natural.secondary ? (maneuverFeatIds.has("multiattack") ? 2 : 5) : 0;
     return {
       id: `brine-natural-${index}`, name: natural.name, damage: natural.damage, critical: "×2",
-      attack: progression.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
+      attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
         - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: (strength > 0 ? Math.floor(strength * natural.strengthMultiplier) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: natural.damageType, naturalReach: natural.reach, cannotBeDisarmed: true,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : [])];
-  const combatAttacks = heavensManifestation
-    ? spiritAttacks.map((attack) => ({ ...attack, automaticallyConfirmsCriticals: true }))
+  const combatAttacks = heavensManifestation || warriorWeapon
+    ? spiritAttacks.map((attack) => {
+        const weaponId = attack.id.replace(/^ancestral-/, "");
+        const expanded = warriorWeapon === weaponId && !attack.broken;
+        return { ...attack, ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
+          ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
+      })
     : spiritAttacks;
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
   const serializedCharacterDraft = JSON.stringify(characterDraft);
@@ -6044,8 +6063,8 @@ export default function Home() {
             <span>
               <small>Base attack</small>
               <strong>
-                {progression.baseAttackBonus >= 0 ? "+" : ""}
-                {progression.baseAttackBonus}
+                {combat.baseAttackBonus >= 0 ? "+" : ""}
+                {combat.baseAttackBonus}
               </strong>
             </span>
           </div>
@@ -6597,6 +6616,7 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerWarrior && <SpeakerSpiritWarrior level={shamanClassLevel} resource={speakerWarrior} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerCouncil && <SpeakerSacredCouncil resource={speakerCouncil} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerGlimpse && <SpeakerMomentaryGlimpse resource={speakerGlimpse} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerWalk && <SpeakerSpiritWalk level={shamanClassLevel} resource={speakerWalk}
