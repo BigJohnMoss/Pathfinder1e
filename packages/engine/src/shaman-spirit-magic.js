@@ -7,6 +7,10 @@ const replacementLists = Object.entries({
     "true-strike", "later-spell-aid", "protection-from-energy", "freedom-of-movement", "break-enchantment",
     "mislead", "spell-turning", "moment-of-prescience", "miracle",
   ],
+  "shaman-name-keeper-keeper-spirit-magic-1": [
+    "stone-shield", "later-spell-object-reading", "speak-with-dead", "wall-of-stone", "breath-of-life",
+    "stone-tell", "vision", "word-of-recall", "true-resurrection",
+  ],
   "shaman-overseer-controlling-magic-su-1": [
     "charm-person", "hideous-laughter", "hold-person", "crushing-despair", "feeblemind",
     "suggestion-mass", "power-word-blind", "irresistible-dance", "dominate-monster",

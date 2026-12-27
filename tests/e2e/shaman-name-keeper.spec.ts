@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+test("Name-Keeper retains its primary spirit and learns new spirit magic and daily hexes", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const magic = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  const cast = (name: string) => magic.getByRole("button", { name: `Cast ${name}`, exact: true });
+  const skill = (name: string) => page.getByLabel(`${name} ranks`, { exact: true }).locator("../..");
+  const regularHex = combo("Hex level 2");
+  const firstHex = combo("Versatile Hex level 6");
+  const secondHex = combo("Versatile Hex level 14");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-name-keeper");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Spirit level 1").selectOption("shaman-spirit-flame");
+  await expect(combo("Spirit Animal level 1")).toHaveCount(0);
+  await expect(combo("Wandering Spirit level 4")).toHaveCount(0);
+  await regularHex.selectOption("shaman-spirit-hex-flame-curse");
+  await firstHex.selectOption("shaman-hex-healing");
+  await expect(secondHex).toHaveCount(0);
+  await level.fill("14");
+  await secondHex.selectOption("shaman-spirit-hex-cinder-dance");
+
+  await tab("Skills");
+  for (const name of ["Knowledge (engineering)", "Knowledge (history)", "Linguistics"]) {
+    await expect(skill(name)).toContainText("Class skill");
+  }
+  for (const name of ["Knowledge (nature)", "Knowledge (planes)", "Survival"]) {
+    await expect(skill(name).getByText("Class skill", { exact: true })).toHaveCount(0);
+  }
+  await tab("Actions");
+  await expect(button("Use Touch of Flame (standard action)")).toBeEnabled();
+  await tab("Spells");
+  await expect(cast("Stone Shield")).toBeEnabled();
+  await expect(cast("Object Reading")).toBeEnabled();
+  await expect(cast("Speak with Dead")).toBeEnabled();
+  await expect(cast("Burning Hands")).toHaveCount(0);
+  await cast("Stone Shield").click();
+  await expect(cast("Stone Shield")).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(firstHex).toHaveValue("shaman-hex-healing");
+  await expect(secondHex).toHaveValue("shaman-spirit-hex-cinder-dance");
+  await tab("Spells");
+  await expect(cast("Stone Shield")).toBeDisabled();
+  await button("Refresh day").first().click();
+  await expect(cast("Stone Shield")).toBeEnabled();
+  await tab("Features");
+  await expect(firstHex).toHaveValue("");
+  await expect(secondHex).toHaveValue("");
+  await expect(regularHex).toHaveValue("shaman-spirit-hex-flame-curse");
+});

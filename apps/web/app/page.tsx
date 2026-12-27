@@ -787,6 +787,7 @@ export default function Home() {
     [additionalCharacterClasses, characterClass],
   );
   const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const nameKeeper = spiritShaman?.features.some(({ id }) => id === "shaman-name-keeper-versatile-hex-su-6") ?? false;
   const benefactorEthos = spiritShaman?.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1") ?? false;
   const benefactorCurseSpells = useMemo(() => benefactorEthos ? spells.flatMap((spell) => {
     const level = spell.levelByClass.shaman;
@@ -3949,7 +3950,8 @@ export default function Home() {
       setShamanSpiritMagicUses({});
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix) && id !== brineBreathCooldownId));
       setSelectedOptions((current) => Object.fromEntries(
-        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId),
+        Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
+          && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"))),
       ));
     }
     setClassResourceUsesByClass((current) => ({
