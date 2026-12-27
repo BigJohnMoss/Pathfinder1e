@@ -6,7 +6,7 @@
   "replacesText": "Spirit Familiar; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Speed or Slow Time shares a daily pool and applies self-targeted Haste. Time Hop tracks daily distance and willing passengers. Temporal Celerity presents a choice of two or three initiative rolls and explains surprise round order. Voice of the Grave tracks timed conversations and the recipient’s Will penalty. Wisdom of the Ancestors tracks daily use and the divination granted at each tier. Time Flicker spends the same daily pool on timed blur or blink and resolves individual blink miss checks. Storm of Souls tracks daily uses, rolls the two damage pools, and resolves target Fortitude saves. Other revelations still need action automation."
+    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Speed or Slow Time shares a daily pool and applies self-targeted Haste. Time Hop tracks daily distance and willing passengers. Temporal Celerity presents a choice of two or three initiative rolls and explains surprise round order. Voice of the Grave tracks timed conversations and the recipient’s Will penalty. Wisdom of the Ancestors tracks daily use and the divination granted at each tier. Time Flicker spends the same daily pool on timed blur or blink and resolves individual blink miss checks. Storm of Souls tracks daily uses, rolls the two damage pools, and resolves target Fortitude saves. Phantom Touch and Erase from Time resolve touch attacks, track uses and time the resulting effects. Other revelations still need action automation."
   ],
   "classSkillAdditions": ["Linguistics", "Knowledge (history)", "Knowledge (local)", "Perception", "Use Magic Device"],
   "spellListAdditions": {
@@ -30,6 +30,25 @@
     "time-stop": 9
   },
   "resourceAdjustments": [
+    {
+      "resourceId": "speakerPhantomTouch",
+      "label": "Phantom Touch",
+      "unit": "use",
+      "base": 3,
+      "abilityModifier": "wisdom",
+      "signedAbilityModifier": true,
+      "requiredOptionId": "speaker-revelation-phantom-touch",
+      "hidden": true
+    },
+    {
+      "resourceId": "speakerEraseTime",
+      "label": "Erase from Time",
+      "unit": "use",
+      "base": 1,
+      "baseByLevel": [{ "level": 11, "base": 2 }],
+      "requiredOptionId": "speaker-revelation-erase-from-time",
+      "hidden": true
+    },
     {
       "resourceId": "speakerStormOfSouls",
       "label": "Storm of Souls",

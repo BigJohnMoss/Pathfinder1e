@@ -350,3 +350,56 @@ test("Storm of Souls shares one burst across standard and undead target saves", 
   await level.fill("19");
   await expect(storm).toContainText("2 of 4 uses remaining");
 });
+
+test("Phantom Touch and Erase from Time resolve touch attacks and timed conditions", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const phantom = page.getByRole("region", { name: "Phantom Touch", exact: true });
+  const erase = page.getByRole("region", { name: "Erase from Time", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-phantom-touch");
+  await combo("Revelation of the Past level 6").selectOption("speaker-revelation-erase-from-time");
+  await tab("Actions");
+  await expect(phantom).toContainText("7 of 7 uses remaining");
+  await expect(erase).toContainText("1 of 1 uses remaining");
+  await phantom.getByLabel("Target name").fill("Gnome guard");
+  await expect(button("Use Phantom Touch")).toBeDisabled();
+  await phantom.getByLabel("The target is living and can be shaken").check();
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await button("Use Phantom Touch").click();
+  await expect(phantom.getByLabel("Phantom Touch result")).toContainText("Gnome guard is shaken for 3 rounds.");
+  await expect(phantom).toContainText("6 of 7 uses remaining");
+
+  await erase.getByLabel("Target name").fill("Ogre scout");
+  await erase.getByLabel("The target can be affected by this Fortitude effect").check();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await button("Use Erase from Time").click();
+  await expect(erase.getByLabel("Erase from Time result")).toContainText("Miss.");
+  await expect(button("Use Erase from Time")).toBeDisabled();
+
+  await level.fill("11");
+  await expect(erase).toContainText("1 of 2 uses remaining");
+  await expect(erase.getByLabel(/^Target Fortitude modifier/)).toBeVisible();
+  await page.evaluate(() => {
+    const dice = [0.99, 0];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await button("Use Erase from Time").click();
+  await expect(erase.getByLabel("Erase from Time result")).toContainText("Fortitude 1 vs. DC 19. Ogre scout is erased from time for 5 rounds.");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(button("Remove Shaken · Gnome guard")).toBeVisible();
+  await expect(button("Remove Erased from time · Ogre scout")).toBeVisible();
+  await expect(phantom).toContainText("6 of 7 uses remaining");
+  await expect(erase).toContainText("0 of 2 uses remaining");
+});
