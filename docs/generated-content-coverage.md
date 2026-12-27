@@ -40,7 +40,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 | Resources and limited uses | 136 |
 | Companions and effective levels | 43 |
 | Spell lists, slots, and casting | 60 |
-| Class skills and skill-rank progressions | 64 |
+| Class skills and skill-rank progressions | 65 |
 | Combat statistics and proficiencies | 140 |
 | Deterministic Take 10 and Take 20 skill checks | 17 |
 
@@ -52,7 +52,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 
 | Candidate subsystem | Partial archetypes |
 |---|---:|
-| Resources and limited uses | 519 |
+| Resources and limited uses | 520 |
 | Companions, mounts, familiars, and eidolons | 184 |
 | Spell lists, slots, and casting | 503 |
 | Selectable progressions and dependent choices | 622 |

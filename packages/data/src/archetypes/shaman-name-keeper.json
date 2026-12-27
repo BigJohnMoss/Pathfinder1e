@@ -6,25 +6,19 @@
   "replacesText": "Class Skills; Spirit Animal; Spirit Magic; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Keeps the primary spirit and regular hexes, applies the exchanged class skills, and uses the Keeper Spirit Magic spell list. Versatile Hex grants one daily general or primary spirit hex from level 6 and a second from level 14. Inherited Wayfinder and Pathfinders Past require additional automation."
   ],
+  "classSkillAdditions": ["Knowledge (engineering)", "Knowledge (history)", "Linguistics"],
+  "classSkillRemovals": ["Knowledge (nature)", "Knowledge (planes)", "Survival"],
+  "modifiedFeatureIds": ["shaman-spirit-1"],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-animal-1",
         "shaman-spirit-magic-1",
         "shaman-wandering-spirit-4",
-        "shaman-hex-2",
-        "shaman-hex-4",
         "shaman-wandering-hex-6",
-        "shaman-hex-8",
-        "shaman-hex-10",
-        "shaman-hex-12",
-        "shaman-wandering-hex-14",
-        "shaman-hex-16",
-        "shaman-hex-18",
-        "shaman-hex-20"
+        "shaman-wandering-hex-14"
       ],
       "features": [
         {
@@ -61,6 +55,26 @@
           "level": 6,
           "type": "archetype",
           "summary": "At 6th level, a namekeeper can temporarily gain a shaman hex or one of the hexes that her spirit has when she prepares her spells, lasting until the next time she prepares spells. At 14th level, she can select two such hexes each day. This ability replaces wandering hex."
+        },
+        {
+          "id": "shaman-wandering-hex-6",
+          "name": "Versatile Hex",
+          "level": 6,
+          "type": "selectable",
+          "summary": "Choose a general or primary spirit hex until you next prepare spells.",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-hexes",
+          "progressionKey": "shaman-versatile-hex"
+        },
+        {
+          "id": "shaman-wandering-hex-14",
+          "name": "Versatile Hex",
+          "level": 14,
+          "type": "selectable",
+          "summary": "Choose a second general or primary spirit hex until you next prepare spells.",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-hexes",
+          "progressionKey": "shaman-versatile-hex"
         }
       ]
     }
