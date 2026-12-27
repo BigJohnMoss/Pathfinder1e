@@ -60,7 +60,7 @@ import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
-import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus } from "./speaker-revelations";
+import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -983,6 +983,8 @@ export default function Home() {
     [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const speakerTemporalCelerity = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-temporal-celerity");
+  const spiritWalkActive = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-walk")
+    && activeEffects.some(({ id }) => id === speakerSpiritWalkId);
   const heldAncestralWeapon = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-ancestral-weapon")
     && !activeEffects.some(({ id }) => id === ancestralWeaponReleasedId) ? summonedAncestralWeapon(activeEffects)?.weapon : undefined;
   const speakerSpiritArmor = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-shield")
@@ -4020,6 +4022,7 @@ export default function Home() {
   const speakerAging = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAgingTouch");
   const speakerBlood = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerBloodOfHeroes");
   const speakerWeapon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAncestralWeaponMinutes");
+  const speakerWalk = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritWalk");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -4338,7 +4341,8 @@ export default function Home() {
         nativeShamanSpellLevels.get(spell.id) === level && abilities.wisdom >= 10 + level,
     };
   };
-  const brineSpellCastRestriction = (entry: CharacterClass) => {
+  const formSpellCastRestriction = (entry: CharacterClass) => {
+    if (spiritWalkActive) return () => "Spirit Walk allows only movement until it ends.";
     if (!brineDragonActive || maneuverFeatIds.has("natural-spell")) return undefined;
     const divine = spellcastingTradition(entry) === "divine";
     const eschew = maneuverFeatIds.has("eschew-materials") || progression.features.some(({ name }) => /^Eschew Materials\b/i.test(name));
@@ -4350,7 +4354,7 @@ export default function Home() {
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
-      spellCastRestriction={brineSpellCastRestriction(characterClass)}
+      spellCastRestriction={formSpellCastRestriction(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4384,7 +4388,7 @@ export default function Home() {
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
-      spellCastRestriction={brineSpellCastRestriction(characterClass)}
+      spellCastRestriction={formSpellCastRestriction(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -4433,7 +4437,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
-        spellCastRestriction={brineSpellCastRestriction(secondaryCharacterClass)}
+        spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4469,7 +4473,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
-        spellCastRestriction={brineSpellCastRestriction(secondaryCharacterClass)}
+        spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -4534,7 +4538,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
-        spellCastRestriction={brineSpellCastRestriction(extraActiveClass)}
+        spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
           bondedObject: wayfinderConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level) }}
         classLevel={
@@ -6283,7 +6287,7 @@ export default function Home() {
                   reflex: combat.saves.reflex,
                 } : undefined}
                 catsLuck={hasCatsLuck ? { used: catsLuckUsed, spend: () => setCatsLuckUsed(true), refresh: () => setCatsLuckUsed(false) } : undefined}
-                attacks={animistSpiritWorld ? combatAttacks.map((attack) =>
+                attacks={spiritWalkActive ? [] : animistSpiritWorld ? combatAttacks.map((attack) =>
                   attack.id === "unarmed-strike" || isManufacturedMeleeWeapon(attack.id)
                     ? { ...attack, ghostTouch: true } : attack) : combatAttacks}
                 softstrikeDamage={softstrikeDamage}
@@ -6423,7 +6427,7 @@ export default function Home() {
                   combatReflexes: maneuverFeatIds.has("combat-reflexes"),
                   attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                 } : undefined}
-                maneuvers={{
+                maneuvers={spiritWalkActive ? undefined : {
                   bonus: combat.combatManeuverBonus,
                   maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3") ? {
                     attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
@@ -6584,6 +6588,8 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerWalk && <SpeakerSpiritWalk level={shamanClassLevel} resource={speakerWalk}
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerWeapon && <SpeakerAncestralWeapon level={shamanClassLevel} resource={speakerWeapon}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerBlood && <SpeakerBloodOfHeroes level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
@@ -6781,7 +6787,7 @@ export default function Home() {
                   wisdom={abilities.wisdom}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconscious={unconsciousFromNonlethal}
-                  spellCastRestriction={brineSpellCastRestriction(spiritShaman)}
+                  spellCastRestriction={formSpellCastRestriction(spiritShaman)}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
                   blockedReason={grimoireBlockReason}
@@ -6817,7 +6823,7 @@ export default function Home() {
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
-                  spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : brineSpellCastRestriction(spiritShaman)}
+                  spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   ritualSpellFailure={ritualSpellFailure}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}

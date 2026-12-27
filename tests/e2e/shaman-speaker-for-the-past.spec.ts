@@ -662,3 +662,54 @@ test("Ancestral Weapon adds a proficient attack and vanishes after one round out
   await expect(button("Retrieve ancestral weapon")).toHaveCount(0);
   await expect(weapon.getByLabel("Ancestral Weapon duration")).toHaveCount(0);
 });
+
+test("Spirit Walk restricts attacks and spellcasting until the timed form ends", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const walk = page.getByRole("region", { name: "Spirit Walk", exact: true });
+  const unarmed = button("Roll Unarmed strike attack");
+  const cast = button("Quick cast Bless");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("12");
+  await tab("Features");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-spirit-walk");
+  await tab("Spells");
+  await page.getByLabel("Search spells").fill("Bless");
+  await button("Add Bless").click();
+  await expect(cast).toBeEnabled();
+
+  await tab("Actions");
+  await expect(unarmed).toBeVisible();
+  await expect(walk).toContainText("1 of 1 uses remaining");
+  await button("Enter Spirit Walk").click();
+  await expect(walk.getByLabel("Spirit Walk duration")).toHaveText("12 rounds remaining");
+  await expect(unarmed).toHaveCount(0);
+  await tab("Spells");
+  await expect(cast).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(walk).toContainText("0 of 1 uses remaining");
+  await expect(unarmed).toHaveCount(0);
+  await button("Next round").click();
+  await expect(walk.getByLabel("Spirit Walk duration")).toHaveText("11 rounds remaining");
+  await button("End Spirit Walk (standard action)").click();
+  await expect(unarmed).toBeVisible();
+  await tab("Spells");
+  await page.getByLabel("Search spells").fill("Bless");
+  await expect(cast).toBeEnabled();
+
+  await level.fill("15");
+  await tab("Actions");
+  await expect(walk).toContainText("1 of 2 uses remaining");
+  await button("Enter Spirit Walk").click();
+  await expect(walk.getByLabel("Spirit Walk duration")).toHaveText("15 rounds remaining");
+});
