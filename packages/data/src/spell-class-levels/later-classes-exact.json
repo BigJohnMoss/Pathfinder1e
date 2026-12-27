@@ -4,6 +4,17 @@
     "url": "https://www.aonprd.com/Spells.aspx?Class=All"
   },
   "levelsBySpellId": {
+    "font-of-spirit-magic": {
+      "shaman": 3
+    },
+    "hex-glyph": {
+      "shaman": 3,
+      "witch": 3
+    },
+    "hex-glyph-greater": {
+      "shaman": 5,
+      "witch": 5
+    },
     "bane": {
       "antipaladin": 1,
       "inquisitor": 1,

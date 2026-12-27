@@ -6,8 +6,8 @@ const expectedCounts = {
   alchemist: 395, arcanist: 1897, bloodrager: 323, hunter: 767,
   inquisitor: 614, investigator: 391, magus: 469, medium: 375,
   mesmerist: 550, occultist: 663, oracle: 1027, psychic: 1092,
-  shaman: 642, skald: 821, spiritualist: 402, summoner: 409,
-  warpriest: 890, witch: 1157
+  shaman: 645, skald: 821, spiritualist: 402, summoner: 409,
+  warpriest: 890, witch: 1159
 };
 
 test("later spellcasting classes use exact sourced list membership", async () => {
