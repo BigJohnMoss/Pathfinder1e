@@ -980,3 +980,55 @@ test("Time Sight resolves True Seeing, Moment of Prescience, and Foresight", asy
   await expect(sight.getByLabel("Time Sight duration")).toContainText("Foresight · 20 rounds remaining");
   await expect(armor).toHaveText("12");
 });
+
+test("Speaker full attacks use ancestral weapons and Slow resolves multiple targets once", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const speed = page.getByRole("region", { name: "Speed or Slow Time", exact: true });
+  const targetName = speed.getByLabel("Slow target name");
+  const targetResistance = speed.getByLabel("Slow target spell resistance");
+  const targetResult = speed.getByLabel("Slow target result");
+  const resolve = button("Resolve Slow target");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("14");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-ancestral-weapon");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-speed-or-slow-time");
+  await combo("Revelation of the Past level 14").selectOption("speaker-revelation-spirit-walk");
+
+  await tab("Actions");
+  await combo("Summoned weapon").selectOption("greatsword");
+  await button("Summon ancestral weapon").click();
+  await page.getByText("Single-weapon full attack", { exact: true }).click();
+  await expect(combo("Full attack weapon")).toHaveValue("ancestral-greatsword");
+  await expect(page.getByLabel("Full attack modifiers", { exact: true })).toBeVisible();
+
+  await button("Use Slow").click();
+  await expect(resolve).toBeDisabled();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await targetName.fill("White dragon");
+  await targetResistance.fill("40");
+  await resolve.click();
+  await expect(targetResult).toContainText("White dragon resists Slow.");
+  await targetName.fill("Gnoll scout");
+  await targetResistance.fill("0");
+  await resolve.click();
+  await expect(targetResult).toHaveText("Gnoll scout: Will 1 against DC 17. Slowed for 14 rounds.");
+  await expect(resolve).toBeDisabled();
+  await expect(speed).toContainText("12 targets remaining in this casting");
+  await expect(speed).toContainText("1 of 2 uses remaining");
+  await expect(button("Remove Slow · Gnoll scout")).toBeVisible();
+
+  await button("Enter Spirit Walk").click();
+  await expect(speed).toHaveCount(0);
+  await expect(button("Summon ancestral weapon")).toHaveCount(0);
+  await button("End Spirit Walk (standard action)").click();
+  await expect(speed).toBeVisible();
+  await expect(button("Remove Slow · Gnoll scout")).toBeVisible();
+});

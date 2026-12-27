@@ -72,7 +72,10 @@ export const equipmentItems = coreEquipment.items as EquipmentItem[];
 const manufacturedMeleeWeaponIds = new Set(equipmentItems
   .filter((item) => item.category === "weapon" && item.damage && !item.ranged)
   .map(({ id }) => id));
-export const isManufacturedMeleeWeapon = (id: string) => manufacturedMeleeWeaponIds.has(id);
+export const ancestralWeaponAttackPrefix = "ancestral-";
+export const isManufacturedMeleeWeapon = (id: string) => manufacturedMeleeWeaponIds.has(
+  id.startsWith(ancestralWeaponAttackPrefix) ? id.slice(ancestralWeaponAttackPrefix.length) : id,
+);
 
 const finesseWeaponIds = new Set(["rapier", "whip", "spiked-chain", "elven-curve-blade"]);
 
