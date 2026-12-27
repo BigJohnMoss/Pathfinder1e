@@ -53,6 +53,7 @@ import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathf
 import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
 import { WanderingRitual, wanderingRitualPrefix } from "./wandering-ritual";
 import { SecondThroneScarab, payForScarab, readSecondThroneScarab, scarabDefenseBonus, secondThroneScarabFeatureId, writeSecondThroneScarab } from "./second-throne-scarab";
+import { RitualHex, ritualHexFatiguePrefix, ritualHexState } from "./ritual-hex";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -835,6 +836,16 @@ export default function Home() {
   const shamanSpiritOptions = useMemo(() => activeRitualSpirit
     ? { ...selectedOptions, [wanderingRitualFeatureId]: activeRitualSpirit } : selectedOptions, [activeRitualSpirit, selectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, shamanSpiritOptions);
+  const hasRitualHex = shamanClassLevel > 0 && (selectedFeatIds.includes("ritual-hex")
+    || spiritShaman?.features.some(({ grantedFeatId, level }) => grantedFeatId === "ritual-hex" && level <= shamanClassLevel));
+  const ritualHex = ritualHexState(activeEffects);
+  const normalShamanHexIds = new Set(spiritShaman?.features.filter(({ level, optionGroupId }) =>
+    optionGroupId === "shaman-hexes" && level <= shamanClassLevel).map(({ id }) => selectedOptions[id]));
+  const eligibleRitualHexes = hasRitualHex ? shamanHexes.filter((hex) => !normalShamanHexIds.has(hex.id)
+    && shamanHexEligible(hex, spiritShaman, shamanClassLevel, selectedShamanSpirits, false, normalShamanHexIds))
+    .sort((left, right) => left.name.localeCompare(right.name)) : [];
+  const activeRitualHexId = eligibleRitualHexes.some(({ id }) => id === ritualHex.grantedId) ? ritualHex.grantedId : undefined;
+  const ritualSpellFailure = ritualHex.hiddenFailure || ritualHex.revealedFailure;
   const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
     [nameKeeper, selectedOptions, shamanClassLevel]);
   const pastSwords = nameKeeper && shamanClassLevel >= 4 && selectedOptions[pastPathfinderFocusId] === "swords";
@@ -866,7 +877,8 @@ export default function Home() {
     [wornByAnimal, wornByCharacter]);
   const iounBonuses = useMemo(() => iounStoneBonuses(sharesIounStones ? sharedIounStones : wornByCharacter),
     [sharedIounStones, sharesIounStones, wornByCharacter]);
-  const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions), [selectedOptions, shamanClassLevel, spiritShaman]);
+  const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions, activeRitualHexId),
+    [activeRitualHexId, selectedOptions, shamanClassLevel, spiritShaman]);
   const guideSpirit = selectedOptions[bondedSpiritFeatureId];
   const guideHex = selectedOptions[bondedHexFeatureId];
   const guidePassives = useMemo(() => spiritHexPassives([guideHex], oracleClassLevel), [guideHex, oracleClassLevel]);
@@ -946,11 +958,12 @@ export default function Home() {
   const effectiveSelectedOptionIds = useMemo(
     () => [...new Set([
       ...selectedClassOptionIds,
+      ...(activeRitualHexId ? [activeRitualHexId] : []),
       ...progressionClasses.flatMap((entry) =>
         fixedOptionIdsThroughLevel(entry, classLevelMap[entry.id] ?? 0),
       ),
     ])],
-    [classLevelMap, progressionClasses, selectedClassOptionIds],
+    [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const oracleCurse = useMemo(
     () => oracleCurseBenefits(progressionClasses, classLevelMap, selectedOptions, optionGroups),
@@ -4029,7 +4042,7 @@ export default function Home() {
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
-        && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix)));
+        && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
@@ -4310,6 +4323,7 @@ export default function Home() {
       onRefreshDay={refreshDay}
       onAddEffect={addActiveEffect}
       arcaneSpellFailureChance={arcaneSpellFailureChance(characterClass, primaryClassLevel)}
+      ritualSpellFailure={ritualSpellFailure}
     />
   ) : preparedCasting ? (
     <Spellbook
@@ -4356,6 +4370,7 @@ export default function Home() {
       onAddEffect={addActiveEffect}
       onRemoveEffectByName={(effectName) => setActiveEffects((current) => current.filter((effect) => effect.name !== effectName))}
       arcaneSpellFailureChance={arcaneSpellFailureChance(characterClass, primaryClassLevel)}
+      ritualSpellFailure={ritualSpellFailure && !["alchemist", "investigator"].includes(characterClass.id)}
     />
   ) : null;
   const secondarySpellbook =
@@ -4393,6 +4408,7 @@ export default function Home() {
         onRefreshDay={refreshSecondaryDay}
         onAddEffect={addActiveEffect}
         arcaneSpellFailureChance={arcaneSpellFailureChance(secondaryCharacterClass, secondaryClassLevel)}
+        ritualSpellFailure={ritualSpellFailure}
       />
     ) : secondaryCharacterClass && secondaryPreparedCasting ? (
       <Spellbook
@@ -4441,6 +4457,7 @@ export default function Home() {
         onAddEffect={addActiveEffect}
         onRemoveEffectByName={(effectName) => setActiveEffects((current) => current.filter((effect) => effect.name !== effectName))}
         arcaneSpellFailureChance={arcaneSpellFailureChance(secondaryCharacterClass, secondaryClassLevel)}
+        ritualSpellFailure={ritualSpellFailure && !["alchemist", "investigator"].includes(secondaryCharacterClass.id)}
       />
     ) : null;
   const extraActiveClassLevel = additionalClassLevels
@@ -4455,6 +4472,7 @@ export default function Home() {
         key={extraActiveClass.id}
         characterClass={extraActiveClass}
         arcaneSpellFailureChance={arcaneSpellFailureChance(extraActiveClass, extraActiveClassLevel.level)}
+        ritualSpellFailure={ritualSpellFailure && !["alchemist", "investigator"].includes(extraActiveClass.id)}
         spells={spells}
         earnedClassLevel={extraActiveClassLevel.level}
         casterLevelBonus={casterLevelBonus}
@@ -6682,6 +6700,7 @@ export default function Home() {
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : brineSpellCastRestriction(spiritShaman)}
+                  ritualSpellFailure={ritualSpellFailure}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
                 />}
@@ -6770,6 +6789,10 @@ export default function Home() {
                   setCoins(scarabReplacementPayment);
                   setSelectedOptions((current) => writeSecondThroneScarab(current, next));
                 }}
+              />}
+              {hasRitualHex && <RitualHex eligibleHexes={eligibleRitualHexes} skills={skillEntries} casterLevel={casterLevel}
+                insightBonus={selectedArchetypeConditionalModifiers.find(({ label }) => label === "Esoteric Rites (skill checks)")?.bonus ?? 0}
+                effects={activeEffects} onEffectsChange={setActiveEffects}
               />}
               {wanderingRitualUses && <WanderingRitual spirits={spiritOptions} primary={selectedShamanSpirits.primary}
                 active={wanderingRitual} resource={wanderingRitualUses}
