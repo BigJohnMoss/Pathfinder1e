@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ActiveEffect, CharacterClass, CharacterOption } from "../../../packages/types/src/index.js";
-import { resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
+import { resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import type { DailyResource } from "./class-features";
 import { hasteAttackEffect } from "./haste-effect";
@@ -449,6 +449,70 @@ export function SpeakerSpiritShield({ level, resource, effects, onEffectsChange 
           {missResult && <output aria-label="Spirit Shield miss result">{missResult}</output>}
         </>}
       </>}
+    </article>
+  </section>;
+}
+
+export function SpeakerAgingTouch({ level, resource, touchModifier, sunderModifier }: {
+  level: number;
+  resource: DailyResource;
+  touchModifier: number;
+  sunderModifier: number;
+}) {
+  const [target, setTarget] = useState("living");
+  const [defenseInput, setDefenseInput] = useState("10");
+  const [hardnessInput, setHardnessInput] = useState("0");
+  const [result, setResult] = useState("");
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const living = target === "living";
+  const held = target === "held";
+  const object = target === "object" || held;
+  const defense = Number(defenseInput);
+  const hardness = Number(hardnessInput);
+  const strengthDamage = Math.floor(level / 2);
+  const validHardness = hardnessInput.trim() && Number.isInteger(hardness) && hardness >= 0 && hardness <= 999;
+  const canUse = remaining > 0 && Number.isInteger(defense) && defense >= 1 && defense <= 999 && (!object || validHardness);
+  const touch = () => {
+    if (!canUse) return;
+    resource.onUsedChange(resource.used + 1);
+    const roll = rollD20Check(held ? sunderModifier : touchModifier);
+    const summary = held ? `Sunder ${roll.total} vs. CMD ${defense}.` : `Touch attack ${roll.total} vs. AC ${defense}.`;
+    const success = held ? resolveCombatManeuver(roll, defense, "sunder").success : resolveAttackRoll(roll, defense).hit;
+    if (!success) {
+      setResult(`${summary} Miss.`);
+      return;
+    }
+    if (living) {
+      setResult(`${summary} ${strengthDamage} Strength damage.`);
+      return;
+    }
+    const damage = rollDice(level, 6).total;
+    setResult(object ? `${summary} ${Math.max(0, damage - hardness)} damage after hardness ${hardness} (rolled ${damage}).`
+      : `${summary} ${damage} damage.`);
+  };
+
+  return <section className="class-options" aria-label="Aging Touch">
+    <article>
+      <h3>Aging Touch</h3>
+      <p>{remaining} of {maximum} uses remaining · Standard action</p>
+      <label>Aging Touch target<select value={target} onChange={(event) => {
+        setTarget(event.target.value);
+        setResult("");
+      }}>
+        <option value="living">Living creature</option>
+        <option value="construct">Construct</option>
+        <option value="object">Unattended object</option>
+        <option value="held">Held or carried object</option>
+      </select></label>
+      <p>{living ? `${strengthDamage} Strength damage` : `${level}d6 damage`} · {held ? "Sunder" : "Melee touch attack"}</p>
+      <label>{held ? "Holder CMD" : "Target touch AC"}
+        <input type="number" min={1} max={999} value={defenseInput} onChange={(event) => setDefenseInput(event.target.value)} />
+      </label>
+      {object && <label>Object hardness<input type="number" min={0} max={999} value={hardnessInput}
+        onChange={(event) => setHardnessInput(event.target.value)} /></label>}
+      <button type="button" disabled={!canUse} onClick={touch}>Use Aging Touch</button>
+      {result && <output aria-label="Aging Touch result">{result}</output>}
     </article>
   </section>;
 }
