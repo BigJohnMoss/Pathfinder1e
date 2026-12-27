@@ -561,3 +561,38 @@ export function SpeakerBloodOfHeroes({ level, wisdomModifier, resource, effects,
     </article>
   </section>;
 }
+
+export const speakerSpiritWalkId = "speaker-spirit-walk";
+
+export function SpeakerSpiritWalk({ level, resource, effects, onEffectsChange }: {
+  level: number;
+  resource: DailyResource;
+  effects: ActiveEffect[];
+  onEffectsChange: (update: (effects: ActiveEffect[]) => ActiveEffect[]) => void;
+}) {
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const walk = effects.find(({ id }) => id === speakerSpiritWalkId);
+  const activate = () => {
+    if (!remaining || walk) return;
+    resource.onUsedChange(resource.used + 1);
+    const effect: ActiveEffect = {
+      id: speakerSpiritWalkId, name: "Spirit Walk", target: "self", bonus: 0, roundsRemaining: level,
+      description: "You are invisible and incorporeal. You can move in any direction and pass through solid objects. Movement is your only action in this form.",
+    };
+    onEffectsChange((current) => [...current.filter(({ id }) => id !== speakerSpiritWalkId), effect].slice(-20));
+  };
+  const end = () => onEffectsChange((current) => current.filter(({ id }) => id !== speakerSpiritWalkId));
+
+  return <section className="class-options" aria-label="Spirit Walk">
+    <article>
+      <h3>Spirit Walk</h3>
+      <p>{remaining} of {maximum} uses remaining · Standard action · {level} rounds</p>
+      {!walk ? <button type="button" disabled={!remaining} onClick={activate}>Enter Spirit Walk</button> : <>
+        <output aria-label="Spirit Walk duration">{walk.roundsRemaining} rounds remaining</output>
+        <p>Invisible and incorporeal · Move in any direction and pass through solid objects.</p>
+        <button type="button" onClick={end}>End Spirit Walk (standard action)</button>
+      </>}
+    </article>
+  </section>;
+}
