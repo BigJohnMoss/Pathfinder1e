@@ -2,6 +2,8 @@ export const visionaryWanderingSpiritId = "shaman-visionary-wandering-spirit-su-
 export const reciprocalResonanceFeatureId = "shaman-crystal-tender-reciprocal-resonance-su-4";
 export const wanderingRitualFeatureId = "shaman-true-silvered-throne-wandering-ritual-su-6";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
+const primalWardenHexFeatureId = "shaman-primal-warden-hexes-4";
+const primalWardenProhibitedHexes = new Set(["shaman-hex-chant", "shaman-hex-evil-eye", "shaman-hex-misfortune", "shaman-hex-witch"]);
 export const deepSpiritFeatureId = "shaman-deep-shaman-deep-spirit-1";
 export const wavesSpiritId = "shaman-spirit-waves";
 export const deepShamanAnimalIds = new Set(["witch-familiar-crab", "witch-familiar-octopus"]);
@@ -37,6 +39,7 @@ export function shamanHexEligible(option, shaman, classLevel, spirits, wandering
       Boolean(shaman?.features.some(({ id, level }) => id === option.shamanHexArchetypeFeatureId && level <= classLevel));
   if ((option.shamanHexCurseEffect || /\bcurse\b/i.test(option.name)) &&
       shaman?.features.some(({ id }) => id === benefactorHexFeatureId)) return false;
+  if (primalWardenProhibitedHexes.has(option.id) && shaman?.features.some(({ id }) => id === primalWardenHexFeatureId)) return false;
   if ((option.id === "shaman-spirit-hex-mists-shroud" || option.id === "shaman-spirit-hex-water-sight") &&
       shaman?.features.some(({ id }) => id === deepSpiritFeatureId)) return false;
   return shamanHexMatchesSpirit(option, spirits, wanderingHex);
