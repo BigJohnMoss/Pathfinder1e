@@ -79,6 +79,7 @@ export function ClassSpellbook({
   criticalStrikeResource,
   bondedObjectCastResource,
   preparationBlockReason,
+  refreshDayBlocked,
   ritualSpellFailure,
   onRefreshClassResources,
   activeEffects = [],
@@ -115,6 +116,7 @@ export function ClassSpellbook({
   criticalStrikeResource?: { maximum: number | null; used: number; onUsedChange: (used: number) => void };
   bondedObjectCastResource?: ComponentProps<typeof Spellbook>["bondedObjectCastResource"];
   preparationBlockReason?: string;
+  refreshDayBlocked?: boolean;
   ritualSpellFailure?: boolean;
   onRefreshClassResources?: () => void;
   activeEffects?: ActiveEffect[];
@@ -280,6 +282,7 @@ export function ClassSpellbook({
     spellAutomation={classSpellAutomation(characterClass, classLevel, Object.values(selectedOptions))}
     criticalStrikeResource={criticalStrikeResource} bondedObjectCastResource={bondedObjectCastResource}
     preparationBlockReason={preparationBlockReason}
+    refreshDayBlocked={refreshDayBlocked}
     abilityModifiers={calculateAbilityModifiers(abilities)} activeEffects={activeEffects} onAddEffect={onAddEffect} onRemoveEffectByName={onRemoveEffectByName}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     ritualSpellFailure={ritualSpellFailure}
