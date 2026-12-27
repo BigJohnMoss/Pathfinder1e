@@ -11,5 +11,6 @@
   "savingThrow": "Will negates (harmless)",
   "spellResistance": "no",
   "summary": "Allies in range gain +2 to caster level checks, concentration checks, and save DCs for spells from your spirit lists. The bonus is sacred or profane depending on your alignment.",
+  "description": "The bonus applies to allied casters in the emanation when they cast a spell on your primary or wandering spirit magic lists. Good casters grant a sacred bonus, evil casters grant a profane bonus, and neutral casters choose the type when casting this spell.",
   "source": { "title": "Advanced Class Guide", "page": 182, "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Font%20of%20Spirit%20Magic" }
 }
