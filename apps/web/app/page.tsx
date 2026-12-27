@@ -48,7 +48,8 @@ import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, 
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
-import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { fluidMagicSpellPrefix, pastPathfinderFocusId, pastPathfinderSpiritIds, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { PathfindersPast } from "./pathfinders-past";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -3951,7 +3952,8 @@ export default function Home() {
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix) && id !== brineBreathCooldownId));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
-          && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"))),
+          && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
+            && id !== pastPathfinderFocusId && !pastPathfinderSpiritIds.includes(id)))),
       ));
     }
     setClassResourceUsesByClass((current) => ({
@@ -6583,7 +6585,7 @@ export default function Home() {
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
                   onSpend={(spellLevel) => {
                     clearSpiritAnimalCharge();
-                    setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: 1 }));
+                    setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: (current[spellLevel] ?? 0) + 1 }));
                   }}
                 />}
               </div>
@@ -6628,6 +6630,10 @@ export default function Home() {
                   Loading complete archetype rules…
                 </p>
               )}
+              {nameKeeper && shamanClassLevel >= 4 && <PathfindersPast
+                level={shamanClassLevel} options={selectedOptions} spirits={spiritOptions}
+                onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
+              />}
               <ClassFeatures
                 level={level}
                 className={
