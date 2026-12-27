@@ -516,3 +516,48 @@ export function SpeakerAgingTouch({ level, resource, touchModifier, sunderModifi
     </article>
   </section>;
 }
+
+export const speakerBloodOfHeroesId = "speaker-blood-of-heroes";
+
+export function bloodOfHeroesBonus(level: number) {
+  return level >= 14 ? 3 : level >= 7 ? 2 : 1;
+}
+
+export function SpeakerBloodOfHeroes({ level, wisdomModifier, resource, effects, onEffectsChange }: {
+  level: number;
+  wisdomModifier: number;
+  resource: DailyResource;
+  effects: ActiveEffect[];
+  onEffectsChange: (update: (effects: ActiveEffect[]) => ActiveEffect[]) => void;
+}) {
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const rounds = Math.max(0, wisdomModifier);
+  const active = effects.find(({ id }) => id === speakerBloodOfHeroesId);
+  const activate = () => {
+    if (!remaining || !rounds) return;
+    resource.onUsedChange(resource.used + 1);
+    onEffectsChange((current) => {
+      const currentDuration = current.find(({ id }) => id === speakerBloodOfHeroesId)?.roundsRemaining ?? 0;
+      const effect: ActiveEffect = {
+        id: speakerBloodOfHeroesId,
+        name: "Blood of Heroes",
+        target: "self",
+        bonus: 0,
+        roundsRemaining: Math.max(rounds, currentDuration),
+        description: "Morale bonus on attack rolls, damage rolls, and Will saves against fear.",
+      };
+      return [...current.filter(({ id }) => id !== speakerBloodOfHeroesId), effect].slice(-20);
+    });
+  };
+
+  return <section className="class-options" aria-label="Blood of Heroes">
+    <article>
+      <h3>Blood of Heroes</h3>
+      <p>{remaining} of {maximum} uses remaining · Move action · {rounds} rounds</p>
+      <p>+{bloodOfHeroesBonus(level)} morale on attacks, damage, and Will saves against fear</p>
+      <button type="button" disabled={!remaining || !rounds} onClick={activate}>Use Blood of Heroes</button>
+      {active && <output aria-label="Blood of Heroes duration">{active.roundsRemaining} rounds remaining</output>}
+    </article>
+  </section>;
+}

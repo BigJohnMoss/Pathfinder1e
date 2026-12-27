@@ -59,7 +59,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
-import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus } from "./speaker-revelations";
+import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -1601,9 +1601,14 @@ export default function Home() {
     () => archetypeSavingThrowBonuses(allSelectedArchetypes, classLevelMap, baseCombat.abilityModifiers),
     [allSelectedArchetypes, classLevelMap, baseCombat.abilityModifiers],
   );
+  const bloodMorale = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-blood-of-heroes")
+    && activeEffects.some(({ id }) => id === speakerBloodOfHeroesId) ? bloodOfHeroesBonus(shamanClassLevel) : 0;
   const selectedArchetypeCombatBonuses = useMemo(
-    () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap),
-    [allSelectedArchetypes, classLevelMap],
+    () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap, bloodMorale ? [
+      { target: "attackRolls", bonusType: "morale", bonus: bloodMorale },
+      { target: "damageRolls", bonusType: "morale", bonus: bloodMorale },
+    ] : []),
+    [allSelectedArchetypes, classLevelMap, bloodMorale],
   );
   const selectedArchetypeSenses = useMemo(
     () => archetypeSenses(allSelectedArchetypes, classLevelMap),
@@ -4006,6 +4011,7 @@ export default function Home() {
   const speakerShield = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritShieldHours");
   const speakerKnowledge = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerKnowledgeOfAges");
   const speakerAging = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAgingTouch");
+  const speakerBlood = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerBloodOfHeroes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -6450,6 +6456,10 @@ export default function Home() {
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
                   { id: "will", name: "Will save", modifier: combat.saves.will },
+                  ...(bloodMorale ? [{
+                    id: "conditional-save-will-blood-of-heroes", name: "Will save against fear (Blood of Heroes)",
+                    modifier: combat.saves.will + bloodMorale, description: "Blood of Heroes morale bonus",
+                  }] : []),
                   ...conditionalArchetypeSaves.map(({ save, condition, bonus, sources }) => ({
                     id: `conditional-save-${save}-${condition}`,
                     name: `${save[0].toUpperCase()}${save.slice(1)} save ${condition}`,
@@ -6554,6 +6564,8 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerBlood && <SpeakerBloodOfHeroes level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
+                resource={speakerBlood} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerTimeFlicker && <SpeakerTimeFlicker level={shamanClassLevel} resource={speakerTimeFlicker}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerGraveVoice && <SpeakerGraveVoice level={shamanClassLevel} resource={speakerGraveVoice} onAddEffect={addActiveEffect} />}
