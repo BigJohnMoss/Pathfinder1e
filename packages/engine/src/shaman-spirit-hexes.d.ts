@@ -1,6 +1,7 @@
 import type { CharacterClass, CharacterOption } from "../../types/src/index.js";
 export const visionaryWanderingSpiritId: string;
 export const reciprocalResonanceFeatureId: string;
+export const wanderingRitualFeatureId: string;
 export const deepSpiritFeatureId: string;
 export const wavesSpiritId: string;
 export const deepShamanAnimalIds: ReadonlySet<string>;

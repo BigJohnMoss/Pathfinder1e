@@ -1,5 +1,6 @@
 export const visionaryWanderingSpiritId = "shaman-visionary-wandering-spirit-su-12";
 export const reciprocalResonanceFeatureId = "shaman-crystal-tender-reciprocal-resonance-su-4";
+export const wanderingRitualFeatureId = "shaman-true-silvered-throne-wandering-ritual-su-6";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
 export const deepSpiritFeatureId = "shaman-deep-shaman-deep-spirit-1";
 export const wavesSpiritId = "shaman-spirit-waves";
@@ -9,11 +10,13 @@ export function shamanSpirits(shaman, classLevel, selectedOptions) {
   const hasFeature = (id) => shaman?.features.some((entry) => entry.id === id && entry.level <= classLevel);
   const visionary = hasFeature(visionaryWanderingSpiritId);
   const activeWanderingId = visionary ? visionaryWanderingSpiritId : "shaman-wandering-spirit-4";
-  const wandering = hasFeature(activeWanderingId) ? selectedOptions[activeWanderingId] : undefined;
+  const primary = hasFeature("shaman-spirit-1") ? selectedOptions["shaman-spirit-1"] : undefined;
+  const ritualSpirit = hasFeature(wanderingRitualFeatureId) ? selectedOptions[wanderingRitualFeatureId] : undefined;
+  const wandering = hasFeature(activeWanderingId) ? selectedOptions[activeWanderingId] : ritualSpirit === primary ? undefined : ritualSpirit;
   const suppressWanderingAbility = wandering && hasFeature(reciprocalResonanceFeatureId) &&
     selectedOptions[reciprocalResonanceFeatureId] === "resonance";
   return {
-    primary: hasFeature("shaman-spirit-1") ? selectedOptions["shaman-spirit-1"] : undefined,
+    primary,
     wandering,
     ...(suppressWanderingAbility ? { suppressWanderingAbility: true } : {}),
     ...(visionary ? { wanderingGreaterAt: 20, wanderingTrueAt: Infinity } : {}),

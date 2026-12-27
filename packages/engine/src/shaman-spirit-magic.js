@@ -1,4 +1,4 @@
-import { shamanHexMatchesSpirit, shamanSpirits } from "./shaman-spirit-hexes.js";
+import { shamanHexMatchesSpirit, shamanSpirits, wanderingRitualFeatureId } from "./shaman-spirit-hexes.js";
 import { spellHasDescriptor } from "./spell-modifiers.js";
 
 const luckMagicId = "shaman-serendipity-shaman-luck-magic-1";
@@ -55,6 +55,8 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
   const selectedIds = new Set(activeFeatures
     .filter(({ id }) => includesPrimary || id !== "shaman-spirit-1")
     .map(({ id }) => selectedOptions[id]));
+  if (shaman.features.some(({ id, level }) => id === wanderingRitualFeatureId && level <= classLevel))
+    selectedIds.add(shamanSpirits(shaman, classLevel, selectedOptions).wandering);
   const vision = shaman.features.some(({ id, level }) => id === visionMagic.id && level <= classLevel);
   const extraLists = [replacement, vision ? visionMagic : undefined].filter(Boolean);
   for (const { id } of extraLists) selectedIds.add(id);
