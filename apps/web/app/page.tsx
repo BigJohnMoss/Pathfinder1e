@@ -418,6 +418,8 @@ const mysteryFromOptions = (
         .find((group) => group.id === "oracle-mysteries")
         ?.options.find((option) => option.id === options["oracle-mystery-1"])
     : undefined;
+const nameKeeperWayfinderFeature = "shaman-name-keeper-inherited-wayfinder-su-1";
+const wayfinderUnavailableId = "shaman-name-keeper-wayfinder-unavailable";
 const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteries")?.options
   .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
 const witchPatronFromOptions = (
@@ -900,6 +902,7 @@ export default function Home() {
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
   const brineDragonActive = Boolean(brineDragon);
   const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
+  const wayfinderUnavailable = gearMelded || selectedOptions[wayfinderUnavailableId] === "yes";
   const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? ancestry.size;
   const effectiveInventory = useMemo(() => {
     if (!temporarilySoundItemIds.size && !gearMelded) return inventory;
@@ -4197,10 +4200,18 @@ export default function Home() {
 
   const concentrationBonus = (maneuverFeatIds.has("combat-casting") ? 4 : 0)
     + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + eldritchSurgeCasterLevelBonus;
+  const wayfinderConcentration = (entry: CharacterClass, spellcastingLevel: number): GrappleCastingRules["bondedObject"] =>
+    wayfinderUnavailable && entry.features.some(({ id }) => id === nameKeeperWayfinderFeature)
+      ? {
+        name: "Inherited Wayfinder",
+        modifier: spellCasterLevel(entry.id, spellcastingLevel) + combat.abilityModifiers.wisdom
+          + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+      } : undefined;
   const grappleCastingRules = (castingClass: CharacterClass, spellcastingLevel: number, ability: AbilityName | null): GrappleCastingRules => ({
     condition: grappleCastingCondition,
     modifier: spellCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
     divine: spellcastingTradition(castingClass) === "divine",
+    bondedObject: wayfinderConcentration(castingClass, spellcastingLevel),
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
   const spiritMagic = useMemo(() => {
@@ -4230,7 +4241,7 @@ export default function Home() {
     if (entry.features.some(({ id }) => id === "arcanist-blade-adept-sword-bond-su-1")) {
       return apgDailyResources.find(({ classId, id }) => classId === entry.id && id === "bladeAdeptSwordBondSpell");
     }
-    if (gearMelded || !entry.features.some(({ id }) => id === "shaman-name-keeper-inherited-wayfinder-su-1")) return undefined;
+    if (wayfinderUnavailable || !entry.features.some(({ id }) => id === nameKeeperWayfinderFeature)) return undefined;
     const resource = apgDailyResources.find(({ classId, id }) => classId === entry.id && id === "nameKeeperWayfinderSpell");
     return resource && {
       ...resource,
@@ -4430,7 +4441,8 @@ export default function Home() {
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
         spellCastRestriction={brineSpellCastRestriction(extraActiveClass)}
-        grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus }}
+        grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
+          bondedObject: wayfinderConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level) }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
           extraActiveClassLevel.level
@@ -6703,6 +6715,15 @@ export default function Home() {
                   }))}
                 />}
               </PathfindersPast>}
+              {nameKeeper && <section className="class-options" aria-label="Inherited Wayfinder">
+                <article>
+                  <h3>Inherited Wayfinder</h3>
+                  <label><input type="checkbox" checked={!wayfinderUnavailable} disabled={gearMelded}
+                    onChange={(event) => setSelectedOptions((current) => ({ ...current, [wayfinderUnavailableId]: event.target.checked ? "" : "yes" }))}
+                  /> Wayfinder is worn or held</label>
+                  {wayfinderUnavailable && <p>Shaman spells require a concentration check while the wayfinder is unavailable.</p>}
+                </article>
+              </section>}
               <ClassFeatures
                 level={level}
                 className={

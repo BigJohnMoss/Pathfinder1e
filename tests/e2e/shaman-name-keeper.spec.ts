@@ -309,3 +309,43 @@ test("Pathfinders Past Swords grants eligible temporary combat feats at level 20
   await expect(first).toHaveValue("");
   await expect(second).toHaveValue("");
 });
+
+test("Shaman spells require concentration when an Inherited Wayfinder is unavailable", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const held = page.getByRole("checkbox", { name: "Wayfinder is worn or held", exact: true });
+  const magic = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  const result = page.getByLabel("Inherited Wayfinder concentration result", { exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-name-keeper");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("4");
+  await tab("Features");
+  await expect(held).toBeChecked();
+  await held.uncheck();
+  await tab("Spells");
+  await page.getByLabel("Search spells").fill("Bless");
+  await expect(button("Cast Bless with Inherited Wayfinder")).toHaveCount(0);
+  await button("Add Bless").click();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await button("Cast Bless").last().click();
+  await expect(result.filter({ hasText: "Bless" })).toContainText("DC 21 · Spell lost");
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await magic.getByRole("button", { name: "Cast Stone Shield", exact: true }).click();
+  await expect(magic.getByLabel("Inherited Wayfinder concentration result")).toContainText("DC 21 · Success");
+  await expect(magic.getByRole("button", { name: "Cast Stone Shield", exact: true })).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(held).not.toBeChecked();
+  await held.check();
+  await tab("Spells");
+  await page.getByLabel("Search spells").fill("Bless");
+  await expect(button("Cast Bless with Inherited Wayfinder")).toBeEnabled();
+  await expect(result).toHaveCount(0);
+});
