@@ -403,3 +403,55 @@ test("Phantom Touch and Erase from Time resolve touch attacks and timed conditio
   await expect(phantom).toContainText("6 of 7 uses remaining");
   await expect(erase).toContainText("0 of 2 uses remaining");
 });
+
+test("Spirit Shield applies typed armor and adds ranged protection at level 13", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const shield = page.getByRole("region", { name: "Spirit Shield", exact: true });
+  const ac = page.locator(".combat-panel").getByText("AC / touch / flat-footed").locator("..").locator("dd");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Dexterity base score").fill("10");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-spirit-shield");
+  await tab("Actions");
+  await button("Activate Spirit Shield for 1 hour").click();
+  await expect(shield).toContainText("3 of 4 hours remaining");
+  await expect(button("Roll Spirit Shield miss chance")).toHaveCount(0);
+  await tab("Basic info");
+  await expect(ac).toHaveText("14 / 10 / 14");
+
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("chain-shirt");
+  await page.locator("article").filter({ hasText: "Chain shirt" }).getByRole("checkbox", { name: "Equipped" }).check();
+  await combo("Equipment catalogue").selectOption("heavy-wooden-shield");
+  await page.locator("article").filter({ hasText: "Heavy wooden shield" }).getByRole("checkbox", { name: "Equipped" }).check();
+  await tab("Basic info");
+  await expect(ac).toHaveText("16 / 10 / 16");
+
+  await level.fill("13");
+  await expect(ac).toHaveText("20 / 10 / 20");
+  await tab("Actions");
+  await page.evaluate(() => { Math.random = () => 0; });
+  await button("Roll Spirit Shield miss chance").click();
+  await expect(shield.getByLabel("Spirit Shield miss result")).toContainText("The shield deflects the attack");
+  await button("Extend Spirit Shield by 1 hour").click();
+  await expect(shield.getByLabel("Spirit Shield duration")).toHaveText("1200 rounds remaining");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(shield).toContainText("11 of 13 hours remaining");
+  await button("Advance Spirit Shield by 1 hour").click();
+  await expect(shield.getByLabel("Spirit Shield duration")).toHaveText("600 rounds remaining");
+  await button("Advance Spirit Shield by 1 hour").click();
+  await expect(button("Roll Spirit Shield miss chance")).toHaveCount(0);
+  await tab("Basic info");
+  await expect(ac).toHaveText("16 / 10 / 16");
+});

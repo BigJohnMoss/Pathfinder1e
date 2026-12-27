@@ -386,3 +386,69 @@ export function SpeakerTouchRevelation({ revelation, level, wisdomModifier, touc
     </article>
   </section>;
 }
+
+export const speakerSpiritShieldId = "speaker-spirit-shield";
+const roundsPerHour = 60 * roundsPerMinute;
+
+export function spiritShieldArmorBonus(level: number) {
+  return 4 + 2 * Math.max(0, Math.floor((level - 3) / 4));
+}
+
+export function SpeakerSpiritShield({ level, resource, effects, onEffectsChange }: {
+  level: number;
+  resource: DailyResource;
+  effects: ActiveEffect[];
+  onEffectsChange: (update: (effects: ActiveEffect[]) => ActiveEffect[]) => void;
+}) {
+  const [missResult, setMissResult] = useState("");
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const shield = effects.find(({ id }) => id === speakerSpiritShieldId);
+  const activate = () => {
+    if (!remaining) return;
+    resource.onUsedChange(resource.used + 1);
+    setMissResult("");
+    onEffectsChange((current) => {
+      const currentShield = current.find(({ id }) => id === speakerSpiritShieldId);
+      const effect: ActiveEffect = {
+        id: speakerSpiritShieldId,
+        name: "Spirit Shield",
+        target: "self",
+        bonus: 0,
+        roundsRemaining: (currentShield?.roundsRemaining ?? 0) + roundsPerHour,
+        description: "Grants an armor bonus to normal and flat-footed Armor Class.",
+      };
+      return [...current.filter(({ id }) => id !== speakerSpiritShieldId), effect].slice(-20);
+    });
+  };
+  const advanceHour = () => {
+    onEffectsChange((current) => current.flatMap((effect) => {
+      if (effect.id !== speakerSpiritShieldId) return [effect];
+      const roundsRemaining = effect.roundsRemaining - roundsPerHour;
+      return roundsRemaining > 0 ? [{ ...effect, roundsRemaining }] : [];
+    }));
+    setMissResult("");
+  };
+  const rollMiss = () => {
+    if (!shield || level < 13) return;
+    const roll = rollDice(1, 100).total;
+    setMissResult(`d100 ${roll} against 50% · ${roll <= 50 ? "The shield deflects the attack" : "The attack passes the shield"}.`);
+  };
+
+  return <section className="class-options" aria-label="Spirit Shield">
+    <article>
+      <h3>Spirit Shield</h3>
+      <p>+{spiritShieldArmorBonus(level)} armor bonus · {remaining} of {maximum} hours remaining</p>
+      <button type="button" disabled={!remaining} onClick={activate}>{shield ? "Extend Spirit Shield by 1 hour" : "Activate Spirit Shield for 1 hour"}</button>
+      {shield && <>
+        <output aria-label="Spirit Shield duration">{shield.roundsRemaining} rounds remaining</output>
+        <button type="button" onClick={advanceHour}>Advance Spirit Shield by 1 hour</button>
+        {level >= 13 && <>
+          <p>Ranged attacks that require an attack roll have a 50% miss chance.</p>
+          <button type="button" onClick={rollMiss}>Roll Spirit Shield miss chance</button>
+          {missResult && <output aria-label="Spirit Shield miss result">{missResult}</output>}
+        </>}
+      </>}
+    </article>
+  </section>;
+}
