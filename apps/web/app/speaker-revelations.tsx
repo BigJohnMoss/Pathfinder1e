@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ActiveEffect, CharacterClass, CharacterOption } from "../../../packages/types/src/index.js";
-import { rollDice } from "../../../packages/engine/src/index.js";
+import { resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import type { DailyResource } from "./class-features";
 import { hasteAttackEffect } from "./haste-effect";
@@ -263,4 +263,51 @@ function SpeakerBlinkCheck() {
     <button type="button" onClick={roll}>Resolve Blink check</button>
     {result && <output aria-label="Blink check result">{result}</output>}
   </fieldset>;
+}
+
+export function SpeakerStormOfSouls({ level, wisdomModifier, resource }: {
+  level: number;
+  wisdomModifier: number;
+  resource: DailyResource;
+}) {
+  const [burst, setBurst] = useState<{ dc: number; standardDamage: number; undeadDamage: number }>();
+  const [isUndead, setIsUndead] = useState(false);
+  const [modifierInput, setModifierInput] = useState("0");
+  const [result, setResult] = useState("");
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const standardDice = Math.floor(level / 2);
+  const dc = 10 + standardDice + wisdomModifier;
+  const modifier = Number(modifierInput);
+  const validSave = modifierInput.trim() && Number.isInteger(modifier) && Math.abs(modifier) <= 999;
+  const summon = () => {
+    if (!remaining) return;
+    resource.onUsedChange(resource.used + 1);
+    setBurst({ dc, standardDamage: rollDice(standardDice, 8).total, undeadDamage: rollDice(level, 8).total });
+    setResult("");
+  };
+  const save = () => {
+    if (!burst || !validSave) return;
+    const roll = rollD20Check(modifier);
+    const passed = resolveAttackRoll(roll, Math.max(1, burst.dc)).hit;
+    const damage = isUndead ? burst.undeadDamage : burst.standardDamage;
+    setResult(`Fortitude ${roll.total} vs. DC ${burst.dc}. ${passed ? "Saved" : "Failed"}. ${passed ? Math.floor(damage / 2) : damage} damage.`);
+  };
+
+  return <section className="class-options" aria-label="Storm of Souls">
+    <article>
+      <h3>Storm of Souls</h3>
+      <p>{remaining} of {maximum} uses remaining · Standard action · 100 ft. range · 20 ft. radius</p>
+      <p>{standardDice}d8 damage ({level}d8 against undead) · Fortitude DC {dc} for half</p>
+      <button type="button" disabled={!remaining} onClick={summon}>Summon Storm of Souls</button>
+      {burst && <>
+        <output aria-label="Storm of Souls damage">Rolled {burst.standardDamage} damage ({burst.undeadDamage} against undead). Fortitude DC {burst.dc} for half.</output>
+        <label><input type="checkbox" checked={isUndead} onChange={(event) => { setIsUndead(event.target.checked); setResult(""); }} /> Target is undead</label>
+        <label>Target Fortitude modifier<input type="number" min={-999} max={999}
+          value={modifierInput} onChange={(event) => setModifierInput(event.target.value)} /></label>
+        <button type="button" disabled={!validSave} onClick={save}>Roll Storm of Souls target save</button>
+        {result && <output aria-label="Storm of Souls save result">{result}</output>}
+      </>}
+    </article>
+  </section>;
 }

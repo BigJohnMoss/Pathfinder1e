@@ -303,3 +303,50 @@ test("Time Flicker shares Blur minutes with Blink rounds and resolves blink chec
   await tab("Actions");
   await expect(flicker).toContainText("7 of 7 minutes remaining");
 });
+
+test("Storm of Souls shares one burst across standard and undead target saves", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const storm = page.getByRole("region", { name: "Storm of Souls", exact: true });
+  const summon = button("Summon Storm of Souls");
+  const save = button("Roll Storm of Souls target save");
+  const result = storm.getByLabel("Storm of Souls save result", { exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("13");
+  await tab("Features");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-storm-of-souls");
+  await tab("Actions");
+  await expect(storm).toContainText("2 of 2 uses remaining");
+  await expect(storm).toContainText("6d8 damage (13d8 against undead) · Fortitude DC 20 for half");
+  await page.evaluate(() => { Math.random = () => 0; });
+  await summon.click();
+  await expect(storm).toContainText("1 of 2 uses remaining");
+  await expect(storm.getByLabel("Storm of Souls damage")).toHaveText("Rolled 6 damage (13 against undead). Fortitude DC 20 for half.");
+  await storm.getByLabel("Target Fortitude modifier").fill("100");
+  await save.click();
+  await expect(result).toHaveText("Fortitude 101 vs. DC 20. Failed. 6 damage.");
+  await storm.getByLabel("Target is undead").check();
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await storm.getByLabel("Target Fortitude modifier").fill("-10");
+  await save.click();
+  await expect(result).toHaveText("Fortitude 10 vs. DC 20. Saved. 6 damage.");
+  await expect(storm).toContainText("1 of 2 uses remaining");
+
+  await summon.click();
+  await expect(summon).toBeDisabled();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(storm).toContainText("0 of 2 uses remaining");
+  await level.fill("15");
+  await expect(storm).toContainText("1 of 3 uses remaining");
+  await level.fill("19");
+  await expect(storm).toContainText("2 of 4 uses remaining");
+});
