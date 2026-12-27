@@ -57,6 +57,7 @@ import { RitualHex, ritualHexFatiguePrefix, ritualHexState } from "./ritual-hex"
 import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occult-grimoire";
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
+import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -799,6 +800,7 @@ export default function Home() {
     [additionalCharacterClasses, characterClass],
   );
   const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const unstableCasting = spiritShaman?.features.some(({ id }) => id === unstableCastingFeatureId);
   const nameKeeper = spiritShaman?.features.some(({ id }) => id === "shaman-name-keeper-versatile-hex-su-6") ?? false;
   const benefactorEthos = spiritShaman?.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1") ?? false;
   const benefactorCurseSpells = useMemo(() => benefactorEthos ? spells.flatMap((spell) => {
@@ -3989,6 +3991,7 @@ export default function Home() {
   const brineDragonHours = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "brineDragonHours");
   const benefactorBoon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "benefactorBoonRitual");
   const wanderingRitualUses = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "wanderingRitual");
+  const unstableRerolls = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "unstableSpellRerolls");
   const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
@@ -4054,10 +4057,11 @@ export default function Home() {
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
-        && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)));
+        && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
+        && id !== unstableRerollMarkerId));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
-          && id !== primalSpiritResistanceId
+          && id !== primalSpiritResistanceId && id !== unstablePendingOptionId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
@@ -6691,7 +6695,32 @@ export default function Home() {
                   : activeSpellClassId === secondaryCharacterClass?.id
                     ? secondarySpellbook
                     : extraSpellbook}
-                {spiritMagic && spiritShaman && <SpontaneousSpellbook
+                {spiritMagic && spiritShaman && (unstableCasting ? <UnstableSpiritMagic
+                  spells={spellCatalogue}
+                  slots={spiritMagic.slots}
+                  slotUses={shamanSpiritMagicUses}
+                  onSpendSlot={(level) => setShamanSpiritMagicUses((current) => ({ ...current, [level]: (current[level] ?? 0) + 1 }))}
+                  pendingValue={selectedOptions[unstablePendingOptionId]}
+                  onPendingChange={(value) => setSelectedOptions((current) => ({ ...current, [unstablePendingOptionId]: value }))}
+                  casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
+                  wisdom={abilities.wisdom}
+                  grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
+                  unconscious={unconsciousFromNonlethal}
+                  spellCastRestriction={brineSpellCastRestriction(spiritShaman)}
+                  ritualSpellFailure={ritualSpellFailure}
+                  onAddEffect={addActiveEffect}
+                  blockedReason={grimoireBlockReason}
+                  rerolls={unstableRerolls && {
+                    remaining: Math.max(0, (unstableRerolls.maximum ?? 0) - unstableRerolls.used),
+                    maximum: unstableRerolls.maximum ?? 0,
+                    usedThisRound: activeEffects.some(({ id }) => id === unstableRerollMarkerId),
+                    onUse: () => {
+                      unstableRerolls.onUsedChange(unstableRerolls.used + 1);
+                      addActiveEffect({ id: unstableRerollMarkerId, name: "Unstable Spellcasting reroll",
+                        target: "self", bonus: 0, roundsRemaining: 1, description: "You used your free-action reroll this round." });
+                    },
+                  }}
+                /> : <SpontaneousSpellbook
                   classId="shaman"
                   className="Spirit Magic"
                   fixedSpellListTitle="Spirit Magic"
@@ -6717,7 +6746,7 @@ export default function Home() {
                   ritualSpellFailure={ritualSpellFailure}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
-                />}
+                />)}
                 {spiritMagic && progression.features.some(({ id }) => id === "shaman-witch-doctor-counter-curse-su-8") && <WitchDoctorCounterCurse
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
                   onSpend={(spellLevel) => {

@@ -1,0 +1,16 @@
+{
+  "id": "hex-glyph-greater",
+  "name": "Hex Glyph, Greater",
+  "school": "abjuration",
+  "levelByClass": { "shaman": 5, "witch": 5 },
+  "components": ["V", "S", "M (400 gp of diamond powder)"],
+  "castingTime": "10 minutes",
+  "range": "touch",
+  "target": "object or an area up to 5 square feet per level",
+  "duration": "Permanent until discharged",
+  "savingThrow": "See text",
+  "spellResistance": "No (object) and yes (see text)",
+  "summary": "Create a hex glyph that can store a known basic or major hex.",
+  "description": "This ward uses the hex glyph rules and can store either a basic hex or a major hex. Trace the glyph with incense dusted in powdered diamond. A caster using read magic can identify the ward with a DC 16 Spellcraft check.",
+  "source": { "title": "Advanced Class Guide", "page": 184, "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Hex%20Glyph" }
+}
