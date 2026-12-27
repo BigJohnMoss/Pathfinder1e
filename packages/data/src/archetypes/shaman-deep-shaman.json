@@ -4,9 +4,9 @@
   "classId": "shaman",
   "summary": "Deep shamans are tied to spirits from the depths.",
   "replacesText": "Spirit; Spirit Animal; Class Skills; Spirit Abilities",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Deep Spirit fixes the primary spirit to Waves, offers aquatic spirit animals with amphibious breathing, and grants Swim as a class skill. The wandering spirit and spirit magic remain available. Buoyancy Control tracks temporary states and daily immunity. Deep Heart grants swimming and water breathing and tracks pressure acclimation from level 8 with the damage dice supplied for the current depth. Wave Strike and Fluid Mastery apply underwater damage and range, and Crashing Waves increases their effective level. Beckoning Chill tracks fatigue, qualifying damage, entanglement, and repeat targeting. At level 11, held weapons apply Impact underwater, including damage dice and the enhancement bonus on bull rush. Brine Dragon Form tracks time, statistics, natural attacks, acid breath, and frightful presence."
+    "Deep Spirit chooses Waves, restricts the spirit animal to aquatic options, grants amphibious breathing and the Swim class skill, and retains wandering spirit and spirit magic. Aquatic hexes and spirit attacks use the selected water conditions, and Deep Heart tracks pressure acclimation. Held weapons gain Impact underwater at level 11. Brine Dragon Form tracks its activity and hours, applies its statistics and movement, resolves natural attacks, breath and frightful presence, and checks whether melded spell components are needed."
   ],
   "classSkillAdditions": ["Swim"],
   "modifiedFeatureIds": [

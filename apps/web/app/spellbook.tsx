@@ -105,6 +105,7 @@ export function Spellbook({
   silentCasting = false,
   grappleCasting,
   unconsciousFromNonlethal = false,
+  spellCastRestriction,
   spiritAnimalCasting,
 }: {
   spells: Spell[];
@@ -152,6 +153,7 @@ export function Spellbook({
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
   unconsciousFromNonlethal?: boolean;
+  spellCastRestriction?: (spell: Spell) => string | undefined;
   spiritAnimalCasting?: SpiritAnimalCasting;
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
@@ -176,7 +178,7 @@ export function Spellbook({
   const [spellwarpSizes, setSpellwarpSizes] = useState<Record<string, number>>({});
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
-  const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell);
+  const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell) && !spellCastRestriction?.(spell);
   useEffect(
     () => setLevelFilter(String(maximumSpellLevel)),
     [maximumSpellLevel],
@@ -794,13 +796,13 @@ export function Spellbook({
                           </span>
                           <div>
                             {canTrackResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "quick", canCast))}
-                              disabled={!canCast} title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
+                              disabled={!canCast} title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                               onCast={(energy) => castPreparedSpell(spell, level, false, energy)} /> : <>
                             <button
                               type="button"
                               aria-label={selfHasteEffect(spell) ? "Quick cast Haste on others only" : `Quick cast ${spell.name}`}
                               disabled={!canCast}
-                              title={deathReleaseBlockReason(spell, level)}
+                              title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)}
                               onClick={() => castPreparedSpell(spell, level)}
                             >
                               {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}
@@ -1107,14 +1109,14 @@ export function Spellbook({
                       <div className="spell-actions">
                         {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast))}
                           disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
-                          title={deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
+                          title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                           onCast={(energy) => castSpell(undefined, false, energy)} /> : <>
                         <button
                           type="button"
                           className="cast-spell-button"
                           aria-label={selfHasteEffect(spell) ? "Cast Haste on others only" : `Cast ${spell.name}`}
                           disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
-                          title={deathReleaseBlockReason(spell, level)}
+                          title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)}
                           onClick={() => castSpell()}
                         >
                               {selfHasteEffect(spell) ? "Cast (others only)" : "Cast"}

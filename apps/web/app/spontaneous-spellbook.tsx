@@ -15,7 +15,7 @@ type SpellArchetypeBonuses = Record<string, { casterLevel: number; saveDc: numbe
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting, spellCastRestriction }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -39,6 +39,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
   unconsciousFromNonlethal?: boolean;
+  spellCastRestriction?: (spell: Spell) => string | undefined;
   onAddEffect?: (effect: ActiveEffect) => void;
   spiritAnimalCasting?: SpiritAnimalCasting;
 }) {
@@ -47,7 +48,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   const [visibleLimit, setVisibleLimit] = useState(250);
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
-  const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell);
+  const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell) && !spellCastRestriction?.(spell);
   useEffect(() => setLevelFilter(String(maximumSpellLevel)), [maximumSpellLevel]);
 
   const granted = useMemo(() => new Set(grantedSpellIds), [grantedSpellIds]);
@@ -130,6 +131,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
               disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}{spiritAnimalCasting?.holdCharge && spiritAnimalCasterLevelBonus(spell) !== undefined && <button type="button"
               aria-label={"Charge " + spell.name + " through spirit animal"} disabled={!known || !canCast}
               onClick={() => castSpell(spell, level, undefined, true)}>Charge through spirit animal</button>}{!fixedSpellListTitle && <div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div>}</div>
+            {spellCastRestriction?.(spell) && <small>{spellCastRestriction(spell)}</small>}
             <SpellDetails spell={spell} silentCasting={silentCasting} />
           </article>;
         })}</div>
