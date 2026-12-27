@@ -261,7 +261,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   precisionDamageRules?: PrecisionDamageRule[];
-  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number };
+  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
   craftingOppositionSchools?: CraftingOppositionSchool[];
   onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
@@ -423,6 +423,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     type="number" min="0" max="999" value={targetDistance} onChange={(event) =>
       setTargetDistance(Math.max(0, Math.min(999, Number(event.target.value) || 0)))} /> ft.</label>;
   const [targetConcealment, setTargetConcealment] = useState<AttackConcealment>("none");
+  const [visualConcealment, setVisualConcealment] = useState(false);
   const trackConcealment = Boolean(precisionDamageRules.length || attackVision);
   const attackConcealment = (attack: EquipmentAttack) => resolveAttackConcealment(
     trackConcealment ? targetConcealment : "none",
@@ -430,7 +431,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       melee: attack.range === undefined,
       feats: attackVision?.feats,
       precisionThroughTotal: attackVision?.precisionThroughTotal,
-      bypass: Boolean(attackVision?.blindsightRange && targetDistance <= attackVision.blindsightRange),
+      bypass: Boolean((attackVision?.blindsightRange && targetDistance <= attackVision.blindsightRange)
+        || (visualConcealment && attackVision?.trueSeeingRange && targetDistance <= attackVision.trueSeeingRange)),
     },
   );
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
@@ -503,10 +505,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     concealedRewind.resolve(reroll);
   };
   const useSpeakerRollBonus = (kind: SpeakerRollKind, currentInsight = 0) => {
-    const { council, glimpse } = speakerRollEffects(effects, kind);
-    if (!council && !glimpse) return 0;
-    onEffectsChange((current) => current.filter(({ id }) => id !== council?.id && id !== glimpse?.id));
-    return (council?.bonus ?? 0) + Math.max(0, (glimpse?.bonus ?? 0) - currentInsight);
+    const { council, glimpse, prescience } = speakerRollEffects(effects, kind);
+    const largestInsight = prescience && (!glimpse || prescience.bonus >= glimpse.bonus) ? prescience : glimpse;
+    const insight = largestInsight && largestInsight.bonus > currentInsight ? largestInsight : undefined;
+    if (!council && !insight) return 0;
+    onEffectsChange((current) => current.filter(({ id }) => id !== council?.id && id !== insight?.id));
+    return (council?.bonus ?? 0) + (insight ? insight.bonus - currentInsight : 0);
   };
   const oneShotEffects = (effectTarget: ActiveEffectTarget) => effects.filter((effect) => effect.consumeOnUse && effect.target === effectTarget);
   const consumeOneShotEffects = (effectTarget: ActiveEffectTarget) => {
@@ -2326,13 +2330,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
         </>}
       </fieldset>}
-      {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form) && targetDistanceControl}
+      {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form || attackVision?.trueSeeingRange) && targetDistanceControl}
       {trackConcealment && <label>Target concealment
         <select value={targetConcealment} onChange={(event) => setTargetConcealment(event.target.value as AttackConcealment)}>
           <option value="none">None</option>
           <option value="partial">Concealment (20%)</option>
           <option value="total">Total concealment (50%)</option>
         </select>
+      </label>}
+      {attackVision?.trueSeeingRange && targetConcealment !== "none" && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={visualConcealment} onChange={(event) => setVisualConcealment(event.target.checked)} />
+        Concealment comes from darkness, invisibility, blur, displacement, or an illusion
       </label>}
       {precisionDamageRules.length > 0 && <fieldset className="precision-damage-controls">
         <legend>Precision damage</legend>

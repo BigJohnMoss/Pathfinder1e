@@ -59,6 +59,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
+import { SpeakerTimeSight, timeSightForesightId, timeSightTrueSeeingId } from "./speaker-time-sight";
 import { SpeakerSpiritWarrior, spiritWarriorEffectId, warriorImprovedCritical } from "./speaker-spirit-warrior";
 import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId } from "./speaker-roll-revelations";
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
@@ -986,6 +987,9 @@ export default function Home() {
     [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const speakerTemporalCelerity = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-temporal-celerity");
+  const speakerHasTimeSight = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-time-sight");
+  const trueSeeingActive = speakerHasTimeSight && activeEffects.some(({ id }) => id === timeSightTrueSeeingId);
+  const foresightActive = speakerHasTimeSight && activeEffects.some(({ id }) => id === timeSightForesightId);
   const spiritWarrior = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-of-the-warrior")
     ? activeEffects.find(({ id }) => id === spiritWarriorEffectId) : undefined;
   const warriorWeapon = spiritWarrior?.weaponIds?.[0];
@@ -1624,17 +1628,6 @@ export default function Home() {
     && activeEffects.some(({ id }) => id === speakerBloodOfHeroesId) ? bloodOfHeroesBonus(shamanClassLevel) : 0;
   const glimpseArmor = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-momentary-glimpse")
     && activeEffects.some(({ id, startsAfterRounds }) => id === momentaryGlimpseArmorId && !startsAfterRounds);
-  const armorInsightBonus = Math.max(iounBonuses.armorClassInsight, glimpseArmor ? 2 : 0);
-  const selectedArchetypeCombatBonuses = useMemo(
-    () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap, [
-      ...(bloodMorale ? [
-        { target: "attackRolls" as const, bonusType: "morale", bonus: bloodMorale },
-        { target: "damageRolls" as const, bonusType: "morale", bonus: bloodMorale },
-      ] : []),
-      ...(armorInsightBonus ? [{ target: "armorClass" as const, bonusType: "insight", bonus: armorInsightBonus }] : []),
-    ]),
-    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus],
-  );
   const selectedArchetypeSenses = useMemo(
     () => archetypeSenses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
@@ -1728,8 +1721,20 @@ export default function Home() {
   const equipmentAttackPenalty = towerShieldAttackPenalty + armorLimits.nonproficiencyAttackPenalty;
   const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
   const penalizedWhilePinned = pinned && stranglerLevel < 9;
-  const savageLeapFlatFooted = !uncannyDodge && activeEffects.some(({ id }) => id === savageLeapFlatFootedId);
+  const savageLeapFlatFooted = !uncannyDodge && !foresightActive && activeEffects.some(({ id }) => id === savageLeapFlatFootedId);
   const deniedDexterityToAc = penalizedWhilePinned || savageLeapFlatFooted || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
+  const foresightInsight = foresightActive && !deniedDexterityToAc ? 2 : 0;
+  const armorInsightBonus = Math.max(iounBonuses.armorClassInsight, glimpseArmor ? 2 : 0, foresightInsight);
+  const selectedArchetypeCombatBonuses = useMemo(
+    () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap, [
+      ...(bloodMorale ? [
+        { target: "attackRolls" as const, bonusType: "morale", bonus: bloodMorale },
+        { target: "damageRolls" as const, bonusType: "morale", bonus: bloodMorale },
+      ] : []),
+      ...(armorInsightBonus ? [{ target: "armorClass" as const, bonusType: "insight", bonus: armorInsightBonus }] : []),
+    ]),
+    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus],
+  );
   const kensaiCannyDefense = !deniedDexterityToAc && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
     ? Math.max(0, Math.min(baseCombat.abilityModifiers.intelligence, classLevelMap.magus ?? 0))
@@ -1839,7 +1844,7 @@ export default function Home() {
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
           equipmentBonuses.saves.reflex +
-          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus,
+          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
@@ -1895,6 +1900,7 @@ export default function Home() {
     combatSize,
     formArmor,
     armorInsightBonus,
+    foresightInsight,
     shieldArmorClass,
     speakerSpiritArmor,
     baseCombat,
@@ -4047,6 +4053,7 @@ export default function Home() {
   const speakerCouncil = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSacredCouncil");
   const speakerGlimpse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerMomentaryGlimpse");
   const speakerRewind = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerRewindTime");
+  const speakerSight = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeSightMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -5852,6 +5859,7 @@ export default function Home() {
     ] : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
     ...oracleCurse.senses,
+    ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
     ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
     ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
   ];
@@ -6285,7 +6293,7 @@ export default function Home() {
                 onChokeholdChange={setChokehold}
                 jointLockFatigueRounds={jointLockFatigueRounds}
                 onJointLockChange={setJointLockFatigueRounds}
-                ignoresFlatFooted={uncannyDodge}
+                ignoresFlatFooted={uncannyDodge || foresightActive}
                 phantomPresence={progression.features.some(({ id }) => id === "rogue-cat-burglar-phantom-presence-ex-4")}
                 trapSaboteur={progression.features.some(({ id }) => id === "rogue-cat-burglar-trap-saboteur-su-8") ? {
                   hasTools: !gearMelded && effectiveInventory.some(({ itemId, quantity, broken }) => itemId === "thieves-tools" && quantity > 0 && !broken),
@@ -6504,7 +6512,7 @@ export default function Home() {
                     automaticNatural20: iaijutsuMaster,
                     description: iaijutsuMaster ? "Iaijutsu Master" : speakerTemporalCelerity ? "Temporal Celerity" : undefined,
                     temporalCelerity: speakerTemporalCelerity
-                      ? { rolls: shamanClassLevel >= 11 ? 3 : 2, surpriseRound: shamanClassLevel >= 7 } : undefined,
+                      ? { rolls: shamanClassLevel >= 11 ? 3 : 2, surpriseRound: shamanClassLevel >= 7 && !foresightActive } : undefined,
                   },
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
@@ -6573,10 +6581,11 @@ export default function Home() {
                   }] : []),
                 ]}
                 precisionDamageRules={precisionDamageRules}
-                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 ? {
+                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 || trueSeeingActive ? {
                   feats: attackVisionFeats,
                   precisionThroughTotal: darkLurkerLevel >= 6,
                   blindsightRange: darkLurkerLevel >= 20 ? 30 : undefined,
+                  trueSeeingRange: trueSeeingActive ? 120 : undefined,
                 } : undefined}
                 elementalExecution={progression.features.some(({ id }) => id === "rogue-planar-sneak-elemental-execution-su-4")
                   ? { allowsImmuneOutsiders: (classLevelMap.rogue ?? 0) >= 8 } : undefined}
@@ -6618,6 +6627,8 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerSight && <SpeakerTimeSight level={shamanClassLevel} resource={speakerSight} effects={activeEffects}
+                onEffectsChange={setActiveEffects} armorClass={combat.armorClass} armorInsight={armorInsightBonus} />}
               {speakerWarrior && <SpeakerSpiritWarrior level={shamanClassLevel} resource={speakerWarrior} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerCouncil && <SpeakerSacredCouncil resource={speakerCouncil} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerGlimpse && <SpeakerMomentaryGlimpse resource={speakerGlimpse} effects={activeEffects} onEffectsChange={setActiveEffects} />}
