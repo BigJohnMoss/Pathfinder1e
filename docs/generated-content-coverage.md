@@ -65,7 +65,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 
 | Coverage | Count |
 |---|---:|
-| Full rules descriptions | 2858 |
+| Full rules descriptions | 2861 |
 | Rules source links | 2861 |
 | Core casting statistics | 2861 |
 
