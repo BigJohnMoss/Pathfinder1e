@@ -1324,6 +1324,7 @@ export function normalizeCharacterDraft(
                 "meleeDamageRolls",
                 "healingReceived",
                 "skillChecks",
+                "landSpeed",
                 "strength",
                 "dexterity",
                 "constitution",

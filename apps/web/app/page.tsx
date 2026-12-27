@@ -56,6 +56,7 @@ import { SecondThroneScarab, payForScarab, readSecondThroneScarab, scarabDefense
 import { RitualHex, ritualHexFatiguePrefix, ritualHexState } from "./ritual-hex";
 import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occult-grimoire";
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
+import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -924,12 +925,15 @@ export default function Home() {
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
   const brineDragonActive = Boolean(brineDragon);
   const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
+  const primalBlessingLevel = shamanClassLevel >= 4 && spiritShaman?.features.some(({ id }) => id === primalBlessingFeatureId)
+    ? shamanClassLevel : 0;
+  const primalSizeShift = primalBlessingLevel && !gearMelded ? primalBlessingSizeChange(activeEffects) : 0;
   const wayfinderUnavailable = gearMelded || selectedOptions[wayfinderUnavailableId] === "yes";
   const hasOccultGrimoire = spiritShaman?.features.some(({ id }) => id === occultGrimoireFeatureId);
   const grimoire = occultGrimoireState(selectedOptions);
   const grimoireUnavailable = Boolean(hasOccultGrimoire && (gearMelded || grimoire.missing));
   const grimoireBlockReason = grimoireUnavailable ? "Recover or replace the Occult Grimoire to prepare new spells and use Spirit Magic." : undefined;
-  const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? ancestry.size;
+  const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? primalBlessingSize(ancestry.size, primalSizeShift);
   const effectiveInventory = useMemo(() => {
     if (!temporarilySoundItemIds.size && !gearMelded) return inventory;
     return inventory.map((entry) => {
@@ -1169,8 +1173,8 @@ export default function Home() {
   const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
-  const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? 0;
-  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? 0;
+  const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? 2 * primalSizeShift;
+  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? -2 * primalSizeShift;
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? 0;
   const formArmor = brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0;
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed;
@@ -1969,6 +1973,8 @@ export default function Home() {
     : baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0);
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
+    const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
+    const enhancement = Math.max(primalEnhancement, monkFastMovement);
     const calculate = (sprinting: boolean) => characterLandSpeed(
       (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0),
       armorCategory,
@@ -1980,14 +1986,15 @@ export default function Home() {
         ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
         ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
           || (armorCategory === "heavy" && armorTraining >= 2),
-        enhancement: monkFastMovement ? { bonus: monkFastMovement, source: "Monk Fast Movement" } : undefined,
+        enhancement: enhancement ? { bonus: enhancement, source: primalEnhancement > monkFastMovement ? "Primal Blessing" : "Monk Fast Movement" } : undefined,
         beforeReductionBonus: kiSpeedBonus ? { bonus: kiSpeedBonus, source: "Ki speed" } : undefined,
         situationalBeforeReductionBonus: sprinting ? { bonus: 10, source: "Sprinter" } : undefined,
         haste: hasteActive,
       },
     );
     const adjusted = calculate(false);
-    const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed").reduce((total, effect) => total + effect.bonus, 0);
+    const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed" && effect.id !== primalBlessingSpeedId)
+      .reduce((total, effect) => total + effect.bonus, 0);
     const speed = adjusted.speed + activeSpeedBonus;
     const finalSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
     const adjustments = [...adjusted.adjustments];
@@ -6517,6 +6524,7 @@ export default function Home() {
                 {shamanClassLevel >= 8 && deepEnvironment !== "dry" && <p>Fluid Mastery grants 30 feet of tremorsense.</p>}
                 {deepImpact && <p>Your held weapons gain Impact while underwater.</p>}
               </article></section>}
+              {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
