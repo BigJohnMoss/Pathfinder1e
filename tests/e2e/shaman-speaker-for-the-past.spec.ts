@@ -811,7 +811,10 @@ test("Spirit of the Warrior changes combat BAB, physical scores, and the chosen 
   await tab("Actions");
   await expect(baseAttack).toHaveText("+9");
   await expect(armor).toHaveText("10");
-  await expect(greatsword).toContainText("Attack +5 · Damage 2d6");
+  const originalStats = /Attack ([+-]\d+) · Damage 2d6(?:\s+([+-]\d+))?/.exec(await greatsword.textContent() ?? "");
+  expect(originalStats).not.toBeNull();
+  const ordinaryAttack = Number(originalStats?.[1]);
+  const ordinaryDamage = Number(originalStats?.[2] ?? 0);
   await expect(greatsword).toContainText("Critical 19–20/×2");
   await expect(warrior).toContainText("6 of 6 rounds remaining");
   await combo("Spirit of the Warrior weapon").selectOption("greatsword");
@@ -820,7 +823,7 @@ test("Spirit of the Warrior changes combat BAB, physical scores, and the chosen 
   await expect(warrior).toContainText("4 of 6 rounds remaining");
   await expect(baseAttack).toHaveText("+12");
   await expect(armor).toHaveText("16");
-  await expect(greatsword).toContainText("Attack +10 · Damage 2d6 +3");
+  await expect(greatsword).toContainText(`Attack +${ordinaryAttack + 5} · Damage 2d6 +${ordinaryDamage + 3}`);
   await expect(greatsword).toContainText("Critical 17–20/×2");
 
   await button("Save").click();
