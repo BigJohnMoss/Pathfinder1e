@@ -44,7 +44,9 @@ type IncomingEnergy = EnergyType;
 type IncomingDamageType = "physical" | "other" | IncomingEnergy;
 export type IncomingEnergyResistances = Partial<Record<IncomingEnergy, number>>;
 
-type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean };
+type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean;
+  temporalCelerity?: { rolls: 2 | 3; surpriseRound: boolean } };
+type InitiativeChoices = { modifier: number; rolls: ReturnType<typeof rollD20Check>[] };
 type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
 type CraftingOppositionSchool = { id: string; name: string };
 type RecurringHealingRule = {
@@ -356,6 +358,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   }>();
   const [flurryTurn, setFlurryTurn] = useState(0);
   const [rollHistory, setRollHistory] = useState<RollHistory[]>([]);
+  const [initiativeChoices, setInitiativeChoices] = useState<InitiativeChoices>();
+  const initiativeCheck = checks.find(({ id }) => id === "initiative");
+  const temporalCelerity = initiativeCheck?.temporalCelerity;
+  const initiativeChoiceCount = initiativeCheck?.automaticNatural20 ? undefined : temporalCelerity?.rolls;
+  useEffect(() => setInitiativeChoices(undefined), [initiativeChoiceCount]);
   const [pendingDamage, setPendingDamage] = useState<Record<string, PendingDamage[]>>({});
   const [pendingStunningSaves, setPendingStunningSaves] = useState<StunningFistAttempt[]>([]);
   const [pendingPalmMark, setPendingPalmMark] = useState<QuiveringPalmMark>();
@@ -1737,6 +1744,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex")) return;
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
     const modifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
+    if (check.temporalCelerity && !check.automaticNatural20) {
+      if (initiativeChoices) return;
+      setInitiativeChoices({ modifier, rolls: Array.from({ length: check.temporalCelerity.rolls }, () => rollD20Check(modifier)) });
+      consumeOneShotEffects("initiative");
+      return;
+    }
     const result = rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined);
     const second = useCatsLuck ? rollD20Check(modifier) : undefined;
     if (useCatsLuck) catsLuck?.spend();
@@ -1745,6 +1758,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
     recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome, verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined });
     if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
+  };
+  const keepInitiative = (index: number) => {
+    const chosen = initiativeChoices?.rolls[index];
+    if (!initiativeChoices || !chosen) return;
+    const { modifier, rolls } = initiativeChoices;
+    recordRoll({ label: "Initiative", formula: `${rolls.length}d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`,
+      rolls: rolls.map(({ natural }) => natural), total: chosen.total, outcome: chosen.outcome,
+      verdict: `Temporal Celerity · Kept ${chosen.natural}` });
+    setInitiativeChoices(undefined);
   };
   const reflexDamageDc = Number(incomingReflexDc);
   const validReflexDamageDc = Number.isInteger(reflexDamageDc) && reflexDamageDc >= 1 && reflexDamageDc <= 999;
@@ -2407,7 +2429,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     />}
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
-      <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
+      <div className="quick-rolls">{checks.map(check => <button type="button" key={check.id} title={check.description} aria-label={`${check.name.replace(/ save$/i, "")} roll, modifier ${check.modifier >= 0 ? "+" : ""}${check.modifier}`} disabled={Boolean(check.temporalCelerity && initiativeChoiceCount && initiativeChoices)} onClick={() => rollCheck(check)}>Roll {check.name} <span>{check.modifier >= 0 ? "+" : ""}{check.modifier}</span></button>)}</div>
+      {temporalCelerity?.surpriseRound && <p className="hint">Temporal Celerity lets you act in the surprise round. If you did not notice the ambush, act last in that round.</p>}
+      {initiativeChoiceCount && initiativeChoices && <fieldset className="quick-rolls">
+        <legend>Choose an initiative result</legend>
+        {initiativeChoices.rolls.map(({ natural, total }, index) => <button type="button" key={index}
+          onClick={() => keepInitiative(index)}>Keep roll {index + 1} ({natural} on d20, total {total})</button>)}
+      </fieldset>}
       {catsLuck && checks.some(({ id }) => id === "reflex") && <div className="quick-rolls">
         <button type="button" disabled={catsLuck.used} onClick={() => {
           const reflex = checks.find(({ id }) => id === "reflex");

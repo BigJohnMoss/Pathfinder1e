@@ -979,6 +979,7 @@ export default function Home() {
     ])],
     [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
+  const speakerTemporalCelerity = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-temporal-celerity");
   const oracleCurse = useMemo(
     () => oracleCurseBenefits(progressionClasses, classLevelMap, selectedOptions, optionGroups),
     [progressionClasses, classLevelMap, selectedOptions],
@@ -6430,7 +6431,9 @@ export default function Home() {
                   {
                     id: "initiative", name: "Initiative", modifier: combat.initiative,
                     automaticNatural20: iaijutsuMaster,
-                    description: iaijutsuMaster ? "Iaijutsu Master" : undefined,
+                    description: iaijutsuMaster ? "Iaijutsu Master" : speakerTemporalCelerity ? "Temporal Celerity" : undefined,
+                    temporalCelerity: speakerTemporalCelerity
+                      ? { rolls: shamanClassLevel >= 11 ? 3 : 2, surpriseRound: shamanClassLevel >= 7 } : undefined,
                   },
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
