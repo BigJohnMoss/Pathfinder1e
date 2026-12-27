@@ -311,3 +311,78 @@ export function SpeakerStormOfSouls({ level, wisdomModifier, resource }: {
     </article>
   </section>;
 }
+
+export function SpeakerTouchRevelation({ revelation, level, wisdomModifier, touchModifier, resource, onAddEffect }: {
+  revelation: "phantom" | "erase";
+  level: number;
+  wisdomModifier: number;
+  touchModifier: number;
+  resource: DailyResource;
+  onAddEffect: (effect: ActiveEffect) => void;
+}) {
+  const [nameInput, setNameInput] = useState("");
+  const [acInput, setAcInput] = useState("10");
+  const [fortitudeInput, setFortitudeInput] = useState("0");
+  const [eligibleTarget, setEligibleTarget] = useState(false);
+  const [result, setResult] = useState("");
+  const erase = revelation === "erase";
+  const name = erase ? "Erase from Time" : "Phantom Touch";
+  const target = nameInput.trim();
+  const ac = Number(acInput);
+  const fortitude = Number(fortitudeInput);
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const rounds = Math.max(1, Math.floor(level / 2));
+  const dc = 10 + Math.floor(level / 2) + wisdomModifier;
+  const validSave = fortitudeInput.trim() && Number.isInteger(fortitude) && Math.abs(fortitude) <= 999;
+  const canUse = remaining > 0 && target && eligibleTarget && Number.isInteger(ac) && ac >= 1 && ac <= 999 && (!erase || validSave);
+  const useTouch = () => {
+    if (!canUse) return;
+    resource.onUsedChange(resource.used + 1);
+    const attack = rollD20Check(touchModifier);
+    const summary = `Touch attack ${attack.total} vs. AC ${ac}.`;
+    if (!resolveAttackRoll(attack, ac).hit) {
+      setResult(`${summary} Miss.`);
+      return;
+    }
+    let saveSummary = "";
+    if (erase) {
+      const save = rollD20Check(fortitude);
+      saveSummary = ` Fortitude ${save.total} vs. DC ${dc}.`;
+      if (resolveAttackRoll(save, Math.max(1, dc)).hit) {
+        setResult(`${summary}${saveSummary} Saved.`);
+        return;
+      }
+    }
+    const effectName = erase ? "Erased from time" : "Shaken";
+    onAddEffect({
+      id: `speaker-${revelation}-${target}`,
+      name: `${effectName} · ${target}`,
+      target: "enemy",
+      bonus: 0,
+      roundsRemaining: rounds,
+      description: erase ? "The creature disappears and cannot be detected. It returns unharmed to its space or the nearest available space."
+        : "Apply a −2 penalty to the target’s attacks, saving throws, skill checks and ability checks.",
+    });
+    setResult(`${summary}${saveSummary} ${target} is ${effectName.toLowerCase()} for ${rounds} rounds.`);
+  };
+
+  return <section className="class-options" aria-label={name}>
+    <article>
+      <h3>{name}</h3>
+      <p>{remaining} of {maximum} uses remaining · Standard action · Melee touch · {rounds} rounds</p>
+      <label>Target name<input maxLength={54} value={nameInput} onChange={(event) => {
+        setNameInput(event.target.value);
+        setEligibleTarget(false);
+      }} /></label>
+      <label>Target touch AC<input type="number" min={1} max={999} value={acInput} onChange={(event) => setAcInput(event.target.value)} /></label>
+      {erase && <label>Target Fortitude modifier (DC {dc})<input type="number" min={-999} max={999}
+        value={fortitudeInput} onChange={(event) => setFortitudeInput(event.target.value)} /></label>}
+      <label><input type="checkbox" checked={eligibleTarget} onChange={(event) => setEligibleTarget(event.target.checked)} />
+        {erase ? "The target can be affected by this Fortitude effect" : "The target is living and can be shaken"}
+      </label>
+      <button type="button" disabled={!canUse} onClick={useTouch}>Use {name}</button>
+      {result && <output aria-label={`${name} result`}>{result}</output>}
+    </article>
+  </section>;
+}
