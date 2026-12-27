@@ -46,6 +46,11 @@ export function SpeakerSpeedOrSlowTime({ level, wisdomModifier, resource, onAddE
 }) {
   const [includeSelf, setIncludeSelf] = useState(true);
   const [result, setResult] = useState("");
+  const [slowCast, setSlowCast] = useState<{ casterLevel: number; dc: number; targets: string[] }>();
+  const [targetName, setTargetName] = useState("");
+  const [targetWill, setTargetWill] = useState("0");
+  const [targetResistance, setTargetResistance] = useState("0");
+  const [slowResult, setSlowResult] = useState("");
   const maximum = resource.maximum ?? 0;
   const remaining = Math.max(0, maximum - resource.used);
   const range = 25 + 5 * Math.floor(level / 2);
@@ -54,9 +59,36 @@ export function SpeakerSpeedOrSlowTime({ level, wisdomModifier, resource, onAddE
     if (remaining === 0) return;
     resource.onUsedChange(resource.used + 1);
     if (spell === "Haste" && includeSelf) onAddEffect(hasteAttackEffect(level));
+    setSlowCast(spell === "Slow" ? { casterLevel: level, dc, targets: [] } : undefined);
+    setSlowResult("");
     setResult(spell === "Slow"
       ? `Used Slow for ${level} rounds at Will DC ${dc} (spell resistance applies).`
       : `Used Haste for ${level} rounds.`);
+  };
+
+  const target = targetName.trim();
+  const targetKey = target.toLowerCase();
+  const will = Number(targetWill);
+  const resistance = Number(targetResistance);
+  const canResolve = slowCast && target && !slowCast.targets.includes(targetKey) && slowCast.targets.length < slowCast.casterLevel
+    && targetWill.trim() && Number.isInteger(will) && Math.abs(will) <= 999
+    && targetResistance.trim() && Number.isInteger(resistance) && resistance >= 0 && resistance <= 999;
+  const resolveTarget = () => {
+    if (!canResolve || !slowCast) return;
+    setSlowCast({ ...slowCast, targets: [...slowCast.targets, targetKey] });
+    const check = resistance ? rollD20Check(slowCast.casterLevel).total : undefined;
+    if (check !== undefined && check < resistance) {
+      setSlowResult(`${target} resists Slow. Caster level check ${check} against spell resistance ${resistance}.`);
+      return;
+    }
+    const save = rollD20Check(will);
+    const saved = resolveAttackRoll(save, Math.max(1, slowCast.dc)).hit;
+    if (!saved) onAddEffect({
+      id: `speaker-slow-${targetKey}`, name: `Slow · ${target}`, target: "enemy", bonus: 0,
+      roundsRemaining: slowCast.casterLevel,
+      description: "Staggered. Half speed, rounded down to a 5-foot increment. −1 to attacks, AC, and Reflex saves.",
+    });
+    setSlowResult(`${target}: Will ${save.total} against DC ${slowCast.dc}. ${saved ? "Saved." : `Slowed for ${slowCast.casterLevel} rounds.`}`);
   };
 
   return <section className="class-options" aria-label="Speed or Slow Time">
@@ -69,6 +101,15 @@ export function SpeakerSpeedOrSlowTime({ level, wisdomModifier, resource, onAddE
       <button type="button" disabled={remaining === 0} onClick={() => cast("Haste")}>Use Haste</button>
       <button type="button" disabled={remaining === 0} onClick={() => cast("Slow")}>Use Slow</button>
       {result && <output aria-label="Speed or Slow Time result">{result}</output>}
+      {slowCast && <fieldset>
+        <legend>Slow targets</legend>
+        <p>{slowCast.casterLevel - slowCast.targets.length} targets remaining in this casting</p>
+        <label>Slow target name<input maxLength={54} value={targetName} onChange={(event) => setTargetName(event.target.value)} /></label>
+        <label>Slow target Will modifier<input type="number" min={-999} max={999} value={targetWill} onChange={(event) => setTargetWill(event.target.value)} /></label>
+        <label>Slow target spell resistance<input type="number" min={0} max={999} value={targetResistance} onChange={(event) => setTargetResistance(event.target.value)} /></label>
+        <button type="button" disabled={!canResolve} onClick={resolveTarget}>Resolve Slow target</button>
+        {slowResult && <output aria-label="Slow target result">{slowResult}</output>}
+      </fieldset>}
     </article>
   </section>;
 }

@@ -83,6 +83,7 @@ import { fighterWeaponTraining, withFighterWeaponTraining } from "./fighter-weap
 import { catalogueWeaponId, racialWeaponGrant, selectedWeaponProficiencies, weaponProficiencyStatus } from "./weapon-proficiencies";
 import {
   EquipmentPanel,
+  ancestralWeaponAttackPrefix,
   equipmentCombatBonuses,
   equipmentEncumbrance,
   equipmentItems,
@@ -4784,7 +4785,7 @@ export default function Home() {
     { itemId: heldAncestralWeapon.id, quantity: 1, equipped: true, enhancementBonus: ancestralProfile.enhancement },
   ], combat.baseAttackBonus, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity,
   equipmentWeaponBonuses, {}, combatSize, undefined, finesse).map((attack) => ({
-    ...attack, id: `ancestral-${attack.id}`, name: `Ancestral ${attack.name}`, ghostTouch: ancestralProfile.ghostTouch,
+    ...attack, id: ancestralWeaponAttackPrefix + attack.id, name: `Ancestral ${attack.name}`, ghostTouch: ancestralProfile.ghostTouch,
     attack: attack.attack + ancestralAttackBonus + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone)
       + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
     damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
@@ -4855,7 +4856,8 @@ export default function Home() {
   }) : [])];
   const combatAttacks = heavensManifestation || warriorWeapon
     ? spiritAttacks.map((attack) => {
-        const weaponId = attack.id.replace(/^ancestral-/, "");
+        const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
+          ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
         const expanded = warriorWeapon === weaponId && !attack.broken;
         return { ...attack, ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
           ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
@@ -6532,7 +6534,7 @@ export default function Home() {
                 ]}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
                 knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
-                rewindTime={speakerRewind}
+                rewindTime={spiritWalkActive ? undefined : speakerRewind}
                 movementAcrobatics={{
                   fullSpeedPenalty: progression.features.some(({ id }) => id === "monk-underfoot-adept-improved-underfoot-grace-ex-5") ? 0
                     : progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-grace-ex-1") ? 5 : 10,
@@ -6624,36 +6626,38 @@ export default function Home() {
                 {shamanClassLevel >= 8 && deepEnvironment !== "dry" && <p>Fluid Mastery grants 30 feet of tremorsense.</p>}
                 {deepImpact && <p>Your held weapons gain Impact while underwater.</p>}
               </article></section>}
-              {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
-                resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
-              {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
-              {speakerSight && <SpeakerTimeSight level={shamanClassLevel} resource={speakerSight} effects={activeEffects}
-                onEffectsChange={setActiveEffects} armorClass={combat.armorClass} armorInsight={armorInsightBonus} />}
-              {speakerWarrior && <SpeakerSpiritWarrior level={shamanClassLevel} resource={speakerWarrior} effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {speakerCouncil && <SpeakerSacredCouncil resource={speakerCouncil} effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {speakerGlimpse && <SpeakerMomentaryGlimpse resource={speakerGlimpse} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerWalk && <SpeakerSpiritWalk level={shamanClassLevel} resource={speakerWalk}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {speakerWeapon && <SpeakerAncestralWeapon level={shamanClassLevel} resource={speakerWeapon}
-                effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {speakerBlood && <SpeakerBloodOfHeroes level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
-                resource={speakerBlood} effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {speakerTimeFlicker && <SpeakerTimeFlicker level={shamanClassLevel} resource={speakerTimeFlicker}
-                effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {speakerGraveVoice && <SpeakerGraveVoice level={shamanClassLevel} resource={speakerGraveVoice} onAddEffect={addActiveEffect} />}
-              {speakerAncestorWisdom && <SpeakerAncestorWisdom level={shamanClassLevel} resource={speakerAncestorWisdom} />}
-              {speakerStorm && <SpeakerStormOfSouls level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} resource={speakerStorm} />}
-              {speakerShield && <SpeakerSpiritShield level={shamanClassLevel} resource={speakerShield}
-                effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {([["phantom", speakerPhantomTouch], ["erase", speakerEraseTime]] as const).map(([revelation, resource]) => resource &&
-                <SpeakerTouchRevelation key={revelation} revelation={revelation} level={shamanClassLevel}
-                  wisdomModifier={combat.abilityModifiers.wisdom} resource={resource} onAddEffect={addActiveEffect}
-                  touchModifier={speakerTouchModifier} />)}
-              {speakerAging && <SpeakerAgingTouch level={shamanClassLevel} resource={speakerAging}
-                touchModifier={speakerTouchModifier}
-                sunderModifier={combat.combatManeuverBonus + (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier
-                  + maneuverFeatBonus(maneuverFeatIds, "sunder", "improved") + maneuverFeatBonus(maneuverFeatIds, "sunder", "greater")
-                  + (maneuverTraining.get("sunder") ?? 0)} />}
+              {!spiritWalkActive && <>
+                {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
+                  resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
+                {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+                {speakerSight && <SpeakerTimeSight level={shamanClassLevel} resource={speakerSight} effects={activeEffects}
+                  onEffectsChange={setActiveEffects} armorClass={combat.armorClass} armorInsight={armorInsightBonus} />}
+                {speakerWarrior && <SpeakerSpiritWarrior level={shamanClassLevel} resource={speakerWarrior} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {speakerCouncil && <SpeakerSacredCouncil resource={speakerCouncil} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {speakerGlimpse && <SpeakerMomentaryGlimpse resource={speakerGlimpse} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {speakerWeapon && <SpeakerAncestralWeapon level={shamanClassLevel} resource={speakerWeapon}
+                  effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {speakerBlood && <SpeakerBloodOfHeroes level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
+                  resource={speakerBlood} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {speakerTimeFlicker && <SpeakerTimeFlicker level={shamanClassLevel} resource={speakerTimeFlicker}
+                  effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {speakerGraveVoice && <SpeakerGraveVoice level={shamanClassLevel} resource={speakerGraveVoice} onAddEffect={addActiveEffect} />}
+                {speakerAncestorWisdom && <SpeakerAncestorWisdom level={shamanClassLevel} resource={speakerAncestorWisdom} />}
+                {speakerStorm && <SpeakerStormOfSouls level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} resource={speakerStorm} />}
+                {speakerShield && <SpeakerSpiritShield level={shamanClassLevel} resource={speakerShield}
+                  effects={activeEffects} onEffectsChange={setActiveEffects} />}
+                {([["phantom", speakerPhantomTouch], ["erase", speakerEraseTime]] as const).map(([revelation, resource]) => resource &&
+                  <SpeakerTouchRevelation key={revelation} revelation={revelation} level={shamanClassLevel}
+                    wisdomModifier={combat.abilityModifiers.wisdom} resource={resource} onAddEffect={addActiveEffect}
+                    touchModifier={speakerTouchModifier} />)}
+                {speakerAging && <SpeakerAgingTouch level={shamanClassLevel} resource={speakerAging}
+                  touchModifier={speakerTouchModifier}
+                  sunderModifier={combat.combatManeuverBonus + (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier
+                    + maneuverFeatBonus(maneuverFeatIds, "sunder", "improved") + maneuverFeatBonus(maneuverFeatIds, "sunder", "greater")
+                    + (maneuverTraining.get("sunder") ?? 0)} />}
+              </>}
               {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
