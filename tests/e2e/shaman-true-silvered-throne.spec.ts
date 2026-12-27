@@ -158,3 +158,64 @@ test("Esoteric Rites lists its level-based skill and primary caster bonuses", as
     await expect(caster.locator("..")).toContainText("primary caster");
   }
 });
+
+test("the golden scarab tracks conditional armor, damage and paid replacement", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const scarab = page.getByRole("region", { name: "Scarab of the Second Throne", exact: true });
+  const worn = page.getByRole("checkbox", { name: "Scarab worn in amulet slot", exact: true });
+  const hp = page.getByLabel("Scarab hit points", { exact: true });
+  const situationalArmor = page.locator(".conditional-modifiers li").filter({ hasText: "Scarab of the Second Throne" });
+  const replace = button("Begin replacement (250 gp)");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-true-silvered-throne");
+  await level.fill("3");
+  await tab("Features");
+  await expect(scarab).toHaveCount(0);
+  await level.fill("4");
+  await expect(hp).toContainText(/\d+ \/ \d+ HP/);
+  const maximumHp = Number((await hp.innerText()).match(/\/ (\d+)/)?.[1]);
+  await worn.check();
+  await tab("Actions");
+  await expect(situationalArmor).toContainText("+4 Armor Class");
+  await expect(situationalArmor).toContainText("sneak attacks or attacks of opportunity");
+  await tab("Features");
+  await button("Record scarab damage").click();
+  await expect(hp).toHaveText(`${maximumHp - 1} / ${maximumHp} HP`);
+  await button("Repair scarab HP").click();
+  await expect(hp).toHaveText(`${maximumHp} / ${maximumHp} HP`);
+  await page.getByLabel("Scarab HP adjustment").fill(String(maximumHp));
+  await button("Record scarab damage").click();
+  await expect(hp).toHaveText(`0 / ${maximumHp} HP`);
+  await expect(replace).toBeDisabled();
+  await tab("Actions");
+  await expect(situationalArmor).toHaveCount(0);
+
+  await tab("Storage");
+  const wallet = page.getByLabel("Coin purse");
+  const pp = wallet.getByRole("spinbutton", { name: "PP", exact: true });
+  const sp = wallet.getByRole("spinbutton", { name: "SP", exact: true });
+  await pp.fill("24");
+  await sp.fill("112");
+  await tab("Features");
+  await replace.click();
+  await expect(scarab).toContainText("7 days until the replacement is ready");
+  await page.getByLabel("Scarab replacement days worked").fill("3");
+  await button("Advance scarab replacement").click();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(scarab).toContainText("4 days until the replacement is ready");
+  await page.getByLabel("Scarab replacement days worked").fill("4");
+  await button("Advance scarab replacement").click();
+  await expect(hp).toHaveText(`${maximumHp} / ${maximumHp} HP`);
+  await expect(worn).not.toBeChecked();
+  await tab("Storage");
+  await expect(pp).toHaveValue("0");
+  await expect(sp).toHaveValue("12");
+});
