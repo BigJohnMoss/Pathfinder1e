@@ -79,3 +79,63 @@ test("Speaker for the Past chooses distinct revelations at their acquisition lev
   await expect(slot(14)).toHaveValue("speaker-revelation-spirit-of-the-warrior");
   await expect(slot(20)).toHaveValue("speaker-revelation-speed-or-slow-time");
 });
+
+test("Speaker for the Past spends shared time magic and passenger distance", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const speed = page.getByRole("region", { name: "Speed or Slow Time", exact: true });
+  const hop = page.getByRole("region", { name: "Time Hop", exact: true });
+  const distance = hop.getByLabel("Teleport distance (ft.)");
+  const passengers = hop.getByLabel("Willing passengers");
+  const inSight = hop.getByLabel("Destination is in sight");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("14");
+  await tab("Features");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-speed-or-slow-time");
+  await combo("Revelation of the Past level 14").selectOption("speaker-revelation-time-hop");
+  await tab("Actions");
+  await expect(speed).toContainText("2 of 2 uses remaining");
+  await expect(speed).toContainText("Slow: Will DC 17");
+  await button("Use Haste").click();
+  await expect(speed).toContainText("1 of 2 uses remaining");
+  await expect(speed.getByLabel("Speed or Slow Time result")).toHaveText("Used Haste for 14 rounds.");
+  await expect(page.getByLabel("Land speed calculation")).toContainText("Haste");
+  await button("Use Slow").click();
+  await expect(speed.getByLabel("Speed or Slow Time result")).toHaveText("Used Slow for 14 rounds at Will DC 17 (spell resistance applies).");
+  await expect(button("Use Haste")).toBeDisabled();
+  await expect(button("Use Slow")).toBeDisabled();
+
+  await expect(hop).toContainText("140 of 140 ft. remaining");
+  await distance.fill("21");
+  await passengers.fill("2");
+  await inSight.check();
+  await expect(button("Use Time Hop")).toBeDisabled();
+  await distance.fill("50");
+  await expect(button("Use Time Hop")).toBeDisabled();
+  await distance.fill("20");
+  await button("Use Time Hop").click();
+  await expect(hop).toContainText("80 of 140 ft. remaining");
+  await expect(hop.getByLabel("Time Hop result")).toHaveText("Teleported 20 ft. with 2 willing passengers. Spent 60 ft.");
+  await expect(inSight).not.toBeChecked();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(speed).toContainText("0 of 2 uses remaining");
+  await expect(page.getByLabel("Land speed calculation")).toContainText("Haste");
+  await expect(hop).toContainText("80 of 140 ft. remaining");
+  await level.fill("17");
+  await expect(speed).toContainText("1 of 3 uses remaining");
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(speed).toContainText("3 of 3 uses remaining");
+  await expect(hop).toContainText("170 of 170 ft. remaining");
+});

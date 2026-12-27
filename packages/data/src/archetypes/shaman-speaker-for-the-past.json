@@ -6,7 +6,7 @@
   "replacesText": "Spirit Familiar; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Resolving revelation effects still requires additional automation."
+    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Speed or Slow Time shares a daily pool and applies self-targeted Haste. Time Hop tracks daily distance and willing passengers. Other revelations still need action automation."
   ],
   "classSkillAdditions": ["Linguistics", "Knowledge (history)", "Knowledge (local)", "Perception", "Use Magic Device"],
   "spellListAdditions": {
@@ -29,6 +29,29 @@
     "astral-projection": 9,
     "time-stop": 9
   },
+  "resourceAdjustments": [
+    {
+      "resourceId": "speakerSpeedOrSlowTime",
+      "label": "Speed or Slow Time",
+      "unit": "use",
+      "base": 1,
+      "minimumLevel": 7,
+      "perInterval": 1,
+      "interval": 5,
+      "requiredOptionId": "speaker-revelation-speed-or-slow-time",
+      "hidden": true
+    },
+    {
+      "resourceId": "speakerTimeHopDistance",
+      "label": "Time Hop",
+      "unit": "foot",
+      "base": 0,
+      "minimumLevel": 7,
+      "levelMultiplier": 10,
+      "requiredOptionId": "speaker-revelation-time-hop",
+      "hidden": true
+    }
+  ],
   "replacements": [
     {
       "featureIds": [
