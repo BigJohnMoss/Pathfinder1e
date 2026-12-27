@@ -52,6 +52,7 @@ export type EquipmentAttack = {
   wooden?: boolean;
   broken?: boolean;
   enhancementBonus?: number;
+  impact?: boolean;
   requiresTwoHands?: boolean;
   oneHandedFiringPenalty?: number;
   nonproficiencyPenalty?: number;

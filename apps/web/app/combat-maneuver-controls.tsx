@@ -82,6 +82,7 @@ export type ManeuverStats = {
   deniesDodge: boolean;
   grappleCheckPenaltyExemption: number;
   attackModifier: number;
+  impactBullRushBonus?: number;
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
   strengthOfStone?: boolean;
@@ -273,6 +274,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const swiftMaintenance = maintenanceTiming === "swift";
   const maneuverTraining = stats.maneuverTraining.get(maneuver.id) ?? 0;
   const stoneBonus = stats.strengthOfStone && (maneuver.id === "bull-rush" || maneuver.id === "trip") ? 1 : 0;
+  const impactBonus = maneuver.id === "bull-rush" ? stats.impactBullRushBonus ?? 0 : 0;
   const stability = stats.ancestryTraitIds.has("dwarf-stability") && ["bull-rush", "drag", "trip"].includes(maneuver.id);
   const relentless = stats.ancestryTraitIds.has("dwarf-relentless") && ["bull-rush", "overrun"].includes(maneuver.id);
   const defensiveTraining = stats.ancestryTraitIds.has("dwarf-defensive-training");
@@ -334,7 +336,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const actionRestriction = unconsciousRestriction || flurryRestriction || sweepingRestriction || whirlwindRestriction;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + stoneBonus + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
+      + situational + stoneBonus + impactBonus + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
       + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
       + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0) + flurryAdjustment;
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker"

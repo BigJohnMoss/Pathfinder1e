@@ -285,6 +285,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     && (effect.target === "attackRolls" || effect.target === "meleeAttackRolls"));
   const meleeManeuverBonus = attackRollEffects.filter((effect) => !effect.weaponIds?.length && !effect.weaponEnhancementBonus)
     .reduce((total, effect) => total + effect.bonus, 0);
+  const impactBullRushBonus = Math.max(0, ...attacks.filter(({ impact }) => impact).map((attack) =>
+    Math.max(attack.enhancementBonus ?? 0, ...effects.filter((effect) => effect.weaponEnhancementBonus &&
+      appliesToAttack(effect, attack)).map(({ bonus }) => bonus))));
   const activeAttacks = attacks.map((attack) => {
     const attackRollBonus = attackRollEffects.filter((effect) =>
       (effect.target === "attackRolls" || attack.range === undefined) && appliesToAttack(effect, attack))
@@ -294,7 +297,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const softstrike = softstrikeDamage && (attack.id === "unarmed-strike" || !attack.range || attack.nonlethal);
     const nonlethal = softstrike ? softstrikeNonlethal : attack.nonlethal;
     const convertsToLethal = softstrike && !nonlethal && attack.nonlethal;
-    const physicalDamageType = weaponDamageTypes[attack.id] ?? attack.selectableDamageTypes?.[0];
+    const physicalDamageType = weaponDamageTypes[attack.id] ?? attack.selectableDamageTypes?.[0] ?? attack.physicalDamageType;
     const nonproficiencyPenalty = attack.proficientOnlyWithBludgeoning && physicalDamageType !== "bludgeoning"
       ? -4 : attack.nonproficiencyPenalty ?? 0;
     const proficiencyAdjustment = nonproficiencyPenalty - (attack.nonproficiencyPenalty ?? 0);
@@ -2075,7 +2078,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         hits={hurricaneHits.get(hurricaneTargetKey) ?? 0} largestTarget={hurricanePunch.largestTarget}
         modifier={maneuvers.bonus + maneuvers.attackModifier + meleeManeuverBonus
           + maneuverFeatBonus(maneuvers.featIds, "bull-rush", "improved") + maneuverFeatBonus(maneuvers.featIds, "bull-rush", "greater")
-          + (maneuvers.maneuverTraining.get("bull-rush") ?? 0)}
+          + (maneuvers.maneuverTraining.get("bull-rush") ?? 0) + impactBullRushBonus}
         swiftUsed={swiftMaintenanceSpent} blocked={inGrapple || grappleCondition === "pinned"}
         avoidsOpportunityAttack={hurricanePunch.avoidsOpportunityAttack} onTargetChange={setHurricaneTarget}
         onPunch={(modifier, targetDefense) => {
@@ -2353,7 +2356,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         remaining: Math.max(0, maneuvers.maneuverDefense.attacksPerRound - opportunityAttacksSpent),
         pending: Boolean(incomingManeuver), onIncoming: runManeuverDefense,
       } : undefined}
-      stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus }}
+      stats={{ ...maneuvers, attackModifier: maneuvers.attackModifier + meleeManeuverBonus, impactBullRushBonus }}
       attacks={activeAttacks}
       grabReady={grabReady}
       grappleStartedThisRound={grappleStartedThisRound}

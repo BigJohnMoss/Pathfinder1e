@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+
+test("Deep Shaman Impact sizes held weapons and applies the strongest enhancement to underwater bull rush", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const attackRow = (name: string) => page.locator("article").filter({ has: button(`Roll ${name} attack`) }).last();
+  const weapon = attackRow("Longsword +2");
+  const dagger = attackRow("Dagger +1");
+  const water = combo("Water conditions");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-deep-shaman");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByLabel("Strength base score").fill("14");
+  await level.fill("10");
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("longsword");
+  await combo("Longsword enhancement").selectOption("2");
+  await page.locator("article").filter({ has: combo("Longsword enhancement") }).last().getByRole("checkbox", { name: "Equipped", exact: true }).check();
+  await combo("Equipment catalogue").selectOption("dagger");
+  await combo("Dagger enhancement").selectOption("1");
+  await page.locator("article").filter({ has: combo("Dagger enhancement") }).last().getByRole("checkbox", { name: "Equipped", exact: true }).check();
+  await tab("Actions");
+  await water.selectOption("submerged");
+  await expect(weapon).toContainText("Damage 1d8");
+  await level.fill("11");
+  await expect(weapon).toContainText("Damage 2d6");
+  await expect(dagger).toContainText("Damage 1d6");
+  await page.getByText("Combat maneuvers", { exact: true }).click();
+  await combo("Maneuver").selectOption("bull-rush");
+  await expect(button("Roll bull rush (+13)")).toBeEnabled();
+  await water.selectOption("surface");
+  await expect(weapon).toContainText("Damage 1d8");
+  await expect(button("Roll bull rush (+11)")).toBeEnabled();
+  await water.selectOption("submerged");
+  await combo("Ancestry").selectOption("halfling");
+  await expect(weapon).toContainText("Damage 1d8");
+  await expect(dagger).toContainText("Damage 1d4");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(water).toHaveValue("submerged");
+  await expect(weapon).toContainText("Damage 1d8");
+  await water.selectOption("dry");
+  await expect(weapon).toContainText("Damage 1d6");
+});
