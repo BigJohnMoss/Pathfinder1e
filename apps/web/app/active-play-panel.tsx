@@ -32,6 +32,7 @@ import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds,
 import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, spiritSenseEffectId, type CalmingStrikeInput, type SoulJudgmentInput } from "./soul-shepherd-controls";
 import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
 import { EarthblastControls, ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type PreparedElementalFist, type ShaitanTarget, type StoneBypass } from "./student-of-stone-controls";
+import type { DailyResource } from "./class-features";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
 const resistEnergyTimeLabel = (rounds: number) => {
@@ -47,7 +48,8 @@ export type IncomingEnergyResistances = Partial<Record<IncomingEnergy, number>>;
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean;
   temporalCelerity?: { rolls: 2 | 3; surpriseRound: boolean } };
 type InitiativeChoices = { modifier: number; rolls: ReturnType<typeof rollD20Check>[] };
-type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string };
+type RollHistory = { id: string; label: string; formula: string; rolls: number[]; total: number; outcome?: string; verdict?: string;
+  knowledge?: { round: number; modifier: number } };
 type CraftingOppositionSchool = { id: string; name: string };
 type RecurringHealingRule = {
   id: string;
@@ -164,7 +166,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -245,6 +247,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   monkKiActions?: { ki: NonNullable<MonkFlurry["ki"]>; canIncreaseSpeed: boolean };
   onRoundReset?: () => void;
   checks: CheckRoll[];
+  knowledgeOfAges?: { resource: DailyResource; insight: number };
   skills: CheckRoll[];
   movementAcrobatics?: { fullSpeedPenalty: number; speedRestricted: boolean };
   effects: ActiveEffect[];
@@ -358,6 +361,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   }>();
   const [flurryTurn, setFlurryTurn] = useState(0);
   const [rollHistory, setRollHistory] = useState<RollHistory[]>([]);
+  const [knowledgeRollId, setKnowledgeRollId] = useState("");
   const [initiativeChoices, setInitiativeChoices] = useState<InitiativeChoices>();
   const initiativeCheck = checks.find(({ id }) => id === "initiative");
   const temporalCelerity = initiativeCheck?.temporalCelerity;
@@ -1756,7 +1760,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const best = second && second.natural > result.natural ? second : result;
     const rolls = second ? [result.natural, second.natural] : result.rolls;
     const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
-    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome, verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined });
+    const knowledge = knowledgeOfAges && kind === "skill" && check.id.startsWith("Knowledge (") ? { round: combatRound, modifier } : undefined;
+    recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome,
+      verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined, knowledge });
     if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
   };
   const keepInitiative = (index: number) => {
@@ -1767,6 +1773,20 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       rolls: rolls.map(({ natural }) => natural), total: chosen.total, outcome: chosen.outcome,
       verdict: `Temporal Celerity · Kept ${chosen.natural}` });
     setInitiativeChoices(undefined);
+  };
+  const freshKnowledgeRolls = knowledgeOfAges ? rollHistory.filter(({ knowledge }) =>
+    knowledge && combatRound - knowledge.round <= roundsPerMinute) : [];
+  const selectedKnowledgeRoll = freshKnowledgeRolls.find(({ id }) => id === knowledgeRollId) ?? freshKnowledgeRolls[0];
+  const remainingKnowledgeRetries = knowledgeOfAges
+    ? Math.max(0, (knowledgeOfAges.resource.maximum ?? 0) - knowledgeOfAges.resource.used) : 0;
+  const rollKnowledgeRetry = () => {
+    if (!selectedKnowledgeRoll?.knowledge || !knowledgeOfAges || !remainingKnowledgeRetries) return;
+    const { insight, resource } = knowledgeOfAges;
+    const modifier = selectedKnowledgeRoll.knowledge.modifier + insight;
+    const result = rollD20Check(modifier);
+    resource.onUsedChange(resource.used + 1);
+    recordRoll({ label: `${selectedKnowledgeRoll.label} retry`, formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`,
+      rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: `Knowledge of the Ages · +${insight} insight` });
   };
   const reflexDamageDc = Number(incomingReflexDc);
   const validReflexDamageDc = Number.isInteger(reflexDamageDc) && reflexDamageDc >= 1 && reflexDamageDc <= 999;
@@ -1872,7 +1892,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   return <section className="active-play" aria-labelledby="active-play-heading">
     <div className="active-play-heading">
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
-      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); resetRoundActions(); }}>Reset rounds</button></div>
+      <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" onClick={() => { setCombatRound(1); setRollHistory((current) => current.map(({ knowledge, ...roll }) => roll)); resetRoundActions(); }}>Reset rounds</button></div>
       {nextSwiftReason ? <p className="hint">Your next turn’s swift action is spent on the immediate {nextSwiftReason}.</p>
         : swiftMaintenanceSpent ? <p className="hint">Swift action used this turn.</p> : null}
     </div>
@@ -2444,6 +2464,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         <span role="status">{catsLuck.used ? "Cat's Luck spent for today" : "1 Cat's Luck use available"}</span>
         {catsLuck.used && <button type="button" className="secondary-button" onClick={catsLuck.refresh}>Refresh Cat's Luck</button>}
       </div>}
+      {knowledgeOfAges && <fieldset className="quick-rolls">
+        <legend>Knowledge of the Ages</legend>
+        <p>{remainingKnowledgeRetries} of {knowledgeOfAges.resource.maximum} retries remaining · +{knowledgeOfAges.insight} insight</p>
+        {selectedKnowledgeRoll ? <>
+          <label>Knowledge check to retry<select value={selectedKnowledgeRoll.id} onChange={(event) => setKnowledgeRollId(event.target.value)}>
+            {freshKnowledgeRolls.map(({ id, label, total, knowledge }) =>
+              <option key={id} value={id}>{label} · {total} · round {knowledge?.round}</option>)}
+          </select></label>
+          <button type="button" disabled={!remainingKnowledgeRetries} onClick={rollKnowledgeRetry}>Retry Knowledge check</button>
+        </> : <p>Roll a Knowledge skill check to make it available for one minute.</p>}
+      </fieldset>}
       {phantomPresence && <PhantomPresenceControls />}
       {trapSaboteur && <TrapSaboteurControls trained={Boolean(disableDevice?.ranks)} hasTools={trapSaboteur.hasTools}
         canDisableMagicalTraps={trapSaboteur.trapfindingBonus > 0} pendingTrap={bypassedTrap}

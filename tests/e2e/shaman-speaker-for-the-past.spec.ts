@@ -455,3 +455,53 @@ test("Spirit Shield applies typed armor and adds ranged protection at level 13",
   await tab("Basic info");
   await expect(ac).toHaveText("16 / 10 / 16");
 });
+
+test("Knowledge of the Ages retries a recent Knowledge check with Wisdom insight", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const ages = page.getByRole("group", { name: "Knowledge of the Ages", exact: true });
+  const choices = combo("Knowledge check to retry");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("14");
+  await page.getByLabel("Intelligence base score").fill("10");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-knowledge-of-the-ages");
+  await tab("Actions");
+  await expect(ages).toContainText("2 of 2 retries remaining · +2 insight");
+  await page.getByRole("button", { name: /^Fortitude roll, modifier/ }).click();
+  await expect(choices).toHaveCount(0);
+  await page.evaluate(() => { Math.random = () => 0; });
+  await combo("Skill to roll").selectOption("Knowledge (history)");
+  await button("Roll selected skill").click();
+  const originalTotal = Number(await page.getByLabel("Knowledge (history) total", { exact: true }).textContent());
+  await expect(choices.locator("option")).toHaveText(`Knowledge (history) · ${originalTotal} · round 1`);
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await button("Retry Knowledge check").click();
+  await expect(page.getByLabel("Knowledge (history) retry total", { exact: true })).toHaveText(String(originalTotal + 11));
+  await expect(ages).toContainText("1 of 2 retries remaining");
+
+  for (let round = 0; round < 10; round += 1) await button("Next round").click();
+  await expect(choices).toBeVisible();
+  await button("Next round").click();
+  await expect(choices).toHaveCount(0);
+  await button("Roll selected skill").click();
+  await expect(choices).toBeVisible();
+  await button("Reset rounds").click();
+  await expect(choices).toHaveCount(0);
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(ages).toContainText("1 of 2 retries remaining");
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(ages).toContainText("2 of 2 retries remaining");
+});
