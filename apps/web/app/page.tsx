@@ -36,7 +36,7 @@ import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-docto
 import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
-import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, brineNaturalAttacks } from "./brine-dragon-form";
+import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks } from "./brine-dragon-form";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
@@ -6389,6 +6389,8 @@ export default function Home() {
                   if (wait) addActiveEffect({ id: brineBreathCooldownId, name: "Brine Dragon Breath cooldown",
                     target: "self", bonus: 0, roundsRemaining: wait, description: "Rounds until you can breathe acid again." });
                 }} />}
+              {brineDragon?.size === "huge" && <BrineFrightfulPresence hitDice={level} wisdomModifier={combat.abilityModifiers.wisdom}
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {animistWrangle && <WrangleCondition level={shamanClassLevel}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
                 resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
