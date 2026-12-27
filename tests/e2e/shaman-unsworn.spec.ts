@@ -79,3 +79,59 @@ test("an Unsworn Shaman shares Spirit Magic slots across distinct wandering spir
   await tab("Spells");
   await expect(cast("Hydraulic Push")).toHaveCount(0);
 });
+
+test("Minor Spirits prepare basic Witch, Shaman, and bonded spirit hexes during the Shaman's daily refresh", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const minor = page.getByRole("region", { name: "Minor Spirits", exact: true });
+  const slot = (level: number) => minor.getByRole("combobox", { name: `Minor Spirit level ${level}`, exact: true });
+  const fluidMagic = 'option[value="shaman-spirit-hex-fluid-magic"]';
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Wisdom base score").fill("16");
+  await level.fill("1");
+  await tab("Features");
+  await expect(slot(1).locator('option[value="shaman-hex-chant"]')).toHaveCount(1);
+  await expect(slot(1).locator(fluidMagic)).toHaveCount(0);
+  await expect(slot(4)).toHaveCount(0);
+  const firstSlot = minor.locator("article").first();
+  await slot(1).selectOption("hex-cauldron");
+  await expect(firstSlot).toContainText("No hex bound.");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Spells");
+  await expect(slot(1)).toHaveValue("hex-cauldron");
+  await button("Refresh day").click();
+  await expect(firstSlot).toContainText("Cauldron (Witch)");
+  await expect(slot(1)).toHaveValue("");
+  await expect(minor).toContainText("Hex save DC 13");
+
+  await level.fill("4");
+  await tab("Features");
+  await combo("Wandering Spirit level 2").selectOption("shaman-spirit-waves");
+  await expect(slot(4).locator('option[value="hex-cauldron"]')).toHaveCount(0);
+  await slot(4).selectOption("shaman-spirit-hex-fluid-magic");
+  await tab("Spells");
+  await expect(button("Refresh day")).toHaveCount(1);
+  await page.getByLabel("Search spells", { exact: true }).fill("Hydraulic Push");
+  const fluid = button("Add Hydraulic Push (Fluid Magic)");
+  await expect(fluid).toHaveCount(0);
+  await button("Refresh day").click();
+  await expect(fluid).toBeVisible();
+  await expect(firstSlot).toContainText("Cauldron (Witch)");
+  await expect(minor).toContainText("Fluid Magic (Shaman)");
+
+  await level.fill("20");
+  await expect(minor.getByRole("combobox")).toHaveCount(6);
+  await expect(slot(20).locator('option[value="major-hex-agony"]')).toHaveCount(0);
+  await expect(slot(20).locator('option[value="grand-hex-eternal-slumber"]')).toHaveCount(0);
+  await tab("Features");
+  await combo("Wandering Spirit level 2").selectOption("shaman-spirit-flame");
+  await expect(slot(4).locator(fluidMagic)).toHaveCount(0);
+  await expect(minor).not.toContainText("Fluid Magic (Shaman)");
+});

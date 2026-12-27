@@ -4,6 +4,9 @@ export const wanderingRitualFeatureId = "shaman-true-silvered-throne-wandering-r
 export const unswornWanderingSpiritId = "shaman-unsworn-shaman-wandering-spirit-su-2";
 export const unswornSecondSpiritId = "shaman-unsworn-shaman-second-wandering-spirit-6";
 export const unswornAnimalBonusId = "shaman-unsworn-shaman-spirit-animal-2";
+export const unswornMinorSpiritId = "shaman-unsworn-shaman-minor-spirit-su-1";
+const minorHexPrefix = "unsworn-minor-hex-";
+const pendingMinorHexPrefix = "unsworn-pending-minor-hex-";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
 const primalWardenHexFeatureId = "shaman-primal-warden-hexes-4";
 const primalWardenProhibitedHexes = new Set(["shaman-hex-chant", "shaman-hex-evil-eye", "shaman-hex-misfortune", "shaman-hex-witch"]);
@@ -81,7 +84,50 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
   return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !storedHexIds.includes(id) || valid.has(id)));
 }
 
-export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexes) {
+export function unswornMinorHexSlots(shaman, classLevel) {
+  if (!shaman?.features.some(({ id, level }) => id === unswornMinorSpiritId && level <= classLevel)) return [];
+  return [1, 4, 8, 12, 16, 20].filter((level) => level <= classLevel).map((level) => ({
+    level, id: `${minorHexPrefix}${level}`, pendingId: `${pendingMinorHexPrefix}${level}`,
+  }));
+}
+
+export function unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes) {
+  const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
+  const shamanOptions = shamanHexes.filter((option) => {
+    if (option.id === "shaman-hex-witch" || (option.minimumLevel ?? 2) > Math.max(2, classLevel)) return false;
+    if (option.shamanHexSpiritIds?.length) {
+      return classLevel >= 2 && option.shamanHexSpiritIds.some((id) => id === spirits.wandering || id === spirits.wanderingSecond);
+    }
+    return shamanHexEligible(option, shaman, Math.max(2, classLevel), spirits, false);
+  });
+  const witchOptions = witchHexes.filter(({ id, minimumLevel }) => id.startsWith("hex-") && minimumLevel <= classLevel);
+  return [...shamanOptions, ...witchOptions];
+}
+
+function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanHexes, witchHexes) {
+  const minorChoiceIds = Object.keys(selectedOptions).filter((id) => id.startsWith(minorHexPrefix) || id.startsWith(pendingMinorHexPrefix));
+  if (!minorChoiceIds.length) return selectedOptions;
+  const slots = unswornMinorHexSlots(shaman, classLevel);
+  const allowed = new Set(unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes).map(({ id }) => id));
+  const current = Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !minorChoiceIds.includes(id)));
+  const active = new Set();
+  const next = new Set();
+  for (const { id, pendingId } of slots) {
+    const activeHex = selectedOptions[id];
+    if (allowed.has(activeHex) && !active.has(activeHex)) {
+      current[id] = activeHex;
+      active.add(activeHex);
+    }
+    const pending = selectedOptions[pendingId];
+    if (allowed.has(pending) && !next.has(pending) && !slots.some((slot) => slot.id !== id && selectedOptions[slot.id] === pending)) {
+      current[pendingId] = pending;
+      next.add(pending);
+    }
+  }
+  return current;
+}
+
+export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexes, witchHexes = []) {
   if ([unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId].some((id) => id in selectedOptions)) {
     const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
     const choices = { ...selectedOptions };
@@ -92,6 +138,7 @@ export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexe
       delete choices[unswornAnimalBonusId];
     selectedOptions = choices;
   }
+  selectedOptions = normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, hexes, witchHexes);
   if (!classLevel || !shaman?.features.some(({ id }) => id === deepSpiritFeatureId))
     return normalizeShamanHexChoices(shaman, classLevel, selectedOptions, hexes);
   const choices = { ...selectedOptions, "shaman-spirit-1": wavesSpiritId };
@@ -106,6 +153,8 @@ export function shamanPassiveHexes(shaman, classLevel, selectedOptions, addition
   const active = (shaman?.features ?? [])
     .filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel)
     .map(({ id }) => selectedOptions[id]);
+  const minor = unswornMinorHexSlots(shaman, classLevel).map(({ id }) => selectedOptions[id]);
+  active.push(...minor);
   return spiritHexPassives(additionalHexId ? [...active, additionalHexId] : active, classLevel);
 }
 
@@ -118,6 +167,7 @@ export function spiritHexPassives(activeHexIds, classLevel) {
     stoneStability,
     benefitOfWisdom: active.has("shaman-spirit-hex-benefit-of-wisdom"),
     featIds: [
+      ...(active.has("hex-cauldron") ? ["brew-potion"] : []),
       ...(cinderDance && classLevel >= 5 ? ["nimble-moves"] : []),
       ...(cinderDance && classLevel >= 10 ? ["acrobatic-steps"] : []),
       ...(stoneStability && classLevel >= 5 ? ["improved-trip"] : []),

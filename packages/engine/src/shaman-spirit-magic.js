@@ -1,4 +1,4 @@
-import { shamanHexMatchesSpirit, shamanSpirits, unswornAnimalBonusId, wanderingRitualFeatureId } from "./shaman-spirit-hexes.js";
+import { shamanHexMatchesSpirit, shamanSpirits, unswornAnimalBonusId, unswornMinorHexSlots, wanderingRitualFeatureId } from "./shaman-spirit-hexes.js";
 import { spellHasDescriptor } from "./spell-modifiers.js";
 
 const luckMagicId = "shaman-serendipity-shaman-luck-magic-1";
@@ -118,7 +118,9 @@ export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, se
     selectedOptions[feature.id] === fluidMagic.id &&
     shamanHexMatchesSpirit(fluidMagic, spirits, feature.progressionKey === "shaman-wandering-hex"),
   );
-  if (!hasHex) return [];
+  const minorHex = (spirits.wandering === "shaman-spirit-waves" || spirits.wanderingSecond === "shaman-spirit-waves") &&
+    unswornMinorHexSlots(shaman, classLevel).some(({ id }) => selectedOptions[id] === fluidMagic.id);
+  if (!hasHex && !minorHex) return [];
   return (shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells)?.spells ?? [])
     .map((spell) => ({ ...spell, id: fluidMagicSpellPrefix + spell.id, name: `${spell.name} (Fluid Magic)` }));
 }
