@@ -48,8 +48,8 @@ import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, 
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
-import { fluidMagicSpellPrefix, pastPathfinderFocusId, pastPathfinderSpiritIds, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
-import { PathfindersPast } from "./pathfinders-past";
+import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls } from "./pathfinders-past";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -417,6 +417,8 @@ const mysteryFromOptions = (
         .find((group) => group.id === "oracle-mysteries")
         ?.options.find((option) => option.id === options["oracle-mystery-1"])
     : undefined;
+const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteries")?.options
+  .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
 const witchPatronFromOptions = (
   selectedClassId: string,
   options: Record<string, string>,
@@ -823,6 +825,8 @@ export default function Home() {
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
   }, [alignment, allSelectedArchetypes, archetypeCatalogueLoaded, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
+  const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
+    [nameKeeper, selectedOptions, shamanClassLevel]);
   const crystalScion = spiritShaman?.features.some(({ id }) => id === scionOfTheStonesFeatureId) ?? false;
   const crystalResonanceAvailable = shamanClassLevel >= 4 &&
     (spiritShaman?.features.some(({ id }) => id === reciprocalResonanceFeatureId) ?? false);
@@ -914,14 +918,16 @@ export default function Home() {
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(brineDragonPrefix)));
     }
   }, [activeEffects, archetypeCatalogueLoaded, brineDragonActive, hasSelectedArchetype]);
+  const selectedClassOptionIds = useMemo(() => Object.entries(selectedOptions)
+    .filter(([id]) => !pastPathfinderChoiceIds.includes(id)).map(([, option]) => option), [selectedOptions]);
   const effectiveSelectedOptionIds = useMemo(
     () => [...new Set([
-      ...Object.values(selectedOptions),
+      ...selectedClassOptionIds,
       ...progressionClasses.flatMap((entry) =>
         fixedOptionIdsThroughLevel(entry, classLevelMap[entry.id] ?? 0),
       ),
     ])],
-    [classLevelMap, progressionClasses, selectedOptions],
+    [classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const oracleCurse = useMemo(
     () => oracleCurseBenefits(progressionClasses, classLevelMap, selectedOptions, optionGroups),
@@ -1422,6 +1428,7 @@ export default function Home() {
           .map((grant) => grant.featId);
       }),
       ...Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
+        if (pastPathfinderChoiceIds.includes(featureId)) return [];
         const feature = selectableProgressionFeatures.find((candidate) => candidate.id === featureId);
         const selectedFeat = feats.find((feat) => feat.id === optionId);
         if (feature && selectedFeat && (generatedFeatGroupIds.has(feature.optionGroupId ?? "") || alternativeAllowsFeat(feature, selectedFeat))) return [optionId];
@@ -1478,13 +1485,14 @@ export default function Home() {
         archetypeSkillBonusAdjustments(archetype).map((adjustment) => adjustment.skill),
       ),
       ...effectiveRacialTraits.flatMap((trait) => Object.keys(trait.skillBonuses ?? {})),
+      ...(pastScrolls?.skills ?? []),
       ...Object.keys(skillRanks).filter((name) => skillRanks[name] > 0),
     ])].flatMap((name) => {
       const ability = abilityForSpecializedSkill(name);
       return !standardNames.has(name as (typeof skills)[number]["name"]) && ability ? [{ name, ability }] : [];
     });
     return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
-  }, [allSelectedArchetypes, effectiveRacialTraits, skillRanks]);
+  }, [allSelectedArchetypes, effectiveRacialTraits, pastScrolls, skillRanks]);
   const hasSharedSkill = spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-shared-skill-su-1") ?? false;
   const hasWanderingSkills = shamanClassLevel >= 6 &&
     (spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-wandering-skills-su-6") ?? false);
@@ -1562,7 +1570,7 @@ export default function Home() {
   const towerShieldAttackPenalty = towerShieldBonus > 0 && !selectedArchetypeArmorBenefits.ignoresTowerShieldAttackPenalty ? -2 : 0;
   const selectedArchetypeDefenses = useMemo(
     () => [
-      ...archetypeDefenses(allSelectedArchetypes, classLevelMap, Object.values(selectedOptions)).filter(({ sourceFeatureId }) =>
+      ...archetypeDefenses(allSelectedArchetypes, classLevelMap, selectedClassOptionIds).filter(({ sourceFeatureId }) =>
         !sourceFeatureId || (
           sourceFeatureId !== "monk-disciple-of-wholeness-hone-body-su-5"
           && sourceFeatureId !== "monk-disciple-of-wholeness-greater-hone-body-su-11"
@@ -1577,7 +1585,7 @@ export default function Home() {
         }),
       ),
     ],
-    [activeEffects, allSelectedArchetypes, classLevelMap, selectedOptions, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds],
+    [activeEffects, allSelectedArchetypes, classLevelMap, selectedClassOptionIds, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds],
   );
   const uncannyDodge = progression.features.some(({ name }) => /^Uncanny Dodge(?: \(Ex\))?$/.test(name))
     || selectedArchetypeDefenses.some(({ kind, condition }) => kind === "uncannyDodge" && !condition);
@@ -2359,14 +2367,24 @@ export default function Home() {
       effectiveRanks,
       combatSize,
     );
+    const scrollsSkill = pastScrolls?.skills.includes(skill.name) ?? false;
+    const scrollsSacredBonus = scrollsSkill && result.isClassSkill ? 2 : 0;
+    const scrollsClassBonus = scrollsSkill && !result.isClassSkill && effectiveRanks > 0 ? 3 : 0;
+    const hasPermanentFocus = maneuverFeatIds.has("skill-focus")
+      && (selectedClassFeatChoices["skill-focus"] ?? selectedFeatChoices["skill-focus"])?.toLowerCase() === skill.name.toLowerCase();
+    const permanentFocusBonus = hasPermanentFocus ? (effectiveRanks >= 10 ? 6 : 3) : 0;
+    const pastFocusBonus = shamanClassLevel >= 20 || effectiveRanks >= 10 ? 6 : 3;
+    const focusIncrease = pastScrolls?.focusedSkills.has(skill.name) ? pastFocusBonus - permanentFocusBonus : 0;
     return {
       ...skill,
       ability,
       ranks,
       effectiveRanks,
       ...result,
+      isClassSkill: result.isClassSkill || scrollsSkill,
+      usableUntrained: scrollsSkill,
       total:
-        result.total + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
+        result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
@@ -3953,7 +3971,7 @@ export default function Home() {
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
-            && id !== pastPathfinderFocusId && !pastPathfinderSpiritIds.includes(id)))),
+            && !pastPathfinderChoiceIds.includes(id)))),
       ));
     }
     setClassResourceUsesByClass((current) => ({
@@ -6631,7 +6649,7 @@ export default function Home() {
                 </p>
               )}
               {nameKeeper && shamanClassLevel >= 4 && <PathfindersPast
-                level={shamanClassLevel} options={selectedOptions} spirits={spiritOptions}
+                level={shamanClassLevel} options={selectedOptions} spirits={spiritOptions} mysteries={pathfinderMysteries}
                 onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
               />}
               <ClassFeatures

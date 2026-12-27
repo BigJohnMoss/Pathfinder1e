@@ -151,3 +151,58 @@ test("Pathfinders Past grants daily spirit spell lists and tracks its extra slot
   await expect(first).toHaveValue("");
   await expect(second).toHaveValue("");
 });
+
+test("Pathfinders Past Scrolls grants mystery skills and temporary Skill Focus", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const row = (name: string) => page.getByLabel(`${name} ranks`, { exact: true }).locator("../..");
+  const total = async (name: string) => Number.parseInt(await row(name).locator(".skill-total strong").innerText(), 10);
+  const focus = combo("Pathfinder focus");
+  const first = combo("Pathfinders Past Skill Focus 1");
+  const second = combo("Pathfinders Past Skill Focus 2");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-name-keeper");
+  await level.fill("4");
+  await tab("Skills");
+  await page.getByLabel("Intimidate ranks").fill("1");
+  const baseIntimidate = await total("Intimidate");
+  const baseEngineering = await total("Knowledge (engineering)");
+  await expect(row("Intimidate").getByText("Class skill", { exact: true })).toHaveCount(0);
+
+  await tab("Features");
+  await focus.selectOption("scrolls");
+  await combo("Pathfinder mystery").selectOption("oracle-mystery-battle");
+  await expect(first).toHaveCount(0);
+  await tab("Skills");
+  await expect(row("Knowledge (engineering)")).toContainText("usable untrained");
+  await expect(row("Intimidate").getByText("Class skill", { exact: true })).toBeVisible();
+  expect(await total("Intimidate")).toBe(baseIntimidate + 3);
+  expect(await total("Knowledge (engineering)")).toBe(baseEngineering + 2);
+
+  await level.fill("12");
+  await tab("Features");
+  await first.selectOption("Intimidate");
+  await expect(second).toHaveCount(0);
+  await tab("Skills");
+  expect(await total("Intimidate")).toBe(baseIntimidate + 6);
+  await level.fill("20");
+  await tab("Features");
+  await expect(second.locator('option[value="Intimidate"]')).toHaveCount(0);
+  await second.selectOption("Knowledge (engineering)");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Skills");
+  expect(await total("Intimidate")).toBe(baseIntimidate + 9);
+  expect(await total("Knowledge (engineering)")).toBe(baseEngineering + 8);
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Skills");
+  await expect(row("Knowledge (engineering)")).not.toContainText("usable untrained");
+  expect(await total("Intimidate")).toBe(baseIntimidate);
+  expect(await total("Knowledge (engineering)")).toBe(baseEngineering);
+});
