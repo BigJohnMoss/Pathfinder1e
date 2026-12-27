@@ -554,7 +554,7 @@ export function archetypeConditionalSavingThrowBonuses(archetypes = [], classLev
   return [...checks.values()].filter(({ bonus }) => bonus !== 0);
 }
 
-export function archetypeCombatBonuses(archetypes = [], classLevels = {}) {
+export function archetypeCombatBonuses(archetypes = [], classLevels = {}, temporaryBonuses = []) {
   const buckets = Object.fromEntries(["attackRolls", "damageRolls", "armorClass", "cmb", "cmd"].map((target) => [target, { stackable: 0, typed: new Map() }]));
   const add = (target, adjustment, bonus) => {
     const type = adjustment.bonusType;
@@ -569,6 +569,7 @@ export function archetypeCombatBonuses(archetypes = [], classLevels = {}) {
       for (const target of adjustment.combatTargets) if (target !== "armorClass") add(target, adjustment, bonus);
     }
   }
+  for (const { target, bonusType, bonus } of temporaryBonuses) add(target, { bonusType }, bonus);
   const total = (target) => buckets[target].stackable + [...buckets[target].typed.values()].reduce((sum, bonus) => sum + bonus, 0);
   const armorAdjustments = archetypes.flatMap((archetype) => {
     const level = archetypeLevel(archetype, classLevels);

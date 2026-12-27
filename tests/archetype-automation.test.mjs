@@ -2078,3 +2078,14 @@ test("Planar Sneak replaces all Trap Sense tiers and grants the scaled Planar Se
   assert.deepEqual(archetypeConditionalSavingThrowBonuses([planarSneak], { rogue: 18 }).map(({ save, bonus }) => [save, bonus]),
     [["fortitude", 6], ["reflex", 6], ["will", 6]]);
 });
+
+test("temporary combat bonuses stack with different types and take the strongest morale bonus", () => {
+  const combat = archetypeCombatBonuses([], {}, [
+    { target: "attackRolls", bonusType: "morale", bonus: 2 },
+    { target: "attackRolls", bonusType: "morale", bonus: 3 },
+    { target: "attackRolls", bonusType: "competence", bonus: 1 },
+    { target: "damageRolls", bonusType: "morale", bonus: 3 },
+  ]);
+  assert.equal(combat.attackRolls, 4);
+  assert.equal(combat.damageRolls, 3);
+});

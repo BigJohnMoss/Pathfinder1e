@@ -557,3 +557,57 @@ test("Aging Touch ages living creatures and sunders a held item against CMD", as
   await level.fill("15");
   await expect(aging).toContainText("1 of 4 uses remaining");
 });
+
+test("Blood of Heroes raises attacks and damage and adds a fear-only Will save", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const blood = page.getByRole("region", { name: "Blood of Heroes", exact: true });
+  const attack = page.getByRole("button", { name: /^Roll Unarmed strike attack$/i });
+  const damage = page.getByRole("button", { name: /^Roll Unarmed strike damage$/i });
+  const attackTotal = page.getByLabel(/^Unarmed strike attack total$/i).first();
+  const damageTotal = page.getByLabel(/^Unarmed strike damage total$/i).first();
+  const will = page.getByRole("button", { name: /^Will roll, modifier/ });
+  const fear = page.getByRole("button", { name: /^Will save against fear \(Blood of Heroes\) roll/ });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("14");
+  await level.fill("14");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-blood-of-heroes");
+  await tab("Actions");
+  await expect(blood).toContainText("3 of 3 uses remaining");
+  await expect(fear).toHaveCount(0);
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await attack.click();
+  const originalAttack = Number(await attackTotal.textContent());
+  await damage.click();
+  const originalDamage = Number(await damageTotal.textContent());
+  await will.click();
+  const originalWill = Number(await page.getByLabel("Will save total", { exact: true }).first().textContent());
+
+  await button("Use Blood of Heroes").click();
+  await expect(blood.getByLabel("Blood of Heroes duration")).toHaveText("2 rounds remaining");
+  await expect(blood).toContainText("2 of 3 uses remaining");
+  await attack.click();
+  await expect(attackTotal).toHaveText(String(originalAttack + 3));
+  await damage.click();
+  await expect(damageTotal).toHaveText(String(originalDamage + 3));
+  await will.click();
+  await expect(page.getByLabel("Will save total", { exact: true }).first()).toHaveText(String(originalWill));
+  await fear.click();
+  await expect(page.getByLabel("Will save against fear (Blood of Heroes) total", { exact: true })).toHaveText(String(originalWill + 3));
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(blood).toContainText("2 of 3 uses remaining");
+  await expect(fear).toBeVisible();
+  await button("Next round").click();
+  await button("Next round").click();
+  await expect(fear).toHaveCount(0);
+});
