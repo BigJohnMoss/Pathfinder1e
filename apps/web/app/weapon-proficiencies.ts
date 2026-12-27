@@ -1,6 +1,7 @@
 import classWeaponProficiencies from "../../../packages/data/src/class-weapon-proficiencies.json";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { featChoiceKeyAtSlot, weaponProficiencyFeatCategory } from "../../../packages/engine/src/index.js";
+import { pastPathfinderFocusId } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import type { CharacterArchetype, CharacterClass, CharacterOptionGroup } from "../../../packages/types/src/index.js";
 
 const weaponCategories = ["simple", "martial", "exotic"];
@@ -112,7 +113,7 @@ export function selectedWeaponProficiencies(
 }
 
 export function weaponProficiencyStatus({
-  classes, archetypes, classLevels, optionIds, racialTraitIds, racialWeaponIds, featGroups, favoredWeapons, bondedWeapon, weaponChoices,
+  classes, archetypes, classLevels, optionIds, racialTraitIds, racialWeaponIds, additionalWeaponIds, featGroups, favoredWeapons, bondedWeapon, weaponChoices,
 }: {
   classes: CharacterClass[];
   archetypes: CharacterArchetype[];
@@ -120,12 +121,13 @@ export function weaponProficiencyStatus({
   optionIds: readonly string[];
   racialTraitIds: readonly string[];
   racialWeaponIds?: readonly string[];
+  additionalWeaponIds?: readonly string[];
   featGroups: ReadonlyArray<{ ids: readonly string[]; choices?: Record<string, string> }>;
   favoredWeapons?: Readonly<Record<string, string | null>>;
   bondedWeapon?: string;
   weaponChoices?: Readonly<Record<string, string>>;
 }) {
-  const proficient = new Set(racialWeaponIds);
+  const proficient = new Set([...(racialWeaponIds ?? []), ...(additionalWeaponIds ?? [])]);
   const bludgeoningOnly = new Set<string>();
   let complete = true;
 
@@ -143,7 +145,7 @@ export function weaponProficiencyStatus({
       const adjustments = (archetype.proficiencyAdjustments ?? []).filter(({ category }) => category === "weapon");
       const choices = (archetype.proficiencyChoices ?? []).filter(({ category }) => category === "weapon");
       const features = archetype.replacements.flatMap(({ features }) => features)
-        .filter((feature) => feature.level <= level && !feature.grantedFeatId);
+        .filter((feature) => feature.level <= level && !feature.grantedFeatId && feature.id !== pastPathfinderFocusId);
       if (!adjustments.length && !choices.length &&
         [archetype.replacesText, ...features.map(({ name, summary }) => `${name}. ${summary}`)]
           .some((line) => weaponProficiencyText.test(line ?? ""))) {

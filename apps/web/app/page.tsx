@@ -48,8 +48,8 @@ import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, 
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
-import { fluidMagicSpellPrefix, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
-import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls } from "./pathfinders-past";
+import { fluidMagicSpellPrefix, pastPathfinderFocusId, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathfindersPastWeaponProficiencies } from "./pathfinders-past";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -827,6 +827,9 @@ export default function Home() {
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
   const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
     [nameKeeper, selectedOptions, shamanClassLevel]);
+  const pastSwords = nameKeeper && shamanClassLevel >= 4 && selectedOptions[pastPathfinderFocusId] === "swords";
+  const pastWeaponProficiencies = useMemo(() => pastSwords ? pathfindersPastWeaponProficiencies(selectedOptions) : undefined,
+    [pastSwords, selectedOptions]);
   const crystalScion = spiritShaman?.features.some(({ id }) => id === scionOfTheStonesFeatureId) ?? false;
   const crystalResonanceAvailable = shamanClassLevel >= 4 &&
     (spiritShaman?.features.some(({ id }) => id === reciprocalResonanceFeatureId) ?? false);
@@ -4550,6 +4553,7 @@ export default function Home() {
     optionIds: effectiveSelectedOptionIds,
     racialTraitIds: effectiveRacialTraits.map(({ id }) => id),
     racialWeaponIds: racialWeaponGrants.flatMap(({ weaponId }) => weaponId ? [weaponId] : []),
+    additionalWeaponIds: pastWeaponProficiencies,
     featGroups: [
       { ids: selectedFeatIds, choices: selectedFeatChoices },
       { ids: selectedClassFeatIds },
@@ -4560,7 +4564,7 @@ export default function Home() {
     bondedWeapon: bladeAdeptWeaponKey,
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
-    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices]);
+    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices, pastWeaponProficiencies]);
   const maneuverTraining = new Map<string, number>();
   const brawlerTrainingStages = progression.features.filter(({ optionGroupId }) => optionGroupId === "brawler-maneuvers")
     .sort((left, right) => left.level - right.level);
@@ -6100,6 +6104,7 @@ export default function Home() {
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 ironBodyActive={ironBodyActive}
                 ironBodySource={ironBodySource}
+                pathfindersPastAttack={pastSwords && shamanClassLevel >= 12}
                 guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
                   cannotTransform: immobilizedOrHelpless || pinned || flowerFormActive || brineDragonActive, strength: combat.abilityModifiers.strength,
                   trampleDc: 10 + Math.floor(level / 2) + combat.abilityModifiers.strength } : undefined}
