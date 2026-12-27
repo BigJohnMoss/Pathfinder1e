@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/index.js";
 import { SpellDetails } from "./spell-details";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
+import { useRitualSpellFailure } from "./ritual-hex";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -15,7 +16,7 @@ type SpellArchetypeBonuses = Record<string, { casterLevel: number; saveDc: numbe
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting, spellCastRestriction }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting, spellCastRestriction, ritualSpellFailure = false }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -36,6 +37,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   onRefreshDay: () => void;
   fixedSpellListTitle?: string;
   arcaneSpellFailureChance?: number;
+  ritualSpellFailure?: boolean;
   silentCasting?: boolean;
   grappleCasting?: GrappleCastingRules;
   unconsciousFromNonlethal?: boolean;
@@ -48,6 +50,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   const [visibleLimit, setVisibleLimit] = useState(250);
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
+  const ritualFailure = useRitualSpellFailure(ritualSpellFailure);
   const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell) && !spellCastRestriction?.(spell);
   useEffect(() => setLevelFilter(String(maximumSpellLevel)), [maximumSpellLevel]);
 
@@ -84,6 +87,10 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
       setArcaneSpellFailureResult("");
       return;
     }
+    if (!ritualFailure.resolve(spell.name)) {
+      setArcaneSpellFailureResult("");
+      return;
+    }
     if (arcaneSpellFailureChance > 0 && spell.components?.some((component) => component.split("/").includes("S"))) {
       const roll = Math.floor(Math.random() * 100) + 1;
       setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${roll > arcaneSpellFailureChance ? "spell cast" : "spell lost"}.`);
@@ -105,6 +112,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     {arcaneSpellFailureChance > 0 && <p role="status"><strong>Equipped arcane spell failure:</strong> {arcaneSpellFailureChance}% for spells with somatic components.</p>}
     {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
     {grapple.controls}
+    {ritualFailure.feedback}
     {!fixedSpellListTitle && <><p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>
     <div className="spell-day-controls"><button type="button" onClick={onRefreshDay}>Refresh day</button></div>
     <div className="spell-controls">

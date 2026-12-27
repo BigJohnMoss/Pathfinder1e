@@ -17,6 +17,7 @@ import type { PreparedSpellAutomation } from "./archetype-spell-automation";
 import { SpellDetails } from "./spell-details";
 import { VisionaryDivination, type VisionaryDivinationCast } from "./visionary-divination";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
+import { useRitualSpellFailure } from "./ritual-hex";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -97,6 +98,7 @@ export function Spellbook({
   criticalStrikeResource,
   bondedObjectCastResource,
   preparationBlockReason,
+  ritualSpellFailure = false,
   abilityModifiers = {},
   spellMastery,
   activeEffects = [],
@@ -153,6 +155,7 @@ export function Spellbook({
     accepts?: (spell: Spell, level: number) => boolean;
   };
   preparationBlockReason?: string;
+  ritualSpellFailure?: boolean;
   abilityModifiers?: Partial<Record<AbilityName, number>>;
   spellMastery?: { limit: number; selectedIds: string[]; catalogue: Spell[]; onChange: (spellIds: string[]) => void };
   activeEffects?: ActiveEffect[];
@@ -187,6 +190,7 @@ export function Spellbook({
   const [spellwarpSizes, setSpellwarpSizes] = useState<Record<string, number>>({});
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
+  const ritualFailure = useRitualSpellFailure(ritualSpellFailure);
   const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell) && !spellCastRestriction?.(spell);
   useEffect(
     () => setLevelFilter(String(maximumSpellLevel)),
@@ -327,6 +331,10 @@ export function Spellbook({
     const archetypeBonus = spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
     if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel)) {
+      setArcaneSpellFailureResult("");
+      return false;
+    }
+    if (!ritualFailure.resolve(spell.name)) {
       setArcaneSpellFailureResult("");
       return false;
     }
@@ -546,6 +554,7 @@ export function Spellbook({
       {arcaneSpellFailureChance > 0 && <p role="status"><strong>Equipped arcane spell failure:</strong> {arcaneSpellFailureChance}% for spells with somatic components.</p>}
       {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
       {grapple.controls}
+      {ritualFailure.feedback}
       {spellMastery && (
         <section className="archetype-spell-controls spell-mastery-controls" aria-label="Spell Mastery">
           <div>

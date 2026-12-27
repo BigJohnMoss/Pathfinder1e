@@ -79,6 +79,7 @@ export function ClassSpellbook({
   criticalStrikeResource,
   bondedObjectCastResource,
   preparationBlockReason,
+  ritualSpellFailure,
   onRefreshClassResources,
   activeEffects = [],
   onAddEffect,
@@ -114,6 +115,7 @@ export function ClassSpellbook({
   criticalStrikeResource?: { maximum: number | null; used: number; onUsedChange: (used: number) => void };
   bondedObjectCastResource?: ComponentProps<typeof Spellbook>["bondedObjectCastResource"];
   preparationBlockReason?: string;
+  ritualSpellFailure?: boolean;
   onRefreshClassResources?: () => void;
   activeEffects?: ActiveEffect[];
   onAddEffect?: (effect: ActiveEffect) => void;
@@ -258,6 +260,7 @@ export function ClassSpellbook({
     slotUses={slotUses} onSlotUsesChange={(uses) => onSlotUsesChange(normalizeSpellSlotUses(uses, slots))} onRefreshDay={refreshDay}
     onAddEffect={onAddEffect}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
+    ritualSpellFailure={ritualSpellFailure}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}
@@ -279,6 +282,7 @@ export function ClassSpellbook({
     preparationBlockReason={preparationBlockReason}
     abilityModifiers={calculateAbilityModifiers(abilities)} activeEffects={activeEffects} onAddEffect={onAddEffect} onRemoveEffectByName={onRemoveEffectByName}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
+    ritualSpellFailure={ritualSpellFailure}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}

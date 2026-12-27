@@ -73,11 +73,11 @@ export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexe
   return normalizeShamanHexChoices(shaman, classLevel, choices, hexes);
 }
 
-export function shamanPassiveHexes(shaman, classLevel, selectedOptions) {
+export function shamanPassiveHexes(shaman, classLevel, selectedOptions, additionalHexId) {
   const active = (shaman?.features ?? [])
     .filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel)
     .map(({ id }) => selectedOptions[id]);
-  return spiritHexPassives(active, classLevel);
+  return spiritHexPassives(additionalHexId ? [...active, additionalHexId] : active, classLevel);
 }
 
 export function spiritHexPassives(activeHexIds, classLevel) {

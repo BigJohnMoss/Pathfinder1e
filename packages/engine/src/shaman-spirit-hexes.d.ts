@@ -32,6 +32,7 @@ export function shamanPassiveHexes(
   shaman: CharacterClass | undefined,
   classLevel: number,
   selectedOptions: Record<string, string>,
+  additionalHexId?: string,
 ): ReturnType<typeof spiritHexPassives>;
 
 export function spiritHexPassives(
