@@ -59,3 +59,33 @@ test("Name-Keeper retains its primary spirit and learns new spirit magic and dai
   await expect(secondHex).toHaveValue("");
   await expect(regularHex).toHaveValue("shaman-spirit-hex-flame-curse");
 });
+
+test("Inherited Wayfinder casts an unprepared shaman spell once per day without a slot", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const openSpells = () => page.getByRole("tab", { name: "Spells", exact: true }).click();
+  const search = page.getByLabel("Search spells");
+  const cast = button("Cast Bless with Inherited Wayfinder");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-name-keeper");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await openSpells();
+  await search.fill("Bless");
+  await expect(button("Cast Bless")).toBeDisabled();
+  await cast.click();
+  await expect(page.getByLabel("Inherited Wayfinder result")).toContainText(
+    "Cast Bless from the inherited wayfinder without preparing it or consuming a spell slot.",
+  );
+  await expect(cast).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await openSpells();
+  await search.fill("Bless");
+  await expect(cast).toBeDisabled();
+  await button("Refresh day").first().click();
+  await expect(cast).toBeEnabled();
+});

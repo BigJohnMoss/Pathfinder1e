@@ -6,11 +6,14 @@
   "replacesText": "Class Skills; Spirit Animal; Spirit Magic; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and regular hexes, applies the exchanged class skills, and uses the Keeper Spirit Magic spell list. Versatile Hex grants one daily general or primary spirit hex from level 6 and a second from level 14. Inherited Wayfinder and Pathfinders Past require additional automation."
+    "Keeps the primary spirit and regular hexes, applies the exchanged class skills, and uses the Keeper Spirit Magic spell list. Versatile Hex grants one daily general or primary spirit hex from level 6 and a second from level 14. Inherited Wayfinder casts one Shaman spell per day without preparation or a spell slot. Losing the Wayfinder and Pathfinders Past are handled at the table."
   ],
   "classSkillAdditions": ["Knowledge (engineering)", "Knowledge (history)", "Linguistics"],
   "classSkillRemovals": ["Knowledge (nature)", "Knowledge (planes)", "Survival"],
   "modifiedFeatureIds": ["shaman-spirit-1"],
+  "resourceAdjustments": [
+    { "resourceId": "nameKeeperWayfinderSpell", "label": "Inherited Wayfinder", "unit": "use", "minimumLevel": 1, "base": 1 }
+  ],
   "replacements": [
     {
       "featureIds": [
