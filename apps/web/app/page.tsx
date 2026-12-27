@@ -4162,6 +4162,22 @@ export default function Home() {
           : undefined,
       }
       : undefined;
+  const nativeShamanSpellLevels = useMemo(() => new Map(spells.filter((spell) => spell.levelByClass.shaman !== undefined)
+    .map((spell) => [spell.id, spell.levelByClass.shaman])), [spells]);
+  const bondedObjectCastFor = (entry: CharacterClass) => {
+    if (entry.features.some(({ id }) => id === "arcanist-blade-adept-sword-bond-su-1")) {
+      return apgDailyResources.find(({ classId, id }) => classId === entry.id && id === "bladeAdeptSwordBondSpell");
+    }
+    if (gearMelded || !entry.features.some(({ id }) => id === "shaman-name-keeper-inherited-wayfinder-su-1")) return undefined;
+    const resource = apgDailyResources.find(({ classId, id }) => classId === entry.id && id === "nameKeeperWayfinderSpell");
+    return resource && {
+      ...resource,
+      label: "Inherited Wayfinder",
+      objectName: "inherited wayfinder",
+      accepts: (spell: CharacterSpell, level: number) =>
+        nativeShamanSpellLevels.get(spell.id) === level && abilities.wisdom >= 10 + level,
+    };
+  };
   const brineSpellCastRestriction = (entry: CharacterClass) => {
     if (!brineDragonActive || maneuverFeatIds.has("natural-spell")) return undefined;
     const divine = spellcastingTradition(entry) === "divine";
@@ -4238,7 +4254,7 @@ export default function Home() {
       requiredPreparedSchool={requiredPreparedSchool(characterClass)}
       spellAutomation={classSpellAutomation(characterClass, primaryClassLevel, effectiveSelectedOptionIds)}
       criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
-      bondedObjectCastResource={characterClass.features.some((feature) => feature.id === "arcanist-blade-adept-sword-bond-su-1") ? classDailyResources.find((resource) => resource.id === "bladeAdeptSwordBondSpell") : undefined}
+      bondedObjectCastResource={bondedObjectCastFor(characterClass)}
       abilityModifiers={combat.abilityModifiers}
       spellMastery={characterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
       activeEffects={activeEffects}
@@ -4322,7 +4338,7 @@ export default function Home() {
         requiredPreparedSchool={requiredPreparedSchool(secondaryCharacterClass)}
         spellAutomation={classSpellAutomation(secondaryCharacterClass, secondaryClassLevel, effectiveSelectedOptionIds)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
-        bondedObjectCastResource={secondaryCharacterClass.features.some((feature) => feature.id === "arcanist-blade-adept-sword-bond-su-1") ? classDailyResources.find((resource) => resource.id === "bladeAdeptSwordBondSpell") : undefined}
+        bondedObjectCastResource={bondedObjectCastFor(secondaryCharacterClass)}
         abilityModifiers={combat.abilityModifiers}
         spellMastery={secondaryCharacterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
         activeEffects={activeEffects}
@@ -4378,7 +4394,7 @@ export default function Home() {
         onReservoirPointsChange={updateReservoir}
         consumeSpells={consumeSpellsFor(extraActiveClass)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
-        bondedObjectCastResource={extraActiveClass.features.some((feature) => feature.id === "arcanist-blade-adept-sword-bond-su-1") ? classDailyResources.find((resource) => resource.id === "bladeAdeptSwordBondSpell") : undefined}
+        bondedObjectCastResource={bondedObjectCastFor(extraActiveClass)}
         onRefreshClassResources={() => {
           refreshTrackedClassResources(extraActiveClass.id);
           refreshReservoirFor(extraActiveClass.id);

@@ -111,7 +111,7 @@ export function ClassSpellbook({
   onReservoirPointsChange: (points: number) => void;
   consumeSpells?: ConsumeSpellsResource;
   criticalStrikeResource?: { maximum: number | null; used: number; onUsedChange: (used: number) => void };
-  bondedObjectCastResource?: { label: string; maximum: number | null; used: number; onUsedChange: (used: number) => void };
+  bondedObjectCastResource?: ComponentProps<typeof Spellbook>["bondedObjectCastResource"];
   onRefreshClassResources?: () => void;
   activeEffects?: ActiveEffect[];
   onAddEffect?: (effect: ActiveEffect) => void;

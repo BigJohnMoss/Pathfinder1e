@@ -143,7 +143,14 @@ export function Spellbook({
   requiredPreparedSchool?: string;
   spellAutomation?: PreparedSpellAutomation;
   criticalStrikeResource?: { maximum: number | null; used: number; onUsedChange: (used: number) => void };
-  bondedObjectCastResource?: { label: string; maximum: number | null; used: number; onUsedChange: (used: number) => void };
+  bondedObjectCastResource?: {
+    label: string;
+    maximum: number | null;
+    used: number;
+    onUsedChange: (used: number) => void;
+    objectName?: string;
+    accepts?: (spell: Spell, level: number) => boolean;
+  };
   abilityModifiers?: Partial<Record<AbilityName, number>>;
   spellMastery?: { limit: number; selectedIds: string[]; catalogue: Spell[]; onChange: (spellIds: string[]) => void };
   activeEffects?: ActiveEffect[];
@@ -430,11 +437,15 @@ export function Spellbook({
     onAddEffect?.({ id: `critical-strike-${Date.now()}-${Math.random()}`, name: `${spellAutomation!.criticalStrike!.label}: ${spell.name}`, target: "self", bonus: 0, description, roundsRemaining: 1 });
     setSpellstrikeResult(description);
   };
+  const bondedObjectCastEligible = (spell: Spell, level: number) =>
+    Boolean(bondedObjectCastResource && (bondedObjectCastResource.accepts?.(spell, level) ?? true));
   const useBondedObjectCast = (spell: Spell, level: number) => {
-    if (!canAttemptCast(spell) || !bondedObjectCastResource || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
+    if (!canAttemptCast(spell) || !bondedObjectCastResource || !bondedObjectCastEligible(spell, level)
+      || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
+    setBondedObjectCastResult("");
     bondedObjectCastResource.onUsedChange(bondedObjectCastResource.used + 1);
     if (!resolveSpellCasting(spell, level)) return;
-    setBondedObjectCastResult(`Cast ${spell.name} from the bonded blade without preparing it or consuming a spell slot.`);
+    setBondedObjectCastResult(`Cast ${spell.name} from the ${bondedObjectCastResource.objectName ?? "bonded blade"} without preparing it or consuming a spell slot.`);
   };
   const useFastHealing = () => {
     if (
@@ -1136,7 +1147,7 @@ export function Spellbook({
                             {spiritAnimalCastButton(spell, level, prepared > 0 && canCast)}
                             {spellstrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Spellstrike`} disabled={!canCast} onClick={() => useSpellstrike(spell, level)}>Spellstrike</button>}
                             {criticalStrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Critical Strike`} disabled={!canCast || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum)} onClick={() => useCriticalStrike(spell, level)}>Critical Strike</button>}
-                            {bondedObjectCastResource && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!castingAllowed || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
+                            {bondedObjectCastResource && bondedObjectCastEligible(spell, level) && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!castingAllowed || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
                             {conversionEligible && <button type="button" aria-label={`Cast ${spell.name} with ${preparedConversion!.label}`} title={conversionBlocked ? `Blocked while ${preparedConversion!.blockedByActiveEffectName} is active.` : preparedConversion!.restriction} disabled={!castingAllowed || conversionSourceLevel === undefined || conversionBlocked} onClick={castPreparedConversion}>{preparedConversion!.label}</button>}
                             {armamentRules && <div className="signature-techniques">
                               {maximumEnhancementBonus > baseEnhancementBonus && <label>Enhancement<select aria-label={`${spell.name} enhancement bonus`} value={armamentEnhancementBonus} onChange={(event) => setArmamentEnhancementBonuses((current) => ({ ...current, [spell.id]: Number(event.target.value) }))}>{Array.from({ length: maximumEnhancementBonus - baseEnhancementBonus + 1 }, (_, index) => baseEnhancementBonus + index).map((bonus) => <option key={bonus} value={bonus}>+{bonus}</option>)}</select></label>}
