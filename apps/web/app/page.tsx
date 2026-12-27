@@ -127,6 +127,7 @@ import { useArchetypeCatalogue } from "./use-archetype-catalogue";
 import { useSpellCatalogue } from "./use-spell-catalogue";
 import {
   abilityBoostCount,
+  abilityModifiers,
   abilityNames,
   apgClassResourceMaximums,
   archetypeArmorConditionedBenefits,
@@ -4002,6 +4003,7 @@ export default function Home() {
   const speakerPhantomTouch = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerPhantomTouch");
   const speakerEraseTime = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerEraseTime");
   const speakerShield = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritShieldHours");
+  const speakerKnowledge = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerKnowledgeOfAges");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -5364,11 +5366,7 @@ export default function Home() {
       normalizeClassResourcesByClass(
         draft.classResourceUsesByClass,
         draft.classLevels,
-        {
-          constitution: Math.floor((draftAbilities.constitution - 10) / 2),
-          intelligence: Math.floor((draftAbilities.intelligence - 10) / 2),
-          charisma: Math.floor((draftAbilities.charisma - 10) / 2),
-        },
+        abilityModifiers(draftAbilities),
         Object.fromEntries(draft.classLevels.map(({ classId }) => [classId, draftArchetypes(classId)])),
         Object.fromEntries(draft.classLevels.map(({ classId, level: classLevel }) => [classId, { selectedOptionIds: Object.values(draft.selectedOptions), casterLevel: draftEffectiveSpellcastingLevels[classId] ?? classLevel }])),
       ),
@@ -6458,6 +6456,7 @@ export default function Home() {
                   ...selectedWildEmpathyChecks,
                 ]}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
+                knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
                 movementAcrobatics={{
                   fullSpeedPenalty: progression.features.some(({ id }) => id === "monk-underfoot-adept-improved-underfoot-grace-ex-5") ? 0
                     : progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-grace-ex-1") ? 5 : 10,
