@@ -85,6 +85,7 @@ export function ClassSpellbook({
   inventory = [],
   grappleCasting,
   unconsciousFromNonlethal,
+  spellCastRestriction,
   spiritAnimalCasting,
   arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
     spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
@@ -116,6 +117,7 @@ export function ClassSpellbook({
   onAddEffect?: (effect: ActiveEffect) => void;
   onRemoveEffectByName?: (name: string) => void;
   inventory?: InventoryEntry[];
+  spellCastRestriction?: ComponentProps<typeof Spellbook>["spellCastRestriction"];
   grappleCasting?: { condition: GrappleCondition; bonus: number };
   unconsciousFromNonlethal?: boolean;
   spiritAnimalCasting?: SpiritAnimalCasting;
@@ -256,6 +258,7 @@ export function ClassSpellbook({
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}
+    spellCastRestriction={spellCastRestriction}
     spiritAnimalCasting={spiritAnimalCasting}
   />;
   return <Spellbook
@@ -275,6 +278,7 @@ export function ClassSpellbook({
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}
+    spellCastRestriction={spellCastRestriction}
     spiritAnimalCasting={spiritAnimalCasting}
   />;
 }

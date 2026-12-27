@@ -1,13 +1,26 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
-import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/index.js";
 
 export const brineDragonFeatureId = "shaman-deep-shaman-brine-dragon-form-su-16";
 export const brineDragonPrefix = "brine-dragon-form-";
 export const brineBreathUsedId = "brine-dragon-breath-used";
 export const brineBreathCooldownId = "brine-dragon-breath-cooldown";
 const roundsPerHour = 60 * roundsPerMinute;
+const currencyInGold: Record<string, number> = { cp: 0.01, sp: 0.1, gp: 1, pp: 10 };
+
+export function brineSpellBlockReason(spell: CharacterSpell, divine: boolean, eschewMaterials: boolean) {
+  const materials = (spell.components ?? []).filter((component) =>
+    /^M\b/.test(component.trim()) && !(divine && /^M\/DF\b/.test(component.trim())));
+  if (!materials.length) return;
+  const costly = materials.some((component) =>
+    [...component.matchAll(/([\d,]+(?:\.\d+)?)\s*(cp|sp|gp|pp)\b(\s*(?:\/|per\b))?/gi)].some(([, amount, currency, scales]) =>
+      Number(amount.replaceAll(",", "")) * currencyInGold[currency.toLowerCase()] > 1 || Boolean(scales)));
+  if (!eschewMaterials || costly) return costly
+    ? "This spell needs costly material components that are melded into Brine Dragon Form."
+    : "This spell needs material components. Eschew Materials can replace minor components.";
+}
 
 const forms = [
   { size: "medium", level: 16, strength: 4, constitution: 2, naturalArmor: 4, fly: 60, darkvision: 60, blindsense: 0, dr: 0, acidImmune: false },

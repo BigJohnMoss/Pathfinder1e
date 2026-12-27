@@ -36,7 +36,7 @@ import { WitchDoctorCounterCurse, WitchDoctorCounteringHex } from "./witch-docto
 import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
-import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks } from "./brine-dragon-form";
+import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks, brineSpellBlockReason } from "./brine-dragon-form";
 import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.js";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
@@ -4154,12 +4154,19 @@ export default function Home() {
           : undefined,
       }
       : undefined;
+  const brineSpellCastRestriction = (entry: CharacterClass) => {
+    if (!brineDragonActive || maneuverFeatIds.has("natural-spell")) return undefined;
+    const divine = spellcastingTradition(entry) === "divine";
+    const eschew = maneuverFeatIds.has("eschew-materials") || progression.features.some(({ name }) => /^Eschew Materials\b/i.test(name));
+    return (spell: CharacterSpell) => brineSpellBlockReason(spell, divine, eschew);
+  };
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
+      spellCastRestriction={brineSpellCastRestriction(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4192,6 +4199,7 @@ export default function Home() {
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
+      spellCastRestriction={brineSpellCastRestriction(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -4238,6 +4246,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
+        spellCastRestriction={brineSpellCastRestriction(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4272,6 +4281,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
+        spellCastRestriction={brineSpellCastRestriction(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -4333,6 +4343,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
+        spellCastRestriction={brineSpellCastRestriction(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
@@ -6537,6 +6548,7 @@ export default function Home() {
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
+                  spellCastRestriction={brineSpellCastRestriction(spiritShaman)}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
                 />}
