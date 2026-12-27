@@ -52,6 +52,7 @@ import { fluidMagicSpellPrefix, grimoireSpellPrefix, occultGrimoireFeatureId, pa
 import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathfindersPastWeaponProficiencies } from "./pathfinders-past";
 import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
 import { WanderingRitual, wanderingRitualPrefix } from "./wandering-ritual";
+import { SecondThroneScarab, payForScarab, readSecondThroneScarab, scarabDefenseBonus, secondThroneScarabFeatureId, writeSecondThroneScarab } from "./second-throne-scarab";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -1982,6 +1983,10 @@ export default function Home() {
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
   );
+  const scarabAvailable = shamanClassLevel >= 4 && spiritShaman?.features.some(({ id }) => id === secondThroneScarabFeatureId);
+  const scarabMaximumHp = Math.max(1, Math.floor(combat.averageHitPoints / 2));
+  const scarab = scarabAvailable ? readSecondThroneScarab(selectedOptions, scarabMaximumHp) : undefined;
+  const scarabReplacementPayment = scarab && (scarab.status === "lost" || scarab.status === "destroyed") ? payForScarab(coins) : undefined;
   const selectedArchetypeSkillBonuses = useMemo(
     () => archetypeSkillBonuses(allSelectedArchetypes, classLevelMap, combat.abilityModifiers),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers],
@@ -6124,6 +6129,9 @@ export default function Home() {
                   ...selectedArchetypeArmorBenefits.conditionalModifiers,
                   ...selectedArchetypeSkillBonuses.conditionalModifiers,
                   ...oracleCurse.conditionalModifiers,
+                  ...(scarab?.status === "worn" && !gearMelded ? [{
+                    label: "Armor Class", bonus: scarabDefenseBonus, condition: "against sneak attacks or attacks of opportunity", source: "Scarab of the Second Throne",
+                  }] : []),
                 ]}
               >
                 {(maneuverFeatIds.has("nimble-moves") || maneuverFeatIds.has("acrobatic-steps")) &&
@@ -6754,6 +6762,15 @@ export default function Home() {
                   {grimoireBlockReason && <p>{grimoireBlockReason}</p>}
                 </article>
               </section>}
+              {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
+                canPay={Boolean(scarabReplacementPayment)}
+                onChange={(next) => setSelectedOptions((current) => writeSecondThroneScarab(current, next))}
+                onReplace={(next) => {
+                  if (!scarabReplacementPayment) return;
+                  setCoins(scarabReplacementPayment);
+                  setSelectedOptions((current) => writeSecondThroneScarab(current, next));
+                }}
+              />}
               {wanderingRitualUses && <WanderingRitual spirits={spiritOptions} primary={selectedShamanSpirits.primary}
                 active={wanderingRitual} resource={wanderingRitualUses}
                 onStart={(spirit) => {
