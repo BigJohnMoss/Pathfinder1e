@@ -2,6 +2,7 @@ import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { brineDragonPrefix, brineFormPaused, resumeBrineSurfaceTime } from "./brine-dragon-form";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
+import { primalBlessingEffectPrefix } from "./primal-blessing";
 import { magicalExpertiseStudyPrefix } from "./visionary-expertise";
 import { splitNonlethalDamage } from "../../../packages/engine/src/nonlethal-damage.js";
 import { resolveStabilizationCheck, stabilizationDC, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
@@ -2014,7 +2015,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </button>}
     {effects.some(({ daysRemaining }) => daysRemaining) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
-        if (effect.id.startsWith(ritualHexFatiguePrefix)) return [];
+        if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix)) return [];
         if (!effect.daysRemaining) return [effect];
         return effect.daysRemaining > 1 ? [{ ...effect, daysRemaining: effect.daysRemaining - 1 }] : [];
       }))}>Advance day for active effects</button>}

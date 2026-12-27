@@ -51,3 +51,52 @@ test("Primal Warden keeps its spirit and familiar and rolls a daily resistance",
   await expect(combo("Hex level 10")).toBeVisible();
   await expect(combo("Hex level 12")).toHaveCount(0);
 });
+
+test("Primal Blessing tracks recipient range, daily lockout and greater effects", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const blessing = page.getByRole("region", { name: "Primal Blessing", exact: true });
+  const result = page.getByLabel("Primal Blessing result", { exact: true });
+  const self = blessing.getByRole("checkbox", { name: "Bless yourself", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-primal-warden");
+  await level.fill("3");
+  await tab("Actions");
+  await expect(blessing).toHaveCount(0);
+  await level.fill("4");
+  const basic = button("Use Primal Blessing (1d4)");
+  await page.getByLabel("Blessing recipient").fill("Morgan");
+  await page.getByLabel("Recipient distance in feet").fill("31");
+  await expect(basic).toBeDisabled();
+  await page.getByLabel("Recipient distance in feet").fill("30");
+  await page.evaluate(() => { Math.random = () => 0.1; });
+  await basic.click();
+  await expect(result).toContainText("–2 on attack rolls");
+  await expect(basic).toBeDisabled();
+  await page.getByLabel("Blessing recipient").fill(" MORGAN ");
+  await expect(basic).toBeDisabled();
+
+  await self.check();
+  await page.evaluate(() => { Math.random = () => 0.6; });
+  await basic.click();
+  await expect(result).toContainText("+20 ft.");
+  await expect(page.getByLabel("Land speed calculation")).toContainText("Primal Blessing");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await self.check();
+  await expect(basic).toBeDisabled();
+  await expect(page.getByLabel("Land speed calculation")).toContainText("Primal Blessing");
+  await button("Advance day for active effects").click();
+  await expect(page.getByLabel("Land speed calculation")).not.toContainText("Primal Blessing");
+  await level.fill("12");
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await button("Use Primal Blessing (1d6)").click();
+  await expect(result).toHaveText("You: Haste for 12 rounds.");
+  await expect(page.getByLabel("Land speed calculation")).toContainText("Haste");
+});
