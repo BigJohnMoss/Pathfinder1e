@@ -1,5 +1,5 @@
 import type { AbilityName } from "../../../packages/types/src/index.js";
-type SkillEntry = { name: string; ability: AbilityName; ranks: number; effectiveRanks?: number; total: number; isClassSkill: boolean };
+type SkillEntry = { name: string; ability: AbilityName; ranks: number; effectiveRanks?: number; total: number; isClassSkill: boolean; usableUntrained?: boolean };
 
 const labels: Record<AbilityName, string> = { strength: "Strength", dexterity: "Dexterity", constitution: "Constitution", intelligence: "Intelligence", wisdom: "Wisdom", charisma: "Charisma" };
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
@@ -20,7 +20,7 @@ export function SkillAllocation({ skills, allocatedRanks, totalRanks, maximumRan
       </div>
     </div>
     <div className="skill-list">{skills.map((skill) => <label key={skill.name}>
-      <span className="skill-name">{skill.name}<small>{labels[skill.ability]}</small></span>
+      <span className="skill-name">{skill.name}<small>{labels[skill.ability]}{skill.usableUntrained && " · usable untrained"}</small></span>
       <span className="skill-rank"><small>Ranks</small><input aria-label={`${skill.name} ranks`} type="number" min="0" max={maximumRanksPerSkill} value={skill.ranks} onChange={(event) => onRankChange(skill.name, Number(event.target.value))} />
         {skill.effectiveRanks !== undefined && skill.effectiveRanks > skill.ranks && <small aria-label={`${skill.name} effective ranks`}>{skill.effectiveRanks} effective</small>}
       </span>
