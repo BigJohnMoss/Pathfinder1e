@@ -18,7 +18,7 @@ import { hauntedCurseSpells } from "../../../packages/engine/src/oracle-curses.j
 import { oracleCureInflictSpells } from "../../../packages/engine/src/oracle-spellcasting.js";
 import type { AbilityScores, ActiveEffect, CharacterClass, CharacterOption, CharacterSpell, GrappleCondition } from "../../../packages/types/src/index.js";
 import { equippedArcaneSpellFailureChance, type InventoryEntry } from "./equipment-panel";
-import { concentrationCasterLevel } from "./grapple-casting";
+import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 
 type SpellTraitBonuses = Record<string, { casterLevel: number; metamagicLevelAdjustment: number }>;
 
@@ -118,7 +118,7 @@ export function ClassSpellbook({
   onRemoveEffectByName?: (name: string) => void;
   inventory?: InventoryEntry[];
   spellCastRestriction?: ComponentProps<typeof Spellbook>["spellCastRestriction"];
-  grappleCasting?: { condition: GrappleCondition; bonus: number };
+  grappleCasting?: { condition: GrappleCondition; bonus: number; bondedObject?: GrappleCastingRules["bondedObject"] };
   unconsciousFromNonlethal?: boolean;
   spiritAnimalCasting?: SpiritAnimalCasting;
   arcaneSpellFailureChance?: number;
@@ -131,6 +131,7 @@ export function ClassSpellbook({
     condition: grappleCasting.condition,
     modifier: casterLevel + calculateAbilityModifiers(abilities)[castingAbility] + grappleCasting.bonus,
     divine: spellcastingTradition(characterClass) === "divine",
+    bondedObject: grappleCasting.bondedObject,
   };
   const spontaneous = spellcasting?.castingType === "spontaneous";
   const preparedCasting = useMemo(() => spellcasting && !spontaneous ? spellcastingProgression(characterClass, classLevel, { abilityScore }) : null, [abilityScore, characterClass, classLevel, spellcasting, spontaneous]);
