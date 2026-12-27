@@ -37,6 +37,7 @@ import { VisionaryExpertise } from "./visionary-expertise";
 import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./possessed-shaman";
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks } from "./brine-dragon-form";
+import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.js";
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
@@ -1852,6 +1853,7 @@ export default function Home() {
   const improvedAcidResistance = shaitanAcidResistance > racialAcidResistance;
   const deepEnvironment = selectedOptions["shaman-deep-environment"] ?? "dry";
   const deepSubmerged = deepShaman && deepEnvironment === "submerged";
+  const deepImpact = deepSubmerged && shamanClassLevel >= 11;
   const deepWaveLevelBonus = deepShaman && effectiveSelectedOptionIds.includes("shaman-spirit-hex-crashing-waves")
     ? shamanClassLevel >= 8 ? 2 : 1 : 0;
   const greaterSpirits = greaterSpiritPowers({
@@ -4547,6 +4549,7 @@ export default function Home() {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
       ...attack,
+      ...(deepImpact ? { impact: true, damage: impactWeaponDamage(attack.damage, combatSize) } : {}),
       proficientOnlyWithBludgeoning: bludgeoningOnlyWeaponIds.has(attack.id),
       attack: attack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone) + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
       maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier,
@@ -6347,7 +6350,7 @@ export default function Home() {
                   <option value="dry">Out of water</option><option value="surface">In water at the surface</option><option value="submerged">Underwater</option>
                 </select></label>
                 {shamanClassLevel >= 8 && deepEnvironment !== "dry" && <p>Fluid Mastery grants 30 feet of tremorsense.</p>}
-                {shamanClassLevel >= 11 && deepSubmerged && <p>Your held weapons gain Impact while underwater. Apply the weapon damage adjustment at the table.</p>}
+                {deepImpact && <p>Your held weapons gain Impact while underwater.</p>}
               </article></section>}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
