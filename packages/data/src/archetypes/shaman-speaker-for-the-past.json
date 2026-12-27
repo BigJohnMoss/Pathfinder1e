@@ -6,23 +6,36 @@
   "replacesText": "Spirit Familiar; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level for spells without a cleric level, preserving existing lower Shaman levels. Revelation choices and contemplation timing are handled at the table."
   ],
+  "classSkillAdditions": ["Linguistics", "Knowledge (history)", "Knowledge (local)", "Perception", "Use Magic Device"],
+  "spellListAdditions": {
+    "unseen-servant": 1,
+    "memory-lapse": 1,
+    "spiritual-weapon": 2,
+    "gentle-repose": 2,
+    "heroism": 3,
+    "sands-of-time": 3,
+    "later-spell-spiritual-ally": 4,
+    "threefold-aspect": 4,
+    "telekinesis": 5,
+    "permanency": 5,
+    "heroism-greater": 6,
+    "contingency": 6,
+    "ethereal-jaunt": 7,
+    "disintegrate": 7,
+    "vision": 7,
+    "temporal-stasis": 8,
+    "astral-projection": 9,
+    "time-stop": 9
+  },
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
+        "shaman-spirit-animal-1",
         "shaman-wandering-spirit-4",
-        "shaman-hex-2",
-        "shaman-hex-4",
         "shaman-wandering-hex-6",
-        "shaman-hex-8",
-        "shaman-hex-10",
-        "shaman-hex-12",
-        "shaman-wandering-hex-14",
-        "shaman-hex-16",
-        "shaman-hex-18",
-        "shaman-hex-20"
+        "shaman-wandering-hex-14"
       ],
       "features": [
         {
