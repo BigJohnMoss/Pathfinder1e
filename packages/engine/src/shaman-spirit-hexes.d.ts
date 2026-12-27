@@ -6,6 +6,7 @@ export const unswornWanderingSpiritId: string;
 export const unswornSecondSpiritId: string;
 export const unswornAnimalBonusId: string;
 export const unswornMinorSpiritId: string;
+export const unswornBondIds: string[];
 export const deepSpiritFeatureId: string;
 export const wavesSpiritId: string;
 export const deepShamanAnimalIds: ReadonlySet<string>;
@@ -41,6 +42,10 @@ export function normalizeShamanChoices(
 export function unswornMinorHexSlots(shaman: CharacterClass | undefined, classLevel: number): Array<{
   level: number; id: string; pendingId: string;
 }>;
+export function unswornPendingBondId(id: string): string;
+export function unswornBondsForPreparation(
+  shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>,
+): Record<string, string>;
 export function unswornMinorHexOptions(
   shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>,
   shamanHexes: CharacterOption[], witchHexes: CharacterOption[],

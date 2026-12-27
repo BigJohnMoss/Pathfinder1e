@@ -5,6 +5,8 @@ export const unswornWanderingSpiritId = "shaman-unsworn-shaman-wandering-spirit-
 export const unswornSecondSpiritId = "shaman-unsworn-shaman-second-wandering-spirit-6";
 export const unswornAnimalBonusId = "shaman-unsworn-shaman-spirit-animal-2";
 export const unswornMinorSpiritId = "shaman-unsworn-shaman-minor-spirit-su-1";
+export const unswornBondIds = [unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId];
+const pendingBondPrefix = "unsworn-pending-bond-";
 const minorHexPrefix = "unsworn-minor-hex-";
 const pendingMinorHexPrefix = "unsworn-pending-minor-hex-";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
@@ -91,6 +93,28 @@ export function unswornMinorHexSlots(shaman, classLevel) {
   }));
 }
 
+export function unswornPendingBondId(id) {
+  return `${pendingBondPrefix}${id}`;
+}
+
+export function unswornBondsForPreparation(shaman, classLevel, selectedOptions) {
+  const choices = { ...selectedOptions };
+  for (const id of unswornBondIds) {
+    const pendingId = unswornPendingBondId(id);
+    if (!shaman?.features.some((entry) => entry.id === id && entry.level <= classLevel)) {
+      delete choices[id];
+    } else if (pendingId in choices) {
+      choices[id] = choices[pendingId];
+    }
+    delete choices[pendingId];
+  }
+  const { wandering, wanderingSecond } = shamanSpirits(shaman, classLevel, choices);
+  if (!wanderingSecond) delete choices[unswornSecondSpiritId];
+  if (!choices[unswornAnimalBonusId] || ![wandering, wanderingSecond].includes(choices[unswornAnimalBonusId]))
+    delete choices[unswornAnimalBonusId];
+  return choices;
+}
+
 export function unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes) {
   const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
   const shamanOptions = shamanHexes.filter((option) => {
@@ -109,6 +133,8 @@ function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanH
   if (!minorChoiceIds.length) return selectedOptions;
   const slots = unswornMinorHexSlots(shaman, classLevel);
   const allowed = new Set(unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes).map(({ id }) => id));
+  const projected = unswornBondsForPreparation(shaman, classLevel, selectedOptions);
+  const pendingAllowed = new Set(unswornMinorHexOptions(shaman, classLevel, projected, shamanHexes, witchHexes).map(({ id }) => id));
   const current = Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !minorChoiceIds.includes(id)));
   const active = new Set();
   const next = new Set();
@@ -119,7 +145,7 @@ function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanH
       active.add(activeHex);
     }
     const pending = selectedOptions[pendingId];
-    if (allowed.has(pending) && !next.has(pending) && !slots.some((slot) => slot.id !== id && selectedOptions[slot.id] === pending)) {
+    if (pendingAllowed.has(pending) && !next.has(pending) && !slots.some((slot) => slot.id !== id && selectedOptions[slot.id] === pending)) {
       current[pendingId] = pending;
       next.add(pending);
     }
@@ -128,14 +154,15 @@ function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanH
 }
 
 export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexes, witchHexes = []) {
-  if ([unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId].some((id) => id in selectedOptions)) {
-    const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
-    const choices = { ...selectedOptions };
-    const active = shaman?.features.some(({ id, level }) => id === unswornWanderingSpiritId && level <= classLevel);
-    if (!active) delete choices[unswornWanderingSpiritId];
-    if (!spirits.wanderingSecond) delete choices[unswornSecondSpiritId];
-    if (!active || !choices[unswornAnimalBonusId] || ![spirits.wandering, spirits.wanderingSecond].includes(choices[unswornAnimalBonusId]))
-      delete choices[unswornAnimalBonusId];
+  if (unswornBondIds.some((id) => id in selectedOptions || unswornPendingBondId(id) in selectedOptions)) {
+    const pending = new Set(unswornBondIds.map(unswornPendingBondId));
+    const active = Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !pending.has(id)));
+    const choices = unswornBondsForPreparation(shaman, classLevel, active);
+    for (const id of unswornBondIds) {
+      const pendingId = unswornPendingBondId(id);
+      if (pendingId in selectedOptions && shaman?.features.some((entry) => entry.id === id && entry.level <= classLevel))
+        choices[pendingId] = selectedOptions[pendingId];
+    }
     selectedOptions = choices;
   }
   selectedOptions = normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, hexes, witchHexes);
