@@ -58,6 +58,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
+import { SpeakerContemplation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -429,6 +430,7 @@ const nameKeeperWayfinderFeature = "shaman-name-keeper-inherited-wayfinder-su-1"
 const wayfinderUnavailableId = "shaman-name-keeper-wayfinder-unavailable";
 const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteries")?.options
   .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
+const speakerRevelationOptions = optionGroups.find(({ id }) => id === speakerRevelationGroupId)?.options ?? [];
 const witchPatronFromOptions = (
   selectedClassId: string,
   options: Record<string, string>,
@@ -800,6 +802,7 @@ export default function Home() {
     [additionalCharacterClasses, characterClass],
   );
   const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const speakerForThePast = spiritShaman?.features.some(({ id }) => id === speakerMysteriesFeatureId);
   const unstableCasting = spiritShaman?.features.some(({ id }) => id === unstableCastingFeatureId);
   const nameKeeper = spiritShaman?.features.some(({ id }) => id === "shaman-name-keeper-versatile-hex-su-6") ?? false;
   const benefactorEthos = spiritShaman?.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1") ?? false;
@@ -820,7 +823,8 @@ export default function Home() {
       storedSelectedOptions,
     );
     const shamanChoices = archetypeCatalogueLoaded || !allSelectedArchetypes.some(({ classId }) => classId === "shaman")
-      ? normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes)
+      ? normalizeSpeakerRevelations(spiritShaman, shamanClassLevel,
+        normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes), speakerRevelationOptions)
       : choices;
     const guidedChoices = normalizeSpiritGuideChoices(shamanChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
     const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
@@ -2836,7 +2840,8 @@ export default function Home() {
               ? baseOptions.filter((option) => (option as CharacterOption).repeatable || option.id === selectedOptions[feature.id] || !Object.entries(selectedOptions).some(([featureId, optionId]) => featureId !== feature.id && optionId === option.id))
               : baseOptions;
     const eligibleOptions = (options as CharacterOption[]).filter(
-      (option) => !option.spellId || !unavailableAncestrySpellIds.has(option.spellId),
+      (option) => (!option.spellId || !unavailableAncestrySpellIds.has(option.spellId))
+        && (feature.optionGroupId !== speakerRevelationGroupId || option.minimumLevel <= feature.level),
     );
     const levelAwareOptions = eligibleOptions.map((option) => {
       const richOption = option;
@@ -6822,6 +6827,9 @@ export default function Home() {
                 resistance={primalAnimalResistance}
                 onRoll={(resistance) => setSelectedOptions((current) => primalSpiritResistance(current[primalSpiritResistanceId])
                   ? current : { ...current, [primalSpiritResistanceId]: resistance })}
+              />}
+              {speakerForThePast && <SpeakerContemplation time={selectedOptions[speakerContemplationOptionId]}
+                onChange={(time) => setSelectedOptions((current) => ({ ...current, [speakerContemplationOptionId]: time }))}
               />}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
