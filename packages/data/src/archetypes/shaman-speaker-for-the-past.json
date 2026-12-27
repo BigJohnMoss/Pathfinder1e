@@ -6,7 +6,7 @@
   "replacesText": "Spirit Familiar; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Speed or Slow Time shares a daily pool and applies self-targeted Haste. Time Hop tracks daily distance and willing passengers. Other revelations still need action automation."
+    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Speed or Slow Time shares a daily pool and applies self-targeted Haste. Time Hop tracks daily distance and willing passengers. Temporal Celerity presents a choice of two or three initiative rolls and explains surprise round order. Other revelations still need action automation."
   ],
   "classSkillAdditions": ["Linguistics", "Knowledge (history)", "Knowledge (local)", "Perception", "Use Magic Device"],
   "spellListAdditions": {

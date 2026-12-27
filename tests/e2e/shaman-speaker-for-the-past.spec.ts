@@ -139,3 +139,49 @@ test("Speaker for the Past spends shared time magic and passenger distance", asy
   await expect(speed).toContainText("3 of 3 uses remaining");
   await expect(hop).toContainText("170 of 170 ft. remaining");
 });
+
+test("Temporal Celerity lets the shaman choose which initiative roll to keep", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const initiative = page.getByRole("button", { name: /^Initiative roll, modifier/ });
+  const choices = page.getByRole("group", { name: "Choose an initiative result", exact: true });
+  const surprise = page.getByText("Temporal Celerity lets you act in the surprise round.", { exact: false });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Dexterity base score").fill("10");
+  await level.fill("4");
+  await tab("Actions");
+  await initiative.click();
+  await expect(choices).toHaveCount(0);
+  await button("Clear rolls").click();
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-temporal-celerity");
+  await tab("Actions");
+  await expect(surprise).toHaveCount(0);
+  await page.evaluate(() => {
+    const dice = [0.1, 0.5];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await initiative.click();
+  await expect(initiative).toBeDisabled();
+  await expect(choices.getByRole("button")).toHaveCount(2);
+  await button("Keep roll 1 (3 on d20, total 3)").click();
+  await expect(page.getByLabel("Initiative total")).toHaveText("3");
+  await expect(page.getByText("Temporal Celerity · Kept 3", { exact: true })).toBeVisible();
+
+  await level.fill("7");
+  await expect(surprise).toContainText("act last in that round");
+  await level.fill("11");
+  await page.evaluate(() => {
+    const dice = [0.1, 0.5, 0.8];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await initiative.click();
+  await expect(choices.getByRole("button")).toHaveCount(3);
+  await button("Keep roll 3 (17 on d20, total 17)").click();
+  await expect(page.getByLabel("Initiative total").first()).toHaveText("17");
+});
