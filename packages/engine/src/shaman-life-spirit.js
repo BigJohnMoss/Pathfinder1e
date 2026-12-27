@@ -7,10 +7,11 @@ export const quickHealingUsedId = "shaman-life-spirit-quick-healing-used";
 export function shamanLifeSpirit(spirits, shamanLevel, charismaModifier) {
   const primary = spirits.primary === lifeSpiritId;
   const wandering = spirits.wandering === lifeSpiritId;
-  if ((!primary && !wandering) || shamanLevel < (primary ? 1 : 4)) return undefined;
-  const greater = shamanLevel >= (primary ? 8 : spirits.wanderingGreaterAt ?? 12);
-  const trueSpirit = shamanLevel >= (primary ? 16 : spirits.wanderingTrueAt ?? 20);
-  const suppressChannel = !primary && spirits.suppressWanderingAbility;
+  const second = spirits.wanderingSecond === lifeSpiritId;
+  if ((!primary && !wandering && !second) || shamanLevel < (primary ? 1 : second ? 6 : spirits.wanderingStartAt ?? 4)) return undefined;
+  const greater = shamanLevel >= (primary ? 8 : second ? spirits.wanderingSecondGreaterAt ?? Infinity : spirits.wanderingGreaterAt ?? 12);
+  const trueSpirit = shamanLevel >= (primary ? 16 : second ? spirits.wanderingSecondTrueAt ?? Infinity : spirits.wanderingTrueAt ?? 20);
+  const suppressChannel = !primary && wandering && spirits.suppressWanderingAbility;
   if (suppressChannel && !greater && !trueSpirit) return undefined;
   const progression = lifeSpiritProgression(shamanLevel, charismaModifier, { greater, trueSpirit });
   return suppressChannel ? { ...progression, usesPerDay: 0, suppressChannel: true } : progression;

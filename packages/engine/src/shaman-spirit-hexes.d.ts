@@ -2,15 +2,22 @@ import type { CharacterClass, CharacterOption } from "../../types/src/index.js";
 export const visionaryWanderingSpiritId: string;
 export const reciprocalResonanceFeatureId: string;
 export const wanderingRitualFeatureId: string;
+export const unswornWanderingSpiritId: string;
+export const unswornSecondSpiritId: string;
+export const unswornAnimalBonusId: string;
 export const deepSpiritFeatureId: string;
 export const wavesSpiritId: string;
 export const deepShamanAnimalIds: ReadonlySet<string>;
 export type ShamanSpiritBonds = {
   primary?: string;
   wandering?: string;
+  wanderingSecond?: string;
   suppressWanderingAbility?: boolean;
+  wanderingStartAt?: number;
   wanderingGreaterAt?: number;
   wanderingTrueAt?: number;
+  wanderingSecondGreaterAt?: number;
+  wanderingSecondTrueAt?: number;
 };
 export function shamanSpirits(shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>): ShamanSpiritBonds;
 export function shamanHexMatchesSpirit(

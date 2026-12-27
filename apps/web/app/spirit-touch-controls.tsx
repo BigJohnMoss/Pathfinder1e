@@ -30,7 +30,8 @@ export function spiritTouchPowers(
 ) {
   const bonds = [
     { spirit: shamanSpirits.primary, classId: "shaman", level: shamanLevel, minimum: 1 },
-    { spirit: shamanSpirits.suppressWanderingAbility ? undefined : shamanSpirits.wandering, classId: "shaman", level: shamanLevel, minimum: 4 },
+    { spirit: shamanSpirits.suppressWanderingAbility ? undefined : shamanSpirits.wandering, classId: "shaman", level: shamanLevel, minimum: shamanSpirits.wanderingStartAt ?? 4 },
+    { spirit: shamanSpirits.wanderingSecond, classId: "shaman", level: shamanLevel, minimum: 6 },
     { spirit: oracleSpirit, classId: "oracle", level: oracleLevel, minimum: 7 },
   ] as const;
   const powers = bonds.flatMap(({ spirit, classId, level, minimum }) => {

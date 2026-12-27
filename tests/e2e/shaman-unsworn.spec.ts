@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+
+test("an Unsworn Shaman shares Spirit Magic slots across distinct wandering spirits and chooses the animal's boon", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const companion = page.locator(".companion-card");
+  const spirit = combo("Wandering Spirit level 2");
+  const secondSpirit = combo("Second Wandering Spirit level 6");
+  const boon = combo("Spirit Animal Bonus level 2");
+  const choice = (spiritId: string) => `option[value="shaman-spirit-${spiritId}"]`;
+  const ability = (name: string) => page.getByRole("region", { name: `${name} (Shaman)`, exact: true });
+  const magic = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  const cast = (name: string) => magic.getByRole("button", { name: `Cast ${name}`, exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("1");
+  await tab("Features");
+  await expect(combo("Spirit level 1")).toHaveCount(0);
+  await expect(spirit).toHaveCount(0);
+  await combo("Spirit Animal level 1").selectOption("wizard-familiar-cat");
+  await expect(companion).toContainText("Cat");
+  await companion.getByText("Companion rules", { exact: true }).click();
+  await expect(companion).not.toContainText("Immune to fire damage");
+  await tab("Spells");
+  await expect(magic).toHaveCount(0);
+
+  await level.fill("2");
+  await tab("Features");
+  await spirit.selectOption("shaman-spirit-flame");
+  await companion.getByText("Companion rules", { exact: true }).click();
+  await expect(companion).toContainText("Immune to fire damage");
+  await expect(secondSpirit).toHaveCount(0);
+  await tab("Actions");
+  await expect(ability("Touch of Flame")).toBeVisible();
+  await tab("Spells");
+  await expect(cast("Burning Hands")).toBeEnabled();
+
+  await level.fill("6");
+  await tab("Features");
+  await expect(secondSpirit.locator(choice("flame"))).toHaveCount(0);
+  await secondSpirit.selectOption("shaman-spirit-waves");
+  await expect(spirit.locator(choice("waves"))).toHaveCount(0);
+  await expect(boon.locator(choice("battle"))).toHaveCount(0);
+  await companion.getByText("Companion rules", { exact: true }).click();
+  await expect(companion).toContainText("Immune to fire damage");
+  await boon.selectOption("shaman-spirit-waves");
+  await expect(companion).not.toContainText("Immune to fire damage");
+  await tab("Actions");
+  await expect(ability("Wave Strike")).toBeVisible();
+  await tab("Spells");
+  await expect(cast("Hydraulic Push")).toBeEnabled();
+  await cast("Burning Hands").click();
+  await expect(cast("Hydraulic Push")).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(secondSpirit).toHaveValue("shaman-spirit-waves");
+  await expect(boon).toHaveValue("shaman-spirit-waves");
+  await tab("Actions");
+  await expect(ability("Fiery Soul")).toHaveCount(0);
+  await level.fill("10");
+  await expect(ability("Fiery Soul")).toBeVisible();
+  await expect(ability("Fluid Mastery")).toHaveCount(0);
+  await level.fill("14");
+  await expect(ability("Fluid Mastery")).toBeVisible();
+
+  await level.fill("2");
+  await expect(ability("Wave Strike")).toHaveCount(0);
+  await tab("Features");
+  await expect(secondSpirit).toHaveCount(0);
+  await expect(boon.locator(choice("waves"))).toHaveCount(0);
+  await tab("Spells");
+  await expect(cast("Hydraulic Push")).toHaveCount(0);
+});
