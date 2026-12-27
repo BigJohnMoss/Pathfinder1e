@@ -1145,6 +1145,8 @@ export function normalizeCharacterDraft(
         )
       : 0;
   const racialSpellLikeUses = normalizeRacialSpellLikeUses(draft.racialSpellLikeUses, ancestryId);
+  const nameKeeperHasBond = normalizedArchetypeStacksByClass.shaman?.includes("shaman-name-keeper")
+    && normalizedClassLevels.some(({ classId, level }) => classId === "shaman" && level >= 4);
   return {
     version: 1,
     name: typeof draft.name === "string" ? draft.name.slice(0, 120) : "",
@@ -1197,7 +1199,7 @@ export function normalizeCharacterDraft(
     spellSlotUses,
     spellSlotUsesByClass,
     ...(validClassIds.has("shaman") && draft.shamanSpiritMagicUses
-      ? { shamanSpiritMagicUses: normalizeSpiritMagicUses(draft.shamanSpiritMagicUses) } : {}),
+      ? { shamanSpiritMagicUses: normalizeSpiritMagicUses(draft.shamanSpiritMagicUses, nameKeeperHasBond ? 2 : 1) } : {}),
     classResourceUsesByClass,
     companions: normalizeCompanionState(draft.companions),
     eidolon: validClassIds.has("summoner")

@@ -2,6 +2,8 @@ import { shamanHexMatchesSpirit, shamanSpirits } from "./shaman-spirit-hexes.js"
 import { spellHasDescriptor } from "./spell-modifiers.js";
 
 const luckMagicId = "shaman-serendipity-shaman-luck-magic-1";
+export const pastPathfinderFocusId = "shaman-name-keeper-pathfinders-past-su-4";
+export const pastPathfinderSpiritIds = ["shaman-name-keeper-past-spirit-first", "shaman-name-keeper-past-spirit-second"];
 const replacementLists = Object.entries({
   [luckMagicId]: [
     "true-strike", "later-spell-aid", "protection-from-energy", "freedom-of-movement", "break-enchantment",
@@ -56,8 +58,22 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
   const vision = shaman.features.some(({ id, level }) => id === visionMagic.id && level <= classLevel);
   const extraLists = [replacement, vision ? visionMagic : undefined].filter(Boolean);
   for (const { id } of extraLists) selectedIds.add(id);
+  const bondedToSpellcaster = classLevel >= 4
+    && shaman.features.some(({ id }) => id === pastPathfinderFocusId)
+    && selectedOptions[pastPathfinderFocusId] === "spells";
+  if (bondedToSpellcaster) {
+    const primarySpiritId = selectedOptions["shaman-spirit-1"];
+    for (const choiceId of pastPathfinderSpiritIds.slice(0, classLevel >= 12 ? 2 : 1)) {
+      const spiritId = selectedOptions[choiceId];
+      if (spiritId && spiritId !== primarySpiritId) selectedIds.add(spiritId);
+    }
+  }
   const availableSpiritLists = [...extraLists, ...spiritOptions];
-  const slots = Array.from({ length: maximumSpellLevel }, (_, index) => ({ level: index + 1, base: 1, bonus: 0, count: 1 }));
+  const slots = Array.from({ length: maximumSpellLevel }, (_, index) => {
+    const level = index + 1;
+    const count = bondedToSpellcaster && (classLevel >= 20 || level === maximumSpellLevel) ? 2 : 1;
+    return { level, base: count, bonus: 0, count };
+  });
   const benefactor = shaman.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1");
   const spiritSpells = spiritMagicSpellList(availableSpiritLists, selectedIds, maximumSpellLevel, spells, "shaman");
   return { slots, spells: benefactor ? spiritSpells.filter((spell) => !spellHasDescriptor(spell, "curse")) : spiritSpells };
@@ -101,7 +117,8 @@ export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, se
     .map((spell) => ({ ...spell, id: fluidMagicSpellPrefix + spell.id, name: `${spell.name} (Fluid Magic)` }));
 }
 
-export function normalizeSpiritMagicUses(uses) {
+export function normalizeSpiritMagicUses(uses, maximumUses = 1) {
   if (!uses || typeof uses !== "object" || Array.isArray(uses)) return {};
-  return Object.fromEntries(Object.entries(uses).filter(([level, count]) => /^[1-9]$/.test(level) && count === 1));
+  return Object.fromEntries(Object.entries(uses).filter(([level, count]) =>
+    /^[1-9]$/.test(level) && Number.isInteger(count) && count >= 1 && count <= maximumUses));
 }

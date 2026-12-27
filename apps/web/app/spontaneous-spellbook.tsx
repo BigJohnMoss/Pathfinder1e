@@ -61,7 +61,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     return ` + ${grantedAtLevel.length} ${label}`;
   };
   const limitFor = (level: number) => knownLimits.find((entry) => entry.level === level)?.count ?? 0;
-  const remainingSlots = (level: number) => { const slot = slots.find((entry) => entry.level === level); return slot ? slot.count - (slotUses[level] ?? 0) : Infinity; };
+  const remainingSlots = (level: number) => { const slot = slots.find((entry) => entry.level === level); return slot ? Math.max(0, slot.count - (slotUses[level] ?? 0)) : Infinity; };
   const filteredSpells = useMemo(() => spells.filter((spell) => {
     const level = spell.levelByClass[classId];
     const matchesLevel = Boolean(fixedSpellListTitle) || Boolean(query) || levelFilter === "all" || level === Number(levelFilter);
