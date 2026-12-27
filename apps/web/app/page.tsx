@@ -66,6 +66,7 @@ import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleased
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
 import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-minor-spirits";
 import { ShamanHealingHex } from "./shaman-healing-hex";
+import { UnswornSlumber } from "./unsworn-slumber";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -6720,6 +6721,9 @@ export default function Home() {
               {shamanPassives.healing && <ShamanHealingHex classLevel={shamanClassLevel}
                 casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} effects={activeEffects} onAddEffect={addActiveEffect}
                 onHealSelf={restoreSelfHitPoints} />}
+              {shamanPassives.slumber && <UnswornSlumber level={shamanClassLevel}
+                dc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom} effects={activeEffects}
+                onEffectsChange={setActiveEffects} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);

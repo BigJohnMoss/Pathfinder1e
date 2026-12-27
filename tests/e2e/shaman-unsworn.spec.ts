@@ -216,3 +216,57 @@ test("Healing hex scales and tracks each recipient across spell refreshes and sa
   await healing.getByLabel("Heal yourself", { exact: true }).check();
   await expect(use).toBeDisabled();
 });
+
+test("Slumber uses Wisdom and Shaman level, tracks waking, and limits each creature to one attempt per day", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const slumber = page.getByRole("region", { name: "Slumber hex", exact: true });
+  const target = slumber.getByLabel("Slumber target", { exact: true });
+  const result = slumber.getByRole("status", { name: "Slumber result", exact: true });
+  const use = button("Use Slumber");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByLabel("Intelligence base score").fill("10");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("4");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-slumber");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(slumber).toContainText("Will DC 16");
+  await target.fill("Gate Guard");
+  const distance = slumber.getByLabel("Target distance in feet", { exact: true });
+  await distance.fill("31");
+  await expect(use).toBeDisabled();
+  await distance.fill("30");
+  await use.click();
+  await expect(result).toHaveText("Gate Guard · Will 6 (rolled 6) vs. DC 16. Asleep for 4 rounds.");
+  await expect(slumber).toContainText("4 rounds of sleep remaining.");
+  await button("Wake target").click();
+  await expect(button("Wake target")).toHaveCount(0);
+  await expect(use).toBeDisabled();
+
+  await target.fill("Scout");
+  await slumber.getByLabel("Target Will save modifier", { exact: true }).fill("10");
+  await use.click();
+  await expect(result).toContainText("Will 16 (rolled 6) vs. DC 16. Resists Slumber.");
+  await expect(use).toBeDisabled();
+  await target.fill("Elf");
+  await slumber.getByLabel("Immune to magical sleep", { exact: true }).check();
+  await use.click();
+  await expect(result).toHaveText("Elf · Immune to magical sleep.");
+  await expect(button("Wake target")).toHaveCount(0);
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await target.fill(" gate  guard ");
+  await expect(use).toBeDisabled();
+  await button("Advance day for active effects").click();
+  await expect(use).toBeEnabled();
+});
