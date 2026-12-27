@@ -185,3 +185,61 @@ test("Temporal Celerity lets the shaman choose which initiative roll to keep", a
   await button("Keep roll 3 (17 on d20, total 17)").click();
   await expect(page.getByLabel("Initiative total").first()).toHaveText("17");
 });
+
+test("Ancestor consultations track daily rounds, trance uses, and level scaling", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const voice = page.getByRole("region", { name: "Voice of the Grave", exact: true });
+  const wisdom = page.getByRole("region", { name: "Wisdom of the Ancestors", exact: true });
+  const consult = button("Consult the ancestors");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-wisdom-of-the-ancestors");
+  await tab("Actions");
+  await expect(wisdom).toContainText("Augury (80% effective)");
+  await level.fill("5");
+  await expect(wisdom).toContainText("Divination (90% effective)");
+  await expect(consult).toBeDisabled();
+  await wisdom.getByLabel("Completed an uninterrupted 10-minute trance").check();
+  await consult.click();
+  await expect(wisdom.getByLabel("Wisdom of the Ancestors result")).toContainText("Divination (90% effective)");
+  await expect(consult).toBeDisabled();
+
+  await level.fill("6");
+  await tab("Features");
+  await combo("Revelation of the Past level 6").selectOption("speaker-revelation-voice-of-the-grave");
+  await tab("Actions");
+  await expect(voice).toContainText("takes a −2 penalty");
+  await expect(button("Use Voice of the Grave")).toBeDisabled();
+  await voice.getByLabel("Corpse", { exact: true }).fill("Captain Ilena");
+  await voice.getByLabel("Conversation rounds").fill("7");
+  await expect(button("Use Voice of the Grave")).toBeDisabled();
+  await voice.getByLabel("Conversation rounds").fill("2");
+  await button("Use Voice of the Grave").click();
+  await expect(voice).toContainText("4 of 6 rounds remaining");
+  await expect(button("Remove Voice of the Grave · Captain Ilena")).toBeVisible();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(voice).toContainText("4 of 6 rounds remaining");
+  await expect(wisdom).toContainText("0 of 1 uses remaining");
+  await button("Next round").click();
+  await button("Next round").click();
+  await expect(button("Remove Voice of the Grave · Captain Ilena")).toHaveCount(0);
+  await level.fill("15");
+  await expect(voice).toContainText("takes a −6 penalty");
+  await expect(wisdom).toContainText("Commune");
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(voice).toContainText("15 of 15 rounds remaining");
+  await expect(wisdom).toContainText("1 of 1 uses remaining");
+});
