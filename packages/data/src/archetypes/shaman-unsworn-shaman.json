@@ -7,7 +7,8 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Choose up to two distinct wandering spirits and which grants the spirit animal its bonus. Their spells share Spirit Magic slots, and supported spirit powers use the archetype's level thresholds.",
-    "Daily Minor Spirit hex selection, daily enforcement for spirit changes, and powers outside the shared spirit controls remain descriptive."
+    "Select and prepare Minor Spirit hexes from basic Shaman, basic Witch, and currently bonded spirit lists. Shared passive hex effects and Fluid Magic are supported.",
+    "Changes to wandering spirits and the familiar boon apply immediately. Hexes and spirit powers outside the shared controls are described for manual resolution."
   ],
   "modifiedFeatureIds": ["shaman-spirit-animal-1"],
   "replacements": [
@@ -35,7 +36,7 @@
           "name": "Minor Spirit (Su)",
           "level": 1,
           "type": "archetype",
-          "summary": "At 1st level, the unsworn shaman also forms a temporary bond with a minor spirit each day, granting her access to a shaman or witch hex of her choosing, but not a major hex or a grand hex. She must make this selection each day when she prepares her spells for the day. Until she changes the minor spirit, she continues to have access to the shaman or witch hex. At 2nd level, she can instead select a hex from one of her wandering spirits selected for that day. If she selects a witch hex, she treats her shaman level as her witch level, and uses her Wisdom in place of her Intelligence for the purpose of that hex. She can make temporary bonds with two minor spirits (thus gaining two hexes) at 4th level, and with one additional minor spirit (and hex) every 4 levels thereafter. This ability replaces spirit and alters hex."
+          "summary": "During daily spell preparation, bind one basic Shaman or Witch hex at level 1, plus one more at levels 4, 8, 12, 16, and 20. At level 2, the selected wandering spirits also offer their hexes. Witch hexes use Shaman level and Wisdom. Each bound hex remains available until replaced."
         },
         {
           "id": "shaman-unsworn-shaman-spirit-animal-2",

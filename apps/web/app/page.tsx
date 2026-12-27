@@ -25,7 +25,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, unswornAnimalBonusId, unswornSecondSpiritId, unswornWanderingSpiritId, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, unswornAnimalBonusId, unswornMinorHexOptions, unswornMinorHexSlots, unswornSecondSpiritId, unswornWanderingSpiritId, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -64,6 +64,7 @@ import { SpeakerSpiritWarrior, spiritWarriorEffectId, warriorImprovedCritical } 
 import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId } from "./speaker-roll-revelations";
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
+import { UnswornMinorSpirits } from "./unsworn-minor-spirits";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -439,6 +440,7 @@ const wayfinderUnavailableId = "shaman-name-keeper-wayfinder-unavailable";
 const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteries")?.options
   .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
 const speakerRevelationOptions = optionGroups.find(({ id }) => id === speakerRevelationGroupId)?.options ?? [];
+const witchHexes = optionGroups.find(({ id }) => id === "witch-hexes")?.options ?? [];
 const witchPatronFromOptions = (
   selectedClassId: string,
   options: Record<string, string>,
@@ -833,7 +835,7 @@ export default function Home() {
     );
     const shamanChoices = archetypeCatalogueLoaded || !allSelectedArchetypes.some(({ classId }) => classId === "shaman")
       ? normalizeSpeakerRevelations(spiritShaman, shamanClassLevel,
-        normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes), speakerRevelationOptions)
+        normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes, witchHexes), speakerRevelationOptions)
       : choices;
     const guidedChoices = normalizeSpiritGuideChoices(shamanChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
     const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
@@ -2955,7 +2957,7 @@ export default function Home() {
       if (featureId === bondedSpiritFeatureId)
         return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
       return ["shaman-spirit-1", "shaman-wandering-spirit-4", visionaryWanderingSpiritId, unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId].includes(featureId)
-        ? normalizeShamanChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
+        ? normalizeShamanChoices(spiritShaman, shamanClassLevel, updated, shamanHexes, witchHexes)
         : updated;
     });
     const nextAlignment = optionGroups.flatMap((group) => group.options).find((option) => option.id === optionId)?.alignment;
@@ -4133,6 +4135,12 @@ export default function Home() {
     setCompletedSpeakerContemplationTime("");
     setSelectedOptions((current) => ({ ...current, [speakerContemplationOptionId]: time }));
   };
+  const minorSpiritSlots = unswornMinorHexSlots(spiritShaman, shamanClassLevel);
+  const minorSpiritControls = minorSpiritSlots.length > 0 && <UnswornMinorSpirits slots={minorSpiritSlots}
+    options={unswornMinorHexOptions(spiritShaman, shamanClassLevel, selectedOptions, shamanHexes, witchHexes)}
+    selected={selectedOptions} casterLevel={shamanClassLevel}
+    saveDc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom}
+    onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))} />;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
@@ -4149,6 +4157,14 @@ export default function Home() {
     if (resourceClassId === "shaman") {
       setCompletedSpeakerContemplationTime("");
       setShamanSpiritMagicUses({});
+      if (minorSpiritSlots.length) setSelectedOptions((current) => {
+        const choices = { ...normalizeShamanChoices(spiritShaman, shamanClassLevel, current, shamanHexes, witchHexes) };
+        for (const { id, pendingId } of minorSpiritSlots) {
+          if (choices[pendingId]) choices[id] = choices[pendingId];
+          delete choices[pendingId];
+        }
+        return choices;
+      });
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
         && id !== unstableRerollMarkerId));
@@ -5076,6 +5092,7 @@ export default function Home() {
         draft.classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0,
         draft.selectedOptions,
         shamanHexes,
+        witchHexes,
       );
     }
     draft.selectedOptions = normalizeSpiritGuideChoices(
@@ -6851,6 +6868,7 @@ export default function Home() {
                 {speakerForThePast && activeSpellClassId === "shaman" && <SpeakerContemplation time={speakerContemplationTime}
                   onChange={changeSpeakerContemplationTime} completed={speakerContemplationComplete}
                   onCompletionChange={(completed) => setCompletedSpeakerContemplationTime(completed ? speakerContemplationTime : "")} />}
+                {activeSpellClassId === "shaman" && minorSpiritControls}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id
@@ -6898,7 +6916,7 @@ export default function Home() {
                   slotUses={shamanSpiritMagicUses}
                   onSlotUsesChange={setShamanSpiritMagicUses}
                   onKnownSpellIdsChange={() => {}}
-                  onRefreshDay={speakerForThePast ? undefined : () => refreshTrackedClassResources("shaman")}
+                  onRefreshDay={speakerForThePast || minorSpiritSlots.length ? undefined : () => refreshTrackedClassResources("shaman")}
                   spellTraitBonuses={selectedTraitBonuses.spellBonuses}
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
@@ -6985,6 +7003,7 @@ export default function Home() {
                   ? current : { ...current, [primalSpiritResistanceId]: resistance })}
               />}
               {speakerForThePast && <SpeakerContemplation time={speakerContemplationTime} onChange={changeSpeakerContemplationTime} />}
+              {minorSpiritControls}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
                 onChange={(next) => setSelectedOptions((current) => writeSecondThroneScarab(current, next))}
