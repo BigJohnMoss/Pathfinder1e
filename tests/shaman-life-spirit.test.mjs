@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shamanLifeSpirit } from "../packages/engine/src/shaman-life-spirit.js";
+import { normalizeShamanChoices, shamanSpirits, unswornAnimalBonusId, unswornSecondSpiritId, unswornWanderingSpiritId } from "../packages/engine/src/shaman-spirit-hexes.js";
 
 test("Life spirit scales channel energy and gates its greater and true powers by bond", () => {
   const primary = { primary: "shaman-spirit-life" };
@@ -20,4 +21,35 @@ test("Life spirit scales channel energy and gates its greater and true powers by
   assert.equal(greater.usesPerDay, 0);
   assert.equal(greater.healBonus, 4);
   assert.equal(shamanLifeSpirit(resonance, 20, 2).quickHealingUses, 2);
+});
+
+test("an Unsworn Shaman grants Life spirit powers at the chosen bond's thresholds", () => {
+  const shaman = { features: [
+    { id: unswornWanderingSpiritId, level: 2 },
+    { id: unswornSecondSpiritId, level: 6 },
+    { id: unswornAnimalBonusId, level: 2 },
+  ] };
+  const first = { [unswornWanderingSpiritId]: "shaman-spirit-life" };
+  const life = (level, choices) => shamanLifeSpirit(shamanSpirits(shaman, level, choices), level, 2);
+  assert.equal(life(2, first).usesPerDay, 3);
+  assert.equal(life(9, first).healBonus, 0);
+  assert.equal(life(10, first).healBonus, 4);
+  assert.equal(life(17, first).quickHealingUses, 0);
+  assert.equal(life(18, first).quickHealingUses, 2);
+  const second = {
+    [unswornWanderingSpiritId]: "shaman-spirit-flame",
+    [unswornSecondSpiritId]: "shaman-spirit-life",
+    [unswornAnimalBonusId]: "shaman-spirit-life",
+  };
+  assert.equal(life(5, second), undefined);
+  assert.equal(life(6, second).usesPerDay, 3);
+  assert.equal(life(13, second).healBonus, 0);
+  assert.equal(life(14, second).healBonus, 4);
+  assert.equal(life(19, second).quickHealingUses, 0);
+  assert.equal(life(20, second).quickHealingUses, 2);
+  assert.deepEqual(normalizeShamanChoices(shaman, 5, second, []), { [unswornWanderingSpiritId]: "shaman-spirit-flame" });
+  assert.deepEqual(normalizeShamanChoices(shaman, 6, { ...second, ...first }, []), {
+    ...first,
+    [unswornAnimalBonusId]: "shaman-spirit-life",
+  });
 });

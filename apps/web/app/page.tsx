@@ -25,7 +25,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, unswornAnimalBonusId, unswornSecondSpiritId, unswornWanderingSpiritId, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -853,6 +853,10 @@ export default function Home() {
   const shamanSpiritOptions = useMemo(() => activeRitualSpirit
     ? { ...selectedOptions, [wanderingRitualFeatureId]: activeRitualSpirit } : selectedOptions, [activeRitualSpirit, selectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, shamanSpiritOptions);
+  const unswornAnimalBonus = spiritShaman?.features.some(({ id, level }) => id === unswornAnimalBonusId && level <= shamanClassLevel);
+  const animalSpiritId = unswornAnimalBonus
+    ? selectedOptions[unswornAnimalBonusId] || selectedShamanSpirits.wandering || selectedShamanSpirits.wanderingSecond
+    : selectedShamanSpirits.primary;
   const primalWardenAnimal = spiritShaman?.features.some(({ id }) => id === primalSpiritAnimalFeatureId) ?? false;
   const primalAnimalResistance = primalWardenAnimal ? primalSpiritResistance(selectedOptions[primalSpiritResistanceId]) : undefined;
   const hasRitualHex = shamanClassLevel > 0 && (selectedFeatIds.includes("ritual-hex")
@@ -909,6 +913,7 @@ export default function Home() {
   );
   const hasGuideLifeSpirit = guideSpirit === lifeSpiritId && oracleClassLevel >= 7;
   const hasLifeSpiritChannel = hasGuideLifeSpirit || selectedShamanSpirits.primary === lifeSpiritId ||
+    selectedShamanSpirits.wanderingSecond === lifeSpiritId ||
     (selectedShamanSpirits.wandering === lifeSpiritId && !selectedShamanSpirits.suppressWanderingAbility);
   const selectedLevelUpClassId = levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
@@ -2854,6 +2859,12 @@ export default function Home() {
           ? (baseOptions as CharacterOption[]).filter((option) =>
               shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex", priorShamanHexIds) &&
               (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
+        : feature.id === unswornWanderingSpiritId
+          ? baseOptions.filter(({ id }) => id !== selectedShamanSpirits.wanderingSecond)
+        : feature.id === unswornSecondSpiritId
+          ? baseOptions.filter(({ id }) => id !== selectedShamanSpirits.wandering)
+        : feature.id === unswornAnimalBonusId
+          ? baseOptions.filter(({ id }) => id === selectedShamanSpirits.wandering || id === selectedShamanSpirits.wanderingSecond)
         : feature.progressionKey === "shaman-wandering-spirit"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
               !featureCharacterClass?.features.some((entry) => entry.id === "shaman-spirit-1"))
@@ -2943,7 +2954,7 @@ export default function Home() {
       const updated = { ...current, [featureId]: optionId };
       if (featureId === bondedSpiritFeatureId)
         return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
-      return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4" || featureId === visionaryWanderingSpiritId
+      return ["shaman-spirit-1", "shaman-wandering-spirit-4", visionaryWanderingSpiritId, unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId].includes(featureId)
         ? normalizeShamanChoices(spiritShaman, shamanClassLevel, updated, shamanHexes)
         : updated;
     });
@@ -3742,17 +3753,17 @@ export default function Home() {
     add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
     const spiritAnimal = spiritShaman?.features.find(({ optionGroupId }) => optionGroupId === "shaman-spirit-animals");
     if (spiritAnimal) {
-      const primarySpirit = primalWardenAnimal ? undefined : optionDefinition(selectedShamanSpirits.primary ?? "");
+      const animalSpirit = primalWardenAnimal ? undefined : optionDefinition(animalSpiritId ?? "");
       const plant = spiritAnimal.id === "shaman-grasping-vine-plant-spirit-ex-1";
       add("shaman-spirit-animal", "familiar", selectedOptions[spiritAnimal.id], plant ? "Plant spirit" : "Spirit animal", shamanClassLevel, {
-        bonusNaturalArmor: (primarySpirit?.companionNaturalArmorBonus ?? 0) + (crystalScion ? 2 : 0),
+        bonusNaturalArmor: (animalSpirit?.companionNaturalArmorBonus ?? 0) + (crystalScion ? 2 : 0),
         rules: [
           crystalScion ? "Native outsider with the earth subtype. Counts as crystalline for spells and abilities."
             : plant ? "Treated as a plant for spells and abilities." : "Treated as a native outsider for spells and abilities.",
           ...(crystalScion ? [`Replacing this spirit animal costs ${750 * shamanClassLevel} gp.`] : []),
           ...(crystalResonanceDr ? [`Reciprocal Resonance grants DR ${crystalResonanceDr}/adamantine.`] : []),
           ...(sharesIounStones ? sharedIounStones : wornByAnimal).map(({ name, iounStone }) => `${name} · ${iounStone.effect}`),
-          ...(deepShaman ? ["Aquatic and amphibious. Can breathe both in and out of water. Gains Mobility as a bonus feat."] : primarySpirit?.companionRules ?? []),
+          ...(deepShaman ? ["Aquatic and amphibious. Can breathe both in and out of water. Gains Mobility as a bonus feat."] : animalSpirit?.companionRules ?? []),
           ...(primalAnimalResistance ? [`Daily energy resistance 10 to ${primalAnimalResistance}.`] : []),
           ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
         ],
@@ -3814,7 +3825,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, animalSpiritId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),

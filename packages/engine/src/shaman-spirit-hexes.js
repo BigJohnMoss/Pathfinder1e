@@ -1,6 +1,9 @@
 export const visionaryWanderingSpiritId = "shaman-visionary-wandering-spirit-su-12";
 export const reciprocalResonanceFeatureId = "shaman-crystal-tender-reciprocal-resonance-su-4";
 export const wanderingRitualFeatureId = "shaman-true-silvered-throne-wandering-ritual-su-6";
+export const unswornWanderingSpiritId = "shaman-unsworn-shaman-wandering-spirit-su-2";
+export const unswornSecondSpiritId = "shaman-unsworn-shaman-second-wandering-spirit-6";
+export const unswornAnimalBonusId = "shaman-unsworn-shaman-spirit-animal-2";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
 const primalWardenHexFeatureId = "shaman-primal-warden-hexes-4";
 const primalWardenProhibitedHexes = new Set(["shaman-hex-chant", "shaman-hex-evil-eye", "shaman-hex-misfortune", "shaman-hex-witch"]);
@@ -13,6 +16,19 @@ export function shamanSpirits(shaman, classLevel, selectedOptions) {
   const visionary = hasFeature(visionaryWanderingSpiritId);
   const activeWanderingId = visionary ? visionaryWanderingSpiritId : "shaman-wandering-spirit-4";
   const primary = hasFeature("shaman-spirit-1") ? selectedOptions["shaman-spirit-1"] : undefined;
+  if (hasFeature(unswornWanderingSpiritId)) {
+    const wandering = selectedOptions[unswornWanderingSpiritId] || undefined;
+    const second = hasFeature(unswornSecondSpiritId) && selectedOptions[unswornSecondSpiritId];
+    return {
+      wandering,
+      wanderingSecond: second && second !== wandering ? second : undefined,
+      wanderingStartAt: 2,
+      wanderingGreaterAt: 10,
+      wanderingTrueAt: 18,
+      wanderingSecondGreaterAt: 14,
+      wanderingSecondTrueAt: 20,
+    };
+  }
   const ritualSpirit = hasFeature(wanderingRitualFeatureId) ? selectedOptions[wanderingRitualFeatureId] : undefined;
   const wandering = hasFeature(activeWanderingId) ? selectedOptions[activeWanderingId] : ritualSpirit === primary ? undefined : ritualSpirit;
   const suppressWanderingAbility = wandering && hasFeature(reciprocalResonanceFeatureId) &&
@@ -66,6 +82,16 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
 }
 
 export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexes) {
+  if ([unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId].some((id) => id in selectedOptions)) {
+    const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
+    const choices = { ...selectedOptions };
+    const active = shaman?.features.some(({ id, level }) => id === unswornWanderingSpiritId && level <= classLevel);
+    if (!active) delete choices[unswornWanderingSpiritId];
+    if (!spirits.wanderingSecond) delete choices[unswornSecondSpiritId];
+    if (!active || !choices[unswornAnimalBonusId] || ![spirits.wandering, spirits.wanderingSecond].includes(choices[unswornAnimalBonusId]))
+      delete choices[unswornAnimalBonusId];
+    selectedOptions = choices;
+  }
   if (!classLevel || !shaman?.features.some(({ id }) => id === deepSpiritFeatureId))
     return normalizeShamanHexChoices(shaman, classLevel, selectedOptions, hexes);
   const choices = { ...selectedOptions, "shaman-spirit-1": wavesSpiritId };

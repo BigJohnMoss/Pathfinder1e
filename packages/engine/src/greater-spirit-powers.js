@@ -20,6 +20,7 @@ export function greaterSpiritPowers({ shaman, shamanLevel, oracleSpirit, oracleL
   const bonds = [
     { id: shaman.primary, classId: "shaman", level: shamanLevel, minimum: 8 },
     { id: shaman.wandering, classId: "shaman", level: shamanLevel, minimum: shaman.wanderingGreaterAt ?? 12 },
+    { id: shaman.wanderingSecond, classId: "shaman", level: shamanLevel, minimum: shaman.wanderingSecondGreaterAt ?? Infinity },
     { id: oracleSpirit, classId: "oracle", level: oracleLevel, minimum: 15 },
   ].filter(({ id, level, minimum }) => id && level >= minimum);
   const active = new Map();

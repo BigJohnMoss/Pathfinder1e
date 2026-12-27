@@ -6,13 +6,14 @@
   "replacesText": "Spirit; Hex; Spirit Animal; Wandering Spirit; Wandering Hex; Spirit Magic",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Choose up to two distinct wandering spirits and which grants the spirit animal its bonus. Their spells share Spirit Magic slots, and supported spirit powers use the archetype's level thresholds.",
+    "Daily Minor Spirit hex selection, daily enforcement for spirit changes, and powers outside the shared spirit controls remain descriptive."
   ],
+  "modifiedFeatureIds": ["shaman-spirit-animal-1"],
   "replacements": [
     {
       "featureIds": [
         "shaman-spirit-1",
-        "shaman-spirit-animal-1",
         "shaman-spirit-magic-1",
         "shaman-wandering-spirit-4",
         "shaman-greater-spirit-10",
@@ -38,24 +39,37 @@
         },
         {
           "id": "shaman-unsworn-shaman-spirit-animal-2",
-          "name": "Spirit Animal",
+          "name": "Spirit Animal Bonus",
           "level": 2,
-          "type": "archetype",
-          "summary": "At 2nd level, an unsworn shaman’s spirit animal gains the spirit animal bonus from one of her wandering spirits (see below). This bonus can be changed each day when the shaman prepares spells, but it must correspond to one of the shaman’s wandering spirits. This ability alters spirit animal."
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-spirits",
+          "summary": "When preparing spells, choose which wandering spirit grants your animal its bonus. Leaving this blank uses the first bound spirit."
         },
         {
           "id": "shaman-unsworn-shaman-wandering-spirit-su-2",
-          "name": "Wandering Spirit (Su)",
+          "name": "Wandering Spirit",
           "level": 2,
-          "type": "archetype",
-          "summary": "At 2nd level, the unsworn shaman gains access to the wandering spirit class feature. At 10th level, she gains the abilities listed in the greater version of her wandering spirit. At 18th level, she gains the abilities listed in the true version of her wandering spirit. Additionally, at 6th level, she also gains a second wandering spirit, gaining the abilities listed in the greater version of that spirit at 14th level, and the abilities listed in the true version at 20th level. This ability alters wandering spirit and replaces wandering hex."
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-spirits",
+          "summary": "Bind a wandering spirit when preparing spells. Gain its greater ability at 10th level and its true ability at 18th level."
+        },
+        {
+          "id": "shaman-unsworn-shaman-second-wandering-spirit-6",
+          "name": "Second Wandering Spirit",
+          "level": 6,
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "shaman-spirits",
+          "summary": "Bind a different wandering spirit when preparing spells. Gain its greater ability at 14th level and its true ability at 20th level."
         },
         {
           "id": "shaman-unsworn-shaman-spirit-magic-sp-2",
           "name": "Spirit Magic (Sp)",
           "level": 2,
-          "type": "archetype",
-          "summary": "The unsworn shaman gains this ability at 2nd level rather than at 1st. This ability alters spirit magic."
+          "type": "spellcasting",
+          "summary": "Cast Spirit Magic from your current wandering spirit or spirits with one shared daily slot per spell rank."
         }
       ]
     }
