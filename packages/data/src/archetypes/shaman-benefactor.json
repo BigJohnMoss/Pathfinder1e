@@ -4,9 +4,9 @@
   "classId": "shaman",
   "summary": "A benefactor seeks to improve the lives of others by primarily offering powerful supportive abilities and magic to her allies and others she deems worthy.",
   "replacesText": "Spellcasting; Hexes;",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Keeps both spirit bonds and standard hex slots. Benefactor Ethos excludes curse spells, and Benefactor Hexes restricts curse effects while opening Boon Reservoir, the three Expanded Boon choices, and Suppress Curse. Actions tracks the daily ritual, each participant’s points, and curse suppression. Curse spell-trigger and spell-completion items require a manual Use Magic Device check."
+    "Keeps both spirit bonds and standard hex slots. Benefactor Ethos excludes curse spells and resolves Use Magic Device for spell-trigger and spell-completion items that cast them. Benefactor Hexes restricts curse effects and enables the daily boon ritual, participant pools, Expanded Boon choices, and timed curse suppression."
   ],
   "modifiedFeatureIds": [
     "shaman-hex-2", "shaman-hex-4", "shaman-wandering-hex-6", "shaman-hex-8",

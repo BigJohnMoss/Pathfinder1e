@@ -41,7 +41,7 @@ import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.j
 import { AnimistExorcism, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
-import { benefactorBoonPrefix, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
+import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { BuoyancyControl, DeepBeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
@@ -187,6 +187,7 @@ import {
   spellcastingProgression,
   spellIsAvailableToAncestry,
   spellcastingTradition,
+  spellHasDescriptor,
   spellsAvailableToClass,
   traitBonuses,
   validateEidolonEvolutions,
@@ -786,6 +787,11 @@ export default function Home() {
     [additionalCharacterClasses, characterClass],
   );
   const spiritShaman = progressionClasses.find(({ id }) => id === "shaman");
+  const benefactorEthos = spiritShaman?.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1") ?? false;
+  const benefactorCurseSpells = useMemo(() => benefactorEthos ? spells.flatMap((spell) => {
+    const level = spell.levelByClass.shaman;
+    return level !== undefined && spellHasDescriptor(spell, "curse") ? [{ id: spell.id, name: spell.name, level }] : [];
+  }).sort((left, right) => left.name.localeCompare(right.name)) : [], [benefactorEthos, spells]);
   const deepShaman = spiritShaman?.features.some(({ id }) => id === deepSpiritFeatureId) ?? false;
   const shamanClassLevel = classLevels.find(({ classId }) => classId === "shaman")?.level ?? 0;
   const shamanHexes = optionGroups.find(({ id }) => id === "shaman-hexes")?.options ?? [];
@@ -6421,6 +6427,9 @@ export default function Home() {
                 hexIds={effectiveSelectedOptionIds} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {effectiveSelectedOptionIds.includes("shaman-benefactor-hex-suppress-curse") && <SuppressCurse
                 level={shamanClassLevel} onEffectsChange={setActiveEffects} />}
+              {benefactorEthos && <BenefactorCurseDevice spells={benefactorCurseSpells}
+                skill={skillEntries.find(({ name }) => name === "Use Magic Device")} abilities={abilities}
+                effects={activeEffects} gearMelded={gearMelded} onEffectsChange={setActiveEffects} />}
               {deepHeart && <DeepHeart level={shamanClassLevel} fortitude={combat.saves.fortitude}
                 exposure={selectedOptions["shaman-deep-pressure-exposure"]}
                 onExposureChange={(exposure) => setSelectedOptions((current) => ({ ...current, "shaman-deep-pressure-exposure": exposure }))} />}
