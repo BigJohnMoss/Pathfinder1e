@@ -102,6 +102,8 @@ export function spiritMagicSpellList(spiritOptions, selectedIds, maximumSpellLev
 }
 
 export const fluidMagicSpellPrefix = "fluid-magic-";
+export const grimoireSpellPrefix = "occult-grimoire-";
+export const occultGrimoireFeatureId = "shaman-true-silvered-throne-occult-grimoire-ex-1";
 
 export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
   if (shaman?.id !== "shaman") return [];
@@ -115,6 +117,19 @@ export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, se
   if (!hasHex) return [];
   return (shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells)?.spells ?? [])
     .map((spell) => ({ ...spell, id: fluidMagicSpellPrefix + spell.id, name: `${spell.name} (Fluid Magic)` }));
+}
+
+export function shamanAdditionalPreparedSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
+  const fluidMagic = shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells);
+  if (!shaman?.features.some(({ id, level }) => id === occultGrimoireFeatureId && level <= classLevel))
+    return fluidMagic;
+  const { primary } = shamanSpirits(shaman, classLevel, selectedOptions);
+  if (!primary) return fluidMagic;
+  const nativeSpells = new Map(spells.map(({ id, levelByClass }) => [id, levelByClass.shaman]));
+  const grimoire = spiritMagicSpellList(spiritOptions, new Set([primary]), maximumSpellLevel, spells, "shaman")
+    .filter(({ baseSpellId, levelByClass }) => nativeSpells.get(baseSpellId) !== levelByClass.shaman)
+    .map((spell) => ({ ...spell, id: grimoireSpellPrefix + spell.id, name: `${spell.name} (Occult Grimoire)` }));
+  return [...fluidMagic, ...grimoire];
 }
 
 export function normalizeSpiritMagicUses(uses, maximumUses = 1) {

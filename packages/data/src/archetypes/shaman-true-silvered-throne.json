@@ -6,7 +6,7 @@
   "replacesText": "Class Skills; Spirit Animal; Wandering Spirit; Wandering Hex; 8th-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and all regular hexes except the 8th-level hex. Applies the exchanged class skills and grants Ritual Hex as a bonus feat. Occult Grimoire, the scarab, Wandering Ritual, Esoteric Rites, and performing the Ritual Hex occult ritual are handled at the table."
+    "Keeps the primary spirit and all regular hexes except the 8th-level hex. Applies the exchanged class skills and grants Ritual Hex as a bonus feat. Occult Grimoire enables preparation of primary-spirit spells and prevents new preparation and Spirit Magic while unavailable. Replacing the grimoire, the scarab, Wandering Ritual, Esoteric Rites, and performing the Ritual Hex occult ritual are handled at the table."
   ],
   "classSkillAdditions": ["Knowledge", "Linguistics", "Sense Motive"],
   "classSkillRemovals": ["Handle Animal", "Survival"],

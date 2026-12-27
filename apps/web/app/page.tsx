@@ -48,7 +48,7 @@ import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, 
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
-import { fluidMagicSpellPrefix, pastPathfinderFocusId, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { fluidMagicSpellPrefix, grimoireSpellPrefix, occultGrimoireFeatureId, pastPathfinderFocusId, shamanAdditionalPreparedSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathfindersPastWeaponProficiencies } from "./pathfinders-past";
 import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
@@ -420,6 +420,7 @@ const mysteryFromOptions = (
     : undefined;
 const nameKeeperWayfinderFeature = "shaman-name-keeper-inherited-wayfinder-su-1";
 const wayfinderUnavailableId = "shaman-name-keeper-wayfinder-unavailable";
+const grimoireMissingId = "shaman-true-silvered-throne-grimoire-missing";
 const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteries")?.options
   .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
 const witchPatronFromOptions = (
@@ -903,6 +904,9 @@ export default function Home() {
   const brineDragonActive = Boolean(brineDragon);
   const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
   const wayfinderUnavailable = gearMelded || selectedOptions[wayfinderUnavailableId] === "yes";
+  const hasOccultGrimoire = spiritShaman?.features.some(({ id }) => id === occultGrimoireFeatureId);
+  const grimoireUnavailable = Boolean(hasOccultGrimoire && (gearMelded || selectedOptions[grimoireMissingId] === "yes"));
+  const grimoireBlockReason = grimoireUnavailable ? "Recover or replace the Occult Grimoire to prepare new spells and use Spirit Magic." : undefined;
   const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? ancestry.size;
   const effectiveInventory = useMemo(() => {
     if (!temporarilySoundItemIds.size && !gearMelded) return inventory;
@@ -2950,22 +2954,23 @@ export default function Home() {
   const hasSpellcasting = Boolean(preparedCasting || spontaneousCasting);
   const spiritOptions = optionGroups.find(({ id }) => id === "shaman-spirits")?.options ?? [];
   const shamanCastingLevel = effectiveSpellcastingLevelMap.shaman ?? shamanClassLevel;
-  const fluidMagic = useMemo(() => {
+  const waitingForShamanSpellRules = !archetypeCatalogueLoaded && allSelectedArchetypes.some(({ classId }) => classId === "shaman");
+  const additionalShamanSpells = useMemo(() => {
     if (!spiritShaman) return [];
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
-    return shamanFluidMagicSpells(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
+    return shamanAdditionalPreparedSpells(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
   }, [abilities.wisdom, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
-  const fluidMagicDraftRevision = spellDraftRevision.current;
+  const shamanSpellsDraftRevision = spellDraftRevision.current;
   useEffect(() => {
-    if (fluidMagicDraftRevision !== spellDraftRevision.current) return;
-    const eligible = new Set(fluidMagic.map(({ id }) => id));
+    if (waitingForShamanSpellRules || shamanSpellsDraftRevision !== spellDraftRevision.current) return;
+    const eligible = new Set(additionalShamanSpells.map(({ id }) => id));
     setExtraSelectedSpellsByClass((current) => {
       const prepared = current.shaman;
       if (!prepared) return current;
-      const next = prepared.filter((id) => !id.startsWith(fluidMagicSpellPrefix) || eligible.has(id));
+      const next = prepared.filter((id) => (!id.startsWith(fluidMagicSpellPrefix) && !id.startsWith(grimoireSpellPrefix)) || eligible.has(id));
       return next.length === prepared.length ? current : { ...current, shaman: next };
     });
-  }, [fluidMagic, fluidMagicDraftRevision]);
+  }, [additionalShamanSpells, shamanSpellsDraftRevision, waitingForShamanSpellRules]);
   const baseAvailableSpells = useMemo(
     () =>
       hasSpellcasting
@@ -2977,7 +2982,7 @@ export default function Home() {
             characterClass.spellListExclusions,
           ), [
             ...spellsFromArchetypeGrants(spells, characterClass.spellGrants, characterClass.id, primaryClassLevel, maximumSpellLevel, "list"),
-            ...(characterClass.id === "shaman" ? fluidMagic : []),
+            ...(characterClass.id === "shaman" ? additionalShamanSpells : []),
           ])
         : [],
     [
@@ -2986,7 +2991,7 @@ export default function Home() {
       characterClass.spellListAdditions,
       characterClass.spellListExclusions,
       characterClass.spellGrants,
-      fluidMagic,
+      additionalShamanSpells,
       hasSpellcasting,
       maximumSpellLevel,
       primaryClassLevel,
@@ -3306,7 +3311,7 @@ export default function Home() {
             secondaryCharacterClass.spellListExclusions,
           ), [
             ...spellsFromArchetypeGrants(spells, secondaryCharacterClass.spellGrants, secondaryCharacterClass.id, secondaryClassLevel, secondaryMaximumSpellLevel, "list"),
-            ...(secondaryCharacterClass.id === "shaman" ? fluidMagic : []),
+            ...(secondaryCharacterClass.id === "shaman" ? additionalShamanSpells : []),
           ])
         : [],
     [
@@ -3315,7 +3320,7 @@ export default function Home() {
       secondaryMaximumSpellLevel,
       secondaryClassLevel,
       activeEffects,
-      fluidMagic,
+      additionalShamanSpells,
       spells,
     ],
   );
@@ -4102,6 +4107,7 @@ export default function Home() {
     () =>
       setSelectedSpellIds((current) => {
         if (currentSpellDraftRevision !== spellDraftRevision.current) return current;
+        if (characterClass.id === "shaman" && waitingForShamanSpellRules) return current;
         const next = normalizeSelectedSpells(current);
         return next.length === current.length &&
           next.every((id, index) => id === current[index])
@@ -4118,6 +4124,7 @@ export default function Home() {
       oppositionSchoolIds,
       elementalMasterPreparation,
       preparedLimits,
+      waitingForShamanSpellRules,
     ],
   );
   useEffect(
@@ -4131,6 +4138,7 @@ export default function Home() {
     () =>
       setSecondarySelectedSpellIds((current) => {
         if (currentSpellDraftRevision !== spellDraftRevision.current) return current;
+        if (secondaryCharacterClass?.id === "shaman" && waitingForShamanSpellRules) return current;
         const next = normalizeSecondarySelectedSpells(current);
         return next.length === current.length &&
           next.every((id, index) => id === current[index])
@@ -4146,6 +4154,7 @@ export default function Home() {
       secondaryKnownLimits,
       secondaryOppositionSchoolIds,
       secondaryPreparedLimits,
+      waitingForShamanSpellRules,
     ],
   );
   useEffect(
@@ -4328,6 +4337,7 @@ export default function Home() {
       spellAutomation={classSpellAutomation(characterClass, primaryClassLevel, effectiveSelectedOptionIds)}
       criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
       bondedObjectCastResource={bondedObjectCastFor(characterClass)}
+      preparationBlockReason={characterClass.id === "shaman" ? grimoireBlockReason : undefined}
       abilityModifiers={combat.abilityModifiers}
       spellMastery={characterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
       activeEffects={activeEffects}
@@ -4412,6 +4422,7 @@ export default function Home() {
         spellAutomation={classSpellAutomation(secondaryCharacterClass, secondaryClassLevel, effectiveSelectedOptionIds)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={bondedObjectCastFor(secondaryCharacterClass)}
+        preparationBlockReason={secondaryCharacterClass.id === "shaman" ? grimoireBlockReason : undefined}
         abilityModifiers={combat.abilityModifiers}
         spellMastery={secondaryCharacterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
         activeEffects={activeEffects}
@@ -4435,7 +4446,7 @@ export default function Home() {
         spells={spells}
         earnedClassLevel={extraActiveClassLevel.level}
         casterLevelBonus={casterLevelBonus}
-        additionalBaseSpells={extraActiveClass.id === "shaman" ? fluidMagic : undefined}
+        additionalBaseSpells={extraActiveClass.id === "shaman" ? additionalShamanSpells : undefined}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
@@ -4469,6 +4480,7 @@ export default function Home() {
         consumeSpells={consumeSpellsFor(extraActiveClass)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={bondedObjectCastFor(extraActiveClass)}
+        preparationBlockReason={extraActiveClass.id === "shaman" ? grimoireBlockReason : undefined}
         onRefreshClassResources={() => {
           refreshTrackedClassResources(extraActiveClass.id);
           refreshReservoirFor(extraActiveClass.id);
@@ -4975,7 +4987,7 @@ export default function Home() {
             spells, draftClass.spellListClassId ?? draftClass.id, draftCasting.maximumSpellLevel,
             draftClass.spellListAdditions, draftClass.spellListExclusions,
           ),
-          shamanFluidMagicSpells(draftClass, draftPrimaryLevel, draftCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
+          shamanAdditionalPreparedSpells(draftClass, draftPrimaryLevel, draftCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
         )
       : [];
     const draftBardLevel =
@@ -5155,7 +5167,7 @@ export default function Home() {
               spells, draftSecondaryClass.spellListClassId ?? draftSecondaryClass.id, draftSecondaryCasting.maximumSpellLevel,
               draftSecondaryClass.spellListAdditions, draftSecondaryClass.spellListExclusions,
             ),
-            shamanFluidMagicSpells(draftSecondaryClass, draftSecondaryLevel?.level ?? 0, draftSecondaryCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
+            shamanAdditionalPreparedSpells(draftSecondaryClass, draftSecondaryLevel?.level ?? 0, draftSecondaryCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
           )
         : [];
     const draftSecondaryBloodline = draftSecondaryClass
@@ -5366,8 +5378,10 @@ export default function Home() {
     setSignatureSpellExchangeCredits(
       draftHasSpellSpecialist ? draft.signatureSpellExchangeCredits ?? 0 : 0,
     );
-    setSelectedSpellIds(normalizedDraftSpells);
-    setSecondarySelectedSpellIds(normalizedDraftSecondarySpells);
+    const deferShamanSpellNormalization = !archetypeCatalogueLoaded && draftArchetypes("shaman").length > 0;
+    setSelectedSpellIds(deferShamanSpellNormalization && draftClass.id === "shaman" ? draftPrimarySelections : normalizedDraftSpells);
+    setSecondarySelectedSpellIds(deferShamanSpellNormalization && draftSecondaryClass?.id === "shaman"
+      ? draft.preparedSpellsByClass.shaman ?? [] : normalizedDraftSecondarySpells);
     setKnownPreparedSpellsByClass(draft.knownPreparedSpellsByClass ?? {});
     setExtraSelectedSpellsByClass(
       Object.fromEntries(
@@ -6652,7 +6666,7 @@ export default function Home() {
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
-                  spellCastRestriction={brineSpellCastRestriction(spiritShaman)}
+                  spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : brineSpellCastRestriction(spiritShaman)}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
                 />}
@@ -6722,6 +6736,15 @@ export default function Home() {
                     onChange={(event) => setSelectedOptions((current) => ({ ...current, [wayfinderUnavailableId]: event.target.checked ? "" : "yes" }))}
                   /> Wayfinder is worn or held</label>
                   {wayfinderUnavailable && <p>Shaman spells require a concentration check while the wayfinder is unavailable.</p>}
+                </article>
+              </section>}
+              {hasOccultGrimoire && <section className="class-options" aria-label="Occult Grimoire">
+                <article>
+                  <h3>Occult Grimoire</h3>
+                  <label><input type="checkbox" checked={!grimoireUnavailable} disabled={gearMelded}
+                    onChange={(event) => setSelectedOptions((current) => ({ ...current, [grimoireMissingId]: event.target.checked ? "" : "yes" }))}
+                  /> Occult Grimoire available</label>
+                  {grimoireBlockReason && <p>{grimoireBlockReason}</p>}
                 </article>
               </section>}
               <ClassFeatures
