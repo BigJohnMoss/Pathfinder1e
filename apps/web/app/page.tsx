@@ -59,6 +59,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
+import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId } from "./speaker-roll-revelations";
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
@@ -1608,12 +1609,18 @@ export default function Home() {
   );
   const bloodMorale = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-blood-of-heroes")
     && activeEffects.some(({ id }) => id === speakerBloodOfHeroesId) ? bloodOfHeroesBonus(shamanClassLevel) : 0;
+  const glimpseArmor = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-momentary-glimpse")
+    && activeEffects.some(({ id, startsAfterRounds }) => id === momentaryGlimpseArmorId && !startsAfterRounds);
+  const armorInsightBonus = Math.max(iounBonuses.armorClassInsight, glimpseArmor ? 2 : 0);
   const selectedArchetypeCombatBonuses = useMemo(
-    () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap, bloodMorale ? [
-      { target: "attackRolls", bonusType: "morale", bonus: bloodMorale },
-      { target: "damageRolls", bonusType: "morale", bonus: bloodMorale },
-    ] : []),
-    [allSelectedArchetypes, classLevelMap, bloodMorale],
+    () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap, [
+      ...(bloodMorale ? [
+        { target: "attackRolls" as const, bonusType: "morale", bonus: bloodMorale },
+        { target: "damageRolls" as const, bonusType: "morale", bonus: bloodMorale },
+      ] : []),
+      ...(armorInsightBonus ? [{ target: "armorClass" as const, bonusType: "insight", bonus: armorInsightBonus }] : []),
+    ]),
+    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus],
   );
   const selectedArchetypeSenses = useMemo(
     () => archetypeSenses(allSelectedArchetypes, classLevelMap),
@@ -1788,7 +1795,7 @@ export default function Home() {
     const pinnedArmorPenalty = penalizedWhilePinned ? 4 : 0;
     const lostDexterityToAc = deniedDexterityToAc ? Math.max(0, baseCombat.abilityModifiers.dexterity - dexterityReduction) : 0;
     const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
-    const maneuverDefense = baseCombat.combatManeuverDefense + iounBonuses.armorClassInsight
+    const maneuverDefense = baseCombat.combatManeuverDefense + armorInsightBonus
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
       + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty;
     const activeBonus = (target: ActiveEffect["target"]) =>
@@ -1830,7 +1837,7 @@ export default function Home() {
       },
       armorClass: {
         normal:
-          baseCombat.armorClass.normal + formArmor + iounBonuses.armorClassInsight +
+          baseCombat.armorClass.normal + formArmor +
           selectedArchetypeCombatBonuses.armorClass.normal +
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
@@ -1838,7 +1845,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         touch:
-          baseCombat.armorClass.touch + iounBonuses.armorClassInsight +
+          baseCombat.armorClass.touch +
           selectedArchetypeCombatBonuses.armorClass.touch +
           selectedArchetypeArmorBenefits.armorClass.touch +
           equipmentBonuses.armorClass.touch +
@@ -1846,7 +1853,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
         flatFooted:
-          baseCombat.armorClass.flatFooted + formArmor + iounBonuses.armorClassInsight +
+          baseCombat.armorClass.flatFooted + formArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
@@ -1874,7 +1881,7 @@ export default function Home() {
     armorLimits.maximumDexterityBonus,
     combatSize,
     formArmor,
-    iounBonuses.armorClassInsight,
+    armorInsightBonus,
     shieldArmorClass,
     speakerSpiritArmor,
     baseCombat,
@@ -4023,6 +4030,8 @@ export default function Home() {
   const speakerBlood = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerBloodOfHeroes");
   const speakerWeapon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAncestralWeaponMinutes");
   const speakerWalk = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritWalk");
+  const speakerCouncil = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSacredCouncil");
+  const speakerGlimpse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerMomentaryGlimpse");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -6588,6 +6597,8 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerCouncil && <SpeakerSacredCouncil resource={speakerCouncil} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {speakerGlimpse && <SpeakerMomentaryGlimpse resource={speakerGlimpse} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerWalk && <SpeakerSpiritWalk level={shamanClassLevel} resource={speakerWalk}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerWeapon && <SpeakerAncestralWeapon level={shamanClassLevel} resource={speakerWeapon}

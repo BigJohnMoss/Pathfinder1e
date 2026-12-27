@@ -713,3 +713,76 @@ test("Spirit Walk restricts attacks and spellcasting until the timed form ends",
   await button("Enter Spirit Walk").click();
   await expect(walk.getByLabel("Spirit Walk duration")).toHaveText("15 rounds remaining");
 });
+
+test("Sacred Council spends one roll and Momentary Glimpse waits a round", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const council = page.getByRole("region", { name: "Sacred Council", exact: true });
+  const glimpse = page.getByRole("region", { name: "Momentary Glimpse", exact: true });
+  const choices = glimpse.getByRole("group", { name: "Apply Momentary Glimpse" });
+  const will = page.getByRole("button", { name: /^Will roll, modifier/ });
+  const willTotal = page.getByLabel("Will save total", { exact: true }).first();
+  const skillTotal = page.getByLabel("Perception total", { exact: true }).first();
+  const ac = page.locator(".combat-panel").getByText("AC / touch / flat-footed").locator("..").locator("dd");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("14");
+  await page.getByLabel("Dexterity base score").fill("10");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-sacred-council");
+  await combo("Revelation of the Past level 6").selectOption("speaker-revelation-momentary-glimpse");
+  await tab("Actions");
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await will.click();
+  const baselineWill = Number(await willTotal.textContent());
+
+  await button("Call on Sacred Council").click();
+  await expect(council).toContainText("1 of 2 uses remaining");
+  await button("Apply Sacred Council to the next roll").click();
+  await page.getByLabel("Custom dice count").fill("2");
+  await combo("Custom die sides").selectOption("20");
+  await button("Roll custom dice").click();
+  await expect(button("Hold Sacred Council bonus")).toBeVisible();
+  await will.click();
+  await expect(willTotal).toHaveText(String(baselineWill + 2));
+  await will.click();
+  await expect(willTotal).toHaveText(String(baselineWill));
+
+  await button("Activate Momentary Glimpse").click();
+  await expect(choices).toHaveCount(0);
+  await expect(glimpse).toContainText("The insight becomes available next round.");
+  await button("Next round").click();
+  await choices.getByRole("button", { name: "Armor Class", exact: true }).click();
+  await tab("Basic info");
+  await expect(ac).toHaveText("12 / 12 / 12");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  const headerArmor = page.getByText("Armor class", { exact: true }).locator("..").locator("strong");
+  await expect(headerArmor).toHaveText("12");
+  await tab("Actions");
+  await expect(glimpse).toContainText("1 of 2 uses remaining");
+  await button("Next round").click();
+  await tab("Basic info");
+  await expect(headerArmor).toHaveText("10");
+
+  await tab("Actions");
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await combo("Skill to roll").selectOption("Perception");
+  await button("Roll selected skill").click();
+  const baselineSkill = Number(await skillTotal.textContent());
+  await button("Activate Momentary Glimpse").click();
+  await button("Next round").click();
+  await choices.getByRole("button", { name: "Skill check", exact: true }).click();
+  await will.click();
+  await expect(willTotal).toHaveText(String(baselineWill));
+  await button("Roll selected skill").click();
+  await expect(skillTotal).toHaveText(String(baselineSkill + 2));
+  await button("Roll selected skill").click();
+  await expect(skillTotal).toHaveText(String(baselineSkill));
+});

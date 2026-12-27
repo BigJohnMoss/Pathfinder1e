@@ -569,12 +569,15 @@ export function archetypeCombatBonuses(archetypes = [], classLevels = {}, tempor
       for (const target of adjustment.combatTargets) if (target !== "armorClass") add(target, adjustment, bonus);
     }
   }
-  for (const { target, bonusType, bonus } of temporaryBonuses) add(target, { bonusType }, bonus);
+  for (const { target, bonusType, bonus } of temporaryBonuses) if (target !== "armorClass") add(target, { bonusType }, bonus);
   const total = (target) => buckets[target].stackable + [...buckets[target].typed.values()].reduce((sum, bonus) => sum + bonus, 0);
   const armorAdjustments = archetypes.flatMap((archetype) => {
     const level = archetypeLevel(archetype, classLevels);
     return archetypeCombatModifierAdjustments(archetype).filter((adjustment) => !adjustment.condition && adjustment.combatTargets.includes("armorClass") && adjustmentAppliesAtLevel(adjustment, level)).map((adjustment) => ({ adjustment, bonus: adjustmentBonusAtLevel(adjustment, level) }));
   });
+  for (const { target, bonusType, bonus } of temporaryBonuses) {
+    if (target === "armorClass") armorAdjustments.push({ adjustment: { bonusType }, bonus });
+  }
   const stackedArmorTotal = (rows) => {
     let stackable = 0;
     const typed = new Map();

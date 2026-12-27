@@ -33,6 +33,7 @@ import { CalmingStrikeControls, SoulJudgmentControls, calmingHauntEffectPrefix, 
 import { WoodAffinityControls, treetopFreedomEffectId, treetopFreedomFeatureId, woodAffinityItemPrefix, woodLungePenaltyId, woodLungeReachId } from "./treetop-monk-controls";
 import { EarthblastControls, ElementalFistControls, StoneConfirmationControls, bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId, type ArmorClassVariant, type FistEnergy, type PreparedElementalFist, type ShaitanTarget, type StoneBypass } from "./student-of-stone-controls";
 import type { DailyResource } from "./class-features";
+import { speakerRollEffects, type SpeakerRollKind } from "./speaker-roll-revelations";
 import { ancestralWeaponEffectId, ancestralWeaponReleasedId } from "./speaker-ancestral-weapon";
 import { lifeGivingBlowsEffectId, legacyLifeGivingBlowsEffectId, LifeGivingBlowsDamage, tenetOfLifeEffectId, WholenessOfBodyControls, type LifeGivingTarget, type WholenessRecipient } from "./softstrike-controls";
 
@@ -483,6 +484,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     });
     if (changed) onEffectsChange(next);
   }, [effects, onEffectsChange, recurringHealing]);
+  const useSpeakerRollBonus = (kind: SpeakerRollKind, currentInsight = 0) => {
+    const { council, glimpse } = speakerRollEffects(effects, kind);
+    if (!council && !glimpse) return 0;
+    onEffectsChange((current) => current.filter(({ id }) => id !== council?.id && id !== glimpse?.id));
+    return (council?.bonus ?? 0) + Math.max(0, (glimpse?.bonus ?? 0) - currentInsight);
+  };
   const oneShotEffects = (effectTarget: ActiveEffectTarget) => effects.filter((effect) => effect.consumeOnUse && effect.target === effectTarget);
   const consumeOneShotEffects = (effectTarget: ActiveEffectTarget) => {
     const consumedIds = new Set(oneShotEffects(effectTarget).map((effect) => effect.id));
@@ -1176,7 +1183,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     if (whirlwindTargets?.length && !masterFlurry?.whirlwind?.remaining) return;
     if (treetop?.canLunge && !escapeArtist) treetop.onAttack();
-    const { result, rolls, formula } = rollManeuverCheck(modifier, !escapeArtist);
+    const { result, rolls, formula } = rollManeuverCheck(modifier + useSpeakerRollBonus(escapeArtist ? "skill" : "attack"), !escapeArtist);
     if (whirlwindTargets?.length) {
       masterFlurry?.whirlwind?.spend();
       const maximumTripSize = maneuvers?.trip?.largestTarget ?? "colossal";
@@ -1372,7 +1379,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0);
+    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0) + useSpeakerRollBonus("attack");
     const result = rollD20Check(attackModifier);
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
     const vision = attackConcealment(attack);
@@ -1749,11 +1756,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard", useCatsLuck = false,
     describe?: (roll: ReturnType<typeof rollD20Check>) => string) => {
     if (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex")) return;
-    const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : check.id === "caster-level" ? "casterLevelChecks" : ["fortitude", "reflex", "will"].includes(check.id) ? "savingThrows" : check.id === "initiative" ? "initiative" : undefined;
-    const modifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0) + (oneShotTarget && oneShotTarget !== "initiative" ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0);
-    if (check.temporalCelerity && !check.automaticNatural20) {
-      if (initiativeChoices) return;
-      setInitiativeChoices({ modifier, rolls: Array.from({ length: check.temporalCelerity.rolls }, () => rollD20Check(modifier)) });
+    const chooseInitiative = check.automaticNatural20 ? undefined : check.temporalCelerity;
+    if (chooseInitiative && initiativeChoices) return;
+    const isSave = ["fortitude", "reflex", "will"].includes(check.id) || check.id.startsWith("conditional-save-");
+    const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : isSave ? "savingThrows"
+      : check.id === "caster-level" ? "casterLevelChecks" : check.id === "initiative" ? "initiative" : undefined;
+    const baseModifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0);
+    const modifier = baseModifier + (oneShotTarget && oneShotTarget !== "initiative"
+      ? oneShotEffects(oneShotTarget).reduce((total, effect) => total + effect.bonus, 0) : 0)
+      + useSpeakerRollBonus(kind === "skill" ? "skill" : isSave ? "save" : "other");
+    if (chooseInitiative) {
+      setInitiativeChoices({ modifier, rolls: Array.from({ length: chooseInitiative.rolls }, () => rollD20Check(modifier)) });
       consumeOneShotEffects("initiative");
       return;
     }
@@ -1763,7 +1776,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const best = second && second.natural > result.natural ? second : result;
     const rolls = second ? [result.natural, second.natural] : result.rolls;
     const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
-    const knowledge = knowledgeOfAges && kind === "skill" && check.id.startsWith("Knowledge (") ? { round: combatRound, modifier } : undefined;
+    const knowledge = knowledgeOfAges && kind === "skill" && check.id.startsWith("Knowledge (") ? { round: combatRound, modifier: baseModifier } : undefined;
     recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome,
       verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined, knowledge });
     if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
@@ -1785,7 +1798,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const rollKnowledgeRetry = () => {
     if (!selectedKnowledgeRoll?.knowledge || !knowledgeOfAges || !remainingKnowledgeRetries) return;
     const { insight, resource } = knowledgeOfAges;
-    const modifier = selectedKnowledgeRoll.knowledge.modifier + insight;
+    const modifier = selectedKnowledgeRoll.knowledge.modifier + insight + useSpeakerRollBonus("skill", insight);
     const result = rollD20Check(modifier);
     resource.onUsedChange(resource.used + 1);
     recordRoll({ label: `${selectedKnowledgeRoll.label} retry`, formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`,
@@ -1856,8 +1869,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     consumeOneShotEffects("skillChecks");
   };
   const rollCustom = () => {
-    const result = rollDice(customCount, customSides, customModifier);
-    recordRoll({ label: "Custom roll", formula: `${customCount}d${customSides}${customModifier ? ` ${customModifier >= 0 ? "+" : "−"} ${Math.abs(customModifier)}` : ""}`, rolls: result.rolls, total: result.total });
+    const modifier = customModifier + (customCount === 1 && customSides === 20 ? useSpeakerRollBonus("other") : 0);
+    const result = rollDice(customCount, customSides, modifier);
+    recordRoll({ label: "Custom roll", formula: `${customCount}d${customSides}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""}`,
+      rolls: result.rolls, total: result.total });
   };
   const rollMagicItemCraftingCheck = () => {
     const skill = skills.find((item) => item.id === craftingSkillId);
