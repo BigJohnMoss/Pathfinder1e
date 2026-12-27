@@ -3,16 +3,15 @@
   "name": "Primal Warden",
   "classId": "shaman",
   "summary": "A\nshaman who communes with spirits that linger in areas where primal magic reigns, learning to stabilize\nthese erratic energies and draw upon them to her benefit.",
-  "replacesText": "Spirit Animal; Spirit Magic; 4th, 8th, 12th-levle Hex",
+  "replacesText": "Spirit Animal; Spirit Magic; 4th-, 8th-, and 12th-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Keeps the primary spirit, spirit animal choice, and wandering spirit progression. Chant, Evil Eye, Misfortune and Witch Hex are unavailable. The spirit animal rolls a daily resistance in place of its primary spirit benefits. Unstable Spellcasting and Primal Blessing are handled at the table."
   ],
+  "modifiedFeatureIds": ["shaman-spirit-animal-1"],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
-        "shaman-spirit-animal-1",
         "shaman-spirit-magic-1",
         "shaman-hex-4",
         "shaman-hex-8",

@@ -55,6 +55,7 @@ import { WanderingRitual, wanderingRitualPrefix } from "./wandering-ritual";
 import { SecondThroneScarab, payForScarab, readSecondThroneScarab, scarabDefenseBonus, secondThroneScarabFeatureId, writeSecondThroneScarab } from "./second-throne-scarab";
 import { RitualHex, ritualHexFatiguePrefix, ritualHexState } from "./ritual-hex";
 import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occult-grimoire";
+import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -836,6 +837,8 @@ export default function Home() {
   const shamanSpiritOptions = useMemo(() => activeRitualSpirit
     ? { ...selectedOptions, [wanderingRitualFeatureId]: activeRitualSpirit } : selectedOptions, [activeRitualSpirit, selectedOptions]);
   const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, shamanSpiritOptions);
+  const primalWardenAnimal = spiritShaman?.features.some(({ id }) => id === primalSpiritAnimalFeatureId) ?? false;
+  const primalAnimalResistance = primalWardenAnimal ? primalSpiritResistance(selectedOptions[primalSpiritResistanceId]) : undefined;
   const hasRitualHex = shamanClassLevel > 0 && (selectedFeatIds.includes("ritual-hex")
     || spiritShaman?.features.some(({ grantedFeatId, level }) => grantedFeatId === "ritual-hex" && level <= shamanClassLevel));
   const ritualHex = ritualHexState(activeEffects);
@@ -3677,7 +3680,7 @@ export default function Home() {
     add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
     const spiritAnimal = spiritShaman?.features.find(({ optionGroupId }) => optionGroupId === "shaman-spirit-animals");
     if (spiritAnimal) {
-      const primarySpirit = optionDefinition(selectedShamanSpirits.primary ?? "");
+      const primarySpirit = primalWardenAnimal ? undefined : optionDefinition(selectedShamanSpirits.primary ?? "");
       const plant = spiritAnimal.id === "shaman-grasping-vine-plant-spirit-ex-1";
       add("shaman-spirit-animal", "familiar", selectedOptions[spiritAnimal.id], plant ? "Plant spirit" : "Spirit animal", shamanClassLevel, {
         bonusNaturalArmor: (primarySpirit?.companionNaturalArmorBonus ?? 0) + (crystalScion ? 2 : 0),
@@ -3688,6 +3691,7 @@ export default function Home() {
           ...(crystalResonanceDr ? [`Reciprocal Resonance grants DR ${crystalResonanceDr}/adamantine.`] : []),
           ...(sharesIounStones ? sharedIounStones : wornByAnimal).map(({ name, iounStone }) => `${name} · ${iounStone.effect}`),
           ...(deepShaman ? ["Aquatic and amphibious. Can breathe both in and out of water. Gains Mobility as a bonus feat."] : primarySpirit?.companionRules ?? []),
+          ...(primalAnimalResistance ? [`Daily energy resistance 10 to ${primalAnimalResistance}.`] : []),
           ...(shamanClassLevel >= 3 ? ["Can deliver your touch hexes without first touching you."] : []),
         ],
       });
@@ -3748,7 +3752,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, selectedShamanSpirits.primary, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -4046,6 +4050,7 @@ export default function Home() {
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
+          && id !== primalSpiritResistanceId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
@@ -6775,6 +6780,11 @@ export default function Home() {
               </section>}
               {hasOccultGrimoire && <OccultGrimoire {...grimoire} melded={gearMelded} blocked={grimoireBlockReason}
                 onChange={(missing, daysRemaining) => setSelectedOptions((current) => updateOccultGrimoire(current, missing, daysRemaining))}
+              />}
+              {primalWardenAnimal && <PrimalSpiritAnimal animalSelected={Boolean(selectedOptions["shaman-spirit-animal-1"])}
+                resistance={primalAnimalResistance}
+                onRoll={(resistance) => setSelectedOptions((current) => primalSpiritResistance(current[primalSpiritResistanceId])
+                  ? current : { ...current, [primalSpiritResistanceId]: resistance })}
               />}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
