@@ -14,8 +14,11 @@ export function spiritMagicSpellList(
   spells: CharacterSpell[], classId: string,
 ): CharacterSpell[];
 export const fluidMagicSpellPrefix: string;
+export const grimoireSpellPrefix: string;
+export const occultGrimoireFeatureId: string;
 export const pastPathfinderFocusId: string;
 export const pastPathfinderSpiritIds: readonly string[];
 export function shamanFluidMagicSpells(...args: Parameters<typeof shamanSpiritMagic>): CharacterSpell[];
+export function shamanAdditionalPreparedSpells(...args: Parameters<typeof shamanSpiritMagic>): CharacterSpell[];
 
 export function normalizeSpiritMagicUses(uses: unknown, maximumUses?: number): Record<number, number>;

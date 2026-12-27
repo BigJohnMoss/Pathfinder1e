@@ -96,6 +96,7 @@ export function Spellbook({
   spellAutomation,
   criticalStrikeResource,
   bondedObjectCastResource,
+  preparationBlockReason,
   abilityModifiers = {},
   spellMastery,
   activeEffects = [],
@@ -151,6 +152,7 @@ export function Spellbook({
     objectName?: string;
     accepts?: (spell: Spell, level: number) => boolean;
   };
+  preparationBlockReason?: string;
   abilityModifiers?: Partial<Record<AbilityName, number>>;
   spellMastery?: { limit: number; selectedIds: string[]; catalogue: Spell[]; onChange: (spellIds: string[]) => void };
   activeEffects?: ActiveEffect[];
@@ -644,8 +646,9 @@ export function Spellbook({
         </section>
       )}
       {spellAutomation?.improvedDivination && divinationCast && <VisionaryDivination key={divinationCast.sequence} cast={divinationCast} />}
+      {preparationBlockReason && <p className="hint" role="status">{preparationBlockReason}</p>}
       <div className="spell-day-controls">
-        <button type="button" onClick={onRefreshDay}>
+        <button type="button" onClick={onRefreshDay} disabled={Boolean(preparationBlockReason)}>
           Refresh day
         </button>
         {reservoir && (
@@ -1200,7 +1203,7 @@ export function Spellbook({
                           <button
                             type="button"
                             aria-label={`Add ${spell.name}`}
-                            disabled={full || Boolean(onDemandCost)}
+                            disabled={full || Boolean(onDemandCost) || Boolean(preparationBlockReason)}
                             onClick={() =>
                               onPreparedSpellIdsChange([
                                 ...preparedSpellIds,
