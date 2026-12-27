@@ -58,7 +58,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
-import { SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId } from "./speaker-revelations";
+import { SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -980,6 +980,8 @@ export default function Home() {
     [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const speakerTemporalCelerity = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-temporal-celerity");
+  const speakerSpiritArmor = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-shield")
+    && activeEffects.some(({ id }) => id === speakerSpiritShieldId) ? spiritShieldArmorBonus(shamanClassLevel) : 0;
   const oracleCurse = useMemo(
     () => oracleCurseBenefits(progressionClasses, classLevelMap, selectedOptions, optionGroups),
     [progressionClasses, classLevelMap, selectedOptions],
@@ -1759,7 +1761,7 @@ export default function Home() {
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
   const combat = useMemo(() => {
-    const equipmentBonuses = equipmentCombatBonuses(effectiveInventory, shieldArmorClass);
+    const equipmentBonuses = equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor);
     const heavensSaveBonus = heavensManifestation ? Math.max(0, baseCombat.abilityModifiers.wisdom) : 0;
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))
       - combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize);
@@ -1858,6 +1860,7 @@ export default function Home() {
     formArmor,
     iounBonuses.armorClassInsight,
     shieldArmorClass,
+    speakerSpiritArmor,
     baseCombat,
     favoredClassHitPoints,
     brawlerArmorBonus,
@@ -3998,6 +4001,7 @@ export default function Home() {
   const speakerStorm = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerStormOfSouls");
   const speakerPhantomTouch = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerPhantomTouch");
   const speakerEraseTime = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerEraseTime");
+  const speakerShield = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritShieldHours");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -6552,6 +6556,8 @@ export default function Home() {
               {speakerGraveVoice && <SpeakerGraveVoice level={shamanClassLevel} resource={speakerGraveVoice} onAddEffect={addActiveEffect} />}
               {speakerAncestorWisdom && <SpeakerAncestorWisdom level={shamanClassLevel} resource={speakerAncestorWisdom} />}
               {speakerStorm && <SpeakerStormOfSouls level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} resource={speakerStorm} />}
+              {speakerShield && <SpeakerSpiritShield level={shamanClassLevel} resource={speakerShield}
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {([["phantom", speakerPhantomTouch], ["erase", speakerEraseTime]] as const).map(([revelation, resource]) => resource &&
                 <SpeakerTouchRevelation key={revelation} revelation={revelation} level={shamanClassLevel}
                   wisdomModifier={combat.abilityModifiers.wisdom} resource={resource} onAddEffect={addActiveEffect}

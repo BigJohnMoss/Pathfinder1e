@@ -102,8 +102,8 @@ export const equipmentMarketPrice = (entry: InventoryEntry) => {
 const entryArmorBonus = (item: EquipmentItem, entry: InventoryEntry) =>
   Math.floor(((item.armorBonus ?? 0) + (entry.enhancementBonus ?? 0)) / (entry.broken ? 2 : 1));
 
-export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorClass = 0) => {
-  let armor = 0;
+export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorClass = 0, externalArmorBonus = 0) => {
+  let armor = externalArmorBonus;
   let deflection = 0;
   let natural = 0;
   let resistance = 0;
