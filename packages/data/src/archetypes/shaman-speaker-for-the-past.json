@@ -6,7 +6,7 @@
   "replacesText": "Spirit Familiar; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level for spells without a cleric level, preserving existing lower Shaman levels. Revelation choices and contemplation timing are handled at the table."
+    "Keeps the primary spirit and regular hexes and removes the spirit animal and wandering choices. Adds the five class skills and the Ancestor and Time mystery spells to the Shaman preparation catalogue. Uses the cleric spell level where published and the mystery spell level otherwise, preserving existing lower Shaman levels. Tracks the contemplation time and five distinct level-eligible revelations. Resolving revelation effects still requires additional automation."
   ],
   "classSkillAdditions": ["Linguistics", "Knowledge (history)", "Knowledge (local)", "Perception", "Use Magic Device"],
   "spellListAdditions": {
@@ -51,6 +51,26 @@
           "level": 1,
           "type": "archetype",
           "summary": "At 4th, 6th, 12th, 14th, and 20th levels, the speaker for the past can select a revelation from the ancestor or time mysteries. She uses her shaman level as her oracle level for these revelations, and uses her Wisdom modifier in place of her Charisma modifier for the purposes of the revelation. This ability replaces wandering spirit and wandering hex."
+        },
+        {
+          "id": "shaman-speaker-revelation-slot-4", "name": "Revelation of the Past", "level": 4, "type": "selectable",
+          "choiceRequired": true, "optionGroupId": "shaman-speaker-revelations", "summary": "Choose an Ancestor or Time revelation available at Shaman 4."
+        },
+        {
+          "id": "shaman-speaker-revelation-slot-6", "name": "Revelation of the Past", "level": 6, "type": "selectable",
+          "choiceRequired": true, "optionGroupId": "shaman-speaker-revelations", "summary": "Choose an Ancestor or Time revelation available at Shaman 6."
+        },
+        {
+          "id": "shaman-speaker-revelation-slot-12", "name": "Revelation of the Past", "level": 12, "type": "selectable",
+          "choiceRequired": true, "optionGroupId": "shaman-speaker-revelations", "summary": "Choose an Ancestor or Time revelation available at Shaman 12."
+        },
+        {
+          "id": "shaman-speaker-revelation-slot-14", "name": "Revelation of the Past", "level": 14, "type": "selectable",
+          "choiceRequired": true, "optionGroupId": "shaman-speaker-revelations", "summary": "Choose an Ancestor or Time revelation available at Shaman 14."
+        },
+        {
+          "id": "shaman-speaker-revelation-slot-20", "name": "Revelation of the Past", "level": 20, "type": "selectable",
+          "choiceRequired": true, "optionGroupId": "shaman-speaker-revelations", "summary": "Choose an Ancestor or Time revelation available at Shaman 20."
         }
       ]
     }

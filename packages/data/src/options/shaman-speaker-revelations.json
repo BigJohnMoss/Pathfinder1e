@@ -1,0 +1,35 @@
+{
+  "id": "shaman-speaker-revelations",
+  "name": "Revelations of the Past",
+  "classIds": ["shaman"],
+  "uniqueAcrossSelections": true,
+  "optionDefaults": {
+    "groupId": "shaman-speaker-revelations",
+    "classIds": ["shaman"],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": { "title": "Ultimate Magic", "page": null, "url": "https://legacy.aonprd.com/ultimateMagic/spellcastingClassOptions/oracle.html" }
+  },
+  "options": [
+    { "id": "speaker-revelation-ancestral-weapon", "name": "Ancestral Weapon", "benefit": "Summon a properly sized simple or martial weapon. You are proficient with it, and its enhancements improve with Shaman level." },
+    { "id": "speaker-revelation-blood-of-heroes", "name": "Blood of Heroes", "benefit": "Call on your ancestors for a scaling morale bonus to attacks, damage, and Will saves against fear. The duration uses Wisdom." },
+    { "id": "speaker-revelation-phantom-touch", "name": "Phantom Touch", "benefit": "Shake a living creature with a melee touch. Daily uses equal 3 plus your Wisdom modifier." },
+    { "id": "speaker-revelation-sacred-council", "name": "Sacred Council", "benefit": "Gain a +2 bonus to one d20 roll within a round. Daily uses equal your Wisdom bonus." },
+    { "id": "speaker-revelation-spirit-of-the-warrior", "name": "Spirit of the Warrior", "minimumLevel": 11, "benefit": "Let an ancestor possess you, raising physical ability scores, natural armor, and base attack bonus. Choose a weapon for Improved Critical." },
+    { "id": "speaker-revelation-spirit-shield", "name": "Spirit Shield", "benefit": "Gain a scaling armor bonus. Starting at Shaman 13, ranged attack rolls against you have a 50% miss chance while the shield is active." },
+    { "id": "speaker-revelation-spirit-walk", "name": "Spirit Walk", "minimumLevel": 11, "benefit": "Become invisible and incorporeal for up to one round per Shaman level. Movement is your only action in this form." },
+    { "id": "speaker-revelation-storm-of-souls", "name": "Storm of Souls", "minimumLevel": 7, "benefit": "Damage creatures and objects in a burst, with more damage against undead. Fortitude halves the damage." },
+    { "id": "speaker-revelation-voice-of-the-grave", "name": "Voice of the Grave", "benefit": "Speak with the dead in rounds equal to your Shaman level each day. The target's Will penalty scales with Shaman level." },
+    { "id": "speaker-revelation-wisdom-of-the-ancestors", "name": "Wisdom of the Ancestors", "benefit": "Consult the ancestors in a ten-minute trance once per day. The spell equivalent improves from augury to divination to commune." },
+    { "id": "speaker-revelation-aging-touch", "name": "Aging Touch", "benefit": "Deal Strength damage to living targets or hit point damage to objects and constructs. Held objects require a sunder attempt." },
+    { "id": "speaker-revelation-erase-from-time", "name": "Erase from Time", "benefit": "A touched creature that fails its Fortitude save disappears briefly, then returns unharmed." },
+    { "id": "speaker-revelation-knowledge-of-the-ages", "name": "Knowledge of the Ages", "benefit": "Retry a Knowledge check from the last minute with an insight bonus based on Wisdom." },
+    { "id": "speaker-revelation-momentary-glimpse", "name": "Momentary Glimpse", "benefit": "On your next round, apply +2 insight to one attack, save, skill check, or your Armor Class." },
+    { "id": "speaker-revelation-rewind-time", "name": "Rewind Time", "minimumLevel": 7, "benefit": "Immediately reroll your last d20 before learning the outcome and use the new result." },
+    { "id": "speaker-revelation-speed-or-slow-time", "name": "Speed or Slow Time", "minimumLevel": 7, "benefit": "Use haste or slow as a spell-like ability. Both spells share the same daily pool." },
+    { "id": "speaker-revelation-temporal-celerity", "name": "Temporal Celerity", "benefit": "Choose from multiple initiative rolls. At Shaman 7, you can act in the surprise round even when you miss the ambush." },
+    { "id": "speaker-revelation-time-flicker", "name": "Time Flicker", "minimumLevel": 3, "benefit": "Spend daily minutes to blur. From Shaman 7, you can use the same pool to blink at one minute per round." },
+    { "id": "speaker-revelation-time-hop", "name": "Time Hop", "minimumLevel": 7, "benefit": "Teleport to a position in sight, using a daily distance pool. Each willing passenger costs the same distance." },
+    { "id": "speaker-revelation-time-sight", "name": "Time Sight", "minimumLevel": 11, "benefit": "Spend daily minutes to see through time. The effect progresses from true seeing to moment of prescience to foresight." }
+  ]
+}
