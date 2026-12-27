@@ -104,3 +104,72 @@ export function SpeakerTimeHop({ resource }: { resource: DailyResource }) {
     </article>
   </section>;
 }
+
+export function SpeakerGraveVoice({ level, resource, onAddEffect }: {
+  level: number;
+  resource: DailyResource;
+  onAddEffect: (effect: ActiveEffect) => void;
+}) {
+  const [corpse, setCorpse] = useState("");
+  const [rounds, setRounds] = useState("1");
+  const [lastTarget, setLastTarget] = useState("");
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const duration = Number(rounds);
+  const target = corpse.trim();
+  const canSpeak = target && Number.isInteger(duration) && duration >= 1 && duration <= remaining;
+  const questionCount = Math.floor(level / 2);
+  const willPenalty = 2 * Math.floor(level / 5);
+  const targetSummary = willPenalty ? `A differently aligned corpse takes a −${willPenalty} penalty on its Will save.`
+    : "A differently aligned corpse can attempt a Will save.";
+  const speak = () => {
+    if (!canSpeak) return;
+    resource.onUsedChange(resource.used + duration);
+    onAddEffect({
+      id: `speaker-grave-voice-${target}`,
+      name: `Voice of the Grave · ${target}`,
+      target: "self",
+      bonus: 0,
+      roundsRemaining: duration,
+      description: `Speak with the dead. Ask up to ${questionCount} questions. ${targetSummary}`,
+    });
+    setLastTarget(target);
+  };
+
+  return <section className="class-options" aria-label="Voice of the Grave">
+    <article>
+      <h3>Voice of the Grave</h3>
+      <p>{remaining} of {maximum} rounds remaining · Up to {questionCount} questions</p>
+      <p>{targetSummary}</p>
+      <label>Corpse<input value={corpse} maxLength={54} onChange={(event) => setCorpse(event.target.value)} /></label>
+      <label>Conversation rounds<input type="number" min={1} max={Math.max(1, remaining)} value={rounds} onChange={(event) => setRounds(event.target.value)} /></label>
+      <button type="button" disabled={!canSpeak} onClick={speak}>Use Voice of the Grave</button>
+      {lastTarget && <output aria-label="Voice of the Grave result">Questioning {lastTarget}.</output>}
+    </article>
+  </section>;
+}
+
+export function SpeakerAncestorWisdom({ level, resource }: { level: number; resource: DailyResource }) {
+  const [completedTrance, setCompletedTrance] = useState(false);
+  const [result, setResult] = useState("");
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const effect = level >= 8 ? "Commune" : level >= 5 ? "Divination (90% effective)" : "Augury (80% effective)";
+  const consult = () => {
+    if (!completedTrance || !remaining) return;
+    resource.onUsedChange(resource.used + 1);
+    setResult(effect);
+    setCompletedTrance(false);
+  };
+
+  return <section className="class-options" aria-label="Wisdom of the Ancestors">
+    <article>
+      <h3>Wisdom of the Ancestors</h3>
+      <p>{remaining} of {maximum} uses remaining · {effect} · No material components</p>
+      <label><input type="checkbox" checked={completedTrance} disabled={!remaining}
+        onChange={(event) => setCompletedTrance(event.target.checked)} /> Completed an uninterrupted 10-minute trance</label>
+      <button type="button" disabled={!remaining || !completedTrance} onClick={consult}>Consult the ancestors</button>
+      {result && <output aria-label="Wisdom of the Ancestors result">Use {result} to consult the ancestors.</output>}
+    </article>
+  </section>;
+}
