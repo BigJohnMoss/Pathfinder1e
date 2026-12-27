@@ -4,6 +4,7 @@ import { isUnconsciousFromNonlethal } from "./hp-conditions";
 
 import { updateStabilization, type HitPointChange } from "../../../packages/engine/src/stabilization.js";
 import { activeResistEnergy, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
+import { maneuverFeatBonus } from "./combat-maneuver-controls";
 import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -58,7 +59,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
-import { SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus } from "./speaker-revelations";
+import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -4004,6 +4005,7 @@ export default function Home() {
   const speakerEraseTime = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerEraseTime");
   const speakerShield = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpiritShieldHours");
   const speakerKnowledge = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerKnowledgeOfAges");
+  const speakerAging = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAgingTouch");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -4720,6 +4722,8 @@ export default function Home() {
     maneuver: Math.max(0, combat.abilityModifiers.dexterity + armorLimits.finesseShieldPenalty
       - combatManeuverAbilityModifier(combat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
+  const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
+    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty;
   const unarmedAttack = unarmedStrikeAttack(progression.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
@@ -6560,15 +6564,18 @@ export default function Home() {
               {([["phantom", speakerPhantomTouch], ["erase", speakerEraseTime]] as const).map(([revelation, resource]) => resource &&
                 <SpeakerTouchRevelation key={revelation} revelation={revelation} level={shamanClassLevel}
                   wisdomModifier={combat.abilityModifiers.wisdom} resource={resource} onAddEffect={addActiveEffect}
-                  touchModifier={combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-                    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty} />)}
+                  touchModifier={speakerTouchModifier} />)}
+              {speakerAging && <SpeakerAgingTouch level={shamanClassLevel} resource={speakerAging}
+                touchModifier={speakerTouchModifier}
+                sunderModifier={combat.combatManeuverBonus + (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier
+                  + maneuverFeatBonus(maneuverFeatIds, "sunder", "improved") + maneuverFeatBonus(maneuverFeatIds, "sunder", "greater")
+                  + (maneuverTraining.get("sunder") ?? 0)} />}
               {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
                 return <SpiritTouchControls key={power.key} power={power} used={used}
-                  touchModifier={combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-                    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty}
+                  touchModifier={speakerTouchModifier}
                   confirmsCriticals={heavensManifestation}
                   onUse={() => setSelectedOptions((current) => ({ ...current, [usedId]: String(used + 1) }))} />;
               })}

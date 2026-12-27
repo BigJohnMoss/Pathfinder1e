@@ -505,3 +505,55 @@ test("Knowledge of the Ages retries a recent Knowledge check with Wisdom insight
   await tab("Actions");
   await expect(ages).toContainText("2 of 2 retries remaining");
 });
+
+test("Aging Touch ages living creatures and sunders a held item against CMD", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const aging = page.getByRole("region", { name: "Aging Touch", exact: true });
+  const target = combo("Aging Touch target");
+  const use = button("Use Aging Touch");
+  const result = aging.getByLabel("Aging Touch result", { exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await level.fill("9");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-aging-touch");
+  await tab("Actions");
+  await expect(aging).toContainText("2 of 2 uses remaining");
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await use.click();
+  await expect(result).toContainText("4 Strength damage.");
+
+  await level.fill("10");
+  await expect(aging).toContainText("2 of 3 uses remaining");
+  await target.selectOption("construct");
+  await page.evaluate(() => {
+    const dice = [0.99];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await use.click();
+  await expect(result).toContainText("10 damage.");
+
+  await target.selectOption("held");
+  await aging.getByLabel("Holder CMD", { exact: true }).fill("30");
+  await aging.getByLabel("Object hardness", { exact: true }).fill("7");
+  await page.evaluate(() => {
+    const dice = [0.99];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await use.click();
+  await expect(result).toContainText("vs. CMD 30. 3 damage after hardness 7 (rolled 10).");
+  await expect(use).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(aging).toContainText("0 of 3 uses remaining");
+  await level.fill("15");
+  await expect(aging).toContainText("1 of 4 uses remaining");
+});
