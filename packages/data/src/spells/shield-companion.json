@@ -1,0 +1,15 @@
+{
+  "id": "shield-companion",
+  "name": "Shield Companion",
+  "school": "abjuration",
+  "levelByClass": { "paladin": 2, "ranger": 2, "shaman": 2, "sorcerer": 3, "wizard": 3, "summoner": 3 },
+  "components": ["V", "S"],
+  "castingTime": "1 standard action",
+  "range": "close",
+  "target": "your companion creature",
+  "duration": "1 hour per level",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "yes (harmless)",
+  "summary": "Give your companion +1 deflection AC and +1 resistance on saves. As an immediate action, you can take its hit point damage in its place.",
+  "source": { "title": "Advanced Class Guide", "page": null, "url": "https://www.legacy.aonprd.com/advancedClassGuide/spells/shieldCompanion.html" }
+}

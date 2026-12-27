@@ -12,7 +12,7 @@ This report is generated from the application's source data by `npm run coverage
 | Option groups | 194 |
 | Feats | 3447 |
 | Traits | 42 |
-| Spells | 2858 |
+| Spells | 2862 |
 | Equipment | 106 |
 
 ## Feat prerequisites
@@ -29,15 +29,15 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Coverage | Count |
 |---|---:|
-| Fully automated | 301 |
-| Partially automated | 894 |
+| Fully automated | 302 |
+| Partially automated | 893 |
 | Rules reference only | 0 |
 
 ### Structured automation
 
 | Reusable subsystem | Archetypes |
 |---|---:|
-| Resources and limited uses | 138 |
+| Resources and limited uses | 139 |
 | Companions and effective levels | 43 |
 | Spell lists, slots, and casting | 60 |
 | Class skills and skill-rank progressions | 66 |
@@ -52,12 +52,12 @@ These rule-text signals are multi-label: one archetype can contribute to several
 
 | Candidate subsystem | Partial archetypes |
 |---|---:|
-| Resources and limited uses | 519 |
+| Resources and limited uses | 518 |
 | Companions, mounts, familiars, and eidolons | 184 |
-| Spell lists, slots, and casting | 501 |
-| Selectable progressions and dependent choices | 620 |
-| Combat statistics and proficiencies | 715 |
-| Skills | 521 |
+| Spell lists, slots, and casting | 500 |
+| Selectable progressions and dependent choices | 619 |
+| Combat statistics and proficiencies | 714 |
+| Skills | 520 |
 | Feats | 406 |
 | Narrative or uncategorized effects | 2 |
 
@@ -66,8 +66,8 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Coverage | Count |
 |---|---:|
 | Full rules descriptions | 2858 |
-| Rules source links | 2858 |
-| Core casting statistics | 2858 |
+| Rules source links | 2862 |
+| Core casting statistics | 2862 |
 
 ## Class progression
 

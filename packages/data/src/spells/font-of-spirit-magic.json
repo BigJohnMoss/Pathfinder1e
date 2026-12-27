@@ -1,0 +1,15 @@
+{
+  "id": "font-of-spirit-magic",
+  "name": "Font of Spirit Magic",
+  "school": "conjuration",
+  "levelByClass": { "shaman": 3 },
+  "components": ["V", "S", "M (50 gp of gold dust)"],
+  "castingTime": "1 standard action",
+  "range": "30 feet",
+  "area": "30-foot-radius emanation centered on you",
+  "duration": "Concentration plus 1 round per level",
+  "savingThrow": "Will negates (harmless)",
+  "spellResistance": "no",
+  "summary": "Allies in range gain +2 to caster level checks, concentration checks, and save DCs for spells from your spirit lists. The bonus is sacred or profane depending on your alignment.",
+  "source": { "title": "Advanced Class Guide", "page": 182, "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Font%20of%20Spirit%20Magic" }
+}

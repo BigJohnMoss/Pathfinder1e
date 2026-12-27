@@ -100,3 +100,63 @@ test("Primal Blessing tracks recipient range, daily lockout and greater effects"
   await expect(result).toHaveText("You: Haste for 12 rounds.");
   await expect(page.getByLabel("Land speed calculation")).toContainText("Haste");
 });
+
+test("Unstable Spirit Magic spends a slot before rolling and tracks rerolls by round", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const magic = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  const roll = (ordinal: string) => magic.getByRole("button", { name: `Roll with a ${ordinal}-level Spirit Magic slot`, exact: true });
+  const reroll = magic.getByRole("button", { name: "Reroll unstable spell (free action)", exact: true });
+  const cast = magic.getByRole("button", { name: "Cast unstable spell", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-primal-warden");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await combo("Human +2").selectOption("wisdom");
+  await tab("Spells");
+  await expect(reroll).toHaveCount(0);
+  await page.evaluate(() => { Math.random = () => 0; });
+  await roll("1st").click();
+  await expect(roll("1st").locator("..")).toContainText("0/1 remaining");
+  await expect(magic.getByRole("heading", { name: "Aid", exact: true })).toBeVisible();
+  await expect(magic).toContainText("2nd-level spell · caster level 1");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Spells");
+  await expect(magic.getByRole("heading", { name: "Aid", exact: true })).toBeVisible();
+  await cast.click();
+  await expect(magic.getByLabel("Unstable Spirit Magic result")).toHaveText("Cast Aid at caster level 1.");
+  await expect(roll("1st")).toBeDisabled();
+
+  await level.fill("12");
+  await page.evaluate(() => { Math.random = () => 0; });
+  await roll("2nd").click();
+  await expect(magic.getByRole("heading", { name: "Anchored Step", exact: true })).toBeVisible();
+  await reroll.click();
+  await expect(magic.getByRole("heading", { name: "Anchored Step", exact: true })).toBeVisible();
+  await expect(magic.getByLabel("Unstable Spirit Magic rerolls")).toContainText("1 of 2 daily rerolls remaining");
+  await expect(reroll).toBeDisabled();
+  await cast.click();
+  await roll("3rd").click();
+  await expect(reroll).toBeDisabled();
+  await tab("Actions");
+  await button("Next round").click();
+  await tab("Spells");
+  await expect(reroll).toBeEnabled();
+  await reroll.click();
+  await cast.click();
+  await expect(magic.getByLabel("Unstable Spirit Magic rerolls")).toContainText("0 of 2 daily rerolls remaining");
+
+  await level.fill("20");
+  await roll("9th").click();
+  await expect(magic).toContainText("9th-level spell · caster level 22");
+  await cast.click();
+  await expect(magic.getByLabel("Unstable Spirit Magic result")).toContainText("caster level 22");
+  await button("Refresh day").first().click();
+  await expect(magic.getByLabel("Unstable Spirit Magic rerolls")).toContainText("4 of 4 daily rerolls remaining");
+  await expect(roll("9th")).toBeEnabled();
+});

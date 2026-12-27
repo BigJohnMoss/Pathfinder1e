@@ -1,0 +1,70 @@
+{
+  "2": [
+    "later-spell-aid", "alter-self", "animal-messenger", "later-spell-animal-purpose-training", "animate-dead-lesser",
+    "augury", "barkskin", "bears-endurance", "later-spell-beastspeak", "bulls-strength",
+    "buoyancy", "burning-gaze", "calm-emotions", "commune-with-birds", "cure-moderate-wounds",
+    "darkness", "delay-poison", "later-spell-eagle-eye", "eagles-splendor", "enthrall",
+    "false-life", "flame-blade", "later-spell-focused-scrutiny", "fog-cloud", "gentle-repose",
+    "later-spell-ghostbane-dirge", "glide", "later-spell-guiding-star", "hold-person", "imbue-with-elemental-might",
+    "inflict-moderate-wounds", "levitate", "life-pact", "owls-wisdom", "remove-paralysis",
+    "resist-energy", "restoration-lesser", "scare", "shield-companion", "later-spell-sickening-entanglement",
+    "spiritual-weapon", "summon-natures-ally-2", "summon-swarm", "tree-shape", "warp-wood",
+    "web-shelter", "wood-shape"
+  ],
+  "3": [
+    "anchored-step", "animate-dead", "aura-sight", "bestow-curse", "blindness-deafness",
+    "call-lightning", "clairaudience-clairvoyance", "later-spell-create-food-and-water", "cure-serious-wounds", "daylight",
+    "deep-slumber", "deeper-darkness", "dispel-magic", "dominate-animal", "fins-to-feet",
+    "fly", "font-of-spirit-magic", "hex-glyph", "inflict-serious-wounds", "magic-circle-against-chaos",
+    "magic-circle-against-evil", "magic-circle-against-good", "magic-circle-against-law", "magic-vestment", "later-spell-mantle-of-calm",
+    "mindlocked-messenger", "nauseating-trail", "pierce-disguise", "polymorph-familiar", "protection-from-energy",
+    "remove-blindness-deafness", "remove-curse", "remove-disease", "sleet-storm", "speak-with-dead",
+    "later-spell-speak-with-haunt", "later-spell-stench-of-prey", "stinking-cloud", "stone-shape", "stricken-heart",
+    "summon-natures-ally-3", "later-spell-thorny-entanglement", "ward-of-the-season", "water-breathing", "water-walk",
+    "wind-wall"
+  ],
+  "4": [
+    "adjustable-polymorph", "air-geyser", "later-spell-anti-incorporeal-shell", "ball-lightning", "command-plants",
+    "control-water", "cure-critical-wounds", "curse-of-burning-sleep", "detect-scrying", "dismissal",
+    "divination", "divine-power", "earth-glide", "false-life-greater", "familiar-melding",
+    "fear", "giant-vermin", "ice-storm", "later-spell-imbue-with-spell-ability", "inflict-critical-wounds",
+    "magic-weapon-greater", "neutralize-poison", "later-spell-persistent-vigor", "planar-ally-lesser", "poison",
+    "rain-of-frogs", "reincarnate", "repel-vermin", "restoration", "ride-the-waves",
+    "sands-of-time", "scrying", "sending", "later-spell-slowing-mud", "solid-fog",
+    "spike-stones", "later-spell-spit-venom", "summon-natures-ally-4", "later-spell-thorn-body", "tongues",
+    "wandering-star-motes"
+  ],
+  "5": [
+    "animal-growth", "baleful-polymorph", "blight", "break-enchantment", "breath-of-life",
+    "call-lightning-storm", "commune", "commune-with-nature", "control-winds", "cure-light-wounds-mass",
+    "curse-major", "dispel-chaos", "dispel-evil", "later-spell-dispel-good", "later-spell-dispel-law",
+    "dominate-person", "feast-on-fear", "flame-strike", "later-spell-ghostbane-dirge-mass", "grove-of-respite",
+    "hex-glyph-greater", "later-spell-inflict-light-wounds-mass", "insect-plague", "overland-flight", "later-spell-rest-eternal",
+    "stoneskin", "summon-natures-ally-5", "true-seeing", "wall-of-fire", "wall-of-thorns"
+  ],
+  "6": [
+    "antilife-shell", "awaken", "banishment", "bears-endurance-mass", "bulls-strength-mass",
+    "cone-of-cold", "create-undead", "cure-moderate-wounds-mass", "dispel-magic-greater", "eagles-splendor-mass",
+    "find-the-path", "fire-seeds", "flesh-to-stone", "later-spell-inflict-moderate-wounds-mass", "owls-wisdom-mass",
+    "planar-ally", "raise-dead", "slay-living", "later-spell-snake-staff", "stone-to-flesh",
+    "summon-natures-ally-6", "wall-of-stone"
+  ],
+  "7": [
+    "animate-plants", "cloak-of-dreams", "control-weather", "creeping-doom", "cure-serious-wounds-mass",
+    "later-spell-fairy-ring-retreat", "harm", "heal", "ice-body", "later-spell-inflict-serious-wounds-mass",
+    "liveoak", "plane-shift", "regenerate", "greater-restoration", "scrying-greater",
+    "stone-tell", "summon-natures-ally-7", "sunbeam", "transport-via-plants", "vision",
+    "vortex", "wind-walk"
+  ],
+  "8": [
+    "animal-shapes", "later-spell-blood-mist", "circle-of-clarity", "create-greater-undead", "cure-critical-wounds-mass",
+    "destruction", "discern-location", "earthquake", "fire-storm", "horrid-wilting",
+    "later-spell-inflict-critical-wounds-mass", "irresistible-dance", "later-spell-planar-ally-greater", "resurrection", "stormbolts",
+    "summon-natures-ally-8", "sunburst", "whirlwind"
+  ],
+  "9": [
+    "elemental-swarm", "energy-drain", "etherealness", "foresight", "later-spell-heal-mass",
+    "later-spell-polar-midnight", "shambler", "shapechange", "soul-bind", "storm-of-vengeance",
+    "summon-natures-ally-9", "tsunami", "wail-of-the-banshee", "winds-of-vengeance"
+  ]
+ }

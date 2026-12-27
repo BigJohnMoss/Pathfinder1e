@@ -4,11 +4,15 @@
   "classId": "shaman",
   "summary": "A\nshaman who communes with spirits that linger in areas where primal magic reigns, learning to stabilize\nthese erratic energies and draw upon them to her benefit.",
   "replacesText": "Spirit Animal; Spirit Magic; 4th-, 8th-, and 12th-level Hex",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Keeps the primary spirit, spirit animal choice, and wandering spirit progression. Chant, Evil Eye, Misfortune and Witch Hex are unavailable. The spirit animal rolls a daily resistance in place of its primary spirit benefits. Primal Blessing and Greater Primal Blessing roll target effects, track the one-day limit and apply self effects. Unstable Spellcasting is handled at the table."
+    "Keeps the primary spirit, spirit animal choice, and wandering spirit progression. Chant, Evil Eye, Misfortune and Witch Hex are unavailable. The spirit animal rolls a daily resistance in place of its primary spirit benefits. Primal Blessing and Greater Primal Blessing roll target effects, track the one-day limit and apply self effects. Unstable Spellcasting uses the printed Advanced Class Guide pools from the first Spirit Magic slot and tracks free-action rerolls starting at 8th level."
   ],
   "modifiedFeatureIds": ["shaman-spirit-animal-1"],
+  "resourceAdjustments": [
+    { "resourceId": "unstableSpellRerolls", "label": "Unstable Spellcasting rerolls", "unit": "use", "minimumLevel": 8, "base": 1,
+      "maximumByLevel": [{ "level": 8, "maximum": 1 }, { "level": 12, "maximum": 2 }, { "level": 16, "maximum": 3 }, { "level": 20, "maximum": 4 }], "dedicatedAction": true }
+  ],
   "replacements": [
     {
       "featureIds": [
@@ -24,6 +28,13 @@
           "level": 1,
           "type": "archetype",
           "summary": "A primal warden’s spirit animal exhibits unusual physical features for a creature of its type, such as unnatural colorations and extra or missing appendages. Each day, the spirit animal gains resistance 10 against a random element. Roll 1d4 to determine the type of resistance (1 = acid, 2 = cold, 3 = electricity, 4 = fire). This replaces the abilities the shaman’s spirit animal gains from the shaman’s chosen spirit."
+        },
+        {
+          "id": "shaman-primal-warden-unstable-spirit-magic-1",
+          "name": "Unstable Spirit Magic",
+          "level": 1,
+          "type": "archetype",
+          "summary": "Your Spirit Magic slots produce random spells from the Advanced Class Guide Shaman list."
         },
         {
           "id": "shaman-primal-warden-unstable-spellcasting-8",

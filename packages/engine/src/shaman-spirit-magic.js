@@ -41,7 +41,7 @@ const visionMagic = {
   ].map((spellId, index) => ({ spellId, spellLevel: index + 1 })),
 };
 const spiritMagicFeatureIds = new Set([
-  "shaman-spirit-magic-1", "shaman-draconic-shaman-spirit-magic-4", ...replacementLists.map(({ id }) => id),
+  "shaman-spirit-magic-1", "shaman-draconic-shaman-spirit-magic-4", "shaman-primal-warden-unstable-spirit-magic-1", ...replacementLists.map(({ id }) => id),
 ]);
 
 export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
@@ -76,6 +76,7 @@ export function shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selecte
     const count = bondedToSpellcaster && (classLevel >= 20 || level === maximumSpellLevel) ? 2 : 1;
     return { level, base: count, bonus: 0, count };
   });
+  if (shaman.features.some(({ id }) => id === "shaman-primal-warden-unstable-spirit-magic-1")) return { slots, spells: [] };
   const benefactor = shaman.features.some(({ id }) => id === "shaman-benefactor-benefactor-ethos-1");
   const spiritSpells = spiritMagicSpellList(availableSpiritLists, selectedIds, maximumSpellLevel, spells, "shaman");
   return { slots, spells: benefactor ? spiritSpells.filter((spell) => !spellHasDescriptor(spell, "curse")) : spiritSpells };
