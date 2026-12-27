@@ -54,6 +54,7 @@ import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, p
 import { WanderingRitual, wanderingRitualPrefix } from "./wandering-ritual";
 import { SecondThroneScarab, payForScarab, readSecondThroneScarab, scarabDefenseBonus, secondThroneScarabFeatureId, writeSecondThroneScarab } from "./second-throne-scarab";
 import { RitualHex, ritualHexFatiguePrefix, ritualHexState } from "./ritual-hex";
+import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occult-grimoire";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -423,7 +424,6 @@ const mysteryFromOptions = (
     : undefined;
 const nameKeeperWayfinderFeature = "shaman-name-keeper-inherited-wayfinder-su-1";
 const wayfinderUnavailableId = "shaman-name-keeper-wayfinder-unavailable";
-const grimoireMissingId = "shaman-true-silvered-throne-grimoire-missing";
 const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteries")?.options
   .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
 const witchPatronFromOptions = (
@@ -923,7 +923,8 @@ export default function Home() {
   const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
   const wayfinderUnavailable = gearMelded || selectedOptions[wayfinderUnavailableId] === "yes";
   const hasOccultGrimoire = spiritShaman?.features.some(({ id }) => id === occultGrimoireFeatureId);
-  const grimoireUnavailable = Boolean(hasOccultGrimoire && (gearMelded || selectedOptions[grimoireMissingId] === "yes"));
+  const grimoire = occultGrimoireState(selectedOptions);
+  const grimoireUnavailable = Boolean(hasOccultGrimoire && (gearMelded || grimoire.missing));
   const grimoireBlockReason = grimoireUnavailable ? "Recover or replace the Occult Grimoire to prepare new spells and use Spirit Magic." : undefined;
   const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? ancestry.size;
   const effectiveInventory = useMemo(() => {
@@ -6772,15 +6773,9 @@ export default function Home() {
                   {wayfinderUnavailable && <p>Shaman spells require a concentration check while the wayfinder is unavailable.</p>}
                 </article>
               </section>}
-              {hasOccultGrimoire && <section className="class-options" aria-label="Occult Grimoire">
-                <article>
-                  <h3>Occult Grimoire</h3>
-                  <label><input type="checkbox" checked={!grimoireUnavailable} disabled={gearMelded}
-                    onChange={(event) => setSelectedOptions((current) => ({ ...current, [grimoireMissingId]: event.target.checked ? "" : "yes" }))}
-                  /> Occult Grimoire available</label>
-                  {grimoireBlockReason && <p>{grimoireBlockReason}</p>}
-                </article>
-              </section>}
+              {hasOccultGrimoire && <OccultGrimoire {...grimoire} melded={gearMelded} blocked={grimoireBlockReason}
+                onChange={(missing, daysRemaining) => setSelectedOptions((current) => updateOccultGrimoire(current, missing, daysRemaining))}
+              />}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
                 onChange={(next) => setSelectedOptions((current) => writeSecondThroneScarab(current, next))}
