@@ -1,9 +1,18 @@
 import { pastPathfinderFocusId, pastPathfinderSpiritIds } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import type { CharacterOption } from "../../../packages/types/src/index.js";
+import { weaponOptionsForCategories } from "./weapon-proficiencies";
 
 const pastMysteryId = "shaman-name-keeper-past-mystery";
 const pastSkillFocusIds = ["shaman-name-keeper-past-skill-first", "shaman-name-keeper-past-skill-second"];
-export const pastPathfinderChoiceIds = [pastPathfinderFocusId, ...pastPathfinderSpiritIds, pastMysteryId, ...pastSkillFocusIds];
+export const pastPathfinderWeaponId = "shaman-name-keeper-past-weapon";
+export const pastPathfinderChoiceIds = [pastPathfinderFocusId, ...pastPathfinderSpiritIds, pastMysteryId, ...pastSkillFocusIds, pastPathfinderWeaponId];
+const exoticWeapons = weaponOptionsForCategories(["exotic"]);
+const martialWeaponIds = weaponOptionsForCategories(["martial"]).map(({ id }) => id);
+
+export function pathfindersPastWeaponProficiencies(options: Record<string, string>) {
+  const exotic = exoticWeapons.find(({ id }) => id === options[pastPathfinderWeaponId]);
+  return exotic ? [...martialWeaponIds, exotic.id] : martialWeaponIds;
+}
 
 export function pathfindersPastScrolls(level: number, options: Record<string, string>, mysteries: CharacterOption[]) {
   const mystery = level >= 4 && options[pastPathfinderFocusId] === "scrolls"
@@ -34,6 +43,7 @@ export function PathfindersPast({ level, options, spirits, mysteries, onChange }
         <option value="">Choose a daily focus</option>
         <option value="scrolls">Scrolls</option>
         <option value="spells">Spells</option>
+        <option value="swords">Swords</option>
       </select>
     </label>
     {focus === "spells" && choiceIds.map((id, index) => {
@@ -67,6 +77,13 @@ export function PathfindersPast({ level, options, spirits, mysteries, onChange }
         </label>;
       })}
     </>}
+    {focus === "swords" && <label>
+      Pathfinder exotic weapon
+      <select value={options[pastPathfinderWeaponId] ?? ""} onChange={(event) => onChange(pastPathfinderWeaponId, event.target.value)}>
+        <option value="">Choose an exotic weapon</option>
+        {exoticWeapons.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+      </select>
+    </label>}
     </article>
   </section>;
 }

@@ -206,3 +206,50 @@ test("Pathfinders Past Scrolls grants mystery skills and temporary Skill Focus",
   expect(await total("Intimidate")).toBe(baseIntimidate);
   expect(await total("Knowledge (engineering)")).toBe(baseEngineering);
 });
+
+test("Pathfinders Past Swords grants weapon proficiencies and adds a full-attack strike", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const item = (name: string) => page.locator("article").filter({ has: page.getByLabel(`${name} quantity`) });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-name-keeper");
+  await level.fill("4");
+  await tab("Storage");
+  for (const [id, name] of [["handaxe", "Handaxe"], ["kama", "Kama"], ["sai", "Sai"]]) {
+    await combo("Equipment catalogue").selectOption(id);
+    await item(name).getByRole("checkbox", { name: "Equipped" }).check();
+    await expect(item(name)).toContainText("Weapon nonproficiency");
+  }
+  await tab("Features");
+  await combo("Pathfinder focus").selectOption("swords");
+  await combo("Pathfinder exotic weapon").selectOption("kama");
+  await tab("Storage");
+  await expect(item("Handaxe")).not.toContainText("Weapon nonproficiency");
+  await expect(item("Kama")).not.toContainText("Weapon nonproficiency");
+  await expect(item("Sai")).toContainText("Weapon nonproficiency");
+
+  await tab("Actions");
+  await page.getByText("Single-weapon full attack", { exact: true }).click();
+  await combo("Full attack weapon").selectOption("handaxe");
+  await expect(button("Roll full attack strike 1 of 2")).toHaveCount(0);
+  await level.fill("12");
+  await expect(button("Roll full attack strike 1 of 3")).toBeEnabled();
+  const speed = page.getByLabel("Weapon has the Speed ability", { exact: true });
+  await speed.check();
+  await expect(button("Roll full attack strike 1 of 3")).toBeEnabled();
+  await button("Apply Haste").click();
+  await expect(button("Roll full attack strike 1 of 4")).toBeEnabled();
+  await expect(button("Roll full attack strike 1 of 5")).toHaveCount(0);
+  await speed.uncheck();
+  await expect(button("Roll full attack strike 1 of 4")).toBeEnabled();
+
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Storage");
+  await expect(item("Handaxe")).toContainText("Weapon nonproficiency");
+  await expect(item("Kama")).toContainText("Weapon nonproficiency");
+});
