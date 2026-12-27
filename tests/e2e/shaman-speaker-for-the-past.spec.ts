@@ -611,3 +611,54 @@ test("Blood of Heroes raises attacks and damage and adds a fear-only Will save",
   await button("Next round").click();
   await expect(fear).toHaveCount(0);
 });
+
+test("Ancestral Weapon adds a proficient attack and vanishes after one round out of hand", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const weapon = page.getByRole("region", { name: "Ancestral Weapon", exact: true });
+  const ancestralAttack = page.getByRole("button", { name: /^Roll Ancestral Greatsword(?: \+\d+)? attack$/i });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-ancestral-weapon");
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("greatsword");
+  await page.locator("article").filter({ hasText: "Greatsword" }).getByRole("checkbox", { name: "Equipped" }).check();
+  await tab("Actions");
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await button("Roll Greatsword attack").click();
+  const ordinaryAttack = Number(await page.getByLabel("Greatsword attack total", { exact: true }).textContent());
+  await expect(weapon).toContainText("Masterwork");
+  await combo("Summoned weapon").selectOption("greatsword");
+  await weapon.getByLabel("Ancestral Weapon minutes").fill("2");
+  await button("Summon ancestral weapon").click();
+  await expect(weapon).toContainText("2 of 4 minutes remaining");
+  await ancestralAttack.click();
+  await expect(page.getByLabel(/^Ancestral Greatsword attack total$/i)).toHaveText(String(ordinaryAttack + 5));
+
+  await level.fill("11");
+  await expect(weapon).toContainText("+1 enhancement · Ghost touch");
+  await level.fill("19");
+  await expect(weapon).toContainText("+3 enhancement · Ghost touch");
+  await button("Release ancestral weapon").click();
+  await expect(ancestralAttack).toHaveCount(0);
+  await button("Retrieve ancestral weapon").click();
+  await expect(ancestralAttack).toBeVisible();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(weapon).toContainText("17 of 19 minutes remaining");
+  await expect(weapon.getByLabel("Ancestral Weapon duration")).toContainText("20 rounds remaining");
+  await expect(ancestralAttack).toBeVisible();
+  await button("Release ancestral weapon").click();
+  await button("Next round").click();
+  await expect(button("Retrieve ancestral weapon")).toHaveCount(0);
+  await expect(weapon.getByLabel("Ancestral Weapon duration")).toHaveCount(0);
+});

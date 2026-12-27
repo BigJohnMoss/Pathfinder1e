@@ -59,6 +59,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
+import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
@@ -982,6 +983,8 @@ export default function Home() {
     [activeRitualHexId, classLevelMap, progressionClasses, selectedClassOptionIds],
   );
   const speakerTemporalCelerity = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-temporal-celerity");
+  const heldAncestralWeapon = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-ancestral-weapon")
+    && !activeEffects.some(({ id }) => id === ancestralWeaponReleasedId) ? summonedAncestralWeapon(activeEffects)?.weapon : undefined;
   const speakerSpiritArmor = speakerForThePast && effectiveSelectedOptionIds.includes("speaker-revelation-spirit-shield")
     && activeEffects.some(({ id }) => id === speakerSpiritShieldId) ? spiritShieldArmorBonus(shamanClassLevel) : 0;
   const oracleCurse = useMemo(
@@ -1668,8 +1671,12 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap],
   );
   const equipmentLoad = useMemo(
-    () => gearMelded ? "light" : equipmentEncumbrance(abilities.strength, inventory, ancestry.size, wornArmorWeightMultiplier).load,
-    [abilities.strength, ancestry.size, gearMelded, inventory, wornArmorWeightMultiplier],
+    () => {
+      if (gearMelded) return "light";
+      const carried = heldAncestralWeapon ? [...inventory, { itemId: heldAncestralWeapon.id, equipped: true, quantity: 1 }] : inventory;
+      return equipmentEncumbrance(abilities.strength, carried, ancestry.size, wornArmorWeightMultiplier).load;
+    },
+    [abilities.strength, ancestry.size, gearMelded, heldAncestralWeapon, inventory, wornArmorWeightMultiplier],
   );
   const classArmor = useMemo(
     () => characterArmorProficiencies(progressionClasses, allSelectedArchetypes, progression.features, classLevelMap, effectiveSelectedOptionIds),
@@ -4012,6 +4019,7 @@ export default function Home() {
   const speakerKnowledge = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerKnowledgeOfAges");
   const speakerAging = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAgingTouch");
   const speakerBlood = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerBloodOfHeroes");
+  const speakerWeapon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAncestralWeaponMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -4735,7 +4743,19 @@ export default function Home() {
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
   const rakeDamage = feline?.rake;
-  const spiritAttacks = [...equippedWeaponAttacks(
+  const ancestralProfile = ancestralWeaponProfile(shamanClassLevel);
+  const ancestralAttackBonus = ancestralProfile.masterwork && !ancestralProfile.enhancement ? 1 : 0;
+  const ancestralAttacks = heldAncestralWeapon && !gearMelded ? equippedWeaponAttacks([
+    { itemId: heldAncestralWeapon.id, quantity: 1, equipped: true, enhancementBonus: ancestralProfile.enhancement },
+  ], progression.baseAttackBonus, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity,
+  equipmentWeaponBonuses, {}, combatSize, undefined, finesse).map((attack) => ({
+    ...attack, id: `ancestral-${attack.id}`, name: `Ancestral ${attack.name}`, ghostTouch: ancestralProfile.ghostTouch,
+    attack: attack.attack + ancestralAttackBonus + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone)
+      + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
+    damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
+    maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier + ancestralAttackBonus,
+  })) : [];
+  const spiritAttacks = [...ancestralAttacks, ...equippedWeaponAttacks(
     effectiveInventory,
     progression.baseAttackBonus,
     combat.abilityModifiers.strength,
@@ -6564,6 +6584,8 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerWeapon && <SpeakerAncestralWeapon level={shamanClassLevel} resource={speakerWeapon}
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerBlood && <SpeakerBloodOfHeroes level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerBlood} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerTimeFlicker && <SpeakerTimeFlicker level={shamanClassLevel} resource={speakerTimeFlicker}
