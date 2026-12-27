@@ -140,3 +140,21 @@ test("Wandering Ritual adds a temporary spirit with level-based uses and powers"
   await tab("Features");
   await expect(ritual).toContainText("3 of 3 uses remaining");
 });
+
+test("Esoteric Rites lists its level-based skill and primary caster bonuses", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-true-silvered-throne");
+  await level.fill("7");
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  await expect(page.getByText(/^\+\d Esoteric Rites/)).toHaveCount(0);
+  for (const [shamanLevel, bonus] of [[8, 1], [12, 2], [16, 3], [20, 4]]) {
+    await level.fill(String(shamanLevel));
+    const skill = page.getByText(`+${bonus} Esoteric Rites (skill checks)`, { exact: true });
+    const caster = page.getByText(`+${bonus} Esoteric Rites (ritual caster level)`, { exact: true });
+    await expect(skill.locator("..")).toContainText("insight bonus");
+    await expect(caster.locator("..")).toContainText("primary caster");
+  }
+});
