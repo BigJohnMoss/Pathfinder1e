@@ -58,7 +58,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
-import { SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerTimeHop, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId } from "./speaker-revelations";
+import { SpeakerAncestorWisdom, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerTimeFlicker, SpeakerTimeHop, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -3992,6 +3992,7 @@ export default function Home() {
   const flowerMinutes = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "flowersFormMinutes");
   const speakerSpeedOrSlow = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpeedOrSlowTime");
   const speakerTimeHop = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeHopDistance");
+  const speakerTimeFlicker = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeFlickerMinutes");
   const speakerGraveVoice = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerGraveVoiceRounds");
   const speakerAncestorWisdom = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerAncestorWisdom");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
@@ -6543,6 +6544,8 @@ export default function Home() {
               {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
               {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
+              {speakerTimeFlicker && <SpeakerTimeFlicker level={shamanClassLevel} resource={speakerTimeFlicker}
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {speakerGraveVoice && <SpeakerGraveVoice level={shamanClassLevel} resource={speakerGraveVoice} onAddEffect={addActiveEffect} />}
               {speakerAncestorWisdom && <SpeakerAncestorWisdom level={shamanClassLevel} resource={speakerAncestorWisdom} />}
               {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}

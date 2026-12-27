@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { ActiveEffect, CharacterClass, CharacterOption } from "../../../packages/types/src/index.js";
+import { rollDice } from "../../../packages/engine/src/index.js";
+import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import type { DailyResource } from "./class-features";
 import { hasteAttackEffect } from "./haste-effect";
 
@@ -172,4 +174,93 @@ export function SpeakerAncestorWisdom({ level, resource }: { level: number; reso
       {result && <output aria-label="Wisdom of the Ancestors result">Use {result} to consult the ancestors.</output>}
     </article>
   </section>;
+}
+
+const timeFlickerPrefix = "speaker-time-flicker-";
+const timeFlickerBlinkId = timeFlickerPrefix + "blink";
+
+export function SpeakerTimeFlicker({ level, resource, effects, onEffectsChange }: {
+  level: number;
+  resource: DailyResource;
+  effects: ActiveEffect[];
+  onEffectsChange: (update: (effects: ActiveEffect[]) => ActiveEffect[]) => void;
+}) {
+  const [mode, setMode] = useState("blur");
+  const [amount, setAmount] = useState("1");
+  const maximum = resource.maximum ?? 0;
+  const remaining = Math.max(0, maximum - resource.used);
+  const isBlink = mode === "blink" && level >= 7;
+  const active = effects.find(({ id }) => id.startsWith(timeFlickerPrefix));
+  const units = Number(amount);
+  const canActivate = Number.isInteger(units) && units > 0 && units <= remaining;
+  const activate = () => {
+    if (!canActivate) return;
+    resource.onUsedChange(resource.used + units);
+    const effect: ActiveEffect = {
+      id: isBlink ? timeFlickerBlinkId : timeFlickerPrefix + "blur",
+      name: isBlink ? "Time Flicker · Blink" : "Time Flicker · Blur",
+      target: isBlink ? "self" : "concealment",
+      bonus: isBlink ? 0 : 20,
+      roundsRemaining: isBlink ? units : units * roundsPerMinute,
+      description: isBlink ? "Resolve Blink checks against the specific attack or spell. Apply Blink's movement and damage adjustments at the table."
+        : "Attacks against you have 20% concealment. An attacker using true seeing bypasses Blur.",
+    };
+    onEffectsChange((current) => [...current.filter(({ id }) => !id.startsWith(timeFlickerPrefix)), effect].slice(-20));
+  };
+
+  return <section className="class-options" aria-label="Time Flicker">
+    <article>
+      <h3>Time Flicker</h3>
+      <p>{remaining} of {maximum} minutes remaining · Standard action</p>
+      {level >= 7 && <label>Time Flicker form<select value={isBlink ? "blink" : "blur"} onChange={(event) => setMode(event.target.value)}>
+        <option value="blur">Blur</option><option value="blink">Blink</option>
+      </select></label>}
+      <label>{isBlink ? "Blink rounds" : "Blur minutes"}
+        <input type="number" min={1} max={Math.max(1, remaining)} value={amount} onChange={(event) => setAmount(event.target.value)} />
+      </label>
+      {isBlink && <p>Each round of Blink costs one minute from the daily pool.</p>}
+      <button type="button" disabled={!canActivate} onClick={activate}>Activate Time Flicker</button>
+      {active && <output aria-label="Time Flicker duration">{active.name} · {active.roundsRemaining} rounds remaining</output>}
+      {active?.id === timeFlickerBlinkId && <SpeakerBlinkCheck />}
+    </article>
+  </section>;
+}
+
+function SpeakerBlinkCheck() {
+  const [check, setCheck] = useState("incomingAttack");
+  const [canSee, setCanSee] = useState(false);
+  const [canStrike, setCanStrike] = useState(false);
+  const [result, setResult] = useState("");
+  const incoming = check === "incomingAttack" || check === "incomingSpell";
+  const chance = !incoming ? 20
+    : canSee && canStrike ? 0
+    : check === "incomingAttack" && (canSee || canStrike) ? 20 : 50;
+  const roll = () => {
+    if (!chance) {
+      setResult("No miss chance from Blink.");
+      return;
+    }
+    const percentile = rollDice(1, 100).total;
+    let outcome = "Blink does not interfere";
+    if (percentile <= chance) outcome = check === "ownSpell" ? "The spell originates on the Ethereal Plane" : "Blink causes a miss";
+    setResult(`d100 ${percentile} against ${chance}% · ${outcome}.`);
+  };
+
+  return <fieldset>
+    <legend>Blink check</legend>
+    <label>Attack or spell<select value={check} onChange={(event) => { setCheck(event.target.value); setResult(""); }}>
+      <option value="incomingAttack">Incoming physical attack</option>
+      <option value="incomingSpell">Incoming spell targeting you</option>
+      <option value="ownAttack">Your attack</option>
+      <option value="ownSpell">Your spell</option>
+    </select></label>
+    {incoming && <>
+      <label><input type="checkbox" checked={canSee} onChange={(event) => { setCanSee(event.target.checked); setResult(""); }} /> Attacker can see invisible creatures</label>
+      <label><input type="checkbox" checked={canStrike} onChange={(event) => { setCanStrike(event.target.checked); setResult(""); }} /> Attack or spell can affect ethereal creatures</label>
+    </>}
+    {check === "ownAttack" && <p>Gain +2 on the attack if the target cannot see invisible creatures.</p>}
+    <p>{chance}% {check === "ownSpell" ? "chance to cast from the Ethereal Plane" : "miss chance from Blink"}</p>
+    <button type="button" onClick={roll}>Resolve Blink check</button>
+    {result && <output aria-label="Blink check result">{result}</output>}
+  </fieldset>;
 }

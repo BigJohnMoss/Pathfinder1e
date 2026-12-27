@@ -243,3 +243,63 @@ test("Ancestor consultations track daily rounds, trance uses, and level scaling"
   await expect(voice).toContainText("15 of 15 rounds remaining");
   await expect(wisdom).toContainText("1 of 1 uses remaining");
 });
+
+test("Time Flicker shares Blur minutes with Blink rounds and resolves blink checks", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const flicker = page.getByRole("region", { name: "Time Flicker", exact: true });
+  const form = combo("Time Flicker form");
+  const duration = flicker.getByLabel("Time Flicker duration");
+  const check = flicker.getByRole("group", { name: "Blink check", exact: true });
+  const see = check.getByLabel("Attacker can see invisible creatures");
+  const strike = check.getByLabel("Attack or spell can affect ethereal creatures");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Revelation of the Past level 4").selectOption("speaker-revelation-time-flicker");
+  await tab("Actions");
+  await expect(form).toHaveCount(0);
+  await flicker.getByLabel("Blur minutes").fill("2");
+  await button("Activate Time Flicker").click();
+  await expect(flicker).toContainText("2 of 4 minutes remaining");
+  await expect(duration).toContainText("Blur · 20 rounds remaining");
+
+  await level.fill("7");
+  await form.selectOption("blink");
+  await flicker.getByLabel("Blink rounds").fill("2");
+  await button("Activate Time Flicker").click();
+  await expect(flicker).toContainText("3 of 7 minutes remaining");
+  await expect(duration).toContainText("Blink · 2 rounds remaining");
+  await expect(check).toContainText("50% miss chance");
+  await see.check();
+  await expect(check).toContainText("20% miss chance");
+  await strike.check();
+  await button("Resolve Blink check").click();
+  await expect(check.getByLabel("Blink check result")).toHaveText("No miss chance from Blink.");
+  await combo("Attack or spell").selectOption("incomingSpell");
+  await strike.uncheck();
+  await expect(check).toContainText("50% miss chance");
+  await combo("Attack or spell").selectOption("ownSpell");
+  await page.evaluate(() => { Math.random = () => 0; });
+  await button("Resolve Blink check").click();
+  await expect(check.getByLabel("Blink check result")).toContainText("The spell originates on the Ethereal Plane");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(flicker).toContainText("3 of 7 minutes remaining");
+  await expect(duration).toContainText("Blink · 2 rounds remaining");
+  await button("Next round").click();
+  await button("Next round").click();
+  await expect(check).toHaveCount(0);
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Actions");
+  await expect(flicker).toContainText("7 of 7 minutes remaining");
+});
