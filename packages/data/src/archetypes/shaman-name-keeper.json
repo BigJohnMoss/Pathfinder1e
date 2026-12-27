@@ -6,7 +6,7 @@
   "replacesText": "Class Skills; Spirit Animal; Spirit Magic; Wandering Spirit; Wandering Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Keeps the primary spirit and regular hexes, applies the exchanged class skills, and uses the Keeper Spirit Magic spell list. Versatile Hex grants one daily general or primary spirit hex from level 6 and a second from level 14. Inherited Wayfinder casts one Shaman spell per day without preparation or a spell slot. Pathfinders Past (Spells) adds daily spirit spell choices and extra Spirit Magic slots. Scrolls grants mystery skills with untrained use, sacred bonuses and daily Skill Focus choices. Swords grants martial and one selected exotic weapon proficiency and its extra strike in single-weapon melee full attacks. Losing the Wayfinder and the level 20 Swords feat choices are handled at the table."
+    "Keeps the primary spirit and regular hexes, applies the exchanged class skills, and uses the Keeper Spirit Magic spell list. Versatile Hex grants one daily general or primary spirit hex from level 6 and a second from level 14. Inherited Wayfinder casts one Shaman spell per day without preparation or a spell slot. Pathfinders Past (Spells) adds daily spirit spell choices and extra Spirit Magic slots. Scrolls grants mystery skills with untrained use, sacred bonuses and daily Skill Focus choices. Swords grants martial and one selected exotic weapon proficiency, its extra strike in single-weapon melee full attacks, and two eligible combat feats at level 20. Losing the Wayfinder is handled at the table."
   ],
   "classSkillAdditions": ["Knowledge (engineering)", "Knowledge (history)", "Linguistics"],
   "classSkillRemovals": ["Knowledge (nature)", "Knowledge (planes)", "Survival"],
