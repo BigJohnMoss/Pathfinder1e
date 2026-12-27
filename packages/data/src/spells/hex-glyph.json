@@ -9,7 +9,8 @@
   "target": "object or an area up to 5 square feet per level",
   "duration": "Permanent until discharged",
   "savingThrow": "See text",
-  "spellResistance": "See text",
+  "spellResistance": "No (object) and yes (see text)",
   "summary": "Ward an object or area with a known basic hex. When triggered, use the glyph spell’s caster level and DC to resolve the hex against the intruder.",
+  "description": "The ward follows the spell glyph rules from glyph of warding. A targeted hex selects the creature that triggered the glyph. Center an area or shapeless effect on that creature. Resolve the stored hex using the caster level and DC of the glyph spell. With read magic, a DC 13 Knowledge (arcana) check identifies the ward as a hex glyph without triggering it or revealing the stored hex.",
   "source": { "title": "Advanced Class Guide", "page": 184, "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Hex%20Glyph" }
 }
