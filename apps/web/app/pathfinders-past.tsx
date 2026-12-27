@@ -1,11 +1,14 @@
 import { pastPathfinderFocusId, pastPathfinderSpiritIds } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import type { CharacterOption } from "../../../packages/types/src/index.js";
 import { weaponOptionsForCategories } from "./weapon-proficiencies";
+import { pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
+import type { ReactNode } from "react";
 
 const pastMysteryId = "shaman-name-keeper-past-mystery";
 const pastSkillFocusIds = ["shaman-name-keeper-past-skill-first", "shaman-name-keeper-past-skill-second"];
 export const pastPathfinderWeaponId = "shaman-name-keeper-past-weapon";
-export const pastPathfinderChoiceIds = [pastPathfinderFocusId, ...pastPathfinderSpiritIds, pastMysteryId, ...pastSkillFocusIds, pastPathfinderWeaponId];
+export const pastPathfinderChoiceIds = [pastPathfinderFocusId, ...pastPathfinderSpiritIds, pastMysteryId, ...pastSkillFocusIds, pastPathfinderWeaponId,
+  ...pastCombatFeatSlots.flatMap((id) => [id, pastCombatChoiceId(id)])];
 const exoticWeapons = weaponOptionsForCategories(["exotic"]);
 const martialWeaponIds = weaponOptionsForCategories(["martial"]).map(({ id }) => id);
 
@@ -23,12 +26,13 @@ export function pathfindersPastScrolls(level: number, options: Record<string, st
   return { mystery, skills, skillFocusIds, focusedSkills };
 }
 
-export function PathfindersPast({ level, options, spirits, mysteries, onChange }: {
+export function PathfindersPast({ level, options, spirits, mysteries, onChange, children }: {
   level: number;
   options: Record<string, string>;
   spirits: CharacterOption[];
   mysteries: CharacterOption[];
   onChange: (id: string, value: string) => void;
+  children?: ReactNode;
 }) {
   const focus = options[pastPathfinderFocusId] ?? "";
   const primary = options["shaman-spirit-1"];
@@ -84,6 +88,7 @@ export function PathfindersPast({ level, options, spirits, mysteries, onChange }
         {exoticWeapons.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
       </select>
     </label>}
+    {focus === "swords" && children}
     </article>
   </section>;
 }

@@ -50,6 +50,7 @@ import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, pastPathfinderFocusId, shamanFluidMagicSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathfindersPastWeaponProficiencies } from "./pathfinders-past";
+import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -828,6 +829,12 @@ export default function Home() {
   const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
     [nameKeeper, selectedOptions, shamanClassLevel]);
   const pastSwords = nameKeeper && shamanClassLevel >= 4 && selectedOptions[pastPathfinderFocusId] === "swords";
+  const pastCombatFeatsAvailable = pastSwords && shamanClassLevel >= 20;
+  const pastCombatFeats = useMemo(() => pastCombatFeatsAvailable ? pastCombatFeatSlots.flatMap((id) => {
+    const feat = feats.find((entry) => entry.id === selectedOptions[id] && isPastCombatFeat(entry));
+    const choice = selectedOptions[pastCombatChoiceId(id)]?.trim();
+    return feat && (!feat.choice || choice) ? [{ feat, choice }] : [];
+  }) : [], [pastCombatFeatsAvailable, selectedOptions]);
   const pastWeaponProficiencies = useMemo(() => pastSwords ? pathfindersPastWeaponProficiencies(selectedOptions) : undefined,
     [pastSwords, selectedOptions]);
   const crystalScion = spiritShaman?.features.some(({ id }) => id === scionOfTheStonesFeatureId) ?? false;
@@ -1474,8 +1481,8 @@ export default function Home() {
     ],
   }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds, selectedClassFeatChoiceEntries, selectedClassFeatChoices, selectedFeatChoices]);
   const activeTemporaryFeatIds = useMemo(
-    () => [...new Set([...iounBonuses.featIds, ...activeEffects.flatMap((effect) => effect.grantedFeatIds ?? [])])],
-    [activeEffects, iounBonuses.featIds],
+    () => [...new Set([...iounBonuses.featIds, ...activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []), ...pastCombatFeats.map(({ feat }) => feat.id)])],
+    [activeEffects, iounBonuses.featIds, pastCombatFeats],
   );
   const maneuverFeatIds = useMemo(
     () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
@@ -1518,12 +1525,20 @@ export default function Home() {
       featBonuses(
         [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds],
         feats,
-        { ...selectedFeatChoices, ...selectedClassFeatChoices },
-        { level, skillRanks: effectiveSkillRanks, shieldEquipped, additionalWeaponChoices: kensaiWeapon ? { "weapon-focus": [kensaiWeapon] } : undefined },
+        { ...Object.fromEntries(pastCombatFeats.flatMap(({ feat, choice }) => choice ? [[feat.id, choice]] : [])), ...selectedFeatChoices, ...selectedClassFeatChoices },
+        { level, skillRanks: effectiveSkillRanks, shieldEquipped, additionalWeaponChoices: {
+          ...(kensaiWeapon ? { "weapon-focus": [kensaiWeapon] } : {}),
+          ...Object.fromEntries(pastCombatFeats.filter(({ feat, choice }) => choice && feat.effects?.chosenWeapon).map(({ feat }) => [
+            feat.id,
+            [...(feat.id === "weapon-focus" && kensaiWeapon ? [kensaiWeapon] : []),
+              ...pastCombatFeats.flatMap((entry) => entry.feat.id === feat.id && entry.choice ? [entry.choice] : [])],
+          ])),
+        } },
       ),
     [
       level,
       activeTemporaryFeatIds,
+      pastCombatFeats,
       kensaiWeapon,
       selectedClassFeatIds,
       selectedClassFeatChoices,
@@ -2241,6 +2256,30 @@ export default function Home() {
         .map((feat) => feat.id),
     };
   });
+  const pastCombatPrerequisites = useMemo(() => ({
+    ...featContext,
+    selectedIds: [...selectedFeatIds, ...selectedClassFeatIds],
+    selectedFeatChoices: { ...selectedFeatChoices, ...selectedClassFeatChoices },
+  }), [featContext, selectedClassFeatChoices, selectedClassFeatIds, selectedFeatChoices, selectedFeatIds]);
+  useEffect(() => {
+    if (!pastCombatFeatsAvailable) return;
+    const selectedIds = [...pastCombatPrerequisites.selectedIds];
+    const selectedFeatChoices = { ...pastCombatPrerequisites.selectedFeatChoices };
+    const invalid: string[] = [];
+    for (const id of pastCombatFeatSlots) {
+      if (!selectedOptions[id]) continue;
+      const feat = feats.find(({ id: featId }) => featId === selectedOptions[id]);
+      const choiceId = pastCombatChoiceId(id);
+      const choice = selectedOptions[choiceId]?.trim();
+      if (!feat || !eligiblePastCombatFeat(feat, { ...pastCombatPrerequisites, selectedIds, selectedFeatChoices }, choice)) {
+        invalid.push(id, choiceId);
+        continue;
+      }
+      if (!feat.choice || choice) selectedIds.push(feat.id);
+      if (choice) selectedFeatChoices[feat.id] = choice;
+    }
+    if (invalid.length) setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !invalid.includes(id))));
+  }, [pastCombatFeatsAvailable, pastCombatPrerequisites, selectedOptions]);
   useEffect(() => {
     if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
     if (skipNextFeatNormalization.current) {
@@ -4559,12 +4598,13 @@ export default function Home() {
       { ids: selectedClassFeatIds },
       ...selectedClassFeatChoiceEntries.map(([id, value]) => ({ ids: [id], choices: { [id]: value } })),
       { ids: activeTemporaryFeatIds },
+      ...pastCombatFeats.flatMap(({ feat, choice }) => choice ? [{ ids: [feat.id], choices: { [feat.id]: choice } }] : []),
     ],
     favoredWeapons,
     bondedWeapon: bladeAdeptWeaponKey,
     weaponChoices,
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
-    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices, pastWeaponProficiencies]);
+    selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices, pastWeaponProficiencies, pastCombatFeats]);
   const maneuverTraining = new Map<string, number>();
   const brawlerTrainingStages = progression.features.filter(({ optionGroupId }) => optionGroupId === "brawler-maneuvers")
     .sort((left, right) => left.level - right.level);
@@ -6656,7 +6696,13 @@ export default function Home() {
               {nameKeeper && shamanClassLevel >= 4 && <PathfindersPast
                 level={shamanClassLevel} options={selectedOptions} spirits={spiritOptions} mysteries={pathfinderMysteries}
                 onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
-              />}
+              >
+                {pastCombatFeatsAvailable && <PathfindersPastCombatFeats feats={feats} options={selectedOptions} context={pastCombatPrerequisites}
+                  onChange={(id, value) => setSelectedOptions((current) => ({
+                    ...current, [id]: value, ...(pastCombatFeatSlots.includes(id) ? { [pastCombatChoiceId(id)]: "" } : {}),
+                  }))}
+                />}
+              </PathfindersPast>}
               <ClassFeatures
                 level={level}
                 className={
