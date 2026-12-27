@@ -1,9 +1,52 @@
 import type { CharacterOption } from "../../../packages/types/src/index";
+import { unswornAnimalBonusId, unswornPendingBondId, unswornSecondSpiritId, unswornWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import type { unswornMinorHexSlots } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 
-export function UnswornMinorSpirits({ slots, options, selected, casterLevel, saveDc, onChange }: {
+export function UnswornWanderingPreparation({ classLevel, spirits, active, next, onChange }: {
+  classLevel: number;
+  spirits: CharacterOption[];
+  active: Record<string, string>;
+  next: Record<string, string>;
+  onChange: (id: string, value: string) => void;
+}) {
+  if (classLevel < 2) return null;
+  const rows = [
+    { id: unswornWanderingSpiritId, title: "Wandering Spirit level 2", empty: "Choose a spirit", options: spirits.filter(({ id }) => id !== next[unswornSecondSpiritId]) },
+    ...(classLevel >= 6 ? [{ id: unswornSecondSpiritId, title: "Second Wandering Spirit level 6", empty: "Choose a spirit",
+      options: spirits.filter(({ id }) => id !== next[unswornWanderingSpiritId]) }] : []),
+    { id: unswornAnimalBonusId, title: "Spirit Animal Bonus level 2", empty: "First bound spirit", options: spirits.filter(({ id }) =>
+      id === next[unswornWanderingSpiritId] || id === next[unswornSecondSpiritId]) },
+  ];
+  return (
+    <section className="class-options" aria-label="Wandering Spirit preparation">
+      <header>
+        <h2>Wandering Spirit preparation</h2>
+        <p>These choices take effect when you refresh the Shaman’s day in Spells.</p>
+      </header>
+      {rows.map(({ id, title, empty, options }) => {
+        const activeId = id === unswornAnimalBonusId ? active[id] || active[unswornWanderingSpiritId] || active[unswornSecondSpiritId] : active[id];
+        const activeName = spirits.find((spirit) => spirit.id === activeId)?.name ?? "Unbound";
+        return (
+          <article key={id}>
+            <label>
+              {title}
+              <select value={next[id] ?? ""} onChange={(event) => onChange(unswornPendingBondId(id), event.target.value)}>
+                <option value="">{empty}</option>
+                {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+              </select>
+            </label>
+            <p>Active spirit · {activeName}</p>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
+export function UnswornMinorSpirits({ slots, options, activeOptions, selected, casterLevel, saveDc, onChange }: {
   slots: ReturnType<typeof unswornMinorHexSlots>;
   options: CharacterOption[];
+  activeOptions: CharacterOption[];
   selected: Record<string, string>;
   casterLevel: number;
   saveDc: number;
@@ -18,7 +61,7 @@ export function UnswornMinorSpirits({ slots, options, selected, casterLevel, sav
         <p>Both lists use Shaman level {casterLevel} and Wisdom. Hex save DC {saveDc}.</p>
       </header>
       {slots.map(({ id, pendingId, level }) => {
-        const active = options.find((option) => option.id === selected[id]);
+        const active = activeOptions.find((option) => option.id === selected[id]);
         const next = options.filter((option) => !slots.some((slot) => slot.id !== id &&
           (selected[slot.id] === option.id || selected[slot.pendingId] === option.id)));
         return (
@@ -26,7 +69,7 @@ export function UnswornMinorSpirits({ slots, options, selected, casterLevel, sav
             <label>
               Minor Spirit level {level}
               <select value={selected[pendingId] ?? ""} onChange={(event) => onChange(pendingId, event.target.value)}>
-                <option value="">{active ? "Keep current hex" : "Choose a hex"}</option>
+                <option value="">{active && options.some((option) => option.id === active.id) ? "Keep current hex" : "Choose a hex"}</option>
                 <optgroup label="Shaman hexes">
                   {next.filter(({ groupId }) => groupId === "shaman-hexes").map(({ id: optionId, name }) =>
                     <option key={optionId} value={optionId}>{name}</option>)}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shamanLifeSpirit } from "../packages/engine/src/shaman-life-spirit.js";
-import { normalizeShamanChoices, shamanSpirits, unswornAnimalBonusId, unswornSecondSpiritId, unswornWanderingSpiritId } from "../packages/engine/src/shaman-spirit-hexes.js";
+import { normalizeShamanChoices, shamanSpirits, unswornAnimalBonusId, unswornBondsForPreparation, unswornPendingBondId, unswornSecondSpiritId, unswornWanderingSpiritId } from "../packages/engine/src/shaman-spirit-hexes.js";
 
 test("Life spirit scales channel energy and gates its greater and true powers by bond", () => {
   const primary = { primary: "shaman-spirit-life" };
@@ -52,4 +52,23 @@ test("an Unsworn Shaman grants Life spirit powers at the chosen bond's threshold
     ...first,
     [unswornAnimalBonusId]: "shaman-spirit-life",
   });
+});
+
+test("preparing a new wandering bond removes conflicting and out-of-level choices", () => {
+  const shaman = { features: [
+    { id: unswornWanderingSpiritId, level: 2 },
+    { id: unswornSecondSpiritId, level: 6 },
+    { id: unswornAnimalBonusId, level: 2 },
+  ] };
+  const selections = {
+    [unswornWanderingSpiritId]: "shaman-spirit-flame",
+    [unswornSecondSpiritId]: "shaman-spirit-life",
+    [unswornAnimalBonusId]: "shaman-spirit-flame",
+    [unswornPendingBondId(unswornWanderingSpiritId)]: "shaman-spirit-life",
+  };
+  const current = normalizeShamanChoices(shaman, 6, selections, []);
+  assert.deepEqual(current, selections);
+  assert.equal(shamanSpirits(shaman, 6, current).wandering, "shaman-spirit-flame");
+  assert.deepEqual(unswornBondsForPreparation(shaman, 6, current), { [unswornWanderingSpiritId]: "shaman-spirit-life" });
+  assert.deepEqual(normalizeShamanChoices(shaman, 1, selections, []), {});
 });

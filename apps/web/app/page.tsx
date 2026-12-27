@@ -25,7 +25,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, unswornAnimalBonusId, unswornMinorHexOptions, unswornMinorHexSlots, unswornSecondSpiritId, unswornWanderingSpiritId, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, unswornAnimalBonusId, unswornBondIds, unswornBondsForPreparation, unswornMinorHexOptions, unswornMinorHexSlots, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -64,7 +64,7 @@ import { SpeakerSpiritWarrior, spiritWarriorEffectId, warriorImprovedCritical } 
 import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId } from "./speaker-roll-revelations";
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
-import { UnswornMinorSpirits } from "./unsworn-minor-spirits";
+import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-minor-spirits";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -2567,7 +2567,7 @@ export default function Home() {
     deity.favoredWeapon !== undefined ? [[classId, deity.favoredWeapon]] : [])), [selectedDeitiesByClass]);
 
   const choiceFeatures = selectableProgressionFeatures.filter(
-    (feature) => feature.choiceRequired && feature.optionGroupId,
+    (feature) => feature.choiceRequired && feature.optionGroupId && !unswornBondIds.includes(feature.id),
   );
   const classOptionChoices = choiceFeatures.map((feature) => {
     const featureClassId =
@@ -2861,12 +2861,6 @@ export default function Home() {
           ? (baseOptions as CharacterOption[]).filter((option) =>
               shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex", priorShamanHexIds) &&
               (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
-        : feature.id === unswornWanderingSpiritId
-          ? baseOptions.filter(({ id }) => id !== selectedShamanSpirits.wanderingSecond)
-        : feature.id === unswornSecondSpiritId
-          ? baseOptions.filter(({ id }) => id !== selectedShamanSpirits.wandering)
-        : feature.id === unswornAnimalBonusId
-          ? baseOptions.filter(({ id }) => id === selectedShamanSpirits.wandering || id === selectedShamanSpirits.wanderingSecond)
         : feature.progressionKey === "shaman-wandering-spirit"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
               !featureCharacterClass?.features.some((entry) => entry.id === "shaman-spirit-1"))
@@ -2956,7 +2950,7 @@ export default function Home() {
       const updated = { ...current, [featureId]: optionId };
       if (featureId === bondedSpiritFeatureId)
         return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
-      return ["shaman-spirit-1", "shaman-wandering-spirit-4", visionaryWanderingSpiritId, unswornWanderingSpiritId, unswornSecondSpiritId, unswornAnimalBonusId].includes(featureId)
+      return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4" || featureId === visionaryWanderingSpiritId
         ? normalizeShamanChoices(spiritShaman, shamanClassLevel, updated, shamanHexes, witchHexes)
         : updated;
     });
@@ -4136,11 +4130,20 @@ export default function Home() {
     setSelectedOptions((current) => ({ ...current, [speakerContemplationOptionId]: time }));
   };
   const minorSpiritSlots = unswornMinorHexSlots(spiritShaman, shamanClassLevel);
-  const minorSpiritControls = minorSpiritSlots.length > 0 && <UnswornMinorSpirits slots={minorSpiritSlots}
-    options={unswornMinorHexOptions(spiritShaman, shamanClassLevel, selectedOptions, shamanHexes, witchHexes)}
-    selected={selectedOptions} casterLevel={shamanClassLevel}
-    saveDc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom}
-    onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))} />;
+  const unswornOptionsForTomorrow = minorSpiritSlots.length
+    ? unswornBondsForPreparation(spiritShaman, shamanClassLevel, selectedOptions) : selectedOptions;
+  const setUnswornPreparationChoice = (id: string, value: string) =>
+    setSelectedOptions((current) => ({ ...current, [id]: value }));
+  const unswornPreparation = minorSpiritSlots.length > 0 && <>
+    <UnswornWanderingPreparation classLevel={shamanClassLevel} spirits={spiritOptions}
+      active={selectedOptions} next={unswornOptionsForTomorrow} onChange={setUnswornPreparationChoice} />
+    <UnswornMinorSpirits slots={minorSpiritSlots}
+      options={unswornMinorHexOptions(spiritShaman, shamanClassLevel, unswornOptionsForTomorrow, shamanHexes, witchHexes)}
+      activeOptions={unswornMinorHexOptions(spiritShaman, shamanClassLevel, selectedOptions, shamanHexes, witchHexes)}
+      selected={selectedOptions} casterLevel={shamanClassLevel}
+      saveDc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom}
+      onChange={setUnswornPreparationChoice} />
+  </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
@@ -4158,12 +4161,13 @@ export default function Home() {
       setCompletedSpeakerContemplationTime("");
       setShamanSpiritMagicUses({});
       if (minorSpiritSlots.length) setSelectedOptions((current) => {
-        const choices = { ...normalizeShamanChoices(spiritShaman, shamanClassLevel, current, shamanHexes, witchHexes) };
+        const valid = normalizeShamanChoices(spiritShaman, shamanClassLevel, current, shamanHexes, witchHexes);
+        const choices = unswornBondsForPreparation(spiritShaman, shamanClassLevel, valid);
         for (const { id, pendingId } of minorSpiritSlots) {
           if (choices[pendingId]) choices[id] = choices[pendingId];
           delete choices[pendingId];
         }
-        return choices;
+        return normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes, witchHexes);
       });
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
@@ -6868,7 +6872,7 @@ export default function Home() {
                 {speakerForThePast && activeSpellClassId === "shaman" && <SpeakerContemplation time={speakerContemplationTime}
                   onChange={changeSpeakerContemplationTime} completed={speakerContemplationComplete}
                   onCompletionChange={(completed) => setCompletedSpeakerContemplationTime(completed ? speakerContemplationTime : "")} />}
-                {activeSpellClassId === "shaman" && minorSpiritControls}
+                {activeSpellClassId === "shaman" && unswornPreparation}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id
@@ -7003,7 +7007,7 @@ export default function Home() {
                   ? current : { ...current, [primalSpiritResistanceId]: resistance })}
               />}
               {speakerForThePast && <SpeakerContemplation time={speakerContemplationTime} onChange={changeSpeakerContemplationTime} />}
-              {minorSpiritControls}
+              {unswornPreparation}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
                 onChange={(next) => setSelectedOptions((current) => writeSecondThroneScarab(current, next))}
