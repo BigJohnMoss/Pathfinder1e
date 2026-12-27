@@ -6,24 +6,18 @@
   "replacesText": "Class Skills; Spirit Animal; Wandering Spirit; Wandering Hex; 8th-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Keeps the primary spirit and all regular hexes except the 8th-level hex. Applies the exchanged class skills and grants Ritual Hex as a bonus feat. Occult Grimoire, the scarab, Wandering Ritual, Esoteric Rites, and performing the Ritual Hex occult ritual are handled at the table."
   ],
+  "classSkillAdditions": ["Knowledge", "Linguistics", "Sense Motive"],
+  "classSkillRemovals": ["Handle Animal", "Survival"],
   "replacements": [
     {
       "featureIds": [
-        "shaman-spirit-1",
         "shaman-spirit-animal-1",
         "shaman-wandering-spirit-4",
-        "shaman-hex-2",
-        "shaman-hex-4",
         "shaman-wandering-hex-6",
         "shaman-hex-8",
-        "shaman-hex-10",
-        "shaman-hex-12",
-        "shaman-wandering-hex-14",
-        "shaman-hex-16",
-        "shaman-hex-18",
-        "shaman-hex-20"
+        "shaman-wandering-hex-14"
       ],
       "features": [
         {
@@ -45,6 +39,7 @@
           "name": "Ritual Hex",
           "level": 1,
           "type": "archetype",
+          "grantedFeatId": "ritual-hex",
           "summary": "A true silvered throne gains Ritual Hex (see page 24) as a bonus feat."
         },
         {
