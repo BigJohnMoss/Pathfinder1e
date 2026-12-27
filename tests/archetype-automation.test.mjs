@@ -2085,7 +2085,10 @@ test("temporary combat bonuses stack with different types and take the strongest
     { target: "attackRolls", bonusType: "morale", bonus: 3 },
     { target: "attackRolls", bonusType: "competence", bonus: 1 },
     { target: "damageRolls", bonusType: "morale", bonus: 3 },
+    { target: "armorClass", bonusType: "insight", bonus: 1 },
+    { target: "armorClass", bonusType: "insight", bonus: 2 },
   ]);
   assert.equal(combat.attackRolls, 4);
   assert.equal(combat.damageRolls, 3);
+  assert.deepEqual(combat.armorClass, { normal: 2, touch: 2, flatFooted: 2 });
 });
