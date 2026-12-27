@@ -24,7 +24,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -51,6 +51,7 @@ import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, grimoireSpellPrefix, occultGrimoireFeatureId, pastPathfinderFocusId, shamanAdditionalPreparedSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathfindersPastWeaponProficiencies } from "./pathfinders-past";
 import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
+import { WanderingRitual, wanderingRitualPrefix } from "./wandering-ritual";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -828,7 +829,11 @@ export default function Home() {
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
   }, [alignment, allSelectedArchetypes, archetypeCatalogueLoaded, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
-  const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, selectedOptions);
+  const wanderingRitual = activeEffects.find(({ id, roundsRemaining }) => id.startsWith(wanderingRitualPrefix) && roundsRemaining > 0);
+  const activeRitualSpirit = wanderingRitual?.id.slice(wanderingRitualPrefix.length);
+  const shamanSpiritOptions = useMemo(() => activeRitualSpirit
+    ? { ...selectedOptions, [wanderingRitualFeatureId]: activeRitualSpirit } : selectedOptions, [activeRitualSpirit, selectedOptions]);
+  const selectedShamanSpirits = shamanSpirits(spiritShaman, shamanClassLevel, shamanSpiritOptions);
   const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
     [nameKeeper, selectedOptions, shamanClassLevel]);
   const pastSwords = nameKeeper && shamanClassLevel >= 4 && selectedOptions[pastPathfinderFocusId] === "swords";
@@ -2958,8 +2963,8 @@ export default function Home() {
   const additionalShamanSpells = useMemo(() => {
     if (!spiritShaman) return [];
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
-    return shamanAdditionalPreparedSpells(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
-  }, [abilities.wisdom, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
+    return shamanAdditionalPreparedSpells(spiritShaman, shamanClassLevel, maximum, shamanSpiritOptions, spiritOptions, spells);
+  }, [abilities.wisdom, shamanSpiritOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
   const shamanSpellsDraftRevision = spellDraftRevision.current;
   useEffect(() => {
     if (waitingForShamanSpellRules || shamanSpellsDraftRevision !== spellDraftRevision.current) return;
@@ -3953,6 +3958,7 @@ export default function Home() {
   const serendipityChannel = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityChannelLuck");
   const brineDragonHours = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "brineDragonHours");
   const benefactorBoon = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "benefactorBoonRitual");
+  const wanderingRitualUses = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "wanderingRitual");
   const communityRadianceResource = apgDailyResources.find(({ classId, id }) => classId === "oracle" && id === "communityGuardianRadiance");
   const monkKiPool = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "kiPool");
   const whirlwindResource = apgDailyResources.find(({ classId, id }) => classId === "monk" && id === "whirlwindManeuver");
@@ -4017,7 +4023,8 @@ export default function Home() {
     ));
     if (resourceClassId === "shaman") {
       setShamanSpiritMagicUses({});
-      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix) && id !== brineBreathCooldownId));
+      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
+        && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
@@ -4226,8 +4233,8 @@ export default function Home() {
   const spiritMagic = useMemo(() => {
     if (!spiritShaman || activeSpellClassId !== "shaman") return undefined;
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
-    return shamanSpiritMagic(spiritShaman, shamanClassLevel, maximum, selectedOptions, spiritOptions, spells);
-  }, [abilities.wisdom, activeSpellClassId, selectedOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
+    return shamanSpiritMagic(spiritShaman, shamanClassLevel, maximum, shamanSpiritOptions, spiritOptions, spells);
+  }, [abilities.wisdom, activeSpellClassId, shamanSpiritOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
   const counterCurseSlots = spiritMagic?.slots.filter(({ level, count }) => level >= 3
     && (shamanSpiritMagicUses[level] ?? 0) < count
     && spiritMagic.spells.some((spell) => spell.levelByClass.shaman === level)).map(({ level }) => level) ?? [];
@@ -6747,6 +6754,21 @@ export default function Home() {
                   {grimoireBlockReason && <p>{grimoireBlockReason}</p>}
                 </article>
               </section>}
+              {wanderingRitualUses && <WanderingRitual spirits={spiritOptions} primary={selectedShamanSpirits.primary}
+                active={wanderingRitual} resource={wanderingRitualUses}
+                onStart={(spirit) => {
+                  if (wanderingRitual || wanderingRitualUses.used >= (wanderingRitualUses.maximum ?? 0)) return;
+                  wanderingRitualUses.onUsedChange(wanderingRitualUses.used + 1);
+                  addActiveEffect({ id: wanderingRitualPrefix + spirit.id, name: `${spirit.name} wandering spirit`,
+                    target: "self", bonus: 0, roundsRemaining: 600, description: "Grants this spirit’s powers and Spirit Magic spells until the bond ends." });
+                }}
+                onEnd={() => setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(wanderingRitualPrefix)))}
+                onAdvance={(rounds) => setActiveEffects((current) => current.flatMap((effect) => {
+                  if (!effect.id.startsWith(wanderingRitualPrefix)) return [effect];
+                  const roundsRemaining = effect.roundsRemaining - rounds;
+                  return roundsRemaining > 0 ? [{ ...effect, roundsRemaining }] : [];
+                }))}
+              />}
               <ClassFeatures
                 level={level}
                 className={

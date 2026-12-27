@@ -81,3 +81,62 @@ test("Occult Grimoire prepares primary spirit spells and preserves prepared spel
   await expect(add).toBeEnabled();
   await expect(spiritCast).toBeEnabled();
 });
+
+test("Wandering Ritual adds a temporary spirit with level-based uses and powers", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const ritual = page.getByRole("region", { name: "Wandering Ritual", exact: true });
+  const start = button("Complete Wandering Ritual (1 minute)");
+  const dismiss = button("Dismiss wandering spirit (free action)");
+  const magic = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  const burningHands = magic.getByRole("button", { name: "Cast Burning Hands", exact: true });
+  const fierySoul = button("Use Fiery Soul (standard action)");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-true-silvered-throne");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Spirit level 1").selectOption("shaman-spirit-battle");
+  await expect(ritual).toContainText("1 of 1 uses remaining");
+  const nearby = combo("Nearby spirit");
+  await expect(nearby.locator('option[value="shaman-spirit-battle"]')).toHaveCount(0);
+  await nearby.selectOption("shaman-spirit-flame");
+  await start.click();
+  await expect(ritual).toContainText("0 of 1 uses remaining");
+  await expect(ritual).toContainText("60 minutes remaining");
+  await tab("Spells");
+  await expect(burningHands).toBeEnabled();
+  await tab("Actions");
+  await expect(button("Use Touch of Flame (standard action)")).toBeEnabled();
+  await expect(fierySoul).toHaveCount(0);
+  await level.fill("12");
+  await expect(fierySoul).toBeEnabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(ritual).toContainText("1 of 2 uses remaining");
+  await expect(dismiss).toBeEnabled();
+  await page.getByLabel("Wandering Ritual minutes elapsed").fill("60");
+  await button("Advance Wandering Ritual time").click();
+  await expect(dismiss).toHaveCount(0);
+  await tab("Spells");
+  await expect(burningHands).toHaveCount(0);
+
+  await level.fill("14");
+  await tab("Features");
+  await expect(ritual).toContainText("2 of 3 uses remaining");
+  await nearby.selectOption("shaman-spirit-flame");
+  await start.click();
+  await dismiss.click();
+  await expect(ritual).toContainText("1 of 3 uses remaining");
+  await tab("Spells");
+  await button("Refresh day").first().click();
+  await tab("Features");
+  await expect(ritual).toContainText("3 of 3 uses remaining");
+});
