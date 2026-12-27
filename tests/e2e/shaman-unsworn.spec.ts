@@ -270,3 +270,47 @@ test("Slumber uses Wisdom and Shaman level, tracks waking, and limits each creat
   await button("Advance day for active effects").click();
   await expect(use).toBeEnabled();
 });
+
+test("Tongues spends daily minutes and grants speech at Shaman level five", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const tongues = page.getByRole("region", { name: "Tongues hex", exact: true });
+  const minutes = tongues.getByRole("spinbutton", { name: "Tongues duration in minutes", exact: true });
+  const use = button("Use Tongues");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await level.fill("4");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-tongues");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(tongues).toContainText("Understand spoken languages.");
+  await expect(tongues).toContainText("4/4 minutes remaining today");
+  await minutes.fill("5");
+  await expect(use).toBeDisabled();
+  await minutes.fill("2");
+  await use.click();
+  await expect(tongues).toContainText("20 rounds remaining.");
+  await expect(tongues).toContainText("2/4 minutes remaining today");
+  await expect(use).toBeDisabled();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(tongues).toContainText("20 rounds remaining.");
+  await expect(tongues).toContainText("2/4 minutes remaining today");
+  await button("End Tongues").click();
+  await expect(tongues).toContainText("2/4 minutes remaining today");
+
+  await level.fill("5");
+  await expect(tongues).toContainText("Speak and understand spoken languages.");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(tongues).toContainText("5/5 minutes remaining today");
+  await expect(use).toBeEnabled();
+});

@@ -67,6 +67,7 @@ import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, Speaker
 import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-minor-spirits";
 import { ShamanHealingHex } from "./shaman-healing-hex";
 import { UnswornSlumber } from "./unsworn-slumber";
+import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -4180,10 +4181,10 @@ export default function Home() {
       });
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
-        && id !== unstableRerollMarkerId));
+        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
-          && id !== primalSpiritResistanceId && id !== unstablePendingOptionId
+          && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
@@ -6724,6 +6725,13 @@ export default function Home() {
               {shamanPassives.slumber && <UnswornSlumber level={shamanClassLevel}
                 dc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom} effects={activeEffects}
                 onEffectsChange={setActiveEffects} />}
+              {shamanPassives.tongues && <UnswornTongues level={shamanClassLevel}
+                used={Math.max(0, Number.parseInt(selectedOptions[unswornTonguesUsedId] ?? "", 10) || 0)}
+                effect={activeEffects.find(({ id }) => id === unswornTonguesEffectId)}
+                onUse={(used, effect) => {
+                  setSelectedOptions((current) => ({ ...current, [unswornTonguesUsedId]: String(used) }));
+                  addActiveEffect(effect);
+                }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== unswornTonguesEffectId))} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
