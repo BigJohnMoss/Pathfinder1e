@@ -835,3 +835,60 @@ test("Spirit of the Warrior changes combat BAB, physical scores, and the chosen 
   await expect(armor).toHaveText("10");
   await expect(greatsword).toContainText("Critical 19–20/×2");
 });
+
+test("Rewind Time conceals the original die and forces the replacement result", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const rewind = page.getByRole("group", { name: "Rewind Time", exact: true });
+  const arm = button("Conceal next d20 roll");
+  const keep = button("Keep and reveal roll");
+  const replace = button("Rewind and reveal new roll");
+  const will = page.getByRole("button", { name: /^Will roll, modifier/ });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await level.fill("12");
+  await tab("Features");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-rewind-time");
+  await tab("Actions");
+  await expect(rewind).toContainText("2 of 2 daily rerolls remaining");
+  await arm.click();
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await will.click();
+  await expect(rewind.getByLabel("Concealed roll")).toHaveText("Will save is concealed.");
+  await expect(page.getByLabel("Will save total", { exact: true })).toHaveCount(0);
+  await expect(button("Next round")).toBeDisabled();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await replace.click();
+  await expect(page.getByLabel("Will save total", { exact: true }).locator("..")).toContainText("dice [1] · natural 1");
+  await expect(rewind).toContainText("1 of 2 daily rerolls remaining");
+
+  await arm.click();
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await page.getByLabel("Custom dice count").fill("1");
+  await combo("Custom die sides").selectOption("20");
+  await button("Roll custom dice").click();
+  await expect(page.getByLabel("Custom roll total", { exact: true })).toHaveCount(0);
+  await keep.click();
+  await expect(page.getByLabel("Custom roll total", { exact: true })).toHaveText("10");
+  await expect(rewind).toContainText("1 of 2 daily rerolls remaining");
+
+  await arm.click();
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await button("Roll Unarmed strike attack").click();
+  await expect(page.getByLabel("Unarmed strike attack total", { exact: true })).toHaveCount(0);
+  await page.evaluate(() => { Math.random = () => 0; });
+  await replace.click();
+  await expect(page.getByLabel("Unarmed strike attack total", { exact: true }).locator("..")).toContainText("Miss against AC");
+  await expect(arm).toBeDisabled();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(rewind).toContainText("0 of 2 daily rerolls remaining");
+  await level.fill("15");
+  await expect(rewind).toContainText("1 of 3 daily rerolls remaining");
+});
