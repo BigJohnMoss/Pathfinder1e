@@ -1,5 +1,6 @@
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import type { DailyResource } from "./class-features";
+import { timeSightPresciencePrefix } from "./speaker-time-sight";
 
 const sacredCouncilReadyId = "speaker-sacred-council-ready";
 const sacredCouncilArmedId = "speaker-sacred-council-armed";
@@ -12,7 +13,9 @@ export type SpeakerRollKind = "attack" | "save" | "skill" | "other";
 export function speakerRollEffects(effects: ActiveEffect[], kind: SpeakerRollKind) {
   const council = effects.find(({ id }) => id === sacredCouncilArmedId);
   const glimpse = kind === "other" ? undefined : effects.find(({ id }) => id === glimpsePrefix + kind);
-  return { council, glimpse };
+  const prescienceKind = kind === "skill" || kind === "other" ? "opposed" : kind;
+  const prescience = effects.find(({ id }) => id === timeSightPresciencePrefix + prescienceKind);
+  return { council, glimpse, prescience };
 }
 
 type RevelationProps = {

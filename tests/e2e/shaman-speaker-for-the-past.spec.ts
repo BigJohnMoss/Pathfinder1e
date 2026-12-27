@@ -895,3 +895,88 @@ test("Rewind Time conceals the original die and forces the replacement result", 
   await level.fill("15");
   await expect(rewind).toContainText("1 of 3 daily rerolls remaining");
 });
+
+test("Time Sight resolves True Seeing, Moment of Prescience, and Foresight", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const sight = page.getByRole("region", { name: "Time Sight", exact: true });
+  const activate = button("Activate Time Sight");
+  const attack = button("Roll Shortbow attack");
+  const attackResult = page.getByLabel("Shortbow attack total", { exact: true }).first().locator("..");
+  const will = page.getByRole("button", { name: /^Will roll, modifier/ });
+  const reflex = page.getByRole("button", { name: /^Reflex roll, modifier/ });
+  const armor = page.getByText("Armor class", { exact: true }).locator("..").locator("strong");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Dexterity base score").fill("10");
+  await level.fill("12");
+  await tab("Features");
+  await combo("Revelation of the Past level 12").selectOption("speaker-revelation-time-sight");
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("shortbow");
+  await page.locator("article").filter({ hasText: "Shortbow" }).getByRole("checkbox", { name: "Equipped" }).check();
+
+  await tab("Actions");
+  await expect(sight).toContainText("12 of 12 minutes remaining");
+  await activate.click();
+  await expect(sight.getByLabel("Time Sight duration")).toContainText("True Seeing · 10 rounds remaining");
+  await combo("Target concealment").selectOption("total");
+  await page.evaluate(() => {
+    const dice = [0.75];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await attack.click();
+  await expect(attackResult).toContainText("Miss from concealment");
+  await page.getByLabel(/Concealment comes from darkness/).check();
+  await page.evaluate(() => {
+    const dice = [0.75];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await attack.click();
+  await expect(attackResult).toContainText("Hit against AC");
+  await page.getByLabel("Target distance in feet").fill("121");
+  await page.evaluate(() => {
+    const dice = [0.75];
+    Math.random = () => dice.shift() ?? 0;
+  });
+  await attack.click();
+  await expect(attackResult).toContainText("Miss from concealment");
+  await button("Remove Time Sight · True Seeing").click();
+
+  await level.fill("15");
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await will.click();
+  const willTotal = page.getByLabel("Will save total", { exact: true }).first();
+  const originalWill = Number(await willTotal.textContent());
+  await activate.click();
+  await button("Next saving throw").click();
+  await will.click();
+  await expect(willTotal).toHaveText(String(originalWill + 15));
+  await expect(sight.getByLabel("Time Sight duration")).toHaveCount(0);
+  await activate.click();
+  await button("Armor Class against one attack").click();
+  await expect(sight.getByLabel("Moment of Prescience armor result")).toContainText("AC 25, touch 25, flat-footed 25.");
+
+  await level.fill("18");
+  await page.evaluate(() => { Math.random = () => 0.49; });
+  await reflex.click();
+  const reflexTotal = page.getByLabel("Reflex save total", { exact: true }).first();
+  const originalReflex = Number(await reflexTotal.textContent());
+  await sight.getByLabel("Time Sight minutes").fill("2");
+  await activate.click();
+  await expect(sight).toContainText("13 of 18 minutes remaining");
+  await expect(sight.getByLabel("Time Sight duration")).toContainText("Foresight · 20 rounds remaining");
+  await expect(armor).toHaveText("12");
+  await reflex.click();
+  await expect(reflexTotal).toHaveText(String(originalReflex + 2));
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(sight.getByLabel("Time Sight duration")).toContainText("Foresight · 20 rounds remaining");
+  await expect(armor).toHaveText("12");
+});
