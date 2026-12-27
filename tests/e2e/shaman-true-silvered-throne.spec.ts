@@ -284,3 +284,33 @@ test("Ritual Hex reveals secret outcomes and tracks temporary hexes and spell fa
   await expect(ritual).not.toContainText("10% failure chance");
   await expect(ritual).not.toContainText("Extra hex: Cinder Dance");
 });
+
+test("replacing a missing occult grimoire restores preparation after one week of work", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const book = page.getByRole("region", { name: "Occult Grimoire", exact: true });
+  const available = book.getByRole("checkbox", { name: "Occult Grimoire available", exact: true });
+  const work = page.getByLabel("Grimoire replacement days worked", { exact: true });
+  await page.getByRole("combobox", { name: "Class", exact: true }).selectOption("shaman");
+  await page.getByRole("combobox", { name: "Archetype", exact: true }).selectOption("shaman-true-silvered-throne");
+  await tab("Features");
+  await available.uncheck();
+  await button("Begin grimoire replacement").click();
+  await expect(book).toContainText("7 days of work remain");
+  await work.fill("6");
+  await button("Advance grimoire replacement").click();
+  await expect(book).toContainText("1 day of work remain");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Spells");
+  await expect(button("Refresh day").first()).toBeDisabled();
+  await tab("Features");
+  await expect(available).not.toBeChecked();
+  await expect(book).toContainText("1 day of work remain");
+  await button("Advance grimoire replacement").click();
+  await expect(available).toBeChecked();
+  await tab("Spells");
+  await expect(button("Refresh day").first()).toBeEnabled();
+});
