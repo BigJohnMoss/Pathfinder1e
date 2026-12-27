@@ -58,7 +58,7 @@ import { OccultGrimoire, occultGrimoireState, updateOccultGrimoire } from "./occ
 import { PrimalSpiritAnimal, primalSpiritAnimalFeatureId, primalSpiritResistance, primalSpiritResistanceId } from "./primal-spirit-animal";
 import { PrimalBlessing, primalBlessingFeatureId, primalBlessingSize, primalBlessingSizeChange, primalBlessingSpeedId } from "./primal-blessing";
 import { UnstableSpiritMagic, unstableCastingFeatureId, unstablePendingOptionId, unstableRerollMarkerId } from "./unstable-spirit-magic";
-import { SpeakerContemplation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId } from "./speaker-revelations";
+import { SpeakerContemplation, SpeakerSpeedOrSlowTime, SpeakerTimeHop, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId } from "./speaker-revelations";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -3989,6 +3989,8 @@ export default function Home() {
   const greentongueSpeak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSpeak");
   const greentongueSuggest = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "greentongueSuggest");
   const flowerMinutes = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "flowersFormMinutes");
+  const speakerSpeedOrSlow = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerSpeedOrSlowTime");
+  const speakerTimeHop = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeHopDistance");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
@@ -6533,6 +6535,9 @@ export default function Home() {
                 {shamanClassLevel >= 8 && deepEnvironment !== "dry" && <p>Fluid Mastery grants 30 feet of tremorsense.</p>}
                 {deepImpact && <p>Your held weapons gain Impact while underwater.</p>}
               </article></section>}
+              {speakerSpeedOrSlow && <SpeakerSpeedOrSlowTime level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
+                resource={speakerSpeedOrSlow} onAddEffect={addActiveEffect} />}
+              {speakerTimeHop && <SpeakerTimeHop resource={speakerTimeHop} />}
               {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
