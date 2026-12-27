@@ -34,7 +34,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   onKnownSpellIdsChange: (spellIds: string[]) => void;
   slotUses: Record<number, number>;
   onSlotUsesChange: (uses: Record<number, number>) => void;
-  onRefreshDay: () => void;
+  onRefreshDay?: () => void;
   fixedSpellListTitle?: string;
   arcaneSpellFailureChance?: number;
   ritualSpellFailure?: boolean;
@@ -114,7 +114,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     {grapple.controls}
     {ritualFailure.feedback}
     {!fixedSpellListTitle && <><p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>
-    <div className="spell-day-controls"><button type="button" onClick={onRefreshDay}>Refresh day</button></div>
+    {onRefreshDay && <div className="spell-day-controls"><button type="button" onClick={onRefreshDay}>Refresh day</button></div>}
     <div className="spell-controls">
       <label>Search spells<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or effect" /></label>
       <label>Spell level<select aria-label="Spell level filter" value={levelFilter} disabled={Boolean(query)} onChange={(event) => setLevelFilter(event.target.value)}><option value="all">All levels</option>{Array.from({ length: maximumSpellLevel + 1 }, (_, level) => <option key={level} value={level}>{levelLabel(level)}</option>)}</select></label>

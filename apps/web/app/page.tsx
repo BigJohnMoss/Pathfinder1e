@@ -679,6 +679,7 @@ export default function Home() {
     .map(({ id }) => id.slice(woodAffinityItemPrefix.length))), [activeEffects]);
   const [coins, setCoins] = useState<CoinPurse>({ cp: 0, sp: 0, gp: 0, pp: 0 });
   const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
+  const [completedSpeakerContemplationTime, setCompletedSpeakerContemplationTime] = useState("");
   // The encounter is local to this draft, not to whichever sheet tab is visible.
   const [actionsVisited, setActionsVisited] = useState(false);
   const [actionsSession, setActionsSession] = useState(0);
@@ -4112,6 +4113,15 @@ export default function Home() {
     if (casterClassId === "arcanist" && reservoir)
       setReservoirPoints(reservoir.dailyRefresh);
   };
+  const storedContemplationTime = selectedOptions[speakerContemplationOptionId] ?? "";
+  const speakerContemplationTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(storedContemplationTime) ? storedContemplationTime : "";
+  const speakerContemplationComplete = Boolean(speakerContemplationTime && completedSpeakerContemplationTime === speakerContemplationTime);
+  const requiresSpeakerContemplation = (casterClassId?: string) =>
+    speakerForThePast && casterClassId === "shaman" && !speakerContemplationComplete;
+  const changeSpeakerContemplationTime = (time: string) => {
+    setCompletedSpeakerContemplationTime("");
+    setSelectedOptions((current) => ({ ...current, [speakerContemplationOptionId]: time }));
+  };
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
@@ -4126,6 +4136,7 @@ export default function Home() {
       Object.entries(current).filter(([id]) => id !== bondedSpiritFeatureId && id !== bondedHexFeatureId && id !== guideLifeChannelUsedId),
     ));
     if (resourceClassId === "shaman") {
+      setCompletedSpeakerContemplationTime("");
       setShamanSpiritMagicUses({});
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
@@ -4147,6 +4158,7 @@ export default function Home() {
     }));
   };
   const refreshDay = () => {
+    if (requiresSpeakerContemplation(classId)) return;
     setCatsLuckUsed(false);
     setRacialSpellLikeUses({});
     setSpellSlotUses({});
@@ -4159,6 +4171,7 @@ export default function Home() {
     setActiveEffects((current) => current.filter((effect) => !["Eldritch Surge fatigue", "Eldritch Surge exhaustion", "Eldritch Surge spell", "Eldritch Surge exploit"].includes(effect.name)));
   };
   const refreshSecondaryDay = () => {
+    if (requiresSpeakerContemplation(secondaryCharacterClass?.id)) return;
     setCatsLuckUsed(false);
     setRacialSpellLikeUses({});
     setSecondarySpellSlotUses({});
@@ -4453,6 +4466,7 @@ export default function Home() {
       criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
       bondedObjectCastResource={bondedObjectCastFor(characterClass)}
       preparationBlockReason={characterClass.id === "shaman" ? grimoireBlockReason : undefined}
+      refreshDayBlocked={Boolean(requiresSpeakerContemplation(characterClass.id))}
       abilityModifiers={combat.abilityModifiers}
       spellMastery={characterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
       activeEffects={activeEffects}
@@ -4540,6 +4554,7 @@ export default function Home() {
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={bondedObjectCastFor(secondaryCharacterClass)}
         preparationBlockReason={secondaryCharacterClass.id === "shaman" ? grimoireBlockReason : undefined}
+        refreshDayBlocked={Boolean(requiresSpeakerContemplation(secondaryCharacterClass.id))}
         abilityModifiers={combat.abilityModifiers}
         spellMastery={secondaryCharacterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
         activeEffects={activeEffects}
@@ -4600,6 +4615,7 @@ export default function Home() {
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={bondedObjectCastFor(extraActiveClass)}
         preparationBlockReason={extraActiveClass.id === "shaman" ? grimoireBlockReason : undefined}
+        refreshDayBlocked={Boolean(requiresSpeakerContemplation(extraActiveClass.id))}
         onRefreshClassResources={() => {
           refreshTrackedClassResources(extraActiveClass.id);
           refreshReservoirFor(extraActiveClass.id);
@@ -4983,6 +4999,7 @@ export default function Home() {
       setSaveNotice("Character file is invalid");
       return null;
     }
+    setCompletedSpeakerContemplationTime("");
     resetActionsSession();
     const draftAncestry =
       ancestries.find((item) => item.id === draft.ancestryId) ?? ancestries[0];
@@ -5691,6 +5708,7 @@ export default function Home() {
     }
   };
   const resetCharacter = () => {
+    setCompletedSpeakerContemplationTime("");
     resetActionsSession();
     localStorage.removeItem(legacyCharacterKey);
     setName("");
@@ -6819,6 +6837,9 @@ export default function Home() {
                   </label>
                 )}
                 {unconsciousFromNonlethal && <p className="nonlethal-warning" role="alert">You are unconscious from nonlethal damage and cannot cast spells.</p>}
+                {speakerForThePast && activeSpellClassId === "shaman" && <SpeakerContemplation time={speakerContemplationTime}
+                  onChange={changeSpeakerContemplationTime} completed={speakerContemplationComplete}
+                  onCompletionChange={(completed) => setCompletedSpeakerContemplationTime(completed ? speakerContemplationTime : "")} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id
@@ -6866,7 +6887,7 @@ export default function Home() {
                   slotUses={shamanSpiritMagicUses}
                   onSlotUsesChange={setShamanSpiritMagicUses}
                   onKnownSpellIdsChange={() => {}}
-                  onRefreshDay={() => refreshTrackedClassResources("shaman")}
+                  onRefreshDay={speakerForThePast ? undefined : () => refreshTrackedClassResources("shaman")}
                   spellTraitBonuses={selectedTraitBonuses.spellBonuses}
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
@@ -6952,9 +6973,7 @@ export default function Home() {
                 onRoll={(resistance) => setSelectedOptions((current) => primalSpiritResistance(current[primalSpiritResistanceId])
                   ? current : { ...current, [primalSpiritResistanceId]: resistance })}
               />}
-              {speakerForThePast && <SpeakerContemplation time={selectedOptions[speakerContemplationOptionId]}
-                onChange={(time) => setSelectedOptions((current) => ({ ...current, [speakerContemplationOptionId]: time }))}
-              />}
+              {speakerForThePast && <SpeakerContemplation time={speakerContemplationTime} onChange={changeSpeakerContemplationTime} />}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
                 onChange={(next) => setSelectedOptions((current) => writeSecondThroneScarab(current, next))}

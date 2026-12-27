@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function refreshSpeakerDay(page: Page) {
+  const contemplation = page.getByRole("region", { name: "Daily contemplation", exact: true });
+  const time = contemplation.getByLabel("Contemplation start time", { exact: true });
+  if (!await time.inputValue()) await time.fill("06:30");
+  await contemplation.getByLabel("Completed the daily hour of contemplation").check();
+  await page.getByRole("button", { name: "Refresh day", exact: true }).click();
+}
 
 test("Speaker for the Past keeps its primary spirit and prepares mystery spells", async ({ page }) => {
   await page.goto("/");
@@ -134,7 +142,7 @@ test("Speaker for the Past spends shared time magic and passenger distance", asy
   await level.fill("17");
   await expect(speed).toContainText("1 of 3 uses remaining");
   await tab("Spells");
-  await button("Refresh day").first().click();
+  await refreshSpeakerDay(page);
   await tab("Actions");
   await expect(speed).toContainText("3 of 3 uses remaining");
   await expect(hop).toContainText("170 of 170 ft. remaining");
@@ -238,7 +246,7 @@ test("Ancestor consultations track daily rounds, trance uses, and level scaling"
   await expect(voice).toContainText("takes a −6 penalty");
   await expect(wisdom).toContainText("Commune");
   await tab("Spells");
-  await button("Refresh day").first().click();
+  await refreshSpeakerDay(page);
   await tab("Actions");
   await expect(voice).toContainText("15 of 15 rounds remaining");
   await expect(wisdom).toContainText("1 of 1 uses remaining");
@@ -299,7 +307,7 @@ test("Time Flicker shares Blur minutes with Blink rounds and resolves blink chec
   await button("Next round").click();
   await expect(check).toHaveCount(0);
   await tab("Spells");
-  await button("Refresh day").first().click();
+  await refreshSpeakerDay(page);
   await tab("Actions");
   await expect(flicker).toContainText("7 of 7 minutes remaining");
 });
@@ -501,7 +509,7 @@ test("Knowledge of the Ages retries a recent Knowledge check with Wisdom insight
   await tab("Actions");
   await expect(ages).toContainText("1 of 2 retries remaining");
   await tab("Spells");
-  await button("Refresh day").first().click();
+  await refreshSpeakerDay(page);
   await tab("Actions");
   await expect(ages).toContainText("2 of 2 retries remaining");
 });
@@ -1031,4 +1039,55 @@ test("Speaker full attacks use ancestral weapons and Slow resolves multiple targ
   await button("End Spirit Walk (standard action)").click();
   await expect(speed).toBeVisible();
   await expect(button("Remove Slow · Gnoll scout")).toBeVisible();
+});
+
+test("Daily contemplation gates recovery of Shaman slots and Spirit Magic together", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const contemplation = page.getByRole("region", { name: "Daily contemplation", exact: true });
+  const time = contemplation.getByLabel("Contemplation start time", { exact: true });
+  const completed = contemplation.getByLabel("Completed the daily hour of contemplation");
+  const refresh = button("Refresh day");
+  const bless = button("Quick cast Bless");
+  const spiritSpell = page.getByRole("region", { name: "Spirit Magic", exact: true }).getByRole("button", { name: "Cast Burning Hands", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-speaker-for-the-past");
+  await page.getByLabel("Wisdom base score").fill("14");
+  await level.fill("4");
+  await tab("Features");
+  await combo("Spirit level 1").selectOption("shaman-spirit-flame");
+  await tab("Spells");
+  await expect(refresh).toHaveCount(1);
+  await expect(refresh).toBeDisabled();
+  await expect(completed).toBeDisabled();
+  await time.fill("21:30");
+  await expect(refresh).toBeDisabled();
+  await page.getByLabel("Search spells").fill("Bless");
+  await button("Add Bless").click();
+  await bless.click();
+  await spiritSpell.click();
+  await expect(spiritSpell).toBeDisabled();
+
+  await completed.check();
+  await expect(refresh).toBeEnabled();
+  await time.fill("20:30");
+  await expect(completed).not.toBeChecked();
+  await expect(refresh).toBeDisabled();
+  await completed.check();
+  await refresh.click();
+  await expect(refresh).toBeDisabled();
+  await expect(completed).not.toBeChecked();
+  await expect(bless).toBeEnabled();
+  await expect(spiritSpell).toBeEnabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Spells");
+  await expect(time).toHaveValue("20:30");
+  await expect(refresh).toBeDisabled();
 });

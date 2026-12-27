@@ -28,12 +28,19 @@ export function normalizeSpeakerRevelations(shaman: CharacterClass | undefined, 
     : Object.fromEntries(Object.entries(selections).filter(([key]) => !key.startsWith(revelationSlotPrefix) || validKeys.has(key)));
 }
 
-export function SpeakerContemplation({ time, onChange }: { time?: string; onChange: (time: string) => void }) {
+export function SpeakerContemplation({ time, onChange, completed, onCompletionChange }: {
+  time?: string;
+  onChange: (time: string) => void;
+  completed?: boolean;
+  onCompletionChange?: (completed: boolean) => void;
+}) {
   return <section className="class-options" aria-label="Daily contemplation">
     <article>
       <h3>Daily contemplation</h3>
       <label>Contemplation start time<input type="time" value={time ?? ""} onChange={(event) => onChange(event.target.value)} /></label>
       <p>Spend one hour in quiet contemplation at the chosen time to prepare Shaman spells for the day.</p>
+      {onCompletionChange && <label><input type="checkbox" checked={Boolean(completed)} disabled={!time}
+        onChange={(event) => onCompletionChange(event.target.checked)} /> Completed the daily hour of contemplation</label>}
     </article>
   </section>;
 }

@@ -98,6 +98,7 @@ export function Spellbook({
   criticalStrikeResource,
   bondedObjectCastResource,
   preparationBlockReason,
+  refreshDayBlocked = false,
   ritualSpellFailure = false,
   abilityModifiers = {},
   spellMastery,
@@ -155,6 +156,7 @@ export function Spellbook({
     accepts?: (spell: Spell, level: number) => boolean;
   };
   preparationBlockReason?: string;
+  refreshDayBlocked?: boolean;
   ritualSpellFailure?: boolean;
   abilityModifiers?: Partial<Record<AbilityName, number>>;
   spellMastery?: { limit: number; selectedIds: string[]; catalogue: Spell[]; onChange: (spellIds: string[]) => void };
@@ -657,7 +659,7 @@ export function Spellbook({
       {spellAutomation?.improvedDivination && divinationCast && <VisionaryDivination key={divinationCast.sequence} cast={divinationCast} />}
       {preparationBlockReason && <p className="hint" role="status">{preparationBlockReason}</p>}
       <div className="spell-day-controls">
-        <button type="button" onClick={onRefreshDay} disabled={Boolean(preparationBlockReason)}>
+        <button type="button" onClick={onRefreshDay} disabled={refreshDayBlocked || Boolean(preparationBlockReason)}>
           Refresh day
         </button>
         {reservoir && (
