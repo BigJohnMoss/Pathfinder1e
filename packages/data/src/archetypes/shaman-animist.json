@@ -7,7 +7,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Animist Spirit Magic replaces the primary list and shares slots with wandering magic. Stone Tell represents the listed 6th-level Speak with Stone. Wrangle Condition tracks checks, automatic removals, transfers, expiration, penalties, and supported action restrictions. Blinded attacks use total concealment, sensory Perception checks can fail automatically, and deafened verbal spellcasting checks its failure chance.",
-    "Exorcism tracks the possessing entity’s save, immunity and target wards. Dominate Spirit tracks the shared uses, vessel, target saves and resistance, host, and return. Contact with the Spirit World tracks rounds, ethereal sight, and ghost-touch attacks. Etherealness, Ethereal Jaunt and Astral Projection use the standard spell-like ability controls. Use the host’s statistics and resolve creature placement, planar movement, and projection at the table."
+    "Exorcism tracks the possessing entity’s save, immunity and target wards. Dominate Spirit tracks the shared uses, vessel, target saves and resistance, host, and return. Contact with the Spirit World tracks rounds, ethereal sight, and ghost-touch attacks. Planar travel tracks uses, willing companions, duration, dismissal, ethereal movement and senses, and attacks targeting material creatures. Use the host’s statistics and resolve creature placement, cross-plane spells, materialization in solid matter, and silver-cord consequences at the table."
   ],
   "replacements": [
     {

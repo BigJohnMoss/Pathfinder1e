@@ -1364,6 +1364,7 @@ export function normalizeCharacterDraft(
             target: effect.target,
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
+            ...(effect.untilEnded === true ? { untilEnded: true } : {}),
             ...(effect.target === "self" && normalizeResistEnergy(effect.resistEnergy)
               ? { resistEnergy: normalizeResistEnergy(effect.resistEnergy) } : {}),
             ...(Number.isInteger(effect.daysRemaining) && effect.daysRemaining > 0

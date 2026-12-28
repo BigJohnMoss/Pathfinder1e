@@ -41,6 +41,7 @@ import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDrago
 import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.js";
 import { AnimistExorcism, transferredConditionPenalties, WrangleCondition } from "./animist-controls";
 import { AnimistPossession, animistPossessionBody } from "./animist-possession";
+import { PlanarTravel, animistAstralProjectionResourceId, animistEtherealnessResourceId, animistPlanarFeatures, isEtherealTravel, planarTravelSpell } from "./planar-travel";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
@@ -1803,6 +1804,18 @@ export default function Home() {
   const spiritSenseActive = hasSpiritSense && activeEffects.some(({ id }) => id === spiritSenseEffectId);
   const animistSpiritWorld = progression.features.some(({ id }) => id === "shaman-animist-contact-with-the-spirit-world-su-12")
     && activeEffects.some(({ id }) => id.startsWith("animist-spirit-contact-self-"));
+  const animistEtherealness = progression.features.some(({ id }) => id === "shaman-animist-etherealness-sp-18");
+  const animistSpiritShaman = progression.features.some(({ id }) => id === "shaman-animist-spirit-shaman-sp-20");
+  const travelUnavailable = (effect: ActiveEffect) => {
+    const spell = planarTravelSpell(effect);
+    return spell === "etherealness" ? !animistEtherealness : Boolean(spell && !animistSpiritShaman);
+  };
+  const planarTravel = activeEffects.find((effect) => planarTravelSpell(effect) && !travelUnavailable(effect));
+  const etherealTravel = Boolean(planarTravel && isEtherealTravel(planarTravel));
+  useEffect(() => {
+    if (!archetypeCatalogueLoaded || !activeEffects.some(travelUnavailable)) return;
+    setActiveEffects((current) => current.filter((effect) => !travelUnavailable(effect)));
+  }, [activeEffects, animistEtherealness, animistSpiritShaman, archetypeCatalogueLoaded]);
   const honeBodyPassive = !hasAbilityDamage && (currentHitPoints ?? baseCombat.averageHitPoints) >= baseCombat.averageHitPoints;
   const honeBodyDiseaseWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.disease && target === "self");
   const honeBodyPoisonWard = activeEffects.some(({ id, target }) => id === honeBodyWardIds.poison && target === "self");
@@ -2041,7 +2054,9 @@ export default function Home() {
   const onAssociatedPlane = Boolean(associatedPlane && selectedOptions["oracle-planar-oracle-current-plane"] === associatedPlane.id);
   const normalClimbSpeed = feline ? feline.climb
     : flowerForm || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
-  const conditionAdjustedSpeed = (speed: number) => animistConditions.movementBlocked ? 0 : animistConditions.exhausted ? Math.floor(speed / 2) : speed;
+  const etherealSpeed = (speed: number) => etherealTravel ? Math.floor(speed / 2) : speed;
+  const conditionAdjustedSpeed = (speed: number) => animistConditions.movementBlocked ? 0
+    : etherealSpeed(animistConditions.exhausted ? Math.floor(speed / 2) : speed);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
     : conditionAdjustedSpeed(normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0));
   const normalSwimSpeed = greaterSpirits.grantsSwim
@@ -2083,15 +2098,16 @@ export default function Home() {
     const speed = adjusted.speed + activeSpeedBonus;
     const ironSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
     const fatigueSpeed = (value: number) => animistConditions.exhausted ? Math.floor(ironSpeed(value) / 2) : ironSpeed(value);
-    const finalSpeed = (value: number) => animistConditions.movementBlocked ? 0 : fatigueSpeed(value);
+    const finalSpeed = (value: number) => animistConditions.movementBlocked ? 0 : etherealTravel ? Math.floor(fatigueSpeed(value) / 2) : fatigueSpeed(value);
     const adjustments = [...adjusted.adjustments];
     if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: ironSpeed(speed) - speed, source: ironBodySource });
     if (animistConditions.exhausted) adjustments.push({ label: "Half land speed", bonus: fatigueSpeed(speed) - ironSpeed(speed), source: "Exhausted" });
+    if (etherealTravel && !animistConditions.movementBlocked) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - fatigueSpeed(speed), source: "Ethereal travel" });
     if (animistConditions.movementBlocked) adjustments.push({ label: "Movement prevented", bonus: -fatigueSpeed(speed), source: "Transferred condition" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -3982,7 +3998,9 @@ export default function Home() {
     },
   );
   useEffect(
-    () =>
+    () => {
+      // The compact catalogue omits the features that define inferred resources.
+      if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
       setClassResourceUsesByClass((current) =>
         normalizeClassResourcesByClass(
           current,
@@ -3991,8 +4009,11 @@ export default function Home() {
           Object.fromEntries(classLevels.map(({ classId }) => [classId, archetypes.filter((archetype) => archetype.classId === classId && (archetypeStacksByClass[classId] ?? []).includes(archetype.id))])),
           Object.fromEntries(classLevels.map(({ classId, level: classLevel }) => [classId, { selectedOptionIds: effectiveSelectedOptionIds, casterLevel: effectiveSpellcastingLevelMap[classId] ?? classLevel, classId, classLevels: classLevelMap }])),
         ),
-      ),
+      );
+    },
     [
+      archetypeCatalogueLoaded,
+      hasSelectedArchetype,
       classLevels,
       combat.abilityModifiers.charisma,
       combat.abilityModifiers.intelligence,
@@ -4063,7 +4084,9 @@ export default function Home() {
           },
         ]
       : []),
-    ...apgDailyResources,
+    ...apgDailyResources.map((resource) => resource.id === animistEtherealnessResourceId || resource.id === animistAstralProjectionResourceId
+      ? { ...resource, hidden: true }
+      : resource),
   ];
   const sleeperHoldResource = stranglerLevel >= 4 ? apgDailyResources.find(({ classId, id }) => classId === "brawler" && id === "knockout") : undefined;
   const stranglerSaveDc = 10 + Math.floor(stranglerLevel / 2) + Math.max(combat.abilityModifiers.strength, combat.abilityModifiers.dexterity);
@@ -4097,6 +4120,8 @@ export default function Home() {
   const speakerSight = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeSightMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
   const animistDominate = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistDominateSpirit");
+  const etherealnessUse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === animistEtherealnessResourceId);
+  const astralProjectionUse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === animistAstralProjectionResourceId);
   const possessionBody = animistDominate ? animistPossessionBody(activeEffects) : undefined;
   const possessionAttackRestriction = possessionBody === "vessel" ? "Your spirit is in the vessel. Your own body cannot act."
     : possessionBody ? "Use the possessed body’s attack statistics while your spirit occupies it." : undefined;
@@ -5558,13 +5583,13 @@ export default function Home() {
         })
       : null;
     setClassResourceUsesByClass(
-      normalizeClassResourcesByClass(
+      archetypeCatalogueLoaded ? normalizeClassResourcesByClass(
         draft.classResourceUsesByClass,
         draft.classLevels,
         abilityModifiers(draftAbilities),
         Object.fromEntries(draft.classLevels.map(({ classId }) => [classId, draftArchetypes(classId)])),
         Object.fromEntries(draft.classLevels.map(({ classId, level: classLevel }) => [classId, { selectedOptionIds: Object.values(draft.selectedOptions), casterLevel: draftEffectiveSpellcastingLevels[classId] ?? classLevel }])),
-      ),
+      ) : draft.classResourceUsesByClass ?? {},
     );
     setCompanions(draft.companions ?? {});
     setShamanSpiritMagicUses(draft.shamanSpiritMagicUses ?? {});
@@ -5991,6 +6016,7 @@ export default function Home() {
     ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
     ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
     ...(animistSpiritWorld ? [{ sense: "ethereal-sight", label: "See nearby ethereal creatures", operation: "grant" as const, source: "Contact with the Spirit World" }] : []),
+    ...(etherealTravel ? [{ sense: "material-plane-senses", label: "Sight and hearing onto the Material Plane", range: 60, operation: "grant" as const, source: planarTravel!.name }] : []),
     ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
   ];
   if (greaterSpirits.voidAdaptation) {
@@ -6418,6 +6444,7 @@ export default function Home() {
                 nonlethalDamage={nonlethalDamage}
                 conditionActionRestriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 conditionFullRoundRestriction={animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
+                planarForm={planarTravel ? (etherealTravel ? "Ethereal" : "Astral") : undefined}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
                 conditionSenses={{ blinded: animistConditions.blinded, deafened: animistConditions.deafened, canMove: landSpeed.speed > 0 && !grappled && !pinned }}
                 grappleCondition={grappleCondition}
@@ -7107,6 +7134,12 @@ export default function Home() {
                 charismaModifier={combat.abilityModifiers.charisma} effects={activeEffects} onEffectsChange={setActiveEffects}
                 castingRestriction={animistConditions.castingRestriction}
                 fullRoundRestriction={animistConditions.castingRestriction ?? (animistConditions.staggered ? animistConditions.fullRoundRestriction : undefined)} />}
+              {etherealnessUse && <PlanarTravel level={shamanClassLevel} etherealness={etherealnessUse}
+                astralProjection={astralProjectionUse} active={planarTravel}
+                restriction={animistConditions.castingRestriction ?? possessionAttackRestriction}
+                longCastRestriction={animistConditions.fullRoundRestriction}
+                onAddEffect={addActiveEffect}
+                onEnd={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))} />}
               {nameKeeper && shamanClassLevel >= 4 && <PathfindersPast
                 level={shamanClassLevel} options={selectedOptions} spirits={spiritOptions} mysteries={pathfinderMysteries}
                 onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
@@ -7176,7 +7209,7 @@ export default function Home() {
                         .join(" / ")
                     : characterClass.name
                 }
-                features={progression.features.map((feature) => feature.id === treetopFreedomFeatureId
+                features={progression.features.map((feature) => feature.id === treetopFreedomFeatureId || animistPlanarFeatures.has(feature.id)
                   ? { ...feature, resourceActions: [] }
                   : feature)}
                 dailyResources={classDailyResources}

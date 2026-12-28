@@ -156,6 +156,7 @@ export interface ActiveEffect {
   target: ActiveEffectTarget;
   bonus: number;
   roundsRemaining: number;
+  untilEnded?: boolean;
   resistEnergy?: { energy: EnergyType; value: number };
   daysRemaining?: number;
   startsAfterRounds?: number;
