@@ -70,5 +70,6 @@ export function spiritHexPassives(
 ): {
   cinderDance: boolean; stoneStability: boolean; benefitOfWisdom: boolean;
   healing: boolean; slumber: boolean; tongues: boolean; flight: boolean; cauldron: boolean; fetish: boolean; ward: boolean; featIds: string[];
+  draconicResilience: boolean; intimidatingDisplay: boolean;
   charm: boolean; charmMinimumRounds: number; evilEye: boolean; fortune: boolean; fury: boolean; misfortune: boolean; sustainHex?: "Chant" | "Cackle";
 };

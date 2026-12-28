@@ -241,6 +241,7 @@ export function spiritHexPassives(activeHexIds, classLevel) {
   const stoneStability = active.has("shaman-spirit-hex-stone-stability");
   const cauldron = active.has("hex-cauldron");
   const fetish = active.has("shaman-hex-fetish");
+  const intimidatingDisplay = active.has("shaman-hex-intimidating-display");
   return {
     cinderDance,
     stoneStability,
@@ -258,10 +259,13 @@ export function spiritHexPassives(activeHexIds, classLevel) {
     flight: active.has("hex-flight"),
     cauldron,
     fetish,
+    draconicResilience: active.has("shaman-hex-draconic-resilience"),
+    intimidatingDisplay,
     ward: active.has("shaman-hex-ward") || active.has("hex-ward"),
     featIds: [
       ...(cauldron ? ["brew-potion"] : []),
       ...(fetish ? ["craft-wondrous-item"] : []),
+      ...(intimidatingDisplay ? ["dazzling-display"] : []),
       ...(cinderDance && classLevel >= 5 ? ["nimble-moves"] : []),
       ...(cinderDance && classLevel >= 10 ? ["acrobatic-steps"] : []),
       ...(stoneStability && classLevel >= 5 ? ["improved-trip"] : []),

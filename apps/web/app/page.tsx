@@ -79,6 +79,8 @@ import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
+import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
+import { dazzlingRetryPrefix } from "./dramatic-slam-controls";
 import { TonguesHex, unswornTonguesEffectId, unswornTonguesUsedId, witchTonguesEffectId, witchTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
 import { WardHex, unswornWardRecipientId, witchWardRecipientId } from "./unsworn-ward";
@@ -4396,7 +4398,8 @@ export default function Home() {
       });
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
-        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !unswornFlightEffects.has(id)));
+        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !unswornFlightEffects.has(id)
+        && !id.startsWith(dazzlingRetryPrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
@@ -6549,6 +6552,10 @@ export default function Home() {
                       : { kind: "energyResistance" as const, value: 20, qualifier: "acid", source: "Brine Dragon Form" },
                     ...(brineDragon.dr ? [{ kind: "damageReduction" as const, value: brineDragon.dr, qualifier: "magic", source: "Brine Dragon Form" }] : []),
                   ] : []),
+                  ...(activeEffects.some(({ id }) => id === draconicResilienceSelfId) ? [{
+                    kind: "immunity" as const, value: 0, qualifier: shamanClassLevel >= 7 ? "magical sleep and paralysis" : "magical sleep",
+                    source: "Draconic Resilience",
+                  }] : []),
                   ...(heavensManifestation ? [{ kind: "immunity" as const, value: 0, qualifier: "fear effects", source: "Heavens manifestation" }] : []),
                   ...(greaterSpirits.voidAdaptation ? [
                     { kind: "immunity" as const, value: 0, qualifier: "harm from environmental heat and cold", condition: "Endure Elements (−50°F to 140°F)", source: "Void Adaptation" },
@@ -6618,6 +6625,7 @@ export default function Home() {
                 conditionFullRoundRestriction={animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 planarForm={planarTravel ? (etherealTravel ? "Ethereal" : "Astral") : undefined}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
+                dazzlingDisplaySize={shamanPassives.intimidatingDisplay ? combatManeuverSize(combatSize).effectiveSize : undefined}
                 conditionSenses={{ blinded: animistConditions.blinded, deafened: animistConditions.deafened, canMove: landSpeed.speed > 0 && !grappled && !pinned }}
                 grappleCondition={grappleCondition}
                 grabHold={grabHold}
@@ -7053,6 +7061,8 @@ export default function Home() {
                 abilityModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.fortune && <FortuneHex caster="Shaman" level={shamanClassLevel}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {shamanPassives.draconicResilience && <DraconicResilience level={shamanClassLevel}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.fury && <FuryHex level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
