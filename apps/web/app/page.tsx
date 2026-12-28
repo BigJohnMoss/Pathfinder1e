@@ -1340,9 +1340,9 @@ export default function Home() {
     const interval = iounBonuses.regenerationRounds;
     if (!interval) return;
     setHitPointState((current) => {
-      const { damage, nonlethal, elapsedRounds } = current.spindleRecovery;
+      const { damage, nonlethal, elapsedRounds, regrowing = [], lastRegrowth } = current.spindleRecovery;
       const hp = current.hp ?? combat.averageHitPoints;
-      if ((!damage && !nonlethal) || hp <= -combatAbilities.constitution) return current;
+      if ((!damage && !nonlethal && !regrowing.length) || hp <= -combatAbilities.constitution) return current;
       const totalRounds = elapsedRounds + rounds;
       const healed = Math.floor(totalRounds / interval);
       const eligibleHp = Math.min(damage, Math.max(0, combat.averageHitPoints - hp));
@@ -1352,6 +1352,9 @@ export default function Home() {
       const nextHp = hp + recoveredHp;
       const nextDamage = eligibleHp - recoveredHp;
       const nextNonlethal = eligibleNonlethal - recoveredNonlethal;
+      const completed = regrowing.filter(({ roundsRemaining }) => roundsRemaining <= rounds).map(({ name }) => name);
+      const remaining = regrowing.filter(({ roundsRemaining }) => roundsRemaining > rounds)
+        .map((part) => ({ ...part, roundsRemaining: part.roundsRemaining - rounds }));
       return {
         ...current, hp: current.hp === null && !recoveredHp ? null : nextHp,
         stable: updateStabilization({ previousHp: hp, nextHp, constitution: combatAbilities.constitution,
@@ -1359,6 +1362,7 @@ export default function Home() {
         pendingNatureHealing: nextHp < 0 ? current.pendingNatureHealing : undefined,
         nonlethalDamage: current.nonlethalDamage - recoveredNonlethal,
         spindleRecovery: { damage: nextDamage, nonlethal: nextNonlethal,
+          regrowing: remaining, lastRegrowth: completed.length ? completed : lastRegrowth,
           elapsedRounds: nextDamage || nextNonlethal ? totalRounds % interval : 0 },
       };
     });
@@ -4949,7 +4953,7 @@ export default function Home() {
     ...(regenerationSuppression ? { regenerationSuppression } : {}),
     temporaryHitPoints,
     nonlethalDamage,
-    ...(spindleRecovery.damage || spindleRecovery.nonlethal ? { spindleRecovery } : {}),
+    ...(spindleRecovery.damage || spindleRecovery.nonlethal || spindleRecovery.regrowing?.length || spindleRecovery.lastRegrowth?.length ? { spindleRecovery } : {}),
     ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(elementalFistUsed > 0 ? { elementalFistUsed } : {}),
@@ -6921,7 +6925,13 @@ export default function Home() {
                   [crystalAnimalUnavailableId]: unavailable ? "yes" : "",
                 }))} />}
               {iounBonuses.regenerationRounds > 0 && <SpindleRecoveryControls recovery={spindleRecovery}
-                interval={iounBonuses.regenerationRounds} onAdvance={advanceSpindleRecovery} />}
+                interval={iounBonuses.regenerationRounds} onAdvance={advanceSpindleRecovery}
+                onRegrow={(name, roundsRemaining) => setHitPointState((current) => ({
+                  ...current, spindleRecovery: {
+                    ...current.spindleRecovery,
+                    regrowing: [...(current.spindleRecovery.regrowing ?? []), { name, roundsRemaining }],
+                  },
+                }))} />}
               {iounStorageStones.length > 0 && <IounSpellStorage stones={iounStorageStones} shares={sharesIounStones}
                 animalCanAct={hasCrystalAnimal && !crystalAnimalUnavailable}
                 restriction={animistConditions.castingRestriction ?? possessionAttackRestriction}

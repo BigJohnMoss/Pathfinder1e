@@ -53,3 +53,53 @@ test("pearly white spindle heals eligible wounds across combat rounds, minutes, 
   await expect(nonlethal).toHaveValue("3");
   await expect(button("Advance spindle time")).toBeDisabled();
 });
+
+test("Crystal Tender shares and saves pearly spindle regrowth timers", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Pearly white spindle", exact: true });
+  const distance = page.getByLabel("Spirit animal distance in feet");
+  const name = panel.getByLabel("Body part lost while using the spindle");
+  const parts = panel.getByRole("list", { name: "Parts regrowing" });
+  const completed = panel.getByLabel("Completed regrowth");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-crystal-tender");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Features");
+  await combo("Spirit Animal level 1").selectOption("wizard-familiar-cat");
+  await tab("Actions");
+  await combo("Spirit animal’s new ioun stone").selectOption("ioun-stone-pearly-white-spindle");
+  await button("Add orbiting stone to spirit animal").click();
+  await distance.fill("100");
+  await name.fill("Left hand");
+  await panel.getByLabel("The severed part is present and touching").check();
+  await button("Record regrowth").click();
+  await expect(parts).toContainText("Left hand · 1 round");
+  await name.fill("Right ear");
+  await button("Record regrowth").click();
+  await expect(parts).toContainText("Right ear · 6 rounds");
+  await name.fill("right ear");
+  await expect(button("Record regrowth")).toBeDisabled();
+  await button("Next round").click();
+  await expect(completed).toHaveText("Regrown Left hand.");
+  await expect(parts).toContainText("Right ear · 5 rounds");
+
+  await distance.fill("101");
+  await expect(panel).toHaveCount(0);
+  await button("Next round").click();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(panel).toHaveCount(0);
+  await distance.fill("100");
+  await expect(parts).toContainText("Right ear · 5 rounds");
+  await panel.getByLabel("Minutes worn").fill("1");
+  await button("Advance spindle time").click();
+  await expect(completed).toHaveText("Regrown Right ear.");
+  await expect(parts).toHaveCount(0);
+});
