@@ -143,6 +143,12 @@
       "benefit": "Let an ally reroll one d20 roll each round."
     },
     {
+      "id": "shaman-hex-fury",
+      "name": "Fury",
+      "benefit": "Grant one nearby creature a morale bonus on attacks and a resistance bonus on saving throws against fear. The bonuses increase at 8th and 16th levels.",
+      "source": { "title": "Advanced Class Guide", "page": 36, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
+    },
+    {
       "id": "shaman-hex-healing",
       "name": "Healing",
       "benefit": "Heal a creature once per day as cure light wounds, scaling at level 5."
