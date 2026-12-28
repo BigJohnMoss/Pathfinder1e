@@ -60,4 +60,7 @@ export function shamanPassiveHexes(
 
 export function spiritHexPassives(
   activeHexIds: Array<string | undefined>, classLevel: number,
-): { cinderDance: boolean; stoneStability: boolean; benefitOfWisdom: boolean; healing: boolean; slumber: boolean; tongues: boolean; flight: boolean; featIds: string[] };
+): {
+  cinderDance: boolean; stoneStability: boolean; benefitOfWisdom: boolean;
+  healing: boolean; slumber: boolean; tongues: boolean; flight: boolean; cauldron: boolean; ward: boolean; featIds: string[];
+};

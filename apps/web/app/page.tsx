@@ -69,6 +69,7 @@ import { ShamanHealingHex } from "./shaman-healing-hex";
 import { UnswornSlumber } from "./unsworn-slumber";
 import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
+import { UnswornWard, unswornWardRecipientId } from "./unsworn-ward";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -1584,13 +1585,14 @@ export default function Home() {
       ),
       ...effectiveRacialTraits.flatMap((trait) => Object.keys(trait.skillBonuses ?? {})),
       ...(pastScrolls?.skills ?? []),
+      ...(shamanPassives.cauldron ? ["Craft (alchemy)"] : []),
       ...Object.keys(skillRanks).filter((name) => skillRanks[name] > 0),
     ])].flatMap((name) => {
       const ability = abilityForSpecializedSkill(name);
       return !standardNames.has(name as (typeof skills)[number]["name"]) && ability ? [{ name, ability }] : [];
     });
     return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
-  }, [allSelectedArchetypes, effectiveRacialTraits, pastScrolls, skillRanks]);
+  }, [allSelectedArchetypes, effectiveRacialTraits, pastScrolls, shamanPassives.cauldron, skillRanks]);
   const hasSharedSkill = spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-shared-skill-su-1") ?? false;
   const hasWanderingSkills = shamanClassLevel >= 6 &&
     (spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-wandering-skills-su-6") ?? false);
@@ -2537,6 +2539,7 @@ export default function Home() {
     const focusIncrease = pastScrolls?.focusedSkills.has(skill.name) ? pastFocusBonus - permanentFocusBonus : 0;
     const racialBonus = effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0);
     const flightSwimBonus = skill.name === "Swim" && shamanPassives.flight ? Math.max(racialBonus, 4) - racialBonus : 0;
+    const cauldronInsightBonus = skill.name === "Craft (alchemy)" && shamanPassives.cauldron ? 4 : 0;
     return {
       ...skill,
       ability,
@@ -2548,7 +2551,7 @@ export default function Home() {
       total:
         result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
-        racialBonus + flightSwimBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
+        racialBonus + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
@@ -6750,6 +6753,9 @@ export default function Home() {
                   if (use) setSelectedOptions((current) => ({ ...current, [use.id]: use.value }));
                   addActiveEffect(effect);
                 }} onEnd={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))} />}
+              {minorSpiritSlots.length > 0 && (shamanPassives.ward || selectedOptions[unswornWardRecipientId]) &&
+                <UnswornWard prepared={shamanPassives.ward} casterName={name} recipient={selectedOptions[unswornWardRecipientId] ?? ""}
+                  onChange={(recipient) => setSelectedOptions((current) => ({ ...current, [unswornWardRecipientId]: recipient }))} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
