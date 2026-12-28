@@ -77,6 +77,7 @@ import { UnswornSlumber } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { MisfortuneHex } from "./misfortune-hex";
 import { FortuneHex } from "./fortune-hex";
+import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
 import { UnswornWard, unswornWardRecipientId } from "./unsworn-ward";
@@ -1883,6 +1884,7 @@ export default function Home() {
   const deniedDexterityToAc = animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
   const foresightInsight = foresightActive && !deniedDexterityToAc ? 2 : 0;
   const armorInsightBonus = Math.max(iounBonuses.armorClassInsight, glimpseArmor ? 2 : 0, foresightInsight);
+  const furyBonus = selfFuryBonus(activeEffects);
   const selectedArchetypeCombatBonuses = useMemo(
     () => archetypeCombatBonuses(allSelectedArchetypes, classLevelMap, [
       ...(bloodMorale ? [
@@ -1891,8 +1893,9 @@ export default function Home() {
       ] : []),
       ...(armorInsightBonus ? [{ target: "armorClass" as const, bonusType: "insight", bonus: armorInsightBonus }] : []),
       ...(iounCompetence ? [{ target: "attackRolls" as const, bonusType: "competence", bonus: iounCompetence }] : []),
+      ...(furyBonus ? [{ target: "attackRolls" as const, bonusType: "morale", bonus: furyBonus }] : []),
     ]),
-    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus, iounCompetence],
+    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus, iounCompetence, furyBonus],
   );
   const kensaiCannyDefense = !deniedDexterityToAc && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
@@ -1972,8 +1975,9 @@ export default function Home() {
   const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
+  const equipmentBonuses = useMemo(() => equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor),
+    [effectiveInventory, shieldArmorClass, speakerSpiritArmor]);
   const combat = useMemo(() => {
-    const equipmentBonuses = equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor);
     const heavensSaveBonus = heavensManifestation ? Math.max(0, baseCombat.abilityModifiers.wisdom) : 0;
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))
       - combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize);
@@ -2074,8 +2078,7 @@ export default function Home() {
     formArmor,
     armorInsightBonus,
     foresightInsight,
-    shieldArmorClass,
-    speakerSpiritArmor,
+    equipmentBonuses,
     baseCombat,
     favoredClassHitPoints,
     brawlerArmorBonus,
@@ -2087,7 +2090,6 @@ export default function Home() {
     penalizedWhilePinned,
     savageLeapFlatFooted,
     iaijutsu,
-    effectiveInventory,
     kensaiCannyDefense,
     kensaiIntelligenceBonus,
     level,
@@ -6835,6 +6837,11 @@ export default function Home() {
                     id: "conditional-save-will-blood-of-heroes", name: "Will save against fear (Blood of Heroes)",
                     modifier: combat.saves.will + bloodMorale, description: "Blood of Heroes morale bonus",
                   }] : []),
+                  ...(furyBonus ? (["fortitude", "reflex", "will"] as const).map((save) => ({
+                    id: `conditional-save-${save}-fury`, name: `${save[0].toUpperCase()}${save.slice(1)} save against fear (Fury)`,
+                    modifier: combat.saves[save] + Math.max(0, furyBonus - equipmentBonuses.saves[save]) + (save === "will" ? bloodMorale : 0),
+                    description: "Fury resistance bonus",
+                  })) : []),
                   ...conditionalArchetypeSaves.map(({ save, condition, bonus, sources }) => ({
                     id: `conditional-save-${save}-${condition}`,
                     name: `${save[0].toUpperCase()}${save.slice(1)} save ${condition}`,
@@ -7009,6 +7016,8 @@ export default function Home() {
                 abilityModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.fortune && <FortuneHex caster="Shaman" level={shamanClassLevel}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {shamanPassives.fury && <FuryHex level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-fortune") && <FortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
@@ -7397,7 +7406,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 sizeModifier={combatSizeModifier(ancestry.size)}
                 equipmentAttackPenalty={equipmentAttackPenalty}
-                competenceAttackBonus={iounCompetence}
+                staticAttackBonus={iounCompetence + furyBonus}
                 classLevels={classLevelMap}
                 casterLevels={casterLevelsForActions}
                 selectedOptionIds={effectiveSelectedOptionIds}
