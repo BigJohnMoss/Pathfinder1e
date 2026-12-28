@@ -264,7 +264,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   monkKiActions?: { ki: NonNullable<MonkFlurry["ki"]>; canIncreaseSpeed: boolean };
   onRoundReset?: () => void;
   checks: CheckRoll[];
-  abilityChecks?: { abilityModifiers: Record<AbilityName, number>; penalty: number };
+  abilityChecks?: { abilityModifiers: Record<AbilityName, number>; modifier: number };
   knowledgeOfAges?: { resource: DailyResource; insight: number };
   rewindTime?: DailyResource;
   skills: CheckRoll[];
@@ -287,7 +287,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
   const [incomingPrecision, setIncomingPrecision] = useState(0);
   const [selectedAbility, setSelectedAbility] = useState<AbilityName>("strength");
-  const activeAbilityChecks = abilityChecks ?? tenetOfLife;
+  const activeAbilityChecks = abilityChecks ?? (tenetOfLife ? {
+    abilityModifiers: tenetOfLife.abilityModifiers, modifier: tenetOfLife.penalty,
+  } : undefined);
   const [weaponDamageTypes, setWeaponDamageTypes] = useState<Record<string, string>>({});
   const [lifeGivingTarget, setLifeGivingTarget] = useState<LifeGivingTarget>({ name: "", kind: "other" });
   const [lifeGivingHit, setLifeGivingHit] = useState<LifeGivingTarget>();
@@ -2635,7 +2637,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         </select></label>
         <button type="button" onClick={() => rollCheck({
           id: selectedAbility, name: `${abilityName(selectedAbility)} ability check`,
-          modifier: activeAbilityChecks.abilityModifiers[selectedAbility] + activeAbilityChecks.penalty,
+          modifier: activeAbilityChecks.abilityModifiers[selectedAbility] + activeAbilityChecks.modifier,
         })}>Roll ability check</button>
       </div>}
       <div className="skill-roll">

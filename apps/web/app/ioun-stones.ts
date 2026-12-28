@@ -57,11 +57,19 @@ export function iounStoneBonuses(stones: IounStone[]) {
   const featIds = new Set<string>();
   let armorClassInsight = 0;
   let casterLevel = 0;
-  for (const { iounStone } of stones) {
+  let competence = 0;
+  const sustenanceDefenses = new Map<string, { kind: "immunity"; value: number; qualifier: string; source: string }>();
+  for (const { name, iounStone } of stones) {
     if (iounStone.abilityEnhancement) abilityEnhancements[iounStone.abilityEnhancement] = 2;
     if (iounStone.featId) featIds.add(iounStone.featId);
     armorClassInsight = Math.max(armorClassInsight, iounStone.armorClassInsight ?? 0);
     casterLevel = Math.max(casterLevel, iounStone.casterLevelBonus ?? 0);
+    competence = Math.max(competence, iounStone.competenceBonus ?? 0);
+    if (iounStone.sustenance) sustenanceDefenses.set(iounStone.sustenance, {
+      kind: "immunity", value: 0,
+      qualifier: iounStone.sustenance === "air" ? "suffocation and drowning" : "starvation and thirst",
+      source: name,
+    });
   }
-  return { abilityEnhancements, armorClassInsight, casterLevel, featIds: [...featIds] };
+  return { abilityEnhancements, armorClassInsight, casterLevel, competence, featIds: [...featIds], sustenanceDefenses: [...sustenanceDefenses.values()] };
 }

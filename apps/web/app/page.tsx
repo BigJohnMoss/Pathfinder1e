@@ -909,6 +909,7 @@ export default function Home() {
     [wornByAnimal, wornByCharacter]);
   const iounBonuses = useMemo(() => iounStoneBonuses(sharesIounStones ? sharedIounStones : wornByCharacter),
     [sharedIounStones, sharesIounStones, wornByCharacter]);
+  const iounCompetence = iounBonuses.competence;
   const shamanPassives = useMemo(() => shamanPassiveHexes(spiritShaman, shamanClassLevel, selectedOptions, activeRitualHexId),
     [activeRitualHexId, selectedOptions, shamanClassLevel, spiritShaman]);
   const guideSpirit = selectedOptions[bondedSpiritFeatureId];
@@ -1758,8 +1759,9 @@ export default function Home() {
         { target: "damageRolls" as const, bonusType: "morale", bonus: bloodMorale },
       ] : []),
       ...(armorInsightBonus ? [{ target: "armorClass" as const, bonusType: "insight", bonus: armorInsightBonus }] : []),
+      ...(iounCompetence ? [{ target: "attackRolls" as const, bonusType: "competence", bonus: iounCompetence }] : []),
     ]),
-    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus],
+    [allSelectedArchetypes, classLevelMap, bloodMorale, armorInsightBonus, iounCompetence],
   );
   const kensaiCannyDefense = !deniedDexterityToAc && kensaiWeaponId && inventory.some((entry) => entry.equipped && entry.itemId === kensaiWeaponId)
     && !shieldEquipped && (armorCategory === "none" || armorCategory === "light")
@@ -1867,28 +1869,28 @@ export default function Home() {
         selectedArchetypeInitiativeBonus +
         (iaijutsu ? kensaiIntelligenceBonus : 0) +
         oracleCurse.initiative +
-        activeBonus("initiative") + tenetPenalty + animistConditions.initiativePenalty,
+        activeBonus("initiative") + tenetPenalty + animistConditions.initiativePenalty + iounCompetence,
       saves: {
         fortitude:
           baseCombat.saves.fortitude +
           selectedTraitBonuses.saves.fortitude +
           selectedFeatBonuses.saves.fortitude +
           selectedArchetypeSavingThrowBonuses.fortitude +
-          equipmentBonuses.saves.fortitude +
+          equipmentBonuses.saves.fortitude + iounCompetence +
           activeBonus("fortitude") + tenetPenalty + heavensSaveBonus + animistConditions.checkPenalty,
         reflex:
           baseCombat.saves.reflex +
           selectedTraitBonuses.saves.reflex +
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
-          equipmentBonuses.saves.reflex +
+          equipmentBonuses.saves.reflex + iounCompetence +
           activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight + animistConditions.checkPenalty,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
-          equipmentBonuses.saves.will +
+          equipmentBonuses.saves.will + iounCompetence +
           activeBonus("will") + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
       },
       armorClass: {
@@ -1934,6 +1936,7 @@ export default function Home() {
     animistConditions,
     tenetPenalty,
     heavensManifestation,
+    iounCompetence,
     willAbility,
     armorLimits.maximumDexterityBonus,
     combatSize,
@@ -2578,7 +2581,7 @@ export default function Home() {
         result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
-        racialBonus + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
+        racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
@@ -6368,6 +6371,7 @@ export default function Home() {
                 senses={combatSenses}
                 defenses={[
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
+                  ...iounBonuses.sustenanceDefenses,
                   ...(flowerForm?.resistedElements ?? []).map((qualifier) => ({ kind: "energyResistance" as const, qualifier, value: 20, source: "Flower’s Form" })),
                   ...(plantPreset?.vulnerability ? [{ kind: "vulnerability" as const, qualifier: plantPreset.vulnerability, value: 50, source: "Flower’s Form" }] : []),
                   ...(flowerForm?.damageReduction ? [{ kind: "damageReduction" as const, qualifier: flowerForm.damageReduction.bypass.join(" or "),
@@ -6704,8 +6708,8 @@ export default function Home() {
                   { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(casterLevelsForActions)) + eldritchSurgeCasterLevelBonus },
                   ...selectedWildEmpathyChecks,
                 ]}
-                abilityChecks={animistConditions.checkPenalty ? { abilityModifiers: combat.abilityModifiers,
-                  penalty: animistConditions.checkPenalty + tenetPenalty } : undefined}
+                abilityChecks={animistConditions.checkPenalty || iounCompetence ? { abilityModifiers: combat.abilityModifiers,
+                  modifier: animistConditions.checkPenalty + tenetPenalty + iounCompetence } : undefined}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
                 knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
                 rewindTime={spiritWalkActive ? undefined : speakerRewind}
@@ -7219,6 +7223,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 sizeModifier={combatSizeModifier(ancestry.size)}
                 equipmentAttackPenalty={equipmentAttackPenalty}
+                competenceAttackBonus={iounCompetence}
                 classLevels={classLevelMap}
                 casterLevels={casterLevelsForActions}
                 selectedOptionIds={effectiveSelectedOptionIds}
