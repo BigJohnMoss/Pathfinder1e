@@ -44,8 +44,14 @@ const resistEnergyTimeLabel = (rounds: number) => {
 };
 
 type IncomingEnergy = EnergyType;
-type IncomingDamageType = "physical" | "other" | IncomingEnergy;
+const incomingWeaponDamageTypes = ["bludgeoning", "piercing", "slashing"] as const;
+type WeaponDamageType = typeof incomingWeaponDamageTypes[number];
+type IncomingDamageType = "physical" | "other" | IncomingEnergy | WeaponDamageType;
 export type IncomingEnergyResistances = Partial<Record<IncomingEnergy, number>>;
+export type WeaponDamageReduction = { value: number; bypass: readonly WeaponDamageType[] };
+
+const isWeaponDamageType = (type: IncomingDamageType): type is WeaponDamageType =>
+  incomingWeaponDamageTypes.some((weaponType) => type === weaponType);
 
 type CheckRoll = { id: string; name: string; modifier: number; ranks?: number; description?: string; automaticNatural20?: boolean;
   temporalCelerity?: { rolls: 2 | 3; surpriseRound: boolean } };
@@ -169,7 +175,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -188,6 +194,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   magicDamageReduction?: number;
   adamantineDamageReduction?: number;
   energyImmunities?: readonly EnergyType[];
+  energyVulnerabilities?: readonly EnergyType[];
+  weaponDamageReduction?: WeaponDamageReduction;
   energyResistances?: IncomingEnergyResistances;
   ironBodyActive?: boolean;
   ironBodySource?: "Iron Body" | "Cabochon Form";
@@ -345,11 +353,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
   const [incomingDamageType, setIncomingDamageType] = useState<IncomingDamageType>("physical");
-  const hasTypedDamage = Boolean(ironBodyActive || energyResistances || energyImmunities.length);
-  const damageType = hasTypedDamage ? incomingDamageType : "physical";
+  const hasTypedDamage = Boolean(ironBodyActive || energyResistances || energyImmunities.length || energyVulnerabilities.length || weaponDamageReduction);
+  const damageType = hasTypedDamage && (weaponDamageReduction || !isWeaponDamageType(incomingDamageType)) ? incomingDamageType : "physical";
   useEffect(() => {
-    if (!hasTypedDamage) setIncomingDamageType("physical");
-  }, [hasTypedDamage]);
+    setIncomingDamageType((current) => !hasTypedDamage || (!weaponDamageReduction && isWeaponDamageType(current)) ? "physical" : current);
+  }, [hasTypedDamage, weaponDamageReduction]);
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
   const [damageReductionBypass, setDamageReductionBypass] = useState({ magic: false, chaotic: false, adamantine: false });
   const [fortificationExtra, setFortificationExtra] = useState(0);
@@ -612,10 +620,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const magicBypassDr = Math.max(magicDamageReduction, effects.find(({ id }) => id === bonesOfStoneMagicId)?.bonus ?? 0);
   const chaoticBypassDr = Math.max(studentOfStone?.stoneSelf ? 5 : 0, effects.find(({ id }) => id === bonesOfStoneChaoticId)?.bonus ?? 0);
   const adamantineBypassDr = Math.max(ironBodyActive ? 15 : 0, adamantineDamageReduction);
-  const currentDamageReduction = Math.max(passiveDamageReduction,
+  const ordinaryDamageReduction = Math.max(passiveDamageReduction,
     damageReductionBypass.adamantine ? 0 : adamantineBypassDr,
     damageReductionBypass.magic ? 0 : magicBypassDr, damageReductionBypass.chaotic ? 0 : chaoticBypassDr,
     ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
+  const bypassesWeaponDr = isWeaponDamageType(damageType) && weaponDamageReduction?.bypass.includes(damageType);
+  const currentDamageReduction = Math.max(ordinaryDamageReduction, bypassesWeaponDr ? 0 : weaponDamageReduction?.value ?? 0);
   const resetRoundActions = (reserveSwift = false) => {
     setFullAttackTurn(undefined);
     setPreparedElementalFist(undefined);
@@ -778,14 +788,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         verdict: negated ? `Fortification negates ${extra} extra damage.` : "The extra damage applies." });
       setFortificationExtra(0);
     }
-    const energyDamage = damageType !== "physical";
-    const trackedEnergy = damageType !== "physical" && damageType !== "other" ? damageType : undefined;
+    const physicalDamage = damageType === "physical" || isWeaponDamageType(damageType);
+    const trackedEnergy = damageType !== "physical" && damageType !== "other" && !isWeaponDamageType(damageType) ? damageType : undefined;
     const resistance = trackedEnergy ? energyResistances?.[trackedEnergy] ?? 0 : 0;
     const immune = trackedEnergy && energyImmunities.includes(trackedEnergy);
     const damage = immune || (ironBodyActive && damageType === "electricity") ? 0
       : ironBodyActive && (damageType === "fire" || damageType === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
-    const reducedDamage = Math.max(0, damage - (bypassPhysicalDr || damageBypassesDamageReduction || energyDamage ? 0 : currentDamageReduction));
+    const vulnerableDamage = trackedEnergy && energyVulnerabilities.includes(trackedEnergy) ? Math.floor(damage * 1.5) : damage;
+    const applicableDr = fromAttack ? currentDamageReduction : ordinaryDamageReduction;
+    const reducedDamage = Math.max(0, vulnerableDamage - (bypassPhysicalDr || damageBypassesDamageReduction || !physicalDamage ? 0 : applicableDr));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
     const expiringEffects = losesLastTemporaryHitPoint
@@ -2018,8 +2030,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
       {hasTypedDamage && <label>Incoming damage type
         <select value={damageType} onChange={(event) => setIncomingDamageType(event.target.value as IncomingDamageType)}>
-          <option value="physical">Physical</option><option value="acid">Acid</option><option value="fire">Fire</option>
-          <option value="cold">Cold</option><option value="electricity">Electricity</option><option value="sonic">Sonic</option>
+          <option value="physical">Physical</option>
+          {weaponDamageReduction && incomingWeaponDamageTypes.map((type) => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
+          <option value="acid">Acid</option><option value="fire">Fire</option><option value="cold">Cold</option><option value="electricity">Electricity</option><option value="sonic">Sonic</option>
           <option value="other">Other energy or damage that bypasses DR</option>
         </select>
       </label>}
