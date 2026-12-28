@@ -175,7 +175,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction, conditionFullRoundRestriction, conditionPreventsCharge = false, conditionSenses, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -185,6 +185,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   conditionFullRoundRestriction?: string;
   conditionPreventsCharge?: boolean;
   conditionSenses?: { blinded: boolean; deafened: boolean; canMove: boolean };
+  planarForm?: "Ethereal" | "Astral";
   grappleCondition?: GrappleCondition;
   grabHold?: GrabHold;
   onGrabHoldChange?: (hold: GrabHold | undefined) => void;
@@ -419,6 +420,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [customModifier, setCustomModifier] = useState(0);
   const [targetArmorClass, setTargetArmorClass] = useState(10);
   const [incorporealOpponent, setIncorporealOpponent] = useState(false);
+  const [materialOpponent, setMaterialOpponent] = useState(false);
+  const planarTargetRestriction = planarForm && materialOpponent
+    ? `You cannot attack this material creature from the ${planarForm} Plane.` : undefined;
+  const conditionActionRestriction = actionRestriction ?? planarTargetRestriction;
+  const conditionFullRoundRestriction = fullRoundRestriction ?? planarTargetRestriction;
+  useEffect(() => { setMaterialOpponent(false); }, [planarForm]);
   const [opponentReflex, setOpponentReflex] = useState(0);
   const [targetDistance, setTargetDistance] = useState(5);
   const [executionTarget, setExecutionTarget] = useState<"ordinary" | "elemental" | "immune-outsider">("ordinary");
@@ -719,7 +726,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const ancestralWeaponVanishing = effects.some(({ id, roundsRemaining }) => id === ancestralWeaponReleasedId && roundsRemaining <= 1);
     onEffectsChange(effects.flatMap((effect) => {
       if (ancestralWeaponVanishing && effect.id === ancestralWeaponEffectId) return [];
-      if (effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
+      if (effect.untilEnded || effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       if (effect.id.startsWith(magicalExpertiseStudyPrefix)) return [effect];
@@ -2001,11 +2008,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <div><p className="eyebrow">ACTIVE PLAY</p><h3 id="active-play-heading">Hit points and temporary effects</h3></div>
       <div className="round-controls"><strong aria-label={`Combat round ${combatRound}`}>Round {combatRound}</strong><button type="button" disabled={Boolean(concealedRewind)} onClick={advanceRound}>Next round</button><button type="button" className="secondary-button" disabled={Boolean(concealedRewind)} onClick={() => { setCombatRound(1); setRollHistory((current) => current.map(({ knowledge, ...roll }) => roll)); resetRoundActions(); }}>Reset rounds</button></div>
       {conditionFullRoundRestriction && <p role="status">{conditionFullRoundRestriction}</p>}
+      {planarForm && <p>Current plane: {planarForm}{planarForm === "Ethereal" ? " · move in any direction at half speed" : ""}</p>}
       {nextSwiftReason ? <p className="hint">Your next turn’s swift action is spent on the immediate {nextSwiftReason}.</p>
         : swiftMaintenanceSpent ? <p className="hint">Swift action used this turn.</p> : null}
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
+    {planarForm && <label className="attack-damage-toggle"><input type="checkbox" checked={materialOpponent}
+      onChange={(event) => setMaterialOpponent(event.target.checked)} /> Current opponent is on the Material Plane</label>}
     <div className="hit-point-controls">
       <label>Current HP<input aria-label="Current HP" type="number" min="-9999" max="9999" step="1"
         value={hitPointEntry ?? currentHitPoints} onBlur={() => setHitPointEntry(undefined)} onChange={(event) => {
@@ -2740,7 +2750,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <p className="hint">Enter whole minutes. Other effects and the combat round are unchanged.</p>
     </div>}
     {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
-      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id.startsWith(magicalExpertiseStudyPrefix) ? "Expertise study" : effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
+      <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id.startsWith(magicalExpertiseStudyPrefix) ? "Expertise study" : effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.untilEnded || effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : brineFormPaused(effect.id) ? "Underwater" : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
         {effect.resistEnergy && effect.roundsRemaining > 0 ? ` (${resistEnergyTimeLabel(effect.roundsRemaining)})` : ""}

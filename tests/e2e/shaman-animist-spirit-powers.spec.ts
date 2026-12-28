@@ -77,9 +77,85 @@ test("Animist separates an exorcism ward from a spirit’s immunity and tracks p
 
   await level.fill("20");
   await tab("Features");
-  await expect(button("Cast etherealness")).toBeEnabled();
-  await expect(button("Cast ethereal jaunt")).toBeEnabled();
-  await expect(button("Cast astral projection")).toBeEnabled();
+  await expect(button("Cast Etherealness")).toBeEnabled();
+  await expect(button("Cast Ethereal Jaunt")).toBeEnabled();
+  await expect(button("Cast Astral Projection")).toBeEnabled();
+});
+
+test("Animist planar travel gates groups, changes ethereal combat, and saves an indefinite projection", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const panel = page.getByRole("region", { name: "Planar travel", exact: true });
+  const status = panel.getByRole("status");
+  const castEtherealness = button("Cast Etherealness");
+  const castJaunt = button("Cast Ethereal Jaunt");
+  const castProjection = button("Cast Astral Projection");
+  const attack = button("Roll Unarmed strike attack");
+  const speed = page.getByText("Land speed", { exact: true }).locator("..").locator("dd");
+  const materialTarget = page.getByLabel("Current opponent is on the Material Plane");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-animist");
+  await level.fill("17");
+  await tab("Features");
+  await expect(panel).toHaveCount(0);
+  await level.fill("18");
+  await expect(castJaunt).toHaveCount(0);
+  await expect(castProjection).toHaveCount(0);
+  await panel.getByLabel("Willing companions (up to 6)", { exact: true }).fill("7");
+  await expect(castEtherealness).toBeDisabled();
+  await panel.getByLabel("Willing companions (up to 6)", { exact: true }).fill("6");
+  await expect(castEtherealness).toBeDisabled();
+  await panel.getByLabel(/Everyone joins hands/).check();
+  await castEtherealness.click();
+  await expect(status).toContainText("On the Ethereal Plane with 6 willing companions.");
+  await expect(status).toContainText("180 rounds remaining.");
+  await tab("Actions");
+  await expect(speed).toHaveText("15 ft.");
+  await expect(page.getByText("Sight and hearing onto the Material Plane 60 ft.", { exact: true })).toBeVisible();
+  await expect(attack).toBeEnabled();
+  await materialTarget.check();
+  await expect(attack).toBeDisabled();
+  await button("Next round").click();
+  await tab("Features");
+  await expect(status).toContainText("179 rounds remaining.");
+  await button("Dismiss Etherealness (standard)").click();
+  await expect(castEtherealness).toBeDisabled();
+  await tab("Actions");
+  await expect(materialTarget).toHaveCount(0);
+  await expect(speed).toHaveText("30 ft.");
+  await expect(attack).toBeEnabled();
+
+  await level.fill("20");
+  await tab("Features");
+  await castJaunt.click();
+  await expect(status).toContainText("20 rounds remaining.");
+  await expect(castProjection).toBeDisabled();
+  await button("Dismiss Ethereal Jaunt (standard)").click();
+  await expect(castJaunt).toBeEnabled();
+  await panel.getByLabel("Willing companions (up to 10)", { exact: true }).fill("3");
+  await expect(castProjection).toBeDisabled();
+  await panel.getByLabel(/Everyone is linked in a circle/).check();
+  await castProjection.click();
+  await expect(status).toContainText("On the Astral Plane with 3 willing companions.");
+  await expect(status).toContainText("The projection lasts until ended.");
+  await expect(panel).toContainText("0/1 uses remaining today · 30-minute casting time");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await button("Next round").click();
+  await expect(page.getByText("Current plane: Astral", { exact: true })).toBeVisible();
+  await expect(speed).toHaveText("30 ft.");
+  await tab("Features");
+  await expect(status).toContainText("On the Astral Plane with 3 willing companions.");
+  await expect(panel).toContainText("0/1 uses remaining today · Standard action");
+  await button("End Astral Projection").click();
+  await expect(castProjection).toBeDisabled();
+  await expect(castJaunt).toBeEnabled();
 });
 
 test("Dominate Spirit records a vessel, distinct target defenses, and a saved host until return", async ({ page }) => {
