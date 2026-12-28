@@ -1,4 +1,5 @@
 import { evilEyeArmorTargets } from "./evil-eye";
+import { rollFortune, selfFortune, spendFortune } from "./fortune-hex";
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { brineDragonPrefix, brineFormPaused, resumeBrineSurfaceTime } from "./brine-dragon-form";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
@@ -567,6 +568,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const timedSkillBonus = (skillId: string) => effects.filter((effect) => effect.target === "skillChecks" && !effect.consumeOnUse
     && (!effect.skillIds?.length || effect.skillIds.includes(skillId))).reduce((total, effect) => total + effect.bonus, 0);
   const rollSequence = useRef(0);
+  const fortune = selfFortune(effects);
+  const [fortuneArmed, setFortuneArmed] = useState(false);
+  const fortuneArmedRef = useRef(false);
+  const setFortuneReady = (armed: boolean) => {
+    fortuneArmedRef.current = armed;
+    setFortuneArmed(armed);
+  };
+  useEffect(() => { setFortuneReady(false); }, [fortune?.id]);
+  const fortuneReady = Boolean(fortune && !fortune.fortuneSpent && fortuneArmed);
+  const rollFortunateCheck = (modifier: number) => {
+    if (!fortune || fortune.fortuneSpent || !fortuneArmedRef.current) return rollD20Check(modifier);
+    setFortuneReady(false);
+    onEffectsChange((current) => spendFortune(current, fortune.id));
+    return rollFortune(modifier);
+  };
   const recordRoll = (roll: Omit<RollHistory, "id">) => {
     const id = `roll-${++rollSequence.current}`;
     setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
@@ -738,7 +754,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
       if (effect.id.startsWith(magicalExpertiseStudyPrefix)) return [effect];
-      if (effect.roundsRemaining > 1) return [{ ...effect, roundsRemaining: effect.roundsRemaining - 1 }];
+      if (effect.roundsRemaining > 1) {
+        const { fortuneSpent, ...next } = effect;
+        return [{ ...next, roundsRemaining: effect.roundsRemaining - 1 }];
+      }
       const resumed = effect.id.startsWith(brineDragonPrefix) ? resumeBrineSurfaceTime(effect) : undefined;
       return resumed ? [resumed] : [];
     }));
@@ -814,11 +833,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const rollManeuverCheck = (modifier: number, useFocus = true) => {
     const focus = useFocus ? activeManeuverFocus : undefined;
     const adjusted = modifier + (focus?.bonus ?? 0);
-    const first = rollD20Check(adjusted);
-    const second = focus?.id === reliableManeuverId ? rollD20Check(adjusted) : undefined;
+    const reliable = focus?.id === reliableManeuverId;
+    const first = reliable ? rollD20Check(adjusted) : rollFortunateCheck(adjusted);
+    const second = reliable ? rollD20Check(adjusted) : undefined;
     const result = second && second.natural > first.natural ? second : first;
     const rolls = second ? [first.natural, second.natural] : first.rolls;
-    const formula = `${second ? "Best of 2d20" : "1d20"} ${adjusted < 0 ? "−" : "+"} ${Math.abs(adjusted)}${focus ? ` · ${focus.name}` : ""}`;
+    const formula = `${rolls.length > 1 ? "Best of 2d20" : "1d20"} ${adjusted < 0 ? "−" : "+"} ${Math.abs(adjusted)}${focus ? ` · ${focus.name}` : ""}${!second && rolls.length > 1 ? " · Fortune" : ""}`;
     if (focus) {
       setSwiftMaintenanceSpent(true);
       onEffectsChange((current) => current.filter(({ id }) => id !== focus.id));
@@ -1468,6 +1488,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setNeckbreakerReady(false);
     const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0) + useSpeakerRollBonus("attack");
     const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
+    if (fortuneReady) return resolve(rollFortunateCheck(attackModifier));
     if (!defenseReaction && concealRewindRoll(`${attack.name} attack`, attackModifier, resolve)) return;
     return resolve(rollD20Check(attackModifier));
   };
@@ -1501,7 +1522,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           : defenseReaction ? "Maneuver Defense opportunity attack"
             : counterMissChance === undefined ? `${attack.name} attack` : "Counter-Grapple attack",
       formula: [
-        `1d20 ${attackModifier >= 0 ? "+" : "−"} ${Math.abs(attackModifier)}`,
+        `${result.rolls.length > 1 ? "Best of 2d20 (Fortune)" : "1d20"} ${attackModifier >= 0 ? "+" : "−"} ${Math.abs(attackModifier)}`,
         counterMissChance === undefined ? undefined : attack.name,
         defenseReaction ? attack.name : undefined,
         verdict,
@@ -1853,9 +1874,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const rollCheck = (check: CheckRoll, kind: "standard" | "skill" = "standard", useCatsLuck = false,
     describe?: (roll: ReturnType<typeof rollD20Check>) => string) => {
     if (concealedRewind || (useCatsLuck && (!catsLuck || catsLuck.used || check.id !== "reflex"))) return;
-    const chooseInitiative = check.automaticNatural20 ? undefined : check.temporalCelerity;
-    if (chooseInitiative && initiativeChoices) return;
     const isSave = ["fortitude", "reflex", "will"].includes(check.id) || check.id.startsWith("conditional-save-");
+    const useFortune = fortuneReady && !check.automaticNatural20 && !useCatsLuck
+      && (isSave || kind === "skill" || check.id === "initiative" || abilityNames.some((ability) => ability === check.id));
+    const chooseInitiative = check.automaticNatural20 || useFortune ? undefined : check.temporalCelerity;
+    if (chooseInitiative && initiativeChoices) return;
     const oneShotTarget: ActiveEffectTarget | undefined = kind === "skill" ? "skillChecks" : isSave ? "savingThrows"
       : check.id === "caster-level" ? "casterLevelChecks" : check.id === "initiative" ? "initiative" : undefined;
     const baseModifier = check.modifier + (kind === "skill" ? timedSkillBonus(check.id) : 0);
@@ -1872,13 +1895,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (useCatsLuck) catsLuck?.spend();
       const best = second && second.natural > result.natural ? second : result;
       const rolls = second ? [result.natural, second.natural] : result.rolls;
-      const die = check.automaticNatural20 ? "Natural 20" : second ? "2d20, keep the higher" : "1d20";
+      const die = check.automaticNatural20 ? "Natural 20" : rolls.length > 1 ? "2d20, keep the higher" : "1d20";
       const knowledge = knowledgeOfAges && kind === "skill" && check.id.startsWith("Knowledge (")
         ? { round: combatRound, modifier: baseModifier } : undefined;
       recordRoll({ label: check.name, formula: `${die} ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}`, rolls, total: best.total, outcome: best.outcome,
-        verdict: [second ? "Cat's Luck" : check.description, describe?.(best)].filter(Boolean).join(" · ") || undefined, knowledge });
+        verdict: [second ? "Cat's Luck" : check.description, useFortune ? "Fortune" : undefined, describe?.(best)].filter(Boolean).join(" · ") || undefined, knowledge });
       if (oneShotTarget) consumeOneShotEffects(oneShotTarget);
     };
+    if (useFortune) return finish(rollFortunateCheck(modifier));
     if (!check.automaticNatural20 && !useCatsLuck && concealRewindRoll(check.name, modifier, finish)) return;
     finish(rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined));
   };
@@ -2023,6 +2047,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
+    {fortune && <label className="attack-damage-toggle"><input type="checkbox" checked={fortuneArmed}
+      disabled={Boolean(fortune.fortuneSpent) || Boolean(concealedRewind)} onChange={(event) => setFortuneReady(event.target.checked)} />
+      {fortune.fortuneSpent ? "Fortune used this round" : "Use Fortune on the next eligible roll"}</label>}
     {planarForm && <label className="attack-damage-toggle"><input type="checkbox" checked={materialOpponent}
       onChange={(event) => setMaterialOpponent(event.target.checked)} /> Current opponent is on the Material Plane</label>}
     <div className="hit-point-controls">

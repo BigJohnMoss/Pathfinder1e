@@ -170,6 +170,7 @@ export interface ActiveEffect {
   bonus: number;
   roundsRemaining: number;
   untilEnded?: boolean;
+  fortuneSpent?: true;
   resistEnergy?: { energy: EnergyType; value: number };
   daysRemaining?: number;
   startsAfterRounds?: number;
