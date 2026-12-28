@@ -39,7 +39,7 @@ import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./p
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks, brineSpellBlockReason } from "./brine-dragon-form";
 import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.js";
-import { AnimistExorcism, WrangleCondition } from "./animist-controls";
+import { AnimistExorcism, transferredConditionPenalties, WrangleCondition } from "./animist-controls";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
@@ -1221,12 +1221,13 @@ export default function Home() {
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? 0;
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed;
+  const animistConditions = useMemo(() => transferredConditionPenalties(activeEffects), [activeEffects]);
   const combatAbilities = useMemo(() => ({
     ...abilities,
-    strength: Math.max(1, abilities.strength + formStrength),
-    dexterity: Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty),
+    strength: Math.max(1, abilities.strength + formStrength + animistConditions.abilityPenalty),
+    dexterity: Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
     constitution: abilities.constitution + formConstitution,
-  }), [abilities, formConstitution, formDexterity, formStrength, grappleDexterityPenalty]);
+  }), [abilities, animistConditions.abilityPenalty, formConstitution, formDexterity, formStrength, grappleDexterityPenalty]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp ?? combat.averageHitPoints;
@@ -1745,7 +1746,7 @@ export default function Home() {
   const gracefulGrapplerImprovement = progression.features.some(({ id }) => id === "monk-tetori-graceful-grappler-ex-4");
   const penalizedWhilePinned = pinned && stranglerLevel < 9;
   const savageLeapFlatFooted = !uncannyDodge && !foresightActive && activeEffects.some(({ id }) => id === savageLeapFlatFootedId);
-  const deniedDexterityToAc = penalizedWhilePinned || savageLeapFlatFooted || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
+  const deniedDexterityToAc = animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
   const foresightInsight = foresightActive && !deniedDexterityToAc ? 2 : 0;
   const armorInsightBonus = Math.max(iounBonuses.armorClassInsight, glimpseArmor ? 2 : 0, foresightInsight);
   const selectedArchetypeCombatBonuses = useMemo(
@@ -1838,7 +1839,7 @@ export default function Home() {
     const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
     const maneuverDefense = baseCombat.combatManeuverDefense + armorInsightBonus
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
-      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty;
+      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty + animistConditions.armorPenalty;
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -1852,7 +1853,7 @@ export default function Home() {
         selectedArchetypeInitiativeBonus +
         (iaijutsu ? kensaiIntelligenceBonus : 0) +
         oracleCurse.initiative +
-        activeBonus("initiative") + tenetPenalty,
+        activeBonus("initiative") + tenetPenalty + animistConditions.initiativePenalty,
       saves: {
         fortitude:
           baseCombat.saves.fortitude +
@@ -1860,21 +1861,21 @@ export default function Home() {
           selectedFeatBonuses.saves.fortitude +
           selectedArchetypeSavingThrowBonuses.fortitude +
           equipmentBonuses.saves.fortitude +
-          activeBonus("fortitude") + tenetPenalty + heavensSaveBonus,
+          activeBonus("fortitude") + tenetPenalty + heavensSaveBonus + animistConditions.checkPenalty,
         reflex:
           baseCombat.saves.reflex +
           selectedTraitBonuses.saves.reflex +
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
           equipmentBonuses.saves.reflex +
-          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight,
+          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight + animistConditions.checkPenalty,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           equipmentBonuses.saves.will +
-          activeBonus("will") + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0),
+          activeBonus("will") + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
       },
       armorClass: {
         normal:
@@ -1884,7 +1885,7 @@ export default function Home() {
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
-          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty,
         touch:
           baseCombat.armorClass.touch +
           selectedArchetypeCombatBonuses.armorClass.touch +
@@ -1892,14 +1893,14 @@ export default function Home() {
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
-          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty,
         flatFooted:
           baseCombat.armorClass.flatFooted + formArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
           selectedFeatBonuses.armorClass.flatFooted + monkArmorBonus +
-          activeBonus("armorClass") - pinnedArmorPenalty,
+          activeBonus("armorClass") - pinnedArmorPenalty + animistConditions.armorPenalty,
       },
       averageHitPoints:
         baseCombat.averageHitPoints +
@@ -1907,15 +1908,16 @@ export default function Home() {
         favoredClassHitPoints,
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
-        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty,
+        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
-        - (penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
+        - (animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
     };
   }, [
     activeEffects,
+    animistConditions,
     tenetPenalty,
     heavensManifestation,
     willAbility,
@@ -2038,21 +2040,22 @@ export default function Home() {
   const onAssociatedPlane = Boolean(associatedPlane && selectedOptions["oracle-planar-oracle-current-plane"] === associatedPlane.id);
   const normalClimbSpeed = feline ? feline.climb
     : flowerForm || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
+  const adjustExhaustedSpeed = (speed: number) => animistConditions.exhausted ? Math.floor(speed / 2) : speed;
   const climbSpeed = normalClimbSpeed === undefined ? undefined
-    : normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0);
+    : adjustExhaustedSpeed(normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0));
   const normalSwimSpeed = greaterSpirits.grantsSwim
     ? Math.max(gearMelded ? 0 : ancestry.swimSpeed ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
     : gearMelded ? undefined : ancestry.swimSpeed;
   const deepHeart = deepShaman && effectiveSelectedOptionIds.includes("shaman-deep-hex-deep-heart");
   const baseSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
   const swimSpeed = baseSwimSpeed === undefined ? undefined
-    : baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0);
+    : adjustExhaustedSpeed(baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0));
   const unswornFly = shamanPassives.flight ? activeEffects.find(({ id }) => id === unswornFlyEffectId) : undefined;
   const baseUnswornFlySpeed = flightSpellSpeed(armorCategory, equipmentLoad);
   const unswornFlySpeed = unswornFly
-    ? grappled || pinned ? 0 : baseUnswornFlySpeed + (hasteActive ? hasteMovementBonus(baseUnswornFlySpeed) : 0)
+    ? grappled || pinned ? 0 : adjustExhaustedSpeed(baseUnswornFlySpeed + (hasteActive ? hasteMovementBonus(baseUnswornFlySpeed) : 0))
     : undefined;
-  const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
+  const burrowSpeed = stoneSelf ? adjustExhaustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
     const enhancement = Math.max(primalEnhancement, monkFastMovement);
@@ -2077,13 +2080,15 @@ export default function Home() {
     const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed" && effect.id !== primalBlessingSpeedId)
       .reduce((total, effect) => total + effect.bonus, 0);
     const speed = adjusted.speed + activeSpeedBonus;
-    const finalSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
+    const ironSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
+    const finalSpeed = (value: number) => animistConditions.exhausted ? Math.floor(ironSpeed(value) / 2) : ironSpeed(value);
     const adjustments = [...adjusted.adjustments];
     if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
-    if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - speed, source: ironBodySource });
+    if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: ironSpeed(speed) - speed, source: ironBodySource });
+    if (animistConditions.exhausted) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - ironSpeed(speed), source: "Exhausted" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -2551,7 +2556,8 @@ export default function Home() {
       isClassSkill: result.isClassSkill || scrollsSkill,
       usableUntrained: scrollsSkill,
       total:
-        result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
+        result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
+        (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         racialBonus + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
@@ -4844,7 +4850,7 @@ export default function Home() {
       - combatManeuverAbilityModifier(combat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty;
+    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty;
   const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
@@ -4941,12 +4947,14 @@ export default function Home() {
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : []), ...plantAttacks];
-  const combatAttacks = heavensManifestation || warriorWeapon
+  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
         const expanded = warriorWeapon === weaponId && !attack.broken;
-        return { ...attack, ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty,
+          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty,
+          ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
           ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
       })
     : spiritAttacks;
@@ -6638,6 +6646,8 @@ export default function Home() {
                   { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(casterLevelsForActions)) + eldritchSurgeCasterLevelBonus },
                   ...selectedWildEmpathyChecks,
                 ]}
+                abilityChecks={animistConditions.checkPenalty ? { abilityModifiers: combat.abilityModifiers,
+                  penalty: animistConditions.checkPenalty + tenetPenalty } : undefined}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
                 knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
                 rewindTime={spiritWalkActive ? undefined : speakerRewind}
