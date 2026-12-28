@@ -7,7 +7,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Choose up to two distinct wandering spirits and which grants the spirit animal its bonus. Their spells share Spirit Magic slots, and supported spirit powers use the archetype's level thresholds.",
-    "Select and prepare Minor Spirit hexes from basic Shaman, basic Witch, and currently bonded spirit lists. Shared passive hex effects, Healing, and Fluid Magic are supported.",
+    "Select and prepare Minor Spirit hexes from basic Shaman, basic Witch, and currently bonded spirit lists. Shared passive hex effects, Healing, Slumber, and Fluid Magic are supported.",
     "Wandering spirits, the familiar boon, and Minor Spirit hexes change together when the Shaman refreshes spells. Hexes and spirit powers outside the shared controls are described for manual resolution."
   ],
   "modifiedFeatureIds": ["shaman-spirit-animal-1"],
