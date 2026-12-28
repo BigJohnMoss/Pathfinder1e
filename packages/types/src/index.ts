@@ -171,6 +171,7 @@ export interface ActiveEffect {
   roundsRemaining: number;
   untilEnded?: boolean;
   fortuneSpent?: true;
+  silkstring?: { escapeDc: number; hitPoints: number };
   resistEnergy?: { energy: EnergyType; value: number };
   daysRemaining?: number;
   startsAfterRounds?: number;

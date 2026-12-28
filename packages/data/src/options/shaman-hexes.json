@@ -185,7 +185,8 @@
     {
       "id": "shaman-hex-silkstring-snare",
       "name": "Silkstring Snare",
-      "benefit": "Create magical traps from cord, hair, or rope."
+      "benefit": "Entangle and anchor one creature with silk. A Reflex save avoids it, and the creature can escape with Strength, Escape Artist, or damage to the silk.",
+      "source": { "title": "Legacy of the First World", "page": 17, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
     },
     {
       "id": "shaman-hex-tongues",
