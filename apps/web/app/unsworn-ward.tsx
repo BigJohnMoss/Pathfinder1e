@@ -3,7 +3,12 @@ import { useState } from "react";
 export const unswornWardRecipientId = "unsworn-ward-recipient";
 const cleanName = (name: string) => name.trim().replace(/\s+/g, " ");
 
-export function UnswornWard({ prepared, casterName, recipient, onChange }: {
+export const witchWardRecipientId = "witch-ward-recipient";
+
+export function WardHex({ caster, level, prepared, casterName, recipient, restriction, onChange }: {
+  caster: "Shaman" | "Witch";
+  level: number;
+  restriction?: string;
   prepared: boolean;
   casterName: string;
   recipient: string;
@@ -13,14 +18,15 @@ export function UnswornWard({ prepared, casterName, recipient, onChange }: {
   const targetName = cleanName(target);
   const normalized = targetName.toLowerCase();
   const isCaster = ["self", "myself", cleanName(casterName).toLowerCase()].includes(normalized);
+  const bonus = 2 + Number(level >= 8) + Number(level >= 16);
   return (
-    <section className="class-options" aria-label="Ward hex">
+    <section className="class-options" aria-label={caster === "Witch" ? "Witch Ward" : "Ward hex"}>
       <article>
         <h3>Ward</h3>
-        <p>One other creature gains +2 deflection to AC and +2 resistance on saving throws until hit or until it fails a save.</p>
+        <p>One other creature gains +{bonus} deflection to AC and +{bonus} resistance on saving throws until hit or until it fails a save.</p>
         {prepared && <>
           <label>Ward recipient<input value={target} maxLength={54} onChange={(event) => setTarget(event.target.value)} /></label>
-          <button type="button" disabled={!targetName || isCaster} onClick={() => onChange(targetName)}>
+          <button type="button" disabled={!targetName || isCaster || Boolean(restriction)} title={restriction} onClick={() => onChange(targetName)}>
             {recipient ? "Replace ward" : "Place ward"}
           </button>
           {targetName && isCaster && <p>Choose a creature other than yourself.</p>}

@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+test("Shaman Fetish grants its crafting feat and scoped Spellcraft roll, with scaling Ward and Tongues", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const ward = page.getByRole("region", { name: "Ward hex", exact: true });
+  const tongues = page.getByRole("region", { name: "Tongues hex", exact: true });
+  await combo("Class").selectOption("shaman");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("16");
+  await combo("Human +2").selectOption("dexterity");
+  await tab("Feats");
+  await page.getByLabel("Search feats", { exact: true }).fill("Aligned Crafting");
+  await expect(page.locator("summary").getByText("Aligned Crafting", { exact: true })).toHaveCount(0);
+
+  await tab("Features");
+  await combo("Hex level 2").selectOption("shaman-hex-fetish");
+  await combo("Hex level 4").selectOption("shaman-hex-ward");
+  await combo("Hex level 8").selectOption("shaman-hex-tongues");
+  await tab("Feats");
+  await page.getByLabel("Search feats", { exact: true }).fill("Aligned Crafting");
+  await expect(page.locator("summary").getByText("Aligned Crafting", { exact: true })).toBeVisible();
+  await tab("Actions");
+  await combo("Skill to roll").selectOption("Spellcraft");
+  await expect(button("Roll with +4")).toBeDisabled();
+  await tab("Skills");
+  await page.getByLabel("Spellcraft ranks", { exact: true }).fill("1");
+  await tab("Actions");
+  await combo("Skill to roll").selectOption("Spellcraft");
+  await button("Roll selected skill").click();
+  const unmodified = Number(await page.getByLabel("Spellcraft total", { exact: true }).textContent());
+  await button("Roll with +4").click();
+  await expect(page.getByLabel("Spellcraft — Identify magic item (Fetish) total", { exact: true })).toHaveText(String(unmodified + 4));
+
+  await expect(ward).toContainText("+4 deflection to AC and +4 resistance");
+  await ward.getByLabel("Ward recipient", { exact: true }).fill("self");
+  await expect(ward.getByRole("button", { name: "Place ward", exact: true })).toBeDisabled();
+  await ward.getByLabel("Ward recipient", { exact: true }).fill("Guide");
+  await ward.getByRole("button", { name: "Place ward", exact: true }).click();
+  await expect(ward.getByRole("status")).toHaveText("Ward protects Guide.");
+  await expect(tongues).toContainText("Speak and understand spoken languages.");
+  await tongues.getByLabel("Tongues duration in minutes").fill("3");
+  await button("Use Tongues").click();
+  await expect(tongues.getByLabel("Tongues minutes remaining")).toHaveText("13/16 minutes remaining today");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(ward.getByRole("status")).toHaveText("Ward protects Guide.");
+  await ward.getByRole("button", { name: "Record hit on warded creature", exact: true }).click();
+  await expect(ward.getByRole("status")).toHaveText("No creature warded.");
+  await expect(tongues.getByLabel("Tongues minutes remaining")).toHaveText("13/16 minutes remaining today");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(tongues.getByLabel("Tongues minutes remaining")).toHaveText("16/16 minutes remaining today");
+});

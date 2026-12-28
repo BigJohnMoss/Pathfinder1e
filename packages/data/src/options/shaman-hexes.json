@@ -135,7 +135,8 @@
     {
       "id": "shaman-hex-fetish",
       "name": "Fetish",
-      "benefit": "Gain a bonus item-creation feat and use Wisdom for its prerequisites."
+      "benefit": "Gain Craft Wondrous Item and a +4 insight bonus on Spellcraft checks to identify magic items.",
+      "source": { "title": "Advanced Class Guide", "page": 36, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
     },
     {
       "id": "shaman-hex-fortune",
@@ -174,9 +175,15 @@
       "benefit": "Create magical traps from cord, hair, or rope."
     },
     {
+      "id": "shaman-hex-tongues",
+      "name": "Tongues",
+      "benefit": "Understand spoken languages for a number of minutes per day equal to Shaman level. At level 5, you can speak them as well.",
+      "source": { "title": "Advanced Class Guide", "page": 37, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
+    },
+    {
       "id": "shaman-hex-ward",
       "name": "Ward",
-      "benefit": "Grant a creature a deflection AC and resistance-save bonus."
+      "benefit": "Give another creature +2 deflection to AC and +2 resistance to saves until it is hit or fails a save. The bonuses increase at levels 8 and 16."
     },
     {
       "id": "shaman-hex-witch",
