@@ -314,3 +314,70 @@ test("Tongues spends daily minutes and grants speech at Shaman level five", asyn
   await expect(tongues).toContainText("5/5 minutes remaining today");
   await expect(use).toBeEnabled();
 });
+
+test("Flight grants Swim and unlocks Feather Fall, Levitate, and limited Fly at their Shaman levels", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const flight = page.getByRole("region", { name: "Flight hex", exact: true });
+  const skillTotal = (skill: string) => page.getByLabel(`${skill} ranks`, { exact: true }).locator("xpath=ancestor::label").locator(".skill-total strong");
+  const flySpeed = page.getByLabel("Fly speed", { exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await level.fill("1");
+  await tab("Skills");
+  const swimBefore = Number.parseInt(await skillTotal("Swim").textContent() ?? "", 10);
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-flight");
+  await button("Refresh day").click();
+  await tab("Skills");
+  await expect(skillTotal("Swim")).toHaveText(`+${swimBefore + 4}`);
+  await tab("Actions");
+  await expect(button("Use Levitate")).toHaveCount(0);
+  await expect(button("Use Fly")).toHaveCount(0);
+  await button("Use Feather Fall").click();
+  await expect(flight).toContainText("1 round of Feather Fall remaining");
+  await button("Record landing").click();
+  await expect(button("Use Feather Fall")).toBeEnabled();
+
+  await level.fill("3");
+  await button("Use Levitate").click();
+  await expect(flight).toContainText("30 rounds of Levitate remaining");
+  await button("Dismiss Levitate").click();
+  await expect(button("Use Levitate")).toBeDisabled();
+  await expect(button("Use Fly")).toHaveCount(0);
+
+  await level.fill("5");
+  await tab("Skills");
+  const flyBefore = Number.parseInt(await skillTotal("Fly").textContent() ?? "", 10);
+  await tab("Actions");
+  await page.getByLabel("Flight duration in minutes", { exact: true }).fill("2");
+  await button("Use Fly").click();
+  await expect(flight).toContainText("3/5 minutes remaining today");
+  await expect(flySpeed).toHaveText("60 ft.");
+  await button("Next round").click();
+  await expect(flight).toContainText("19 rounds of flight remaining");
+  await tab("Skills");
+  await expect(skillTotal("Fly")).toHaveText(new RegExp(`^\\+${flyBefore + 6}(?: class)?$`));
+  await tab("Storage");
+  await page.getByLabel("Equipment catalogue").selectOption("scale-mail");
+  await page.locator("article").filter({ has: page.getByLabel("Scale mail quantity") }).getByRole("checkbox", { name: "Equipped" }).check();
+  await tab("Actions");
+  await expect(flySpeed).toHaveText("40 ft.");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(flySpeed).toHaveText("40 ft.");
+  await expect(flight).toContainText("3/5 minutes remaining today");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(flySpeed).toHaveCount(0);
+  await expect(flight).toContainText("5/5 minutes remaining today");
+  await expect(button("Use Levitate")).toBeEnabled();
+});

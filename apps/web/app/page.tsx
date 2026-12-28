@@ -68,6 +68,7 @@ import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-mino
 import { ShamanHealingHex } from "./shaman-healing-hex";
 import { UnswornSlumber } from "./unsworn-slumber";
 import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
+import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -2042,6 +2043,11 @@ export default function Home() {
   const baseSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
   const swimSpeed = baseSwimSpeed === undefined ? undefined
     : baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0);
+  const unswornFly = shamanPassives.flight ? activeEffects.find(({ id }) => id === unswornFlyEffectId) : undefined;
+  const baseUnswornFlySpeed = flightSpellSpeed(armorCategory, equipmentLoad);
+  const unswornFlySpeed = unswornFly
+    ? grappled || pinned ? 0 : baseUnswornFlySpeed + (hasteActive ? hasteMovementBonus(baseUnswornFlySpeed) : 0)
+    : undefined;
   const burrowSpeed = stoneSelf ? 20 + (hasteActive ? hasteMovementBonus(20) : 0) : undefined;
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
@@ -2529,6 +2535,8 @@ export default function Home() {
     const permanentFocusBonus = hasPermanentFocus ? (effectiveRanks >= 10 ? 6 : 3) : 0;
     const pastFocusBonus = shamanClassLevel >= 20 || effectiveRanks >= 10 ? 6 : 3;
     const focusIncrease = pastScrolls?.focusedSkills.has(skill.name) ? pastFocusBonus - permanentFocusBonus : 0;
+    const racialBonus = effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0);
+    const flightSwimBonus = skill.name === "Swim" && shamanPassives.flight ? Math.max(racialBonus, 4) - racialBonus : 0;
     return {
       ...skill,
       ability,
@@ -2540,7 +2548,7 @@ export default function Home() {
       total:
         result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
-        effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0) +
+        racialBonus + flightSwimBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
@@ -4181,10 +4189,11 @@ export default function Home() {
       });
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
-        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId));
+        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !unswornFlightEffects.has(id)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
+          && id !== unswornFlyUsedId && id !== unswornLevitateUsedId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
@@ -6258,6 +6267,7 @@ export default function Home() {
                 combat={combat}
                 climbSpeed={climbSpeed}
                 swimSpeed={swimSpeed}
+                flySpeed={unswornFlySpeed}
                 burrowSpeed={burrowSpeed}
                 creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
                   : stoneSelf ? "Outsider (native, earth)" : undefined}
@@ -6732,6 +6742,14 @@ export default function Home() {
                   setSelectedOptions((current) => ({ ...current, [unswornTonguesUsedId]: String(used) }));
                   addActiveEffect(effect);
                 }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== unswornTonguesEffectId))} />}
+              {shamanPassives.flight && <UnswornFlight level={shamanClassLevel}
+                casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} effects={activeEffects} flySpeed={unswornFlySpeed}
+                levitateUsed={selectedOptions[unswornLevitateUsedId] === "yes"}
+                minutesUsed={Math.max(0, Number.parseInt(selectedOptions[unswornFlyUsedId] ?? "", 10) || 0)}
+                onActivate={(effect, use) => {
+                  if (use) setSelectedOptions((current) => ({ ...current, [use.id]: use.value }));
+                  addActiveEffect(effect);
+                }} onEnd={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);

@@ -196,6 +196,7 @@ export function spiritHexPassives(activeHexIds, classLevel) {
     healing: active.has("shaman-hex-healing") || active.has("hex-healing"),
     slumber: active.has("hex-slumber"),
     tongues: active.has("hex-tongues"),
+    flight: active.has("hex-flight"),
     featIds: [
       ...(active.has("hex-cauldron") ? ["brew-potion"] : []),
       ...(cinderDance && classLevel >= 5 ? ["nimble-moves"] : []),
