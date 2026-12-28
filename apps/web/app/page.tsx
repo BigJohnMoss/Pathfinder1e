@@ -6,7 +6,7 @@ import { updateStabilization, type HitPointChange } from "../../../packages/engi
 import { activeResistEnergy, resistEnergyTypes } from "../../../packages/engine/src/resist-energy.js";
 import { maneuverFeatBonus } from "./combat-maneuver-controls";
 import { hasteAttackEffect, hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ancestries,
   archetypes as compactArchetypes,
@@ -72,8 +72,8 @@ import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId 
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
 import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-minor-spirits";
-import { ShamanHealingHex } from "./shaman-healing-hex";
-import { UnswornSlumber } from "./unsworn-slumber";
+import { HealingHex } from "./shaman-healing-hex";
+import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
@@ -83,7 +83,7 @@ import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilie
 import { dazzlingRetryPrefix } from "./dramatic-slam-controls";
 import { SilkstringSnare } from "./silkstring-snare";
 import { TonguesHex, unswornTonguesEffectId, unswornTonguesUsedId, witchTonguesEffectId, witchTonguesUsedId } from "./unsworn-tongues";
-import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
+import { FlightHex, flightHexIds, flightSpellSpeed } from "./unsworn-flight";
 import { WardHex, unswornWardRecipientId, witchWardRecipientId } from "./unsworn-ward";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
@@ -1648,10 +1648,16 @@ export default function Home() {
       fighterMasteredWeaponId = weaponId;
     }
   }
+  const witchClassLevel = classLevelMap.witch ?? 0;
+  const witchHexSelection = progression.features.filter(({ id, optionGroupId }) =>
+    id.startsWith("witch-") && optionGroupId === "witch-hexes").map(({ id }) => selectedOptions[id]);
+  const witchCauldron = witchHexSelection.includes("hex-cauldron");
+  const cauldronActive = shamanPassives.cauldron || witchCauldron;
+  const witchFlight = witchHexSelection.includes("hex-flight");
   const baseSelectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
-      ...new Set([...shamanPassives.featIds, ...guidePassives.featIds]),
+      ...new Set([...shamanPassives.featIds, ...guidePassives.featIds, ...(witchCauldron ? ["brew-potion"] : [])]),
       ...progression.features.flatMap((feature) =>
         [feature.grantedFeatId, ...(feature.grantedFeatIds ?? [])].filter((featId): featId is string => Boolean(featId)),
       ),
@@ -1672,7 +1678,7 @@ export default function Home() {
         return option?.featId ? [option.featId] : [];
       }),
     ],
-    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds, guidePassives.featIds],
+    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds, guidePassives.featIds, witchCauldron],
   );
   const selectedClassFeatChoiceEntries = useMemo(
     () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
@@ -1720,14 +1726,14 @@ export default function Home() {
       ),
       ...effectiveRacialTraits.flatMap((trait) => Object.keys(trait.skillBonuses ?? {})),
       ...(pastScrolls?.skills ?? []),
-      ...(shamanPassives.cauldron ? ["Craft (alchemy)"] : []),
+      ...(cauldronActive ? ["Craft (alchemy)"] : []),
       ...Object.keys(skillRanks).filter((name) => skillRanks[name] > 0),
     ])].flatMap((name) => {
       const ability = abilityForSpecializedSkill(name);
       return !standardNames.has(name as (typeof skills)[number]["name"]) && ability ? [{ name, ability }] : [];
     });
     return [...skills, ...specialized].sort((left, right) => left.name.localeCompare(right.name));
-  }, [allSelectedArchetypes, effectiveRacialTraits, pastScrolls, shamanPassives.cauldron, skillRanks]);
+  }, [allSelectedArchetypes, effectiveRacialTraits, pastScrolls, cauldronActive, skillRanks]);
   const hasSharedSkill = spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-shared-skill-su-1") ?? false;
   const hasWanderingSkills = shamanClassLevel >= 6 &&
     (spiritShaman?.features.some(({ id }) => id === "shaman-possessed-shaman-wandering-skills-su-6") ?? false);
@@ -2208,11 +2214,13 @@ export default function Home() {
   const baseSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
   const swimSpeed = baseSwimSpeed === undefined ? undefined
     : conditionAdjustedSpeed(baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0));
-  const unswornFly = shamanPassives.flight ? activeEffects.find(({ id }) => id === unswornFlyEffectId) : undefined;
-  const baseUnswornFlySpeed = flightSpellSpeed(armorCategory, equipmentLoad);
-  const unswornFlySpeed = unswornFly
-    ? grappled || pinned ? 0 : conditionAdjustedSpeed(baseUnswornFlySpeed + (hasteActive ? hasteMovementBonus(baseUnswornFlySpeed) : 0))
+  const activeFlightHexes = activeEffects.filter(({ id }) =>
+    (shamanPassives.flight && id === flightHexIds.Shaman.fly) || (witchFlight && id === flightHexIds.Witch.fly));
+  const baseFlightHexSpeed = flightSpellSpeed(armorCategory, equipmentLoad);
+  const flightHexSpeed = activeFlightHexes.length
+    ? grappled || pinned ? 0 : conditionAdjustedSpeed(baseFlightHexSpeed + (hasteActive ? hasteMovementBonus(baseFlightHexSpeed) : 0))
     : undefined;
+  const flightHexSkillBonus = Math.max(0, ...activeFlightHexes.map(({ bonus }) => bonus));
   const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
@@ -2722,8 +2730,8 @@ export default function Home() {
     const pastFocusBonus = shamanClassLevel >= 20 || effectiveRanks >= 10 ? 6 : 3;
     const focusIncrease = pastScrolls?.focusedSkills.has(skill.name) ? pastFocusBonus - permanentFocusBonus : 0;
     const racialBonus = effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0);
-    const flightSwimBonus = skill.name === "Swim" && shamanPassives.flight ? Math.max(racialBonus, 4) - racialBonus : 0;
-    const cauldronInsightBonus = skill.name === "Craft (alchemy)" && shamanPassives.cauldron ? 4 : 0;
+    const flightSwimBonus = skill.name === "Swim" && (shamanPassives.flight || witchFlight) ? Math.max(racialBonus, 4) - racialBonus : 0;
+    const cauldronInsightBonus = skill.name === "Craft (alchemy)" && cauldronActive ? 4 : 0;
     return {
       ...skill,
       ability,
@@ -2736,7 +2744,7 @@ export default function Home() {
         result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
-        racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? unswornFly?.bonus ?? 0 : 0) +
+        racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
@@ -4284,8 +4292,6 @@ export default function Home() {
   const speakerRewind = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerRewindTime");
   const speakerSight = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeSightMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
-  const witchHexSelection = progression.features.filter(({ id, optionGroupId }) =>
-    id.startsWith("witch-") && optionGroupId === "witch-hexes").map(({ id }) => selectedOptions[id]);
   const animistDominate = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistDominateSpirit");
   const etherealnessUse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === animistEtherealnessResourceId);
   const astralProjectionUse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === animistAstralProjectionResourceId);
@@ -4399,19 +4405,20 @@ export default function Home() {
       });
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
-        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !unswornFlightEffects.has(id)
+        && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !id.startsWith(flightHexIds.Shaman.prefix)
         && !id.startsWith(dazzlingRetryPrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
-          && id !== unswornFlyUsedId && id !== unswornLevitateUsedId
+          && id !== flightHexIds.Shaman.minutesUsed && id !== flightHexIds.Shaman.levitateUsed
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId));
-      setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== witchTonguesUsedId)));
+      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && !id.startsWith(flightHexIds.Witch.prefix)));
+      setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
+        id !== witchTonguesUsedId && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
     setClassResourceUsesByClass((current) => ({
       ...current,
@@ -6526,7 +6533,7 @@ export default function Home() {
                 combat={combat}
                 climbSpeed={climbSpeed}
                 swimSpeed={swimSpeed}
-                flySpeed={unswornFlySpeed}
+                flySpeed={flightHexSpeed}
                 burrowSpeed={burrowSpeed}
                 creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
                   : stoneSelf ? "Outsider (native, earth)" : undefined}
@@ -7038,12 +7045,20 @@ export default function Home() {
                     + (maneuverTraining.get("sunder") ?? 0)} />}
               </>}
               {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {shamanPassives.healing && <ShamanHealingHex classLevel={shamanClassLevel}
-                casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} effects={activeEffects} onAddEffect={addActiveEffect}
-                onHealSelf={restoreSelfHitPoints} />}
-              {shamanPassives.slumber && <UnswornSlumber level={shamanClassLevel}
-                dc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom} effects={activeEffects}
-                onEffectsChange={setActiveEffects} />}
+              {([
+                { caster: "Shaman", level: shamanClassLevel, casterLevel: spellCasterLevel("shaman", shamanCastingLevel), healing: shamanPassives.healing,
+                  slumber: shamanPassives.slumber, modifier: combat.abilityModifiers.wisdom },
+                { caster: "Witch", level: witchClassLevel, casterLevel: spellCasterLevel("witch", witchClassLevel), healing: witchHexSelection.includes("hex-healing"),
+                  slumber: witchHexSelection.includes("hex-slumber"), modifier: combat.abilityModifiers.intelligence },
+              ] as const).map(({ caster, level: hexLevel, casterLevel: hexCasterLevel, healing, slumber, modifier }) =>
+                <Fragment key={caster}>
+                  {healing && <HealingHex caster={caster} classLevel={hexLevel} casterLevel={hexCasterLevel}
+                    effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                    onAddEffect={addActiveEffect} onHealSelf={restoreSelfHitPoints} />}
+                  {slumber && <SlumberHex caster={caster} level={hexLevel} dc={10 + Math.floor(hexLevel / 2) + modifier}
+                    effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                    onEffectsChange={setActiveEffects} />}
+                </Fragment>)}
               {(shamanPassives.evilEye || shamanPassives.sustainHex) && <EvilEye caster="Shaman" level={shamanClassLevel}
                 abilityModifier={combat.abilityModifiers.wisdom} sustainHex={shamanPassives.sustainHex}
                 showCast={shamanPassives.evilEye}
@@ -7089,14 +7104,18 @@ export default function Home() {
                     setSelectedOptions((current) => ({ ...current, [usedId]: String(used) }));
                     addActiveEffect(effect);
                   }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== effectId))} />)}
-              {shamanPassives.flight && <UnswornFlight level={shamanClassLevel}
-                casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} effects={activeEffects} flySpeed={unswornFlySpeed}
-                levitateUsed={selectedOptions[unswornLevitateUsedId] === "yes"}
-                minutesUsed={Math.max(0, Number.parseInt(selectedOptions[unswornFlyUsedId] ?? "", 10) || 0)}
-                onActivate={(effect, use) => {
-                  if (use) setSelectedOptions((current) => ({ ...current, [use.id]: use.value }));
-                  addActiveEffect(effect);
-                }} onEnd={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))} />}
+              {([
+                { caster: "Shaman", available: shamanPassives.flight, level: shamanClassLevel, casterLevel: spellCasterLevel("shaman", shamanCastingLevel) },
+                { caster: "Witch", available: witchFlight, level: witchClassLevel, casterLevel: spellCasterLevel("witch", witchClassLevel) },
+              ] as const).map(({ caster, available, level: hexLevel, casterLevel: hexCasterLevel }) => available &&
+                <FlightHex key={caster} caster={caster} level={hexLevel} casterLevel={hexCasterLevel}
+                  effects={activeEffects} flySpeed={flightHexSpeed} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                  levitateUsed={selectedOptions[flightHexIds[caster].levitateUsed] === "yes"}
+                  minutesUsed={Math.max(0, Number.parseInt(selectedOptions[flightHexIds[caster].minutesUsed] ?? "", 10) || 0)}
+                  onActivate={(effect, use) => {
+                    if (use) setSelectedOptions((current) => ({ ...current, [use.id]: use.value }));
+                    addActiveEffect(effect);
+                  }} onEnd={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))} />)}
               {([
                 { caster: "Shaman", prepared: shamanPassives.ward, level: shamanClassLevel, id: unswornWardRecipientId },
                 { caster: "Witch", prepared: witchHexSelection.includes("hex-ward"), level: classLevelMap.witch ?? 0,
