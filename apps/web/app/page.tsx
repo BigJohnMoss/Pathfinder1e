@@ -81,6 +81,7 @@ import { FortuneHex } from "./fortune-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
 import { ShamanWings, shamanWingsEffectId, shamanWingsFeatherFallId, shamanWingsMinutesId, shamanWingsPositionId } from "./shaman-wings";
+import { ShamanShapeshift, shamanBeastForm, shamanHumanoidForm, shapeshiftMinutesId, shapeshiftPrefix } from "./shaman-shapeshift";
 import { dazzlingRetryPrefix } from "./dramatic-slam-controls";
 import { SilkstringSnare } from "./silkstring-snare";
 import { TonguesHex, unswornTonguesEffectId, unswornTonguesUsedId, witchTonguesEffectId, witchTonguesUsedId } from "./unsworn-tongues";
@@ -896,6 +897,7 @@ export default function Home() {
   const wings = hasWings ? activeEffects.find(({ id }) => id === shamanWingsEffectId) : undefined;
   const wingsFeatherFall = activeEffects.find(({ id }) => id === shamanWingsFeatherFallId);
   const wingsPosition = selectedOptions[shamanWingsPositionId] ?? "";
+  const hasShapeshift = normalShamanHexIds.has("shaman-hex-shapeshift") || activeRitualHexId === "shaman-hex-shapeshift";
   const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
     [nameKeeper, selectedOptions, shamanClassLevel]);
   const pastSwords = nameKeeper && shamanClassLevel >= 4 && selectedOptions[pastPathfinderFocusId] === "swords";
@@ -963,8 +965,8 @@ export default function Home() {
   );
   const guardianFelineLevel = progressionClasses.some(({ id, features }) => id === "monk"
     && features.some(({ id }) => id === guardianFelineFeatureId)) ? classLevelMap.monk ?? 0 : 0;
-  const feline = activeGuardianFeline(activeEffects, guardianFelineLevel);
-  const felineFormActive = Boolean(feline);
+  const guardianFelineForm = activeGuardianFeline(activeEffects, guardianFelineLevel);
+  const felineFormActive = Boolean(guardianFelineForm);
   const flowerFormLevel = spiritShaman?.features.some(({ id }) => id === "shaman-grasping-vine-flower-s-form-sp-8")
     ? shamanClassLevel : 0;
   const flowerForm = felineFormActive ? undefined : activeFlowerForm(activeEffects, flowerFormLevel);
@@ -973,7 +975,12 @@ export default function Home() {
   const brineDragonLevel = spiritShaman?.features.some(({ id }) => id === brineDragonFeatureId) ? shamanClassLevel : 0;
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
   const brineDragonActive = Boolean(brineDragon);
-  const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
+  const shapeshiftAvailable = hasShapeshift && !felineFormActive && !flowerFormActive && !brineDragonActive;
+  const humanoidShape = shapeshiftAvailable ? shamanHumanoidForm(activeEffects, shamanClassLevel, ancestries) : undefined;
+  const beastShape = shapeshiftAvailable ? shamanBeastForm(activeEffects, shamanClassLevel) : undefined;
+  const activeShapeshift = humanoidShape?.effect ?? (beastShape && activeEffects.find(({ id }) => id.startsWith(shapeshiftPrefix)));
+  const feline = guardianFelineForm ?? beastShape;
+  const gearMelded = Boolean(feline || flowerForm || brineDragon);
   const iounStorageStones = useMemo(() => spellStoringIounStones(gearMelded ? [] : inventory,
     latentFacets && hasCrystalAnimal ? crystalStones : [], crystalAnimalUnavailable),
     [crystalAnimalUnavailable, crystalStones, gearMelded, hasCrystalAnimal, inventory, latentFacets]);
@@ -1038,13 +1045,19 @@ export default function Home() {
   };
   const primalBlessingLevel = shamanClassLevel >= 4 && spiritShaman?.features.some(({ id }) => id === primalBlessingFeatureId)
     ? shamanClassLevel : 0;
-  const primalSizeShift = primalBlessingLevel && !gearMelded ? primalBlessingSizeChange(activeEffects) : 0;
+  const primalSizeShift = primalBlessingLevel && !gearMelded && !humanoidShape ? primalBlessingSizeChange(activeEffects) : 0;
+  useEffect(() => {
+    if ((!hasSelectedArchetype || archetypeCatalogueLoaded) && !activeShapeshift &&
+      activeEffects.some(({ id }) => id.startsWith(shapeshiftPrefix))) {
+      setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(shapeshiftPrefix)));
+    }
+  }, [activeEffects, activeShapeshift, archetypeCatalogueLoaded, hasSelectedArchetype]);
   const wayfinderUnavailable = gearMelded || selectedOptions[wayfinderUnavailableId] === "yes";
   const hasOccultGrimoire = spiritShaman?.features.some(({ id }) => id === occultGrimoireFeatureId);
   const grimoire = occultGrimoireState(selectedOptions);
   const grimoireUnavailable = Boolean(hasOccultGrimoire && (gearMelded || grimoire.missing));
   const grimoireBlockReason = grimoireUnavailable ? "Recover or replace the Occult Grimoire to prepare new spells and use Spirit Magic." : undefined;
-  const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? primalBlessingSize(ancestry.size, primalSizeShift);
+  const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? humanoidShape?.size ?? primalBlessingSize(ancestry.size, primalSizeShift);
   const effectiveInventory = useMemo(() => {
     if (!temporarilySoundItemIds.size && !gearMelded) return inventory;
     return inventory.map((entry) => {
@@ -1191,10 +1204,16 @@ export default function Home() {
       selfCheck: { id, skill: conditionalSkillBonus.skill, label: name },
     }] : [],
   );
-  const shamanConditionalSkills = shamanPassives.fetish ? [{
-    label: "Fetish (Spellcraft)", bonus: 4, condition: "Insight bonus to identify magic items", source: "Fetish hex",
-    selfCheck: { id: "shaman-fetish-identify", skill: "Spellcraft", label: "Identify magic item (Fetish)", trainedOnly: true },
-  }] : [];
+  const shamanConditionalSkills = [
+    ...(shamanPassives.fetish ? [{
+      label: "Fetish (Spellcraft)", bonus: 4, condition: "Insight bonus to identify magic items", source: "Fetish hex",
+      selfCheck: { id: "shaman-fetish-identify", skill: "Spellcraft", label: "Identify magic item (Fetish)", trainedOnly: true },
+    }] : []),
+    ...(activeShapeshift ? [{
+      label: "Shapeshift (Disguise)", bonus: 10, condition: "To pass as a member of the assumed form", source: "Shapeshift hex",
+      selfCheck: { id: "shaman-shapeshift-disguise", skill: "Disguise", label: "Disguise as the assumed form" },
+    }] : []),
+  ];
   const selectedTraitBonuses = useMemo(
     () =>
       traitBonuses(selectedTraitIds, traits, selectedTraitChoices, {
@@ -1303,11 +1322,11 @@ export default function Home() {
   const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
-  const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? 2 * primalSizeShift;
-  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? -2 * primalSizeShift;
-  const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? 0;
+  const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? humanoidShape?.strength ?? 2 * primalSizeShift;
+  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? humanoidShape?.dexterity ?? -2 * primalSizeShift;
+  const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? beastShape?.constitution ?? 0;
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
-  const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed;
+  const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const animistConditions = useMemo(() => transferredConditionPenalties(activeEffects), [activeEffects]);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -2207,15 +2226,15 @@ export default function Home() {
     .find(({ id }) => id === selectedOptions["oracle-planar-oracle-associated-plane-1"]);
   const onAssociatedPlane = Boolean(associatedPlane && selectedOptions["oracle-planar-oracle-current-plane"] === associatedPlane.id);
   const normalClimbSpeed = feline ? feline.climb
-    : flowerForm || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
+    : flowerForm || humanoidShape || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const etherealSpeed = (speed: number) => etherealTravel ? Math.floor(speed / 2) : speed;
   const conditionAdjustedSpeed = (speed: number) => animistConditions.movementBlocked ? 0
     : etherealSpeed(animistConditions.exhausted ? Math.floor(speed / 2) : speed);
   const climbSpeed = normalClimbSpeed === undefined ? undefined
     : conditionAdjustedSpeed(normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0));
   const normalSwimSpeed = greaterSpirits.grantsSwim
-    ? Math.max(gearMelded ? 0 : ancestry.swimSpeed ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
-    : gearMelded ? undefined : ancestry.swimSpeed;
+    ? Math.max(gearMelded ? 0 : (humanoidShape ? humanoidShape.swim : ancestry.swimSpeed) ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
+    : gearMelded ? undefined : humanoidShape ? humanoidShape.swim : ancestry.swimSpeed;
   const deepHeart = deepShaman && effectiveSelectedOptionIds.includes("shaman-deep-hex-deep-heart");
   const baseSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
   const swimSpeed = baseSwimSpeed === undefined ? undefined
@@ -2230,6 +2249,11 @@ export default function Home() {
   const wingFlySpeed = wings && shamanClassLevel >= 7
     ? grappled || pinned || equipmentLoad === "overloaded" ? 0 : conditionAdjustedSpeed(30 + (hasteActive ? hasteMovementBonus(30) : 0))
     : undefined;
+  const shapeshiftFlySpeed = beastShape?.fly === undefined ? undefined
+    : grappled || pinned || equipmentLoad === "overloaded" ? 0
+      : conditionAdjustedSpeed(beastShape.fly + (hasteActive ? hasteMovementBonus(beastShape.fly) : 0));
+  const availableFlySpeeds = [flightHexSpeed, wingFlySpeed, shapeshiftFlySpeed].filter((speed): speed is number => speed !== undefined);
+  const flySpeed = availableFlySpeeds.length ? Math.max(...availableFlySpeeds) : undefined;
   const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
@@ -4416,12 +4440,13 @@ export default function Home() {
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
         && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !id.startsWith(flightHexIds.Shaman.prefix)
-        && !id.startsWith(dazzlingRetryPrefix) && id !== shamanWingsEffectId && id !== shamanWingsFeatherFallId));
+        && !id.startsWith(dazzlingRetryPrefix) && id !== shamanWingsEffectId && id !== shamanWingsFeatherFallId
+        && !id.startsWith(shapeshiftPrefix)));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
           && id !== flightHexIds.Shaman.minutesUsed && id !== flightHexIds.Shaman.levitateUsed
-          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId
+          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId && id !== shapeshiftMinutesId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
@@ -4675,7 +4700,8 @@ export default function Home() {
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
-    if (!brineRestriction && !animistConditions.paralyzed && !animistConditions.staggered) return undefined;
+    const beastRestriction = beastShape && !maneuverFeatIds.has("natural-spell");
+    if (!brineRestriction && !beastRestriction && !animistConditions.paralyzed && !animistConditions.staggered) return undefined;
     const divine = spellcastingTradition(entry) === "divine";
     const psychic = spellcastingTradition(entry) === "psychic";
     const eschew = maneuverFeatIds.has("eschew-materials") || progression.features.some(({ name }) => /^Eschew Materials\b/i.test(name));
@@ -4686,6 +4712,11 @@ export default function Home() {
       if (animistConditions.paralyzed && needsNonmentalComponents) return "Paralysis allows only purely mental spells.";
       if (animistConditions.staggered && /full.round|^\s*(?:\d+|one)\s*(?:round|minute|hour|day)/i.test(spell.castingTime ?? ""))
         return "While staggered, you cannot cast a spell that takes a full-round action or longer.";
+      if (beastRestriction && (!spell.components || spell.components.some((component) =>
+        component.split("/").some((part) => {
+          const key = part.trim();
+          return !psychic && /^[VS](?:\b|\s)/i.test(key) || !eschew && /^M(?:\b|\s)/i.test(key) || /^(?:F|DF)(?:\b|\s)/i.test(key);
+        })))) return "This Shapeshift form cannot provide the spell’s components.";
       return brineRestriction ? brineSpellBlockReason(spell, divine, eschew) : undefined;
     };
   };
@@ -5165,7 +5196,7 @@ export default function Home() {
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
   }, ...(feline ? [...feline.attacks.map((natural) => ({ ...natural, rake: false })),
     ...(rakeDamage ? [1, 2].map((number) => ({
-      name: "Feline rake " + number, kind: "claw" as const, damage: rakeDamage,
+      name: `${beastShape ? "Shapeshift" : "Feline"} rake ${number}`, kind: "claw" as const, damage: rakeDamage,
       secondary: false, rider: undefined, rake: true,
     })) : []),
   ].map((natural, index) => {
@@ -5179,7 +5210,7 @@ export default function Home() {
       attack: combat.baseAttackBonus + attackAbility + combatSizeModifier(combatSize) + bonus.attack
         - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: (secondary && strength > 0 ? Math.floor(strength / 2) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
-      physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : "piercing and slashing",
+      physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : natural.kind === "talon" ? "slashing" : "piercing and slashing",
       naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true, rake: natural.rake,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
@@ -6200,16 +6231,19 @@ export default function Home() {
 
   const combatSenses: NonNullable<ComponentProps<typeof CombatPanel>["senses"]> = [
     ...(feline ? [
-      { sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Guardian Feline" },
-      { sense: "scent", label: "Scent", operation: "grant" as const, source: "Guardian Feline" },
-      ...(feline.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: feline.darkvision, source: "Guardian Feline" }] : []),
+      { sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: beastShape ? "Shapeshift" : "Guardian Feline" },
+      { sense: "scent", label: "Scent", operation: "grant" as const, source: beastShape ? "Shapeshift" : "Guardian Feline" },
+      ...(feline.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: feline.darkvision, source: beastShape ? "Shapeshift" : "Guardian Feline" }] : []),
     ] : brineDragon ? [
       { sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: brineDragon.darkvision, source: "Brine Dragon Form" },
       ...(brineDragon.blindsense ? [{ sense: "blindsense", label: "Blindsense", operation: "grant" as const, range: brineDragon.blindsense, source: "Brine Dragon Form" }] : []),
     ] : plantPreset ? [
       ...(plantPreset.lowLightVision ? [{ sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Flower’s Form" }] : []),
       ...(plantPreset.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: plantPreset.darkvision, source: "Flower’s Form" }] : []),
-    ] : ancestrySenses),
+    ] : humanoidShape ? humanoidShape.senses.map(({ kind, range }) => ({ sense: kind,
+      label: kind === "darkvision" ? "Darkvision" : "Low-Light Vision", operation: "grant" as const,
+      range: range && Math.min(range, 60), source: "Shapeshift",
+    })) : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
     ...oracleCurse.senses,
     ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
@@ -6551,12 +6585,13 @@ export default function Home() {
                 combat={combat}
                 climbSpeed={climbSpeed}
                 swimSpeed={swimSpeed}
-                flySpeed={flightHexSpeed === undefined && wingFlySpeed === undefined ? undefined : Math.max(flightHexSpeed ?? 0, wingFlySpeed ?? 0)}
+                flySpeed={flySpeed}
                 burrowSpeed={burrowSpeed}
                 creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
                   : stoneSelf ? "Outsider (native, earth)" : undefined}
                 form={brineDragon ? `Brine Dragon Form (${brineDragon.size} dragon)` : flowerForm ? `${flowerForm.effect.name} (${flowerForm.size} plant)`
-                  : feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})` : undefined}
+                  : feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})`
+                  : humanoidShape ? `${humanoidShape.name} (${humanoidShape.size} humanoid)` : undefined}
                 sprintSpeed={grappled || pinned ? undefined : landSpeed.sprintSpeed}
                 landSpeed={grappled || pinned ? {
                   ...landSpeed, speed: 0,
@@ -6688,8 +6723,8 @@ export default function Home() {
                 ironBodyActive={ironBodyActive}
                 ironBodySource={ironBodySource}
                 pathfindersPastAttack={pastSwords && shamanClassLevel >= 12}
-                guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: feline, ki: monkKi,
-                  cannotTransform: immobilizedOrHelpless || pinned || flowerFormActive || brineDragonActive, strength: combat.abilityModifiers.strength,
+                guardianFeline={guardianFelineLevel >= 7 && monkKi ? { level: guardianFelineLevel, form: guardianFelineForm, ki: monkKi,
+                  cannotTransform: immobilizedOrHelpless || pinned || flowerFormActive || brineDragonActive || Boolean(activeShapeshift), strength: combat.abilityModifiers.strength,
                   trampleDc: 10 + Math.floor(level / 2) + combat.abilityModifiers.strength } : undefined}
                 defensiveAid={defensiveAidResource && defensiveAidResource.maximum !== null ? {
                   remaining: Math.max(0, defensiveAidResource.maximum - defensiveAidResource.used),
@@ -7119,6 +7154,14 @@ export default function Home() {
                     setSelectedOptions((current) => ({ ...current, [shamanWingsPositionId]: position }));
                     if (!position) setActiveEffects((current) => current.filter(({ id }) => id !== shamanWingsFeatherFallId));
                   }} />}
+              {hasShapeshift && <ShamanShapeshift level={shamanClassLevel} ancestries={ancestries}
+                used={recordedDailyUses(selectedOptions[shapeshiftMinutesId])} active={activeShapeshift}
+                restriction={!shapeshiftAvailable ? "End your other polymorph first." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onShape={(effect, minutes) => {
+                  setSelectedOptions((current) => ({ ...current,
+                    [shapeshiftMinutesId]: String(recordedDailyUses(current[shapeshiftMinutesId]) + minutes) }));
+                  setActiveEffects((current) => [...current.filter(({ id }) => !id.startsWith(shapeshiftPrefix)), effect]);
+                }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(shapeshiftPrefix)))} />}
               {shamanPassives.charm && <CharmHex caster="Shaman" level={shamanClassLevel} minimumRounds={shamanPassives.charmMinimumRounds}
                 abilityModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
@@ -7198,9 +7241,9 @@ export default function Home() {
               {greentongueSpeak && greentongueSuggest && <Greentongue casterLevel={shamanClassLevel + casterLevelBonus} charismaModifier={combat.abilityModifiers.charisma}
                 speak={greentongueSpeak} suggestion={greentongueSuggest} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {flowerMinutes && <FlowersForm level={shamanClassLevel} resource={flowerMinutes} effects={activeEffects}
-                otherFormActive={felineFormActive || brineDragonActive} onEffectsChange={setActiveEffects} />}
+                otherFormActive={felineFormActive || brineDragonActive || Boolean(activeShapeshift)} onEffectsChange={setActiveEffects} />}
               {brineDragonHours && <BrineDragonForm level={brineDragonLevel} active={brineDragon} resource={brineDragonHours}
-                unavailable={felineFormActive || flowerFormActive || immobilizedOrHelpless || pinned}
+                unavailable={felineFormActive || flowerFormActive || Boolean(activeShapeshift) || immobilizedOrHelpless || pinned}
                 submerged={deepSubmerged} onEffectsChange={setActiveEffects}
                 onEnvironmentChange={(mode) => setSelectedOptions((current) => ({
                   ...current, "shaman-deep-environment": mode === "submerged" ? "submerged" : "dry",
