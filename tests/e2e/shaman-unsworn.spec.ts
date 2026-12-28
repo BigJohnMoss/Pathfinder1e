@@ -155,3 +155,64 @@ test("Minor Spirits prepare basic Witch, Shaman, and bonded spirit hexes during 
   await button("Refresh day").click();
   await expect(minor).not.toContainText("Fluid Magic (Shaman)");
 });
+
+test("Healing hex scales and tracks each recipient across spell refreshes and saves", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const healing = page.getByRole("region", { name: "Shaman Healing hex", exact: true });
+  const target = healing.getByLabel("Willing living creature", { exact: true });
+  const result = healing.getByRole("status", { name: "Healing hex result", exact: true });
+  const use = button("Use Healing hex");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await level.fill("4");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-healing");
+  await tab("Actions");
+  await expect(healing).toHaveCount(0);
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(healing).toContainText("1d8 + 4 HP");
+  await target.fill("River Guide");
+  await use.click();
+  await expect(result).toHaveText("River Guide · 7 HP rolled.");
+  await target.fill(" river  guide ");
+  await expect(use).toBeDisabled();
+  await target.fill("Scout");
+  await expect(use).toBeEnabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await level.fill("5");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(healing).toContainText("2d8 + 5 HP");
+  await target.fill("River Guide");
+  await expect(use).toBeDisabled();
+  await button("Advance day for active effects").click();
+  await expect(use).toBeEnabled();
+
+  await healing.getByLabel("Heal yourself", { exact: true }).check();
+  const hp = page.getByRole("spinbutton", { name: "Current HP", exact: true });
+  await hp.fill("10");
+  await use.click();
+  await expect(result).toHaveText("You · 11 HP rolled.");
+  await expect(hp).toHaveValue("21");
+
+  await combo("Archetype").selectOption("");
+  await expect(healing).toHaveCount(0);
+  await tab("Features");
+  await combo("Hex level 2").selectOption("shaman-hex-healing");
+  await tab("Actions");
+  await expect(healing).toBeVisible();
+  await healing.getByLabel("Heal yourself", { exact: true }).check();
+  await expect(use).toBeDisabled();
+});

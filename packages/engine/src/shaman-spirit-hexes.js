@@ -193,6 +193,7 @@ export function spiritHexPassives(activeHexIds, classLevel) {
     cinderDance,
     stoneStability,
     benefitOfWisdom: active.has("shaman-spirit-hex-benefit-of-wisdom"),
+    healing: active.has("shaman-hex-healing") || active.has("hex-healing"),
     featIds: [
       ...(active.has("hex-cauldron") ? ["brew-potion"] : []),
       ...(cinderDance && classLevel >= 5 ? ["nimble-moves"] : []),

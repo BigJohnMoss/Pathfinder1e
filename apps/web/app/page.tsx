@@ -65,6 +65,7 @@ import { SpeakerMomentaryGlimpse, SpeakerSacredCouncil, momentaryGlimpseArmorId 
 import { SpeakerAncestralWeapon, ancestralWeaponProfile, ancestralWeaponReleasedId, summonedAncestralWeapon } from "./speaker-ancestral-weapon";
 import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, SpeakerContemplation, SpeakerGraveVoice, SpeakerSpeedOrSlowTime, SpeakerSpiritShield, SpeakerSpiritWalk, SpeakerStormOfSouls, SpeakerTimeFlicker, SpeakerTimeHop, SpeakerTouchRevelation, normalizeSpeakerRevelations, speakerContemplationOptionId, speakerMysteriesFeatureId, speakerRevelationGroupId, speakerSpiritShieldId, spiritShieldArmorBonus, speakerBloodOfHeroesId, bloodOfHeroesBonus, speakerSpiritWalkId } from "./speaker-revelations";
 import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-minor-spirits";
+import { ShamanHealingHex } from "./shaman-healing-hex";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -1236,6 +1237,13 @@ export default function Home() {
         pendingNatureHealing: spiritOfNatureTriggers ? { amount: natureFastHealing } : aliveBelowZero ? current.pendingNatureHealing : undefined,
       };
     });
+  };
+  const restoreSelfHitPoints = (rolledAmount: number) => {
+    const modifiers = activeEffects.filter((effect) => effect.consumeOnUse && effect.target === "healingReceived");
+    const amount = Math.max(0, rolledAmount + modifiers.reduce((total, effect) => total + effect.bonus, 0));
+    updateCurrentHitPoints((current) => Math.min(combat.averageHitPoints, current + amount), "healing");
+    setNonlethalDamage((current) => Math.max(0, current - amount));
+    if (modifiers.length) setActiveEffects((current) => current.filter((effect) => !modifiers.includes(effect)));
   };
   const pointBuy = pointBuySummary(baseAbilities, pointBuyBudget);
   useEffect(
@@ -6709,6 +6717,9 @@ export default function Home() {
                     + (maneuverTraining.get("sunder") ?? 0)} />}
               </>}
               {primalBlessingLevel > 0 && <PrimalBlessing level={primalBlessingLevel} effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {shamanPassives.healing && <ShamanHealingHex classLevel={shamanClassLevel}
+                casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} effects={activeEffects} onAddEffect={addActiveEffect}
+                onHealSelf={restoreSelfHitPoints} />}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
@@ -7070,13 +7081,7 @@ export default function Home() {
                 onAddEffect={addActiveEffect}
                 onRemoveEffectByName={(name) => setActiveEffects((current) => current.filter((effect) => effect.name !== name))}
                 onTemporaryHitPointsChange={setTemporaryHitPoints}
-                onHealSelf={(rolledAmount) => {
-                  const modifiers = activeEffects.filter((effect) => effect.consumeOnUse && effect.target === "healingReceived");
-                  const amount = Math.max(0, rolledAmount + modifiers.reduce((total, effect) => total + effect.bonus, 0));
-                  updateCurrentHitPoints((current) => Math.min(combat.averageHitPoints, current + amount), "healing");
-                  setNonlethalDamage((current) => Math.max(0, current - amount));
-                  if (modifiers.length) setActiveEffects((current) => current.filter((effect) => !modifiers.includes(effect)));
-                }}
+                onHealSelf={restoreSelfHitPoints}
               />
               {progression.features.some((feature) => feature.id === "arcanist-twilight-sage-consume-life-su-1") && reservoir && <TwilightSageControls
                 characterLevel={level}
