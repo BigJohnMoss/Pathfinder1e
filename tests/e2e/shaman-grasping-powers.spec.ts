@@ -207,3 +207,55 @@ test("Flower’s Form applies tier-gated energy resistance, vulnerability, and w
   await take(10, "bludgeoning");
   await expect(hp).toHaveValue("6");
 });
+
+test("Treant Trample resolves each smaller target and spends the full-round attack", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.4; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const trample = page.getByRole("region", { name: "Plant trample", exact: true });
+  const resolve = button("Resolve trample (full-round)");
+  const slam = button("Roll Treant slam 1 attack");
+  const distance = page.getByLabel("Target distance in feet", { exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-grasping-vine");
+  await page.getByLabel("Charisma base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("16");
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  const form = page.getByRole("region", { name: "Flower’s Form", exact: true });
+  await form.getByRole("combobox", { name: "Plant creature", exact: true }).selectOption("treant");
+  await button("Assume plant form").click();
+  await expect(trample.getByLabel("Trample Reflex DC", { exact: true })).toHaveValue("21");
+  await distance.fill("16");
+  await expect(slam).toBeDisabled();
+  await distance.fill("15");
+  await expect(slam).toBeEnabled();
+
+  await trample.getByLabel("Trample target 1 name", { exact: true }).fill("River Guard");
+  await trample.getByLabel("Trample target 1 Reflex modifier", { exact: true }).fill("20");
+  await button("Add trample target").click();
+  await trample.getByLabel("Trample target 2 name", { exact: true }).fill("river  guard");
+  await expect(resolve).toBeDisabled();
+  await trample.getByLabel("Trample target 2 name", { exact: true }).fill("Scout");
+  await combo("Trample target 2 size").selectOption("huge");
+  await expect(resolve).toBeDisabled();
+  await combo("Trample target 2 size").selectOption("large");
+  await combo("Trample target 2 reaction").selectOption("attack");
+  await expect(resolve).toBeEnabled();
+
+  await slam.click();
+  await expect(resolve).toBeDisabled();
+  await button("Next round").click();
+  await resolve.click();
+  const half = page.getByLabel("Trample damage to River Guard total", { exact: true });
+  const full = page.getByLabel("Trample damage to Scout total", { exact: true });
+  await expect(half.locator("..")).toContainText("succeeding against DC 21");
+  await expect(full.locator("..")).toContainText("attack of opportunity at -4");
+  expect(Number(await half.textContent())).toBe(Math.floor(Number(await full.textContent()) / 2));
+  await expect(resolve).toBeDisabled();
+  await expect(slam).toBeDisabled();
+  await button("Next round").click();
+  await expect(resolve).toBeEnabled();
+  await expect(slam).toBeEnabled();
+});

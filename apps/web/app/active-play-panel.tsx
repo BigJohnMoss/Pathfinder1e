@@ -25,7 +25,7 @@ import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-con
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { PhantomPresenceControls, TrapSaboteurControls, trapSaboteurPrefix, type SaboteurCheck } from "./cat-burglar-controls";
 import { felineFormsAtLevel, guardianFelinePrefix, guardianFelineRounds, type ActiveGuardianFeline } from "./guardian-feline";
-import { DefensiveAidControls, FelineCombatControls, FelineTrampleControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult, type TrampleTarget } from "./nimble-guardian-controls";
+import { DefensiveAidControls, FelineCombatControls, TrampleControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult, type TrampleTarget } from "./nimble-guardian-controls";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
@@ -175,7 +175,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -204,6 +204,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
   guardianFeline?: { level: number; form?: ActiveGuardianFeline; cannotTransform: boolean; strength: number; trampleDc: number;
     ki: { remaining: number; spend: (points: number) => void } };
+  plantFormCombat?: { size: CreatureSize; strength: number; trample?: { damage: string; dc: number }; canMove: boolean };
   defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
     mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
   evasion?: { canEvade: boolean; reflex: number };
@@ -423,7 +424,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const canStartWoodLunge = Boolean(treetop?.canLunge && !woodLungeSpent && !treetop.madeAttackThisTurn && grappleCondition !== "pinned"
     && activeAttacks.some(({ wooden, range, requiresTwoHands }) => wooden && range === undefined && (!inGrapple || !requiresTwoHands)));
   const meleeReach = (attack: EquipmentAttack) => (attack.naturalReach ?? attack.meleeReach ?? 5) + (woodLungeActive && attack.wooden ? 5 : 0);
-  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean((treetop?.canLunge || guardianFeline?.form) && attack.range === undefined
+  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean((treetop?.canLunge || guardianFeline?.form || plantFormCombat) && attack.range === undefined
     && (targetDistance > meleeReach(attack) || (attack.meleeReach !== undefined && targetDistance < attack.meleeReach)));
   const treetopFreedomActive = effects.some(({ id, target }) =>
     target === "self" && (id === treetopFreedomEffectId || id.startsWith(`${treetopFreedomFeatureId}-resource-spell-`)));
@@ -454,6 +455,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [swiftActionUsed, setSwiftMaintenanceSpent] = useState(false);
   const [bypassedTrap, setBypassedTrap] = useState<string>();
   const [felineStandardUsed, setFelineStandardUsed] = useState(false);
+  const [plantAttackUsed, setPlantAttackUsed] = useState(false);
+  const [plantTrampleUsed, setPlantTrampleUsed] = useState(false);
   const [felineRakeUsed, setFelineRakeUsed] = useState(false);
   const [felineHits, setFelineHits] = useState<string[]>([]);
   const [defensiveMasteryDamage, setDefensiveMasteryDamage] = useState<DefensiveMasteryResult>();
@@ -641,6 +644,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setNextSwiftReason(undefined);
     setDefensiveMasteryDamage(undefined);
     setFelineStandardUsed(false);
+    setPlantAttackUsed(false);
+    setPlantTrampleUsed(false);
     setFelineRakeUsed(false);
     setFelineHits([]);
     setCounterThrowStatus("available");
@@ -1591,19 +1596,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         : grab ? "Grab fails." : "Trip fails. You remain standing.",
     });
   };
-  const useFelineTrample = (targets: TrampleTarget[], dc: number) => {
-    const form = guardianFeline?.form;
-    if (!form?.trample || !canFelineMoveAttack || !guardianFeline) return;
-    if (targets.some(({ size }) => creatureSizes.indexOf(size) >= creatureSizes.indexOf(form.size))) return;
-    setFelineStandardUsed(true);
-    const damage = rollDiceExpression(form.trample, Math.floor(guardianFeline.strength * 1.5));
+  const resolveTrample = (targets: TrampleTarget[], dc: number, profile: { size: CreatureSize; strength: number; damage: string }, onSpend: () => void) => {
+    if (targets.some(({ size }) => creatureSizes.indexOf(size) >= creatureSizes.indexOf(profile.size))) return;
+    onSpend();
+    const damage = rollDiceExpression(profile.damage, Math.floor(profile.strength * 1.5));
     const total = Math.max(1, damage.total);
     for (const target of targets) {
       const save = target.opportunity ? undefined : rollD20Check(Number(target.reflex));
       const saved = save && resolveAttackRoll(save, dc).hit;
       const result = saved ? Math.floor(total / 2) : total;
       const name = target.name.trim();
-      recordRoll({ label: `Trample damage to ${name}`, formula: `${form.trample} and 1.5 × Strength modifier`,
+      recordRoll({ label: `Trample damage to ${name}`, formula: `${profile.damage} and 1.5 × Strength modifier`,
         rolls: damage.rolls, total: result, verdict: target.opportunity
           ? `${name} takes ${result} damage and can roll an attack of opportunity at -4.`
           : `${name} takes ${result} damage after ${saved ? "succeeding" : "failing"} against DC ${dc}.`,
@@ -1650,7 +1653,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind) || unconsciousFromNonlethal || grappleCondition === "pinned"
-    || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+    || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
       : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot take a full-round action."
@@ -1658,8 +1661,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           : "You are staggered from nonlethal damage and cannot take a full-round action.";
   const fullAttackAllowed = Boolean(fullAttackWeapon && !primaryAttackBlocked(fullAttackWeapon)
     && !fullRoundHpRestriction && !fullAttackTurn?.ended);
+  const canPlantTrample = Boolean(plantFormCombat?.trample && plantFormCombat.canMove && !concealedRewind
+    && !plantAttackUsed && !plantTrampleUsed && !fullRoundHpRestriction && !fullAttackTurn?.committed && grappleCondition === "none" && !grabHold);
   const rollOrdinaryAttack = (attack: EquipmentAttack) => {
     if (fullAttackTurn?.committed || primaryAttackBlocked(attack)) return;
+    if (plantFormCombat) setPlantAttackUsed(true);
     rollAttack(attack);
     if (!fullAttackWeapons.length) return;
     // The first ordinary attack can become the first strike of a full attack.
@@ -2182,8 +2188,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {guardianFeline?.form && maneuvers && <FelineCombatControls form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
         riders={felineRiders} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFelineRider} />}
-      {guardianFeline?.form?.trample && <FelineTrampleControls size={guardianFeline.form.size}
-        dc={guardianFeline.trampleDc} blocked={!canFelineMoveAttack} onTrample={useFelineTrample} />}
+      {guardianFeline?.form?.trample && <TrampleControls title="Feline trample" size={guardianFeline.form.size}
+        dc={guardianFeline.trampleDc} blocked={!canFelineMoveAttack} onTrample={(targets, dc) => {
+          const form = guardianFeline.form;
+          if (form?.trample && canFelineMoveAttack) resolveTrample(targets, dc,
+            { size: form.size, strength: guardianFeline.strength, damage: form.trample }, () => setFelineStandardUsed(true));
+        }} />}
+      {plantFormCombat?.trample && <TrampleControls title="Plant trample" size={plantFormCombat.size}
+        dc={plantFormCombat.trample.dc} blocked={!canPlantTrample} onTrample={(targets, dc) => {
+          if (canPlantTrample && plantFormCombat.trample) resolveTrample(targets, dc,
+            { size: plantFormCombat.size, strength: plantFormCombat.strength, damage: plantFormCombat.trample.damage }, () => setPlantTrampleUsed(true));
+        }} />}
       {softstrikeDamage && <label className="attack-damage-toggle">
         <input type="checkbox" checked={softstrikeNonlethal} onChange={(event) => setSoftstrikeNonlethal(event.target.checked)} />
         Use Feather Touch for nonlethal attacks
@@ -2343,7 +2358,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
         </>}
       </fieldset>}
-      {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form || attackVision?.trueSeeingRange) && targetDistanceControl}
+      {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
       {trackConcealment && <label>Target concealment
         <select value={targetConcealment} onChange={(event) => setTargetConcealment(event.target.value as AttackConcealment)}>
           <option value="none">None</option>

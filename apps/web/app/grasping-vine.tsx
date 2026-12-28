@@ -30,6 +30,7 @@ type PlantPreset = {
   elements?: EnergyType[];
   vulnerability?: EnergyType;
   damageReduction?: WeaponDamageReduction;
+  trample?: string;
 };
 
 const plantPresets: PlantPreset[] = [
@@ -42,7 +43,7 @@ const plantPresets: PlantPreset[] = [
     attack: { kind: "slam", damage: "2d6", count: 2 }, elements: ["electricity", "fire"] },
   { id: "treant", name: "Treant", size: "huge", landSpeed: 30, reach: 15, lowLightVision: true,
     attack: { kind: "slam", damage: "2d6", count: 2 }, vulnerability: "fire",
-    damageReduction: { value: 10, bypass: ["slashing"] } },
+    damageReduction: { value: 10, bypass: ["slashing"] }, trample: "2d6" },
 ];
 
 const available = ({ maximum, used }: Resource) => Math.max(0, (maximum ?? 0) - used);
@@ -61,6 +62,7 @@ export function activeFlowerForm(effects: ActiveEffect[], level: number) {
     ...form, speed, effect, preset,
     resistedElements: level >= 12 ? preset?.elements ?? [] : [],
     damageReduction: level >= 16 ? preset?.damageReduction : undefined,
+    trample: level >= 16 ? preset?.trample : undefined,
   } : undefined;
 }
 

@@ -174,7 +174,8 @@ export type TrampleTarget = { id: number; name: string; size: CreatureSize; refl
 
 const newTrampleTarget = (id: number): TrampleTarget => ({ id, name: "", size: "medium", reflex: "0", opportunity: false });
 
-export function FelineTrampleControls({ size, dc, blocked, onTrample }: {
+export function TrampleControls({ title, size, dc, blocked, onTrample }: {
+  title: string;
   size: CreatureSize;
   dc: number;
   blocked: boolean;
@@ -183,7 +184,7 @@ export function FelineTrampleControls({ size, dc, blocked, onTrample }: {
   const [targets, setTargets] = useState<TrampleTarget[]>([newTrampleTarget(1)]);
   const [enteredDc, setEnteredDc] = useState<string>();
   const saveDc = enteredDc ?? String(dc);
-  const names = targets.map((target) => target.name.trim().toLowerCase());
+  const names = targets.map((target) => target.name.trim().replace(/\s+/g, " ").toLowerCase());
   const validTargets = names.every(Boolean) && new Set(names).size === targets.length
     && targets.every((target) => creatureSizes.indexOf(target.size) < creatureSizes.indexOf(size)
       && (target.opportunity || (target.reflex.trim() !== "" && Number.isInteger(Number(target.reflex)) && Math.abs(Number(target.reflex)) <= 99)));
@@ -192,7 +193,7 @@ export function FelineTrampleControls({ size, dc, blocked, onTrample }: {
     current.map((target) => target.id === id ? { ...target, ...patch } : target));
 
   return <section className="combat-roller" aria-labelledby="trample-heading">
-    <div><h4 id="trample-heading">Feline trample</h4>
+    <div><h4 id="trample-heading">{title}</h4>
       <p>Enter the smaller creatures in your path. Each can take one attack of opportunity at -4 or attempt a Reflex save for half damage.</p>
     </div>
     <div className="quick-hp-controls">
