@@ -162,7 +162,8 @@
     {
       "id": "shaman-hex-secret",
       "name": "Secret",
-      "benefit": "Gain a metamagic feat and use Wisdom for its prerequisites."
+      "benefit": "Gain one metamagic feat whose prerequisites you meet.",
+      "source": { "title": "Advanced Class Guide", "page": 37, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
     },
     {
       "id": "shaman-hex-shapeshift",
