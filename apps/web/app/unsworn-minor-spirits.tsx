@@ -65,7 +65,8 @@ export function UnswornMinorSpirits({ slots, options, activeOptions, selected, c
         const active = activeOptions.find((option) => option.id === selected[id]);
         const otherHexes = slots.filter((slot) => slot.id !== id)
           .map((slot) => options.find((option) => option.id === (selected[slot.pendingId] || selected[slot.id])));
-        const next = options.filter((option) => !otherHexes.some((other) => minorHexesConflict(option, other)));
+        const next = options.filter((option) => !otherHexes.some((other) => minorHexesConflict(option, other))
+          && (!option.shamanHexRequiresOptionId || otherHexes.some((other) => other?.id === option.shamanHexRequiresOptionId)));
         return (
           <article key={id}>
             <label>

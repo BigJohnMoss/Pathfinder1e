@@ -200,6 +200,20 @@
       "benefit": "Give another creature +2 deflection to AC and +2 resistance to saves until it is hit or fails a save. The bonuses increase at levels 8 and 16."
     },
     {
+      "id": "shaman-hex-wings",
+      "name": "Wings",
+      "benefit": "Grow wings for one minute per Shaman level each day. The wings grant a secondary attack, safe descent at level 3, and brief flight at level 7.",
+      "source": { "title": "Heroes from the Fringe", "page": 8, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
+    },
+    {
+      "id": "shaman-hex-wings-improved",
+      "name": "Wings (second selection)",
+      "minimumLevel": 8,
+      "shamanHexRequiresOptionId": "shaman-hex-wings",
+      "benefit": "Select Wings again to double its daily duration and fly with average maneuverability.",
+      "source": { "title": "Heroes from the Fringe", "page": 8, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
+    },
+    {
       "id": "shaman-hex-witch",
       "name": "Witch Hex",
       "benefit": "Choose a basic Witch hex with a different name from the Shaman’s hexes. Use Shaman level and Wisdom."

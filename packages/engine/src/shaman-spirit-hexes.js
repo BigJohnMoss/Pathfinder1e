@@ -142,14 +142,16 @@ export function unswornBondsForPreparation(shaman, classLevel, selectedOptions) 
   return choices;
 }
 
-export function unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes) {
+export function unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes, preparing = false) {
   const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
+  const boundHexes = new Set(unswornMinorHexSlots(shaman, classLevel).map(({ id, pendingId }) =>
+    preparing && selectedOptions[pendingId] || selectedOptions[id]));
   const shamanOptions = shamanHexes.filter((option) => {
     if (option.id === "shaman-hex-witch" || (option.minimumLevel ?? 2) > Math.max(2, classLevel)) return false;
     if (option.shamanHexSpiritIds?.length) {
       return classLevel >= 2 && option.shamanHexSpiritIds.some((id) => id === spirits.wandering || id === spirits.wanderingSecond);
     }
-    return shamanHexEligible(option, shaman, Math.max(2, classLevel), spirits, false);
+    return shamanHexEligible(option, shaman, Math.max(2, classLevel), spirits, false, boundHexes);
   });
   const witchOptions = witchHexes.filter(({ id, minimumLevel }) => id.startsWith("hex-") && minimumLevel <= classLevel);
   return [...shamanOptions, ...witchOptions];
@@ -161,7 +163,7 @@ function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanH
   const slots = unswornMinorHexSlots(shaman, classLevel);
   const allowed = new Map(unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes).map((hex) => [hex.id, hex]));
   const projected = unswornBondsForPreparation(shaman, classLevel, selectedOptions);
-  const pendingAllowed = new Map(unswornMinorHexOptions(shaman, classLevel, projected, shamanHexes, witchHexes).map((hex) => [hex.id, hex]));
+  const pendingAllowed = new Map(unswornMinorHexOptions(shaman, classLevel, projected, shamanHexes, witchHexes, true).map((hex) => [hex.id, hex]));
   const current = Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !minorChoiceIds.includes(id)));
   const active = [];
   const pending = new Map();
@@ -181,12 +183,16 @@ function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanH
     removed = false;
     for (const { id, pendingId, level } of slots) {
       const proposed = pending.get(pendingId);
-      if (!proposed || !slots.some((other) => {
+      if (!proposed) continue;
+      const conflicts = slots.some((other) => {
         if (other.id === id) return false;
         const queued = pending.get(other.pendingId);
         return queued ? other.level < level && minorHexesConflict(proposed, queued)
           : minorHexesConflict(proposed, pendingAllowed.get(current[other.id]));
-      })) continue;
+      });
+      const missingPrerequisite = proposed.shamanHexRequiresOptionId && !slots.some((other) => other.id !== id
+        && (pending.get(other.pendingId)?.id ?? current[other.id]) === proposed.shamanHexRequiresOptionId);
+      if (!conflicts && !missingPrerequisite) continue;
       pending.delete(pendingId);
       removed = true;
     }
