@@ -6407,6 +6407,11 @@ export default function Home() {
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 energyVulnerabilities={plantPreset?.vulnerability ? [plantPreset.vulnerability] : undefined}
                 weaponDamageReduction={flowerForm?.damageReduction}
+                plantFormCombat={flowerForm && plantPreset ? {
+                  size: flowerForm.size, strength: combat.abilityModifiers.strength,
+                  canMove: !immobilizedOrHelpless && landSpeed.speed > 0,
+                  trample: flowerForm.trample ? { damage: flowerForm.trample, dc: 10 + 7 + combat.abilityModifiers.charisma } : undefined,
+                } : undefined}
                 ironBodyActive={ironBodyActive}
                 ironBodySource={ironBodySource}
                 pathfindersPastAttack={pastSwords && shamanClassLevel >= 12}
