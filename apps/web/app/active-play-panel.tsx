@@ -175,7 +175,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -263,6 +263,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   windStep?: { distance: number; ki?: MonkFlurry["ki"]; movementBlocked: boolean };
   monkKiActions?: { ki: NonNullable<MonkFlurry["ki"]>; canIncreaseSpeed: boolean };
   onRoundReset?: () => void;
+  onAdvanceRound?: () => void;
   checks: CheckRoll[];
   abilityChecks?: { abilityModifiers: Record<AbilityName, number>; modifier: number };
   knowledgeOfAges?: { resource: DailyResource; insight: number };
@@ -281,7 +282,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   craftingOppositionSchools?: CraftingOppositionSchool[];
   onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
   onTemporaryHitPointsChange: (value: number) => void;
-  onNonlethalDamageChange?: (value: number) => void;
+  onNonlethalDamageChange?: (value: number, change?: HitPointChange) => void;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
@@ -736,6 +737,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       const resumed = effect.id.startsWith(brineDragonPrefix) ? resumeBrineSurfaceTime(effect) : undefined;
       return resumed ? [resumed] : [];
     }));
+    onAdvanceRound?.();
   };
   const healingEffectId = (rule: RecurringHealingRule) => `archetype-healing-${rule.id}`;
   const toggleRecurringHealing = (rule: RecurringHealingRule) => {
@@ -857,7 +859,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       regenerating: regenerationWorking,
     });
     const lethalDamage = remainingDamage - convertedDamage + lethalOverflow;
-    if (nonlethalAdded) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + nonlethalAdded));
+    if (nonlethalAdded) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + nonlethalAdded), "damage");
     if (lethalDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - lethalDamage), "damage");
     setIncomingPrecision(0);
     if (expiringEffects.length) {
@@ -2032,7 +2034,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         }} /></label>
       <p>of <strong>{maximumHitPoints}</strong> maximum</p>
       <label>Temporary HP<input aria-label="Temporary HP" type="number" min="0" max="9999" value={temporaryHitPoints} onChange={event => onTemporaryHitPointsChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
-      <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
+      <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)), "damage")} /></label>
       <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
     {currentHitPoints < 0 && (regenerationWorking

@@ -113,6 +113,7 @@ export interface CharacterDraftV1 {
   regenerationSuppression?: { currentRound?: true; nextRound?: true };
   temporaryHitPoints: number;
   nonlethalDamage?: number;
+  spindleRecovery?: SpindleRecovery;
   hasAbilityDamage?: boolean;
   grappleCondition?: Exclude<GrappleCondition, "none">;
   grabHold?: GrabHold;
@@ -133,6 +134,7 @@ export interface CharacterDraftV1 {
 
 export type CharacterDraft = CharacterDraftV1;
 export type IounSkillTraining = { skill: string; wornForDay?: true };
+export type SpindleRecovery = { damage: number; nonlethal: number; elapsedRounds: number };
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
 export type GrabHold = "normal" | "one-limb";
 export type QuiveringPalmMark = { targetName: string; daysRemaining: number };
