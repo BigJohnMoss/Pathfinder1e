@@ -148,3 +148,62 @@ test("Flower’s Form presets grant each plant’s natural attacks, senses, and 
   await level.fill("15");
   await expect(attack("Treant slam 2")).toHaveCount(0);
 });
+
+test("Flower’s Form applies tier-gated energy resistance, vulnerability, and weapon-type DR", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const form = page.getByRole("region", { name: "Flower’s Form", exact: true });
+  const plant = form.getByRole("combobox", { name: "Plant creature", exact: true });
+  const incoming = combo("Incoming damage type");
+  const hp = page.getByRole("spinbutton", { name: "Current HP", exact: true });
+  const damage = page.getByRole("spinbutton", { name: "Hit point adjustment", exact: true });
+  const defenses = page.getByRole("region", { name: "Special defenses", exact: true });
+  const assume = async (id: string) => {
+    await plant.selectOption(id);
+    await button("Assume plant form").click();
+  };
+  const take = async (amount: number, type: string) => {
+    await incoming.selectOption(type);
+    await damage.fill(String(amount));
+    await button(`Take ${amount} damage`).click();
+  };
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-grasping-vine");
+  await level.fill("8");
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  await assume("vegepygmy");
+  await expect(incoming).toHaveCount(0);
+  await level.fill("12");
+  await expect(defenses).toContainText("Electricity resistance 20");
+  await expect(defenses).not.toContainText("DR 5");
+  await assume("shambling-mound");
+  await expect(defenses).toContainText("Fire resistance 20");
+  await hp.fill("50");
+  await take(27, "fire");
+  await expect(hp).toHaveValue("43");
+  await take(12, "electricity");
+  await expect(hp).toHaveValue("43");
+
+  await level.fill("16");
+  await assume("treant");
+  await expect(defenses).toContainText("DR 10/slashing");
+  await expect(defenses).toContainText("Vulnerable to fire (+50% damage)");
+  await hp.fill("50");
+  await take(10, "fire");
+  await expect(hp).toHaveValue("35");
+  await take(12, "piercing");
+  await expect(hp).toHaveValue("33");
+  await take(12, "slashing");
+  await expect(hp).toHaveValue("21");
+
+  await assume("vegepygmy");
+  await expect(defenses).toContainText("DR 5/slashing or bludgeoning");
+  await expect(defenses).not.toContainText("Vulnerable to fire");
+  await take(10, "piercing");
+  await expect(hp).toHaveValue("16");
+  await take(10, "bludgeoning");
+  await expect(hp).toHaveValue("6");
+});

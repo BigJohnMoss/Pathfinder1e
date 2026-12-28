@@ -1,7 +1,8 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
-import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import type { ActiveEffect, EnergyType } from "../../../packages/types/src/index.js";
+import type { WeaponDamageReduction } from "./active-play-panel";
 
 type EffectsUpdater = Dispatch<SetStateAction<ActiveEffect[]>>;
 type Resource = { used: number; maximum: number | null; onUsedChange: (used: number) => void };
@@ -26,17 +27,22 @@ type PlantPreset = {
   darkvision?: number;
   lowLightVision: boolean;
   attack: { kind: "claw" | "slam"; damage: string; count: number };
+  elements?: EnergyType[];
+  vulnerability?: EnergyType;
+  damageReduction?: WeaponDamageReduction;
 };
 
 const plantPresets: PlantPreset[] = [
   { id: "vegepygmy", name: "Vegepygmy", size: "small", landSpeed: 30, reach: 5, darkvision: 60, lowLightVision: true,
-    attack: { kind: "claw", damage: "1d4", count: 2 } },
+    attack: { kind: "claw", damage: "1d4", count: 2 }, elements: ["electricity"],
+    damageReduction: { value: 5, bypass: ["slashing", "bludgeoning"] } },
   { id: "basidirond", name: "Basidirond", size: "medium", landSpeed: 20, reach: 5, lowLightVision: true,
-    attack: { kind: "slam", damage: "1d8", count: 1 } },
+    attack: { kind: "slam", damage: "1d8", count: 1 }, elements: ["cold"] },
   { id: "shambling-mound", name: "Shambling mound", size: "large", landSpeed: 20, reach: 10, darkvision: 60, lowLightVision: true,
-    attack: { kind: "slam", damage: "2d6", count: 2 } },
+    attack: { kind: "slam", damage: "2d6", count: 2 }, elements: ["electricity", "fire"] },
   { id: "treant", name: "Treant", size: "huge", landSpeed: 30, reach: 15, lowLightVision: true,
-    attack: { kind: "slam", damage: "2d6", count: 2 } },
+    attack: { kind: "slam", damage: "2d6", count: 2 }, vulnerability: "fire",
+    damageReduction: { value: 10, bypass: ["slashing"] } },
 ];
 
 const available = ({ maximum, used }: Resource) => Math.max(0, (maximum ?? 0) - used);
@@ -51,7 +57,11 @@ export function activeFlowerForm(effects: ActiveEffect[], level: number) {
   const [size, speedText] = formKey.split("-");
   const form = forms.find((entry) => entry.size === (preset?.size ?? size) && entry.level <= level);
   const speed = preset?.landSpeed ?? Number(speedText);
-  return form && isIntegerBetween(speed, 5, 200) ? { ...form, speed, effect, preset } : undefined;
+  return form && isIntegerBetween(speed, 5, 200) ? {
+    ...form, speed, effect, preset,
+    resistedElements: level >= 12 ? preset?.elements ?? [] : [],
+    damageReduction: level >= 16 ? preset?.damageReduction : undefined,
+  } : undefined;
 }
 
 export function Greentongue({ casterLevel, charismaModifier, speak, suggestion, effects, onEffectsChange }: {

@@ -947,6 +947,7 @@ export default function Home() {
   const flowerFormLevel = spiritShaman?.features.some(({ id }) => id === "shaman-grasping-vine-flower-s-form-sp-8")
     ? shamanClassLevel : 0;
   const flowerForm = felineFormActive ? undefined : activeFlowerForm(activeEffects, flowerFormLevel);
+  const plantPreset = flowerForm?.preset;
   const flowerFormActive = Boolean(flowerForm);
   const brineDragonLevel = spiritShaman?.features.some(({ id }) => id === brineDragonFeatureId) ? shamanClassLevel : 0;
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
@@ -2013,6 +2014,7 @@ export default function Home() {
     selectedArchetypeDefenses.some(({ kind, qualifier, condition }) => !condition && kind === "immunity" && qualifier === energy));
   for (const energy of resistEnergyTypes) {
     const resistance = Math.max(0,
+      flowerForm?.resistedElements.includes(energy) ? 20 : 0,
       ...ancestryEnergyDefenses.filter(({ qualifier }) => qualifier === energy).map(({ value }) => value),
       ...greaterSpirits.defenses.filter(({ kind, qualifier }) => kind === "energyResistance" && qualifier === energy).map(({ value }) => value),
       ...selectedArchetypeDefenses.filter(({ kind, qualifier, condition }) => !condition && kind === "energyResistance" && qualifier === energy).map(({ value }) => value));
@@ -4848,7 +4850,6 @@ export default function Home() {
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
   const rakeDamage = feline?.rake;
-  const plantPreset = flowerForm?.preset;
   const plantAttackProfile = plantPreset?.attack;
   const plantAttacks: EquipmentAttack[] = plantPreset && plantAttackProfile ? Array.from({ length: plantAttackProfile.count }, (_, index) => {
     const bonus = equipmentWeaponBonuses[plantAttackProfile.kind] ?? { attack: 0, damage: 0 };
@@ -6306,6 +6307,10 @@ export default function Home() {
                 senses={combatSenses}
                 defenses={[
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
+                  ...(flowerForm?.resistedElements ?? []).map((qualifier) => ({ kind: "energyResistance" as const, qualifier, value: 20, source: "Flower’s Form" })),
+                  ...(plantPreset?.vulnerability ? [{ kind: "vulnerability" as const, qualifier: plantPreset.vulnerability, value: 50, source: "Flower’s Form" }] : []),
+                  ...(flowerForm?.damageReduction ? [{ kind: "damageReduction" as const, qualifier: flowerForm.damageReduction.bypass.join(" or "),
+                    value: flowerForm.damageReduction.value, source: "Flower’s Form" }] : []),
                   ...(brineDragon ? [
                     brineDragon.acidImmune
                       ? { kind: "immunity" as const, value: 0, qualifier: "acid", source: "Brine Dragon Form" }
@@ -6400,6 +6405,8 @@ export default function Home() {
                 adamantineDamageReduction={Math.max(spiritDamageReduction("adamantine"), crystalResonanceDr)}
                 energyImmunities={incomingEnergyImmunities}
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
+                energyVulnerabilities={plantPreset?.vulnerability ? [plantPreset.vulnerability] : undefined}
+                weaponDamageReduction={flowerForm?.damageReduction}
                 ironBodyActive={ironBodyActive}
                 ironBodySource={ironBodySource}
                 pathfindersPastAttack={pastSwords && shamanClassLevel >= 12}
