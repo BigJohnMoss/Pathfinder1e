@@ -76,6 +76,7 @@ import { ShamanHealingHex } from "./shaman-healing-hex";
 import { UnswornSlumber } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { MisfortuneHex } from "./misfortune-hex";
+import { FortuneHex } from "./fortune-hex";
 import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
 import { UnswornWard, unswornWardRecipientId } from "./unsworn-ward";
@@ -7006,6 +7007,10 @@ export default function Home() {
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.misfortune && <MisfortuneHex caster="Shaman" level={shamanClassLevel}
                 abilityModifier={combat.abilityModifiers.wisdom}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {shamanPassives.fortune && <FortuneHex caster="Shaman" level={shamanClassLevel}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("hex-fortune") && <FortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-misfortune") && <MisfortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 abilityModifier={combat.abilityModifiers.intelligence}

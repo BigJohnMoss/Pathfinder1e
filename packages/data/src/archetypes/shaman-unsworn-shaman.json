@@ -7,7 +7,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Choose up to two distinct wandering spirits and which grants the spirit animal its bonus. Their spells share Spirit Magic slots, and supported spirit powers use the archetype's level thresholds.",
-    "Select and prepare Minor Spirit hexes from basic Shaman, basic Witch, and currently bonded spirit lists. Cauldron, Evil Eye, Flight, Healing, Misfortune, Slumber, Tongues, Ward, Fluid Magic, and shared passive hex effects are supported. Chant and Cackle can extend active Evil Eye and Misfortune effects on selected nearby targets.",
+    "Select and prepare Minor Spirit hexes from basic Shaman, basic Witch, and currently bonded spirit lists. Cauldron, Evil Eye, Flight, Fortune, Healing, Misfortune, Slumber, Tongues, Ward, Fluid Magic, and shared passive hex effects are supported. Chant and Cackle can extend active Evil Eye, Fortune, and Misfortune effects on selected nearby targets.",
     "Wandering spirits, the familiar boon, and Minor Spirit hexes change together when the Shaman refreshes spells. Hexes and spirit powers outside the shared controls are described for manual resolution."
   ],
   "modifiedFeatureIds": ["shaman-spirit-animal-1"],

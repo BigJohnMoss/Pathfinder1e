@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import { misfortuneEffectPrefix } from "./misfortune-hex";
+import { fortuneEffectPrefix } from "./fortune-hex";
 
 type Caster = "Shaman" | "Witch";
 const categories = {
@@ -46,7 +47,8 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const casterPrefix = prefix(caster);
   const sustainId = `${casterPrefix}sustain-spent`;
   const active = effects.filter(({ id }) => id.startsWith(casterPrefix) && id !== sustainId);
-  const extendable = [...active, ...effects.filter(({ id }) => id.startsWith(misfortuneEffectPrefix(caster)))];
+  const extendable = [...active, ...effects.filter(({ id }) =>
+    id.startsWith(misfortuneEffectPrefix(caster)) || id.startsWith(fortuneEffectPrefix(caster)))];
   const targets = [...new Map(extendable.map((effect) => {
     const targetName = targetOf(effect);
     return [targetName.toLowerCase(), targetName] as const;

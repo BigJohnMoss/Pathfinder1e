@@ -196,6 +196,7 @@ export function spiritHexPassives(activeHexIds, classLevel) {
     benefitOfWisdom: active.has("shaman-spirit-hex-benefit-of-wisdom"),
     healing: active.has("shaman-hex-healing") || active.has("hex-healing"),
     evilEye: active.has("shaman-hex-evil-eye") || active.has("hex-evil-eye"),
+    fortune: active.has("shaman-hex-fortune") || active.has("hex-fortune"),
     misfortune: active.has("shaman-hex-misfortune") || active.has("hex-misfortune"),
     sustainHex: active.has("shaman-hex-chant") ? "Chant" : active.has("hex-cackle") ? "Cackle" : undefined,
     slumber: active.has("hex-slumber"),
