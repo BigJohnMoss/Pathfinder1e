@@ -213,6 +213,7 @@ export function inferArchetypeSkillRankAdjustment(archetype?: CharacterArchetype
 export function inferArchetypeResourceAdjustments(archetype?: CharacterArchetype): Array<{ resourceId: string; label: string; unit: string; operation: "replace"; minimumLevel: number; base: number; perInterval?: number; interval?: number; levelDivisor?: number; levelMultiplier?: number; abilityModifier?: AbilityName; abilityMultiplier?: number; minimum?: number; maximum?: number; maximumByLevel?: Array<{ level: number; maximum: number }>; effectiveLevelClassIds?: string[] }>;
 export function resolvedArchetypeResourceAdjustments(archetype?: CharacterArchetype): NonNullable<CharacterArchetype["resourceAdjustments"]>;
 export function normalizeIounSkillTraining(value: unknown): import("../../types/src/index.js").IounSkillTraining | undefined;
+export function normalizeStoredIounSpells(value: unknown): import("../../types/src/index.js").StoredIounSpell[];
 export function inferArchetypeTemporaryHitPointActions(archetype?: CharacterArchetype): Array<{ sourceFeatureId: string; action: NonNullable<CharacterClass["features"][number]["resourceActions"]>[number] }>;
 export function inferArchetypeRerollActions(archetype?: CharacterArchetype): Array<{ sourceFeatureId: string; action: NonNullable<CharacterClass["features"][number]["resourceActions"]>[number] }>;
 export function inferArchetypeSpellLikeAbilityActions(archetype?: CharacterArchetype): Array<{ sourceFeatureId: string; action: NonNullable<CharacterClass["features"][number]["resourceActions"]>[number] }>;

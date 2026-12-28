@@ -45,6 +45,7 @@ export type EquipmentItem = {
     absorption?: { capacity: number; maximumSpellLevel: number };
     associatedSkill?: true;
     regenerationRounds?: number;
+    spellStorageCapacity?: 3;
   };
 };
 export type EquipmentAttack = {
@@ -356,6 +357,7 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
     return {
       ...entry, ...update,
       ...(update.quantity !== undefined && entry.absorptionExpended ? { absorptionExpended: entry.absorptionExpended.slice(0, update.quantity) } : {}),
+      ...(update.quantity !== undefined && entry.storedIounSpells ? { storedIounSpells: entry.storedIounSpells.slice(0, update.quantity) } : {}),
       ...(entry.iounSkillTraining && (update.quantity !== undefined || update.broken) ? {
         iounSkillTraining: entry.iounSkillTraining.slice(0, update.quantity ?? entry.quantity)
           .map((training) => update.broken && training ? { skill: training.skill } : training),

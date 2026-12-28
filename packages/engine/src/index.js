@@ -1447,6 +1447,10 @@ export function normalizeCharacterDraft(
               iounSkillTraining: entry.iounSkillTraining.slice(0, Math.min(999, entry.quantity))
                 .map((training) => normalizeIounSkillTraining(training) ?? null),
             } : {}),
+            ...(Array.isArray(entry.storedIounSpells) ? {
+              storedIounSpells: entry.storedIounSpells.slice(0, Math.min(999, entry.quantity))
+                .map((stored) => normalizeStoredIounSpells(stored)),
+            } : {}),
             ...(Number.isInteger(entry.enhancementBonus) &&
             entry.enhancementBonus > 0
               ? { enhancementBonus: Math.min(5, entry.enhancementBonus) }
@@ -3303,6 +3307,18 @@ export function normalizeIounSkillTraining(value) {
   const skill = typeof value?.skill === "string" ? value.skill.trim().slice(0, 100) : "";
   if (!skill) return;
   return { skill, ...(value.wornForDay === true ? { wornForDay: true } : {}) };
+}
+
+export function normalizeStoredIounSpells(value) {
+  if (!Array.isArray(value)) return [];
+  let capacity = 3;
+  return value.flatMap((entry) => {
+    if (typeof entry?.spellId !== "string" || !/^[a-z0-9-]{1,100}$/.test(entry.spellId) ||
+      typeof entry.classId !== "string" || !/^[a-z0-9-]{1,64}$/.test(entry.classId) ||
+      !Number.isInteger(entry.slotLevel) || entry.slotLevel < 0 || Math.max(1, entry.slotLevel) > capacity) return [];
+    capacity -= Math.max(1, entry.slotLevel);
+    return [{ spellId: entry.spellId, classId: entry.classId, slotLevel: entry.slotLevel }];
+  });
 }
 
 function isRankRecord(value) {

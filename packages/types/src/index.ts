@@ -128,12 +128,14 @@ export interface CharacterDraftV1 {
     broken?: boolean;
     absorptionExpended?: number[];
     iounSkillTraining?: Array<IounSkillTraining | null>;
+    storedIounSpells?: StoredIounSpell[][];
   }>;
   coins: { cp: number; sp: number; gp: number; pp: number };
 }
 
 export type CharacterDraft = CharacterDraftV1;
 export type IounSkillTraining = { skill: string; wornForDay?: true };
+export type StoredIounSpell = { spellId: string; classId: string; slotLevel: number };
 export type SpindleRecovery = { damage: number; nonlethal: number; elapsedRounds: number };
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
 export type GrabHold = "normal" | "one-limb";
