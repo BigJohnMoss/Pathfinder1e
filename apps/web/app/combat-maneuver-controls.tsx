@@ -119,7 +119,7 @@ export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: stri
 export const maneuverUnarmedDisarmPenalty = (maneuverId: string, weapon?: EquipmentAttack) =>
   maneuverId === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, fullRoundHpRestriction, unconsciousFromNonlethal = false, turn = 0, hasteAttack = false, defenseReaction, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, fullRoundHpRestriction, unconsciousFromNonlethal = false, conditionRestriction, turn = 0, hasteAttack = false, defenseReaction, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
@@ -133,6 +133,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   masterFlurry?: ManeuverMasterFlurry;
   fullRoundHpRestriction?: string;
   unconsciousFromNonlethal?: boolean;
+  conditionRestriction?: string;
   turn?: number;
   hasteAttack?: boolean;
   defenseReaction?: { remaining: number; pending: boolean; onIncoming: (input: IncomingManeuver, attack?: EquipmentAttack) => void };
@@ -333,7 +334,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     (names.some((name) => !name) || new Set(names).size !== names.length) && "Give every threatened opponent a distinct name.",
   ].find((message): message is string => typeof message === "string") : undefined;
   const unconsciousRestriction = unconsciousFromNonlethal ? "You are unconscious from nonlethal damage and cannot start a combat maneuver." : undefined;
-  const actionRestriction = unconsciousRestriction || flurryRestriction || sweepingRestriction || whirlwindRestriction;
+  const actionRestriction = unconsciousRestriction || conditionRestriction || flurryRestriction || sweepingRestriction || whirlwindRestriction;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + stoneBonus + impactBonus + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)

@@ -1224,10 +1224,10 @@ export default function Home() {
   const animistConditions = useMemo(() => transferredConditionPenalties(activeEffects), [activeEffects]);
   const combatAbilities = useMemo(() => ({
     ...abilities,
-    strength: Math.max(1, abilities.strength + formStrength + animistConditions.abilityPenalty),
-    dexterity: Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
+    strength: animistConditions.paralyzed ? 1 : Math.max(1, abilities.strength + formStrength + animistConditions.abilityPenalty),
+    dexterity: animistConditions.paralyzed ? 1 : Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
     constitution: abilities.constitution + formConstitution,
-  }), [abilities, animistConditions.abilityPenalty, formConstitution, formDexterity, formStrength, grappleDexterityPenalty]);
+  }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrength, grappleDexterityPenalty]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp ?? combat.averageHitPoints;
@@ -1816,7 +1816,7 @@ export default function Home() {
   const brawlerDefense = ((armorCategory === "none" || armorCategory === "light") && equipmentLoad === "light"
     && progression.features.some(({ id }) => id === "brawler-ac-bonus-4"))
     ? [4, 9, 13, 18].filter((milestone) => (classLevelMap.brawler ?? 0) >= milestone).length : 0;
-  const monkArmorBonus = immobilizedOrHelpless ? 0 : monkDefense;
+  const monkArmorBonus = immobilizedOrHelpless || animistConditions.paralyzed ? 0 : monkDefense;
   const kiDodgeBonus = !deniedDexterityToAc && !immobilizedOrHelpless && activeEffects.some(({ id }) => id === monkKiDodgeId) ? 4 : 0;
   // Haste's dodge bonus is lost when Dexterity to AC is denied; an armor cap does not deny it.
   const hasteActive = activeEffects.some(({ id, roundsRemaining }) => id === hasteAttackEffectId && roundsRemaining > 0);
@@ -2040,22 +2040,22 @@ export default function Home() {
   const onAssociatedPlane = Boolean(associatedPlane && selectedOptions["oracle-planar-oracle-current-plane"] === associatedPlane.id);
   const normalClimbSpeed = feline ? feline.climb
     : flowerForm || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
-  const adjustExhaustedSpeed = (speed: number) => animistConditions.exhausted ? Math.floor(speed / 2) : speed;
+  const conditionAdjustedSpeed = (speed: number) => animistConditions.movementBlocked ? 0 : animistConditions.exhausted ? Math.floor(speed / 2) : speed;
   const climbSpeed = normalClimbSpeed === undefined ? undefined
-    : adjustExhaustedSpeed(normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0));
+    : conditionAdjustedSpeed(normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0));
   const normalSwimSpeed = greaterSpirits.grantsSwim
     ? Math.max(gearMelded ? 0 : ancestry.swimSpeed ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
     : gearMelded ? undefined : ancestry.swimSpeed;
   const deepHeart = deepShaman && effectiveSelectedOptionIds.includes("shaman-deep-hex-deep-heart");
   const baseSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
   const swimSpeed = baseSwimSpeed === undefined ? undefined
-    : adjustExhaustedSpeed(baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0));
+    : conditionAdjustedSpeed(baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0));
   const unswornFly = shamanPassives.flight ? activeEffects.find(({ id }) => id === unswornFlyEffectId) : undefined;
   const baseUnswornFlySpeed = flightSpellSpeed(armorCategory, equipmentLoad);
   const unswornFlySpeed = unswornFly
-    ? grappled || pinned ? 0 : adjustExhaustedSpeed(baseUnswornFlySpeed + (hasteActive ? hasteMovementBonus(baseUnswornFlySpeed) : 0))
+    ? grappled || pinned ? 0 : conditionAdjustedSpeed(baseUnswornFlySpeed + (hasteActive ? hasteMovementBonus(baseUnswornFlySpeed) : 0))
     : undefined;
-  const burrowSpeed = stoneSelf ? adjustExhaustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
+  const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
     const enhancement = Math.max(primalEnhancement, monkFastMovement);
@@ -2081,14 +2081,16 @@ export default function Home() {
       .reduce((total, effect) => total + effect.bonus, 0);
     const speed = adjusted.speed + activeSpeedBonus;
     const ironSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
-    const finalSpeed = (value: number) => animistConditions.exhausted ? Math.floor(ironSpeed(value) / 2) : ironSpeed(value);
+    const fatigueSpeed = (value: number) => animistConditions.exhausted ? Math.floor(ironSpeed(value) / 2) : ironSpeed(value);
+    const finalSpeed = (value: number) => animistConditions.movementBlocked ? 0 : fatigueSpeed(value);
     const adjustments = [...adjusted.adjustments];
     if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: ironSpeed(speed) - speed, source: ironBodySource });
-    if (animistConditions.exhausted) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - ironSpeed(speed), source: "Exhausted" });
+    if (animistConditions.exhausted) adjustments.push({ label: "Half land speed", bonus: fatigueSpeed(speed) - ironSpeed(speed), source: "Exhausted" });
+    if (animistConditions.movementBlocked) adjustments.push({ label: "Movement prevented", bonus: -fatigueSpeed(speed), source: "Transferred condition" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -4449,10 +4451,21 @@ export default function Home() {
   };
   const formSpellCastRestriction = (entry: CharacterClass) => {
     if (spiritWalkActive) return () => "Spirit Walk allows only movement until it ends.";
-    if (!brineDragonActive || maneuverFeatIds.has("natural-spell")) return undefined;
+    if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
+    const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
+    if (!brineRestriction && !animistConditions.paralyzed && !animistConditions.staggered) return undefined;
     const divine = spellcastingTradition(entry) === "divine";
+    const psychic = spellcastingTradition(entry) === "psychic";
     const eschew = maneuverFeatIds.has("eschew-materials") || progression.features.some(({ name }) => /^Eschew Materials\b/i.test(name));
-    return (spell: CharacterSpell) => brineSpellBlockReason(spell, divine, eschew);
+    return (spell: CharacterSpell) => {
+      const needsNonmentalComponents = !spell.components || spell.components.some((component) =>
+        component.split("/").some((part) => /^(?:M|F|DF)(?:\b|\s)/i.test(part.trim()) || (!psychic && /^[VS](?:\b|\s)/i.test(part.trim()))),
+      );
+      if (animistConditions.paralyzed && needsNonmentalComponents) return "Paralysis allows only purely mental spells.";
+      if (animistConditions.staggered && /full.round|^\s*(?:\d+|one)\s*(?:round|minute|hour|day)/i.test(spell.castingTime ?? ""))
+        return "While staggered, you cannot cast a spell that takes a full-round action or longer.";
+      return brineRestriction ? brineSpellBlockReason(spell, divine, eschew) : undefined;
+    };
   };
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
@@ -6389,6 +6402,9 @@ export default function Home() {
                 }}
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
+                conditionActionRestriction={animistConditions.actionRestriction}
+                conditionFullRoundRestriction={animistConditions.fullRoundRestriction}
+                conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
                 grappleCondition={grappleCondition}
                 grabHold={grabHold}
                 onGrabHoldChange={setGrabHold}
@@ -6840,7 +6856,8 @@ export default function Home() {
                 }} />}
               {brineDragon?.size === "huge" && <BrineFrightfulPresence hitDice={level} wisdomModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
-              {animistWrangle && <WrangleCondition level={shamanClassLevel}
+              {animistConditions.frightened && <p role="status">While frightened, flee from the source of fear if you can.</p>}
+              {animistWrangle && <WrangleCondition level={shamanClassLevel} restriction={animistConditions.actionRestriction}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
                 resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {serendipityFortune && <LuckFortune resource={serendipityFortune} />}
@@ -6871,6 +6888,7 @@ export default function Home() {
               {deepShaman && effectiveSelectedOptionIds.includes("shaman-spirit-hex-beckoning-chill") && <DeepBeckoningChill
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
+                restriction={animistConditions.fullRoundRestriction}
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {communitySpiritResource && <CommunityGuardianControls
                 oracleLevel={classLevelMap.oracle ?? 0}

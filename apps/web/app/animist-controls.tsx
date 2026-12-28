@@ -23,25 +23,41 @@ export function transferredConditionPenalties(effects: ActiveEffect[]) {
   const blinded = active.has("Blinded");
   const deafened = active.has("Deafened");
   const stunned = active.has("Stunned");
+  const dazed = active.has("Dazed");
+  const paralyzed = active.has("Paralyzed");
+  const nauseated = active.has("Nauseated");
+  const staggered = active.has("Staggered");
+  const castingRestriction = stunned ? "You are stunned and cannot take actions."
+    : dazed ? "You are dazed and cannot take actions."
+    : nauseated ? "While nauseated, you can take only one move action each turn." : undefined;
+  const actionRestriction = castingRestriction ?? (paralyzed ? "While paralyzed, you can take only purely mental actions." : undefined);
   const checkPenalty = -2 * (Number(sickened) + Number(afraid));
   return {
     abilityPenalty: exhausted ? -6 : fatigued ? -2 : 0,
+    actionRestriction,
     armorPenalty: -2 * (Number(blinded) + Number(stunned)),
     blinded,
+    castingRestriction,
     checkPenalty,
-    deniesDexterity: blinded || stunned,
+    deniesDexterity: blinded || stunned || paralyzed,
+    fullRoundRestriction: actionRestriction ?? (staggered ? "While staggered, you cannot take a full-round action." : undefined),
     initiativePenalty: checkPenalty - (deafened ? 4 : 0),
     exhausted,
     fatigued,
+    frightened: active.has("Frightened"),
+    movementBlocked: stunned || dazed || paralyzed,
+    paralyzed,
+    staggered,
     weaponDamagePenalty: sickened ? -2 : 0,
   };
 }
 
-export function WrangleCondition({ level, diplomacy, resource, effects, onEffectsChange }: {
+export function WrangleCondition({ level, diplomacy, resource, effects, restriction, onEffectsChange }: {
   level: number;
   diplomacy: number;
   resource: { used: number; maximum: number | null; onUsedChange: (used: number) => void };
   effects: ActiveEffect[];
+  restriction?: string;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [conditionName, setConditionName] = useState("Fatigued");
@@ -56,7 +72,7 @@ export function WrangleCondition({ level, diplomacy, resource, effects, onEffect
   const automatic = level >= condition.automaticAt;
   const validCheck = Number.isInteger(duration) && duration > 0 && duration <= 99999
     && Number.isSafeInteger(aid) && aid >= 0;
-  const canUse = remaining > 0 && !offer && (automatic || validCheck);
+  const canUse = !restriction && remaining > 0 && !offer && (automatic || validCheck);
 
   const wrangle = () => {
     if (!canUse) return;
@@ -100,6 +116,7 @@ export function WrangleCondition({ level, diplomacy, resource, effects, onEffect
     <article>
       <h3>Wrangle Condition</h3>
       <p>Standard action · one other creature within 30 feet · {remaining} of {resource.maximum} uses remaining</p>
+      {restriction && <p role="status">{restriction}</p>}
       <label>Target condition<select value={conditionName} onChange={(event) => setConditionName(event.target.value)}>
         {conditionRules.map(({ name }) => <option key={name}>{name}</option>)}
       </select></label>
@@ -122,10 +139,11 @@ export function WrangleCondition({ level, diplomacy, resource, effects, onEffect
   </section>;
 }
 
-export function AnimistExorcism({ level, wisdomModifier, effects, onEffectsChange }: {
+export function AnimistExorcism({ level, wisdomModifier, effects, restriction, onEffectsChange }: {
   level: number;
   wisdomModifier: number;
   effects: ActiveEffect[];
+  restriction?: string;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [entityInput, setEntityInput] = useState("");
@@ -140,7 +158,7 @@ export function AnimistExorcism({ level, wisdomModifier, effects, onEffectsChang
   const wardId = wardPrefix + entity.toLowerCase() + " → " + target.toLowerCase();
   const immune = effects.some(({ id }) => id === immunityId);
   const warded = effects.some(({ id }) => id === wardId);
-  const canExorcise = Boolean(entity && target && saveInput.trim()) && !immune && !warded
+  const canExorcise = !restriction && Boolean(entity && target && saveInput.trim()) && !immune && !warded
     && Number.isInteger(save) && Math.abs(save) <= 999;
   const attempt = () => {
     if (!canExorcise) return;
@@ -163,6 +181,7 @@ export function AnimistExorcism({ level, wisdomModifier, effects, onEffectsChang
     <article>
       <h3>Exorcism</h3>
       <p>Full-round action · touch the creature or object · possessing entity’s Will DC {dc}</p>
+      {restriction && <p role="status">{restriction}</p>}
       <label>Possessing entity<input maxLength={24} value={entityInput} onChange={(event) => setEntityInput(event.target.value)} /></label>
       <label>Possessed creature or object<input maxLength={24} value={targetInput} onChange={(event) => setTargetInput(event.target.value)} /></label>
       <label>Entity Will modifier<input type="number" min={-999} max={999} value={saveInput} onChange={(event) => setSaveInput(event.target.value)} /></label>
