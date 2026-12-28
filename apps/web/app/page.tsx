@@ -74,6 +74,7 @@ import { SpeakerAgingTouch, SpeakerAncestorWisdom, SpeakerBloodOfHeroes, Speaker
 import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-minor-spirits";
 import { ShamanHealingHex } from "./shaman-healing-hex";
 import { UnswornSlumber } from "./unsworn-slumber";
+import { EvilEye } from "./evil-eye";
 import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
 import { UnswornWard, unswornWardRecipientId } from "./unsworn-ward";
@@ -4250,6 +4251,8 @@ export default function Home() {
   const speakerRewind = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerRewindTime");
   const speakerSight = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeSightMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
+  const witchHexSelection = progression.features.filter(({ id, optionGroupId }) =>
+    id.startsWith("witch-") && optionGroupId === "witch-hexes").map(({ id }) => selectedOptions[id]);
   const animistDominate = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistDominateSpirit");
   const etherealnessUse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === animistEtherealnessResourceId);
   const astralProjectionUse = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === animistAstralProjectionResourceId);
@@ -6992,6 +6995,12 @@ export default function Home() {
               {shamanPassives.slumber && <UnswornSlumber level={shamanClassLevel}
                 dc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom} effects={activeEffects}
                 onEffectsChange={setActiveEffects} />}
+              {shamanPassives.evilEye && <EvilEye caster="Shaman" level={shamanClassLevel}
+                abilityModifier={combat.abilityModifiers.wisdom} sustainHex={shamanPassives.sustainHex}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("hex-evil-eye") && <EvilEye caster="Witch" level={classLevelMap.witch ?? 0}
+                abilityModifier={combat.abilityModifiers.intelligence} sustainHex={witchHexSelection.includes("hex-cackle") ? "Cackle" : undefined}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.tongues && <UnswornTongues level={shamanClassLevel}
                 used={Math.max(0, Number.parseInt(selectedOptions[unswornTonguesUsedId] ?? "", 10) || 0)}
                 effect={activeEffects.find(({ id }) => id === unswornTonguesEffectId)}
