@@ -50,7 +50,8 @@ import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scion
 import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone } from "./ioun-stones";
 import { IounAbsorption } from "./ioun-absorption";
 import { IounSkillTrainingControls } from "./ioun-skill-training";
-import type { IounSkillTraining } from "../../../packages/types/src/index.js";
+import { emptySpindleRecovery, SpindleRecoveryControls, trackSpindleWound } from "./ioun-spindle-recovery";
+import type { IounSkillTraining, SpindleRecovery } from "../../../packages/types/src/index.js";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -645,14 +646,15 @@ export default function Home() {
   >({});
   const [eidolonSize, setEidolonSize] = useState<"Small" | "Medium">("Medium");
   const [eidolonEvolutionIds, setEidolonEvolutionIds] = useState<string[]>([]);
-  const [{ hp: currentHitPoints, stable: stabilizedBelowZero, pendingNatureHealing }, setHitPointState] = useState<{
+  const [{ hp: currentHitPoints, stable: stabilizedBelowZero, pendingNatureHealing, nonlethalDamage, spindleRecovery }, setHitPointState] = useState<{
     hp: number | null;
     stable: boolean;
     pendingNatureHealing?: { amount: number };
-  }>({ hp: null, stable: false });
+    nonlethalDamage: number;
+    spindleRecovery: SpindleRecovery;
+  }>({ hp: null, stable: false, nonlethalDamage: 0, spindleRecovery: emptySpindleRecovery });
   const [regenerationSuppression, setRegenerationSuppression] = useState<CharacterDraftV1["regenerationSuppression"]>();
   const [temporaryHitPoints, setTemporaryHitPoints] = useState(0);
-  const [nonlethalDamage, setNonlethalDamage] = useState(0);
   const [hasAbilityDamage, setHasAbilityDamage] = useState(false);
   const [stunningFistUsed, setStunningFistUsed] = useState(0);
   const [elementalFistUsed, setElementalFistUsed] = useState(0);
@@ -1283,12 +1285,60 @@ export default function Home() {
       const aliveBelowZero = nextHp < 0 && nextHp > -combatAbilities.constitution;
       const spiritOfNatureTriggers = natureFastHealing > 0 && change === "damage" && previousHp >= 0 && aliveBelowZero;
       const manifestationStabilizes = (heavensManifestation || bonesManifestation) && change === "damage" && aliveBelowZero;
+      const damage = trackSpindleWound(current.spindleRecovery.damage, previousHp - nextHp,
+        change === "damage" && iounBonuses.regenerationRounds > 0);
       return {
+        ...current,
         hp: nextHp,
         stable: spiritOfNatureTriggers || manifestationStabilizes || updateStabilization({
           previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
         }),
         pendingNatureHealing: spiritOfNatureTriggers ? { amount: natureFastHealing } : aliveBelowZero ? current.pendingNatureHealing : undefined,
+        spindleRecovery: {
+          ...current.spindleRecovery,
+          damage, elapsedRounds: damage || current.spindleRecovery.nonlethal ? current.spindleRecovery.elapsedRounds : 0,
+        },
+      };
+    });
+  };
+  const updateNonlethalDamage = (next: number | ((currentDamage: number) => number), change: HitPointChange = "manual") => {
+    setHitPointState((current) => {
+      const nonlethalDamage = typeof next === "number" ? next : next(current.nonlethalDamage);
+      const nonlethal = trackSpindleWound(current.spindleRecovery.nonlethal, nonlethalDamage - current.nonlethalDamage,
+        change === "damage" && iounBonuses.regenerationRounds > 0);
+      return {
+        ...current, nonlethalDamage,
+        spindleRecovery: {
+          ...current.spindleRecovery,
+          nonlethal, elapsedRounds: nonlethal || current.spindleRecovery.damage ? current.spindleRecovery.elapsedRounds : 0,
+        },
+      };
+    });
+  };
+  const advanceSpindleRecovery = (rounds: number) => {
+    const interval = iounBonuses.regenerationRounds;
+    if (!interval) return;
+    setHitPointState((current) => {
+      const { damage, nonlethal, elapsedRounds } = current.spindleRecovery;
+      const hp = current.hp ?? combat.averageHitPoints;
+      if ((!damage && !nonlethal) || hp <= -combatAbilities.constitution) return current;
+      const totalRounds = elapsedRounds + rounds;
+      const healed = Math.floor(totalRounds / interval);
+      const eligibleHp = Math.min(damage, Math.max(0, combat.averageHitPoints - hp));
+      const eligibleNonlethal = Math.min(nonlethal, current.nonlethalDamage);
+      const recoveredHp = Math.min(healed, eligibleHp);
+      const recoveredNonlethal = Math.min(healed, eligibleNonlethal);
+      const nextHp = hp + recoveredHp;
+      const nextDamage = eligibleHp - recoveredHp;
+      const nextNonlethal = eligibleNonlethal - recoveredNonlethal;
+      return {
+        ...current, hp: current.hp === null && !recoveredHp ? null : nextHp,
+        stable: updateStabilization({ previousHp: hp, nextHp, constitution: combatAbilities.constitution,
+          stable: current.stable, change: "healing" }),
+        pendingNatureHealing: nextHp < 0 ? current.pendingNatureHealing : undefined,
+        nonlethalDamage: current.nonlethalDamage - recoveredNonlethal,
+        spindleRecovery: { damage: nextDamage, nonlethal: nextNonlethal,
+          elapsedRounds: nextDamage || nextNonlethal ? totalRounds % interval : 0 },
       };
     });
   };
@@ -1296,7 +1346,7 @@ export default function Home() {
     const modifiers = activeEffects.filter((effect) => effect.consumeOnUse && effect.target === "healingReceived");
     const amount = Math.max(0, rolledAmount + modifiers.reduce((total, effect) => total + effect.bonus, 0));
     updateCurrentHitPoints((current) => Math.min(combat.averageHitPoints, current + amount), "healing");
-    setNonlethalDamage((current) => Math.max(0, current - amount));
+    updateNonlethalDamage((current) => Math.max(0, current - amount), "healing");
     if (modifiers.length) setActiveEffects((current) => current.filter((effect) => !modifiers.includes(effect)));
   };
   const pointBuy = pointBuySummary(baseAbilities, pointBuyBudget);
@@ -4878,6 +4928,7 @@ export default function Home() {
     ...(regenerationSuppression ? { regenerationSuppression } : {}),
     temporaryHitPoints,
     nonlethalDamage,
+    ...(spindleRecovery.damage || spindleRecovery.nonlethal ? { spindleRecovery } : {}),
     ...(hasAbilityDamage ? { hasAbilityDamage } : {}),
     ...(stunningFistUsed > 0 ? { stunningFistUsed } : {}),
     ...(elementalFistUsed > 0 ? { elementalFistUsed } : {}),
@@ -5776,10 +5827,12 @@ export default function Home() {
         ? 0
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
-    setHitPointState({ hp: draft.currentHitPoints, stable: draft.stabilizedBelowZero === true });
+    setHitPointState({
+      hp: draft.currentHitPoints, stable: draft.stabilizedBelowZero === true,
+      nonlethalDamage: draft.nonlethalDamage ?? 0, spindleRecovery: draft.spindleRecovery ?? emptySpindleRecovery,
+    });
     setRegenerationSuppression(draft.regenerationSuppression);
     setTemporaryHitPoints(draft.temporaryHitPoints);
-    setNonlethalDamage(draft.nonlethalDamage ?? 0);
     setHasAbilityDamage(draft.hasAbilityDamage === true);
     setStunningFistUsed(draft.stunningFistUsed ?? 0);
     setElementalFistUsed(draft.elementalFistUsed ?? 0);
@@ -5944,11 +5997,10 @@ export default function Home() {
     setCompanions({});
     setEidolonSize("Medium");
     setEidolonEvolutionIds([]);
-    setHitPointState({ hp: null, stable: false });
+    setHitPointState({ hp: null, stable: false, nonlethalDamage: 0, spindleRecovery: emptySpindleRecovery });
     setRegenerationSuppression(undefined);
     setHasAbilityDamage(false);
     setTemporaryHitPoints(0);
-    setNonlethalDamage(0);
     setStunningFistUsed(0);
     setElementalFistUsed(0);
     setElementalFistSpentThisRound(false);
@@ -6424,7 +6476,7 @@ export default function Home() {
                 senses={combatSenses}
                 defenses={[
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
-                  ...iounBonuses.sustenanceDefenses,
+                  ...iounBonuses.itemDefenses,
                   ...(flowerForm?.resistedElements ?? []).map((qualifier) => ({ kind: "energyResistance" as const, qualifier, value: 20, source: "Flower’s Form" })),
                   ...(plantPreset?.vulnerability ? [{ kind: "vulnerability" as const, qualifier: plantPreset.vulnerability, value: 50, source: "Flower’s Form" }] : []),
                   ...(flowerForm?.damageReduction ? [{ kind: "damageReduction" as const, qualifier: flowerForm.damageReduction.bypass.join(" or "),
@@ -6689,6 +6741,7 @@ export default function Home() {
                   refresh: () => setStunningFistUsed(0),
                 } : undefined}
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
+                onAdvanceRound={() => advanceSpindleRecovery(1)}
                 ghostTouchGrappleDc={inescapableGrasp && monkClassLevel >= 17 ? 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom : undefined}
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,
@@ -6825,7 +6878,7 @@ export default function Home() {
                 craftingOppositionSchools={craftingOppositionSchools}
                 onCurrentHitPointsChange={updateCurrentHitPoints}
                 onTemporaryHitPointsChange={setTemporaryHitPoints}
-                onNonlethalDamageChange={setNonlethalDamage}
+                onNonlethalDamageChange={updateNonlethalDamage}
                 onEffectsChange={setActiveEffects}
               />
               {heavensManifestation && <section className="class-options" aria-label="Heavens manifestation">
@@ -6846,6 +6899,8 @@ export default function Home() {
                   [crystalIounStonesId]: JSON.stringify(stones),
                   [crystalAnimalUnavailableId]: unavailable ? "yes" : "",
                 }))} />}
+              {iounBonuses.regenerationRounds > 0 && <SpindleRecoveryControls recovery={spindleRecovery}
+                interval={iounBonuses.regenerationRounds} onAdvance={advanceSpindleRecovery} />}
               {absorptionStones.length > 0 && <IounAbsorption stones={absorptionStones} shares={sharesIounStones}
                 animalCanAct={hasCrystalAnimal && !crystalAnimalUnavailable} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

@@ -44,6 +44,7 @@ export type EquipmentItem = {
     sustenance?: "food-and-water" | "air";
     absorption?: { capacity: number; maximumSpellLevel: number };
     associatedSkill?: true;
+    regenerationRounds?: number;
   };
 };
 export type EquipmentAttack = {

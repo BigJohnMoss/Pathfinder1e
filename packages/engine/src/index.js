@@ -1255,6 +1255,12 @@ export function normalizeCharacterDraft(
         : null,
     ...(Number.isSafeInteger(draft.currentHitPoints) && draft.currentHitPoints < 0 && draft.stabilizedBelowZero === true
       ? { stabilizedBelowZero: true } : {}),
+    ...(draft.spindleRecovery && typeof draft.spindleRecovery === "object" ? {
+      spindleRecovery: Object.fromEntries(["damage", "nonlethal", "elapsedRounds"].map((key) => {
+        const value = draft.spindleRecovery[key];
+        return [key, Number.isSafeInteger(value) ? Math.max(0, Math.min(19998, value)) : 0];
+      })),
+    } : {}),
     ...(draft.regenerationSuppression?.currentRound === true || draft.regenerationSuppression?.nextRound === true
       ? { regenerationSuppression: {
         ...(draft.regenerationSuppression?.currentRound === true ? { currentRound: true } : {}),
