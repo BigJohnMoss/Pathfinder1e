@@ -4848,6 +4848,23 @@ export default function Home() {
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
   const rakeDamage = feline?.rake;
+  const plantPreset = flowerForm?.preset;
+  const plantAttackProfile = plantPreset?.attack;
+  const plantAttacks: EquipmentAttack[] = plantPreset && plantAttackProfile ? Array.from({ length: plantAttackProfile.count }, (_, index) => {
+    const bonus = equipmentWeaponBonuses[plantAttackProfile.kind] ?? { attack: 0, damage: 0 };
+    const strength = combat.abilityModifiers.strength;
+    const damageStrength = plantAttackProfile.count === 1 && strength > 0 ? Math.floor(strength * 1.5) : strength;
+    const attackName = `${plantPreset.name} ${plantAttackProfile.kind}${plantAttackProfile.count > 1 ? ` ${index + 1}` : ""}`;
+    return {
+      id: `flower-natural-${plantPreset.id}-${index}`, name: attackName, damage: plantAttackProfile.damage, critical: "×2",
+      attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
+        + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+      damageBonus: damageStrength + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
+      physicalDamageType: plantAttackProfile.kind === "slam" ? "bludgeoning" : "piercing and slashing",
+      naturalReach: plantPreset.reach, cannotBeDisarmed: true,
+      maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
+    };
+  }) : [];
   const ancestralProfile = ancestralWeaponProfile(shamanClassLevel);
   const ancestralAttackBonus = ancestralProfile.masterwork && !ancestralProfile.enhancement ? 1 : 0;
   const ancestralAttacks = heldAncestralWeapon && !gearMelded ? equippedWeaponAttacks([
@@ -4885,7 +4902,7 @@ export default function Home() {
     return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
-    ...(feline ? { naturalReach: feline.reach } : {}),
+    naturalReach: feline?.reach ?? plantPreset?.reach,
     ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
     attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone),
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
@@ -4922,7 +4939,7 @@ export default function Home() {
       physicalDamageType: natural.damageType, naturalReach: natural.reach, cannotBeDisarmed: true,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
-  }) : [])];
+  }) : []), ...plantAttacks];
   const combatAttacks = heavensManifestation || warriorWeapon
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
@@ -5930,6 +5947,9 @@ export default function Home() {
     ] : brineDragon ? [
       { sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: brineDragon.darkvision, source: "Brine Dragon Form" },
       ...(brineDragon.blindsense ? [{ sense: "blindsense", label: "Blindsense", operation: "grant" as const, range: brineDragon.blindsense, source: "Brine Dragon Form" }] : []),
+    ] : plantPreset ? [
+      ...(plantPreset.lowLightVision ? [{ sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Flower’s Form" }] : []),
+      ...(plantPreset.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: plantPreset.darkvision, source: "Flower’s Form" }] : []),
     ] : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
     ...oracleCurse.senses,

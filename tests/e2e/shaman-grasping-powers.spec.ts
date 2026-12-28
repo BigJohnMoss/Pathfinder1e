@@ -93,3 +93,58 @@ test("Flower’s Form gates sizes, changes combat stats, and persists the remain
   await expect(landSpeed).toHaveText("30 ft.");
   await expect(ac).toHaveText("10 / 10 / 10");
 });
+
+test("Flower’s Form presets grant each plant’s natural attacks, senses, and reach at the correct tier", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const form = page.getByRole("region", { name: "Flower’s Form", exact: true });
+  const plant = form.getByRole("combobox", { name: "Plant creature", exact: true });
+  const attack = (name: string) => button(`Roll ${name} attack`);
+  const senses = page.getByRole("region", { name: "Special senses", exact: true });
+  const stats = page.locator(".combat-panel");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-grasping-vine");
+  await level.fill("8");
+  await tab("Actions");
+  await expect(plant.locator("option")).toHaveCount(3);
+  await plant.selectOption("vegepygmy");
+  await button("Assume plant form").click();
+  await expect(senses).toContainText("Darkvision 60 ft.");
+  await expect(senses).toContainText("Low-Light Vision");
+  await expect(attack("Vegepygmy claw 1").locator("xpath=ancestor::article[1]")).toContainText("Damage 1d4");
+  await expect(attack("Vegepygmy claw 2")).toBeEnabled();
+
+  await plant.selectOption("basidirond");
+  await button("Assume plant form").click();
+  await expect(senses).toContainText("Low-Light Vision");
+  await expect(senses).not.toContainText("Tremorsense");
+  await expect(senses).not.toContainText("Darkvision");
+  await expect(attack("Vegepygmy claw 1")).toHaveCount(0);
+  await expect(attack("Basidirond slam").locator("xpath=ancestor::article[1]")).toContainText("Damage 1d8");
+
+  await level.fill("12");
+  await plant.selectOption("shambling-mound");
+  await button("Assume plant form").click();
+  await expect(attack("Shambling mound slam 1").locator("xpath=ancestor::article[1]")).toContainText("10 ft. melee reach");
+  await expect(attack("Shambling mound slam 2")).toBeEnabled();
+  await expect(plant.locator('option[value="treant"]')).toHaveCount(0);
+
+  await level.fill("16");
+  await plant.selectOption("treant");
+  await button("Assume plant form").click();
+  await expect(stats).toContainText("Treant (huge plant)");
+  await expect(attack("Treant slam 1").locator("xpath=ancestor::article[1]")).toContainText("15 ft. melee reach");
+  await expect(attack("Treant slam 2")).toBeEnabled();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(attack("Treant slam 2")).toBeEnabled();
+  await expect(form.getByLabel("Flower’s Form duration")).toContainText("10 rounds remaining");
+  await level.fill("15");
+  await expect(attack("Treant slam 2")).toHaveCount(0);
+});
