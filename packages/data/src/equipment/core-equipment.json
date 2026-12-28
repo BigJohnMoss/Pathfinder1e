@@ -105,11 +105,11 @@
     { "id": "ioun-stone-scarlet-and-blue-sphere", "name": "Ioun stone (scarlet and blue sphere)", "category": "magic", "costGp": 8000, "weight": 0, "iounStone": {"effect": "+2 enhancement bonus to Intelligence, plus ranks in the stone’s associated skill after 24 hours", "abilityEnhancement": "intelligence"} },
     { "id": "ioun-stone-dark-blue-rhomboid", "name": "Ioun stone (dark blue rhomboid)", "category": "magic", "costGp": 10000, "weight": 0, "iounStone": {"effect": "Grants Alertness", "featId": "alertness"} },
     { "id": "ioun-stone-iridescent-spindle", "name": "Ioun stone (iridescent spindle)", "category": "magic", "costGp": 18000, "weight": 0, "iounStone": {"effect": "Sustains the wearer without air", "sustenance": "air"} },
-    { "id": "ioun-stone-pale-lavender-ellipsoid", "name": "Ioun stone (pale lavender ellipsoid)", "category": "magic", "costGp": 20000, "weight": 0, "iounStone": {"effect": "Absorbs spells up to 4th level, with 20 spell levels of capacity"} },
+    { "id": "ioun-stone-pale-lavender-ellipsoid", "name": "Ioun stone (pale lavender ellipsoid)", "category": "magic", "costGp": 20000, "weight": 0, "iounStone": {"effect": "Absorbs spells up to 4th level, with 20 spell levels of capacity", "absorption": { "capacity": 20, "maximumSpellLevel": 4 }} },
     { "id": "ioun-stone-pearly-white-spindle", "name": "Ioun stone (pearly white spindle)", "category": "magic", "costGp": 20000, "weight": 0, "iounStone": {"effect": "Heals 1 HP per 10 minutes from damage taken while worn"} },
     { "id": "ioun-stone-pale-green-prism", "name": "Ioun stone (pale green prism)", "category": "magic", "costGp": 30000, "weight": 0, "iounStone": {"effect": "+1 competence bonus to attack rolls, saving throws, skill checks, and ability checks", "competenceBonus": 1} },
     { "id": "ioun-stone-orange-prism", "name": "Ioun stone (orange prism)", "category": "magic", "costGp": 30000, "weight": 0, "iounStone": {"effect": "+1 caster level", "casterLevelBonus": 1} },
     { "id": "ioun-stone-vibrant-purple-prism", "name": "Ioun stone (vibrant purple prism)", "category": "magic", "costGp": 36000, "weight": 0, "iounStone": {"effect": "Stores up to three spell levels"} },
-    { "id": "ioun-stone-lavender-and-green-ellipsoid", "name": "Ioun stone (lavender and green ellipsoid)", "category": "magic", "costGp": 40000, "weight": 0, "iounStone": {"effect": "Absorbs spells up to 8th level, with 50 spell levels of capacity"} }
+    { "id": "ioun-stone-lavender-and-green-ellipsoid", "name": "Ioun stone (lavender and green ellipsoid)", "category": "magic", "costGp": 40000, "weight": 0, "iounStone": {"effect": "Absorbs spells up to 8th level, with 50 spell levels of capacity", "absorption": { "capacity": 50, "maximumSpellLevel": 8 }} }
   ]
 }
