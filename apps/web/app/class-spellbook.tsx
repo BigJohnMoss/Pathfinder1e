@@ -81,6 +81,7 @@ export function ClassSpellbook({
   preparationBlockReason,
   refreshDayBlocked,
   ritualSpellFailure,
+  deafened,
   onRefreshClassResources,
   activeEffects = [],
   onAddEffect,
@@ -118,6 +119,7 @@ export function ClassSpellbook({
   preparationBlockReason?: string;
   refreshDayBlocked?: boolean;
   ritualSpellFailure?: boolean;
+  deafened?: boolean;
   onRefreshClassResources?: () => void;
   activeEffects?: ActiveEffect[];
   onAddEffect?: (effect: ActiveEffect) => void;
@@ -263,6 +265,7 @@ export function ClassSpellbook({
     onAddEffect={onAddEffect}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     ritualSpellFailure={ritualSpellFailure}
+    deafened={deafened}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}
@@ -286,6 +289,7 @@ export function ClassSpellbook({
     abilityModifiers={calculateAbilityModifiers(abilities)} activeEffects={activeEffects} onAddEffect={onAddEffect} onRemoveEffectByName={onRemoveEffectByName}
     arcaneSpellFailureChance={arcaneSpellFailureChance}
     ritualSpellFailure={ritualSpellFailure}
+    deafened={deafened}
     silentCasting={silentCasting}
     grappleCasting={grappleRules}
     unconsciousFromNonlethal={unconsciousFromNonlethal}

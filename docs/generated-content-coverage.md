@@ -57,7 +57,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Spell lists, slots, and casting | 500 |
 | Selectable progressions and dependent choices | 618 |
 | Combat statistics and proficiencies | 714 |
-| Skills | 519 |
+| Skills | 520 |
 | Feats | 406 |
 | Narrative or uncategorized effects | 2 |
 

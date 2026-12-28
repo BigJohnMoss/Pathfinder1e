@@ -18,6 +18,7 @@ import { SpellDetails } from "./spell-details";
 import { VisionaryDivination, type VisionaryDivinationCast } from "./visionary-divination";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { useRitualSpellFailure } from "./ritual-hex";
+import { useDeafenedSpellFailure } from "./deafened-spell-failure";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -100,6 +101,7 @@ export function Spellbook({
   preparationBlockReason,
   refreshDayBlocked = false,
   ritualSpellFailure = false,
+  deafened = false,
   abilityModifiers = {},
   spellMastery,
   activeEffects = [],
@@ -158,6 +160,7 @@ export function Spellbook({
   preparationBlockReason?: string;
   refreshDayBlocked?: boolean;
   ritualSpellFailure?: boolean;
+  deafened?: boolean;
   abilityModifiers?: Partial<Record<AbilityName, number>>;
   spellMastery?: { limit: number; selectedIds: string[]; catalogue: Spell[]; onChange: (spellIds: string[]) => void };
   activeEffects?: ActiveEffect[];
@@ -193,6 +196,7 @@ export function Spellbook({
   const [arcaneSpellFailureResult, setArcaneSpellFailureResult] = useState("");
   const grapple = useGrappleCasting(grappleCasting);
   const ritualFailure = useRitualSpellFailure(ritualSpellFailure);
+  const deafenedFailure = useDeafenedSpellFailure(deafened && !silentCasting && !["alchemist", "investigator"].includes(classId));
   const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell) && !spellCastRestriction?.(spell);
   useEffect(
     () => setLevelFilter(String(maximumSpellLevel)),
@@ -329,6 +333,7 @@ export function Spellbook({
       });
   };
   const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0) => {
+    deafenedFailure.clear();
     const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
@@ -336,7 +341,7 @@ export function Spellbook({
       setArcaneSpellFailureResult("");
       return false;
     }
-    if (!ritualFailure.resolve(spell.name)) {
+    if (!ritualFailure.resolve(spell.name) || !deafenedFailure.resolve(spell)) {
       setArcaneSpellFailureResult("");
       return false;
     }
@@ -557,6 +562,7 @@ export function Spellbook({
       {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
       {grapple.controls}
       {ritualFailure.feedback}
+      {deafenedFailure.feedback}
       {spellMastery && (
         <section className="archetype-spell-controls spell-mastery-controls" aria-label="Spell Mastery">
           <div>

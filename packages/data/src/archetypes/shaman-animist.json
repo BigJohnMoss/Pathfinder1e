@@ -6,8 +6,8 @@
   "replacesText": "Spirit Magic Spells; 2nd, 8th, 10th, 12th, and 18th-level Hexes; Manifestation",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Animist Spirit Magic replaces the primary list and shares slots with wandering magic. Stone Tell represents the listed 6th-level Speak with Stone. Wrangle Condition tracks checks, automatic removals, transfers, expiration, and penalties. Supported weapon attacks, maneuvers, spells, Wrangle Condition, and Exorcism enforce transferred action restrictions.",
-    "Exorcism tracks the possessing entity’s save, immunity and target wards. Dominate Spirit shares its use pool between creature and object possession. Contact with the Spirit World tracks rounds and identifies ghost-touch attacks. Etherealness, Ethereal Jaunt and Astral Projection use the standard spell-like ability controls. Resolve sensory exceptions, other actions, possession, ethereal movement, and astral projection at the table."
+    "Animist Spirit Magic replaces the primary list and shares slots with wandering magic. Stone Tell represents the listed 6th-level Speak with Stone. Wrangle Condition tracks checks, automatic removals, transfers, expiration, penalties, and supported action restrictions. Blinded attacks use total concealment, sensory Perception checks can fail automatically, and deafened verbal spellcasting checks its failure chance.",
+    "Exorcism tracks the possessing entity’s save, immunity and target wards. Dominate Spirit shares its use pool between creature and object possession. Contact with the Spirit World tracks rounds and identifies ghost-touch attacks. Etherealness, Ethereal Jaunt and Astral Projection use the standard spell-like ability controls. Resolve physical placement, possession, ethereal movement, and astral projection at the table."
   ],
   "replacements": [
     {

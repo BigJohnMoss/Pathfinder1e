@@ -39,6 +39,7 @@ export function transferredConditionPenalties(effects: ActiveEffect[]) {
     blinded,
     castingRestriction,
     checkPenalty,
+    deafened,
     deniesDexterity: blinded || stunned || paralyzed,
     fullRoundRestriction: actionRestriction ?? (staggered ? "While staggered, you cannot take a full-round action." : undefined),
     initiativePenalty: checkPenalty - (deafened ? 4 : 0),

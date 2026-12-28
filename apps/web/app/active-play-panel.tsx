@@ -175,7 +175,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction, conditionFullRoundRestriction, conditionPreventsCharge = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction, conditionFullRoundRestriction, conditionPreventsCharge = false, conditionSenses, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -184,6 +184,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   conditionActionRestriction?: string;
   conditionFullRoundRestriction?: string;
   conditionPreventsCharge?: boolean;
+  conditionSenses?: { blinded: boolean; deafened: boolean; canMove: boolean };
   grappleCondition?: GrappleCondition;
   grabHold?: GrabHold;
   onGrabHoldChange?: (hold: GrabHold | undefined) => void;
@@ -408,6 +409,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [neckbreakerLarger, setNeckbreakerLarger] = useState(false);
   const [neckbreakerTarget, setNeckbreakerTarget] = useState<NeckbreakerTarget>({ ability: "Strength", score: 10, immune: false });
   const [selectedSkill, setSelectedSkill] = useState(skills[0]?.id ?? "");
+  const [perceptionMode, setPerceptionMode] = useState("general");
   const selfSkillChecks = conditionalSkillModifiers.filter(({ selfCheck }) => selfCheck?.skill === selectedSkill);
   const [craftingSkillId, setCraftingSkillId] = useState(skills.find((skill) => skill.id.toLowerCase() === "spellcraft")?.id ?? skills[0]?.id ?? "");
   const [craftingSpellSchool, setCraftingSpellSchool] = useState("");
@@ -437,16 +439,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     type="number" min="0" max="999" value={targetDistance} onChange={(event) =>
       setTargetDistance(Math.max(0, Math.min(999, Number(event.target.value) || 0)))} /> ft.</label>;
   const [targetConcealment, setTargetConcealment] = useState<AttackConcealment>("none");
+  const blinded = Boolean(conditionSenses?.blinded);
+  const sensoryPerception = selectedSkill === "Perception" && (blinded || conditionSenses?.deafened);
   const [visualConcealment, setVisualConcealment] = useState(false);
   const trackConcealment = Boolean(precisionDamageRules.length || attackVision);
   const attackConcealment = (attack: EquipmentAttack) => resolveAttackConcealment(
-    trackConcealment ? targetConcealment : "none",
+    blinded ? "total" : trackConcealment ? targetConcealment : "none",
     {
       melee: attack.range === undefined,
       feats: attackVision?.feats,
       precisionThroughTotal: attackVision?.precisionThroughTotal,
       bypass: Boolean((attackVision?.blindsightRange && targetDistance <= attackVision.blindsightRange)
-        || (visualConcealment && attackVision?.trueSeeingRange && targetDistance <= attackVision.trueSeeingRange)),
+        || (!blinded && visualConcealment && attackVision?.trueSeeingRange && targetDistance <= attackVision.trueSeeingRange)),
     },
   );
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
@@ -2392,14 +2396,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         </>}
       </fieldset>}
       {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
-      {trackConcealment && <label>Target concealment
+      {blinded && <p className="hint">While blinded, treat opponents as having total concealment.</p>}
+      {trackConcealment && !blinded && <label>Target concealment
         <select value={targetConcealment} onChange={(event) => setTargetConcealment(event.target.value as AttackConcealment)}>
           <option value="none">None</option>
           <option value="partial">Concealment (20%)</option>
           <option value="total">Total concealment (50%)</option>
         </select>
       </label>}
-      {attackVision?.trueSeeingRange && targetConcealment !== "none" && <label className="attack-damage-toggle">
+      {attackVision?.trueSeeingRange && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={visualConcealment} onChange={(event) => setVisualConcealment(event.target.checked)} />
         Concealment comes from darkness, invisibility, blur, displacement, or an illusion
       </label>}
@@ -2625,8 +2630,30 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </div>}
       <div className="skill-roll">
         <label>Skill<select aria-label="Skill to roll" value={selectedSkill} onChange={event => setSelectedSkill(event.target.value)}>{skills.map(skill => <option key={skill.id} value={skill.id}>{skill.name} ({skill.modifier >= 0 ? "+" : ""}{skill.modifier})</option>)}</select></label>
-        <button type="button" disabled={!selectedSkill || Boolean(concealedRewind)} onClick={() => { const skill = skills.find(item => item.id === selectedSkill); if (skill) rollCheck(skill, "skill"); }}>Roll selected skill</button>
+        {sensoryPerception && <label>Perception context<select value={perceptionMode} onChange={(event) => setPerceptionMode(event.target.value)}>
+          <option value="general">General</option>
+          <option value="sight">Relies on sight</option>
+          <option value="sound">Relies on hearing</option>
+          <option value="opposed">Opposed check</option>
+        </select></label>}
+        <button type="button" disabled={!selectedSkill || Boolean(concealedRewind)} onClick={() => {
+          const skill = skills.find((item) => item.id === selectedSkill);
+          if (!skill) return;
+          if (sensoryPerception && ((perceptionMode === "sight" && blinded) || (perceptionMode === "sound" && conditionSenses?.deafened))) {
+            recordRoll({ label: "Perception check", formula: "Automatic failure", rolls: [], total: 0,
+              verdict: perceptionMode === "sight" ? "This check requires sight." : "This check requires hearing." });
+            return;
+          }
+          const opposedPenalty = sensoryPerception && perceptionMode === "opposed" ? -4 * (Number(blinded) + Number(Boolean(conditionSenses?.deafened))) : 0;
+          rollCheck({ ...skill, modifier: skill.modifier + opposedPenalty }, "skill");
+        }}>Roll selected skill</button>
       </div>
+      {blinded && acrobatics && <div className="skill-roll">
+        <p>Moving faster than half speed while blinded requires a DC 10 Acrobatics check.</p>
+        <button type="button" disabled={!conditionSenses?.canMove || Boolean(concealedRewind)} onClick={() => rollCheck({
+          ...acrobatics, name: "Blinded movement Acrobatics",
+        }, "skill", false, (result) => result.total >= 10 ? "Success against DC 10. Move faster than half speed." : "Failure against DC 10. You fall prone.")}>Check faster movement while blinded</button>
+      </div>}
       {movementAcrobatics && acrobatics && <AcrobaticsMovement {...movementAcrobatics} ranks={acrobatics.ranks ?? 0}
         modifier={acrobaticsMovementModifier} onRoll={({ dc, throughSpace, action }) => {
           const result = rollD20Check(acrobaticsMovementModifier);

@@ -4467,11 +4467,13 @@ export default function Home() {
       return brineRestriction ? brineSpellBlockReason(spell, divine, eschew) : undefined;
     };
   };
+  const deafenedCastingFor = (entry: CharacterClass) => animistConditions.deafened && spellcastingTradition(entry) !== "psychic";
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
+      deafened={deafenedCastingFor(characterClass)}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
@@ -4506,6 +4508,7 @@ export default function Home() {
       key={characterClass.id}
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
+      deafened={deafenedCastingFor(characterClass)}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
@@ -4556,6 +4559,7 @@ export default function Home() {
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
+        deafened={deafenedCastingFor(secondaryCharacterClass)}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
@@ -4592,6 +4596,7 @@ export default function Home() {
         key={secondaryCharacterClass.id}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
+        deafened={deafenedCastingFor(secondaryCharacterClass)}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
@@ -4658,6 +4663,7 @@ export default function Home() {
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
+        deafened={deafenedCastingFor(extraActiveClass)}
         spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
@@ -6405,6 +6411,7 @@ export default function Home() {
                 conditionActionRestriction={animistConditions.actionRestriction}
                 conditionFullRoundRestriction={animistConditions.fullRoundRestriction}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
+                conditionSenses={{ blinded: animistConditions.blinded, deafened: animistConditions.deafened, canMove: landSpeed.speed > 0 && !grappled && !pinned }}
                 grappleCondition={grappleCondition}
                 grabHold={grabHold}
                 onGrabHoldChange={setGrabHold}
@@ -7033,6 +7040,7 @@ export default function Home() {
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)}
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
+                  deafened={deafenedCastingFor(spiritShaman)}
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   ritualSpellFailure={ritualSpellFailure}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
