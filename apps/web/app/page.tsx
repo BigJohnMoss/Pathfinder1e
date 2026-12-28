@@ -25,7 +25,7 @@ import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
-import { deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, spiritHexPassives, unswornAnimalBonusId, unswornBondIds, unswornBondsForPreparation, unswornMinorHexOptions, unswornMinorHexSlots, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { activeShamanHexIds, deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, shamanWitchHexChoiceId, shamanWitchHexChoiceKey, shamanWitchHexOptions, spiritHexPassives, unswornAnimalBonusId, unswornBondIds, unswornBondsForPreparation, unswornMinorHexOptions, unswornMinorHexSlots, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
 import { bondedHexFeatureId, bondedSpiritFeatureId, normalizeSpiritGuideChoices, oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
@@ -882,8 +882,7 @@ export default function Home() {
   const hasRitualHex = shamanClassLevel > 0 && (selectedFeatIds.includes("ritual-hex")
     || spiritShaman?.features.some(({ grantedFeatId, level }) => grantedFeatId === "ritual-hex" && level <= shamanClassLevel));
   const ritualHex = ritualHexState(activeEffects);
-  const normalShamanHexIds = new Set(spiritShaman?.features.filter(({ level, optionGroupId }) =>
-    optionGroupId === "shaman-hexes" && level <= shamanClassLevel).map(({ id }) => selectedOptions[id]));
+  const normalShamanHexIds = new Set(activeShamanHexIds(spiritShaman, shamanClassLevel, selectedOptions));
   const eligibleRitualHexes = hasRitualHex ? shamanHexes.filter((hex) => !normalShamanHexIds.has(hex.id)
     && shamanHexEligible(hex, spiritShaman, shamanClassLevel, selectedShamanSpirits, false, normalShamanHexIds))
     .sort((left, right) => left.name.localeCompare(right.name)) : [];
@@ -3048,7 +3047,9 @@ export default function Home() {
               shamanHexSpiritIds?.includes(selectedOptions[bondedSpiritFeatureId]))
         : featureClassId === "shaman" && feature.optionGroupId === "shaman-hexes"
           ? (baseOptions as CharacterOption[]).filter((option) =>
-              shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex", priorShamanHexIds) &&
+              shamanHexEligible(option, spiritShaman, shamanClassLevel, selectedShamanSpirits, feature.progressionKey === "shaman-wandering-hex", priorShamanHexIds)
+              && (option.id !== "shaman-hex-chant" || !normalShamanHexIds.has("hex-cackle")
+                || selectedOptions[shamanWitchHexChoiceId(feature.id)] === "hex-cackle") &&
               (option.repeatable || selectedOptions[feature.id] === option.id || !effectiveSelectedOptionIds.includes(option.id)))
         : feature.progressionKey === "shaman-wandering-spirit"
           ? baseOptions.filter(({ id }) => id !== selectedOptions["shaman-spirit-1"] ||
@@ -3089,6 +3090,11 @@ export default function Home() {
     );
     const levelAwareOptions = eligibleOptions.map((option) => {
       const richOption = option;
+      if (featureClassId === "shaman" && option.id === "shaman-hex-witch") {
+        const borrowed = shamanWitchHexOptions(shamanClassLevel, shamanHexes, witchHexes, normalShamanHexIds.has("shaman-hex-chant"));
+        return { ...option, choice: { key: shamanWitchHexChoiceKey, label: "Borrowed hex",
+          options: borrowed.map(({ id, name }) => ({ id, name })).sort((left, right) => left.name.localeCompare(right.name)) } };
+      }
       if (featureCharacterClass?.optionClassSkillExclusions?.includes(feature.optionGroupId!) || richOption.mysterySpells) {
         const mysterySpells = richOption.mysterySpells?.filter((spell) => !featureCharacterClass?.bonusSpellReplacementClassLevels?.includes(spell.oracleLevel));
         return {

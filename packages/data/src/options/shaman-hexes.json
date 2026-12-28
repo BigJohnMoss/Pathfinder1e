@@ -120,7 +120,7 @@
     {
       "id": "shaman-hex-chant",
       "name": "Chant",
-      "benefit": "Extend nearby Charm, Evil Eye, Fortune, Fury, and Misfortune hexes."
+      "benefit": "Extend nearby Charm, Evil Eye, Fortune, Fury, and Misfortune hexes. A Shaman can choose either Chant or Cackle."
     },
     {
       "id": "shaman-hex-charm",
@@ -188,7 +188,7 @@
     {
       "id": "shaman-hex-witch",
       "name": "Witch Hex",
-      "benefit": "Select an eligible Witch hex."
+      "benefit": "Choose a basic Witch hex with a different name from the Shaman’s hexes. Use Shaman level and Wisdom."
     },
     {
       "id": "shaman-spirit-hex-battle-master",

@@ -11,6 +11,11 @@ const minorHexPrefix = "unsworn-minor-hex-";
 const pendingMinorHexPrefix = "unsworn-pending-minor-hex-";
 const benefactorHexFeatureId = "shaman-benefactor-benefactor-hexes-1";
 const primalWardenHexFeatureId = "shaman-primal-warden-hexes-4";
+const chantId = "shaman-hex-chant";
+const cackleId = "hex-cackle";
+const witchHexId = "shaman-hex-witch";
+export const shamanWitchHexChoiceKey = "borrowed-hex";
+export const shamanWitchHexChoiceId = (slotId) => `${slotId}-${shamanWitchHexChoiceKey}`;
 const primalWardenProhibitedHexes = new Set(["shaman-hex-chant", "shaman-hex-evil-eye", "shaman-hex-misfortune", "shaman-hex-witch"]);
 export const deepSpiritFeatureId = "shaman-deep-shaman-deep-spirit-1";
 export const wavesSpiritId = "shaman-spirit-waves";
@@ -53,7 +58,7 @@ export function shamanHexMatchesSpirit(option, spirits, wanderingHex) {
 }
 
 export function shamanHexEligible(option, shaman, classLevel, spirits, wanderingHex, priorHexIds) {
-  if ((option.minimumLevel ?? 2) > classLevel) return false;
+  if ((option.minimumLevel ?? 2) > classLevel || (option.id === chantId && priorHexIds?.has(cackleId))) return false;
   if (option.shamanHexRequiresOptionId && !priorHexIds?.has(option.shamanHexRequiresOptionId)) return false;
   if (option.shamanHexArchetypeFeatureId)
     return (!wanderingHex || option.shamanHexCanWander === true) &&
@@ -84,6 +89,28 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
     taken.add(option.id);
   }
   return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !storedHexIds.includes(id) || valid.has(id)));
+}
+
+export function shamanWitchHexOptions(classLevel, shamanHexes, witchHexes, hasChant) {
+  const shamanNames = new Set(shamanHexes.map(({ name }) => name.toLowerCase()));
+  return witchHexes.filter(({ id, name, minimumLevel }) => id.startsWith("hex-") && minimumLevel <= classLevel
+    && !shamanNames.has(name.toLowerCase()) && !(hasChant && id === cackleId));
+}
+
+function normalizeShamanWitchHex(shaman, classLevel, selectedOptions, shamanHexes, witchHexes) {
+  const slots = (shaman?.features ?? []).filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel);
+  const borrowed = slots.find(({ id }) => selectedOptions[id] === witchHexId);
+  const key = borrowed && shamanWitchHexChoiceId(borrowed.id);
+  const hasChant = slots.some(({ id }) => selectedOptions[id] === chantId);
+  const keep = key && shamanWitchHexOptions(classLevel, shamanHexes, witchHexes, hasChant)
+    .some(({ id }) => id === selectedOptions[key]);
+  return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) =>
+    !id.startsWith("shaman-") || !id.endsWith(`-${shamanWitchHexChoiceKey}`) || keep && id === key));
+}
+
+export function minorHexesConflict(left, right) {
+  return Boolean(left && right && (left.name.toLowerCase() === right.name.toLowerCase()
+    || left.id === chantId && right.id === cackleId || left.id === cackleId && right.id === chantId));
 }
 
 export function unswornMinorHexSlots(shaman, classLevel) {
@@ -132,24 +159,39 @@ function normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, shamanH
   const minorChoiceIds = Object.keys(selectedOptions).filter((id) => id.startsWith(minorHexPrefix) || id.startsWith(pendingMinorHexPrefix));
   if (!minorChoiceIds.length) return selectedOptions;
   const slots = unswornMinorHexSlots(shaman, classLevel);
-  const allowed = new Set(unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes).map(({ id }) => id));
+  const allowed = new Map(unswornMinorHexOptions(shaman, classLevel, selectedOptions, shamanHexes, witchHexes).map((hex) => [hex.id, hex]));
   const projected = unswornBondsForPreparation(shaman, classLevel, selectedOptions);
-  const pendingAllowed = new Set(unswornMinorHexOptions(shaman, classLevel, projected, shamanHexes, witchHexes).map(({ id }) => id));
+  const pendingAllowed = new Map(unswornMinorHexOptions(shaman, classLevel, projected, shamanHexes, witchHexes).map((hex) => [hex.id, hex]));
   const current = Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !minorChoiceIds.includes(id)));
-  const active = new Set();
-  const next = new Set();
+  const active = [];
+  const pending = new Map();
   for (const { id, pendingId } of slots) {
-    const activeHex = selectedOptions[id];
-    if (allowed.has(activeHex) && !active.has(activeHex)) {
-      current[id] = activeHex;
-      active.add(activeHex);
+    const activeHex = allowed.get(selectedOptions[id]);
+    if (activeHex && !active.some((chosen) => minorHexesConflict(activeHex, chosen))) {
+      current[id] = activeHex.id;
+      active.push(activeHex);
     }
-    const pending = selectedOptions[pendingId];
-    if (pendingAllowed.has(pending) && !next.has(pending) && !slots.some((slot) => slot.id !== id && selectedOptions[slot.id] === pending)) {
-      current[pendingId] = pending;
-      next.add(pending);
-    }
+    const pendingHex = pendingAllowed.get(selectedOptions[pendingId]);
+    if (pendingHex) pending.set(pendingId, pendingHex);
   }
+  // An invalid queued replacement falls back to its active hex. Recheck earlier
+  // slots so the final projected preparation remains legal after that fallback.
+  let removed;
+  do {
+    removed = false;
+    for (const { id, pendingId, level } of slots) {
+      const proposed = pending.get(pendingId);
+      if (!proposed || !slots.some((other) => {
+        if (other.id === id) return false;
+        const queued = pending.get(other.pendingId);
+        return queued ? other.level < level && minorHexesConflict(proposed, queued)
+          : minorHexesConflict(proposed, pendingAllowed.get(current[other.id]));
+      })) continue;
+      pending.delete(pendingId);
+      removed = true;
+    }
+  } while (removed);
+  for (const [id, hex] of pending) current[id] = hex.id;
   return current;
 }
 
@@ -166,22 +208,30 @@ export function normalizeShamanChoices(shaman, classLevel, selectedOptions, hexe
     selectedOptions = choices;
   }
   selectedOptions = normalizeUnswornMinorHexes(shaman, classLevel, selectedOptions, hexes, witchHexes);
-  if (!classLevel || !shaman?.features.some(({ id }) => id === deepSpiritFeatureId))
-    return normalizeShamanHexChoices(shaman, classLevel, selectedOptions, hexes);
+  if (!classLevel || !shaman?.features.some(({ id }) => id === deepSpiritFeatureId)) {
+    const normalized = normalizeShamanHexChoices(shaman, classLevel, selectedOptions, hexes);
+    return normalizeShamanWitchHex(shaman, classLevel, normalized, hexes, witchHexes);
+  }
   const choices = { ...selectedOptions, "shaman-spirit-1": wavesSpiritId };
   if (!deepShamanAnimalIds.has(choices["shaman-spirit-animal-1"])) delete choices["shaman-spirit-animal-1"];
   for (const id of ["shaman-wandering-spirit-4", visionaryWanderingSpiritId]) {
     if (choices[id] === wavesSpiritId) delete choices[id];
   }
-  return normalizeShamanHexChoices(shaman, classLevel, choices, hexes);
+  const normalized = normalizeShamanHexChoices(shaman, classLevel, choices, hexes);
+  return normalizeShamanWitchHex(shaman, classLevel, normalized, hexes, witchHexes);
+}
+
+export function activeShamanHexIds(shaman, classLevel, selectedOptions) {
+  const active = (shaman?.features ?? [])
+    .filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel)
+    .flatMap(({ id }) => selectedOptions[id] === witchHexId
+      ? [witchHexId, selectedOptions[shamanWitchHexChoiceId(id)]] : [selectedOptions[id]]);
+  const minor = unswornMinorHexSlots(shaman, classLevel).map(({ id }) => selectedOptions[id]);
+  return [...active, ...minor].filter(Boolean);
 }
 
 export function shamanPassiveHexes(shaman, classLevel, selectedOptions, additionalHexId) {
-  const active = (shaman?.features ?? [])
-    .filter(({ optionGroupId, level }) => optionGroupId === "shaman-hexes" && level <= classLevel)
-    .map(({ id }) => selectedOptions[id]);
-  const minor = unswornMinorHexSlots(shaman, classLevel).map(({ id }) => selectedOptions[id]);
-  active.push(...minor);
+  const active = activeShamanHexIds(shaman, classLevel, selectedOptions);
   return spiritHexPassives(additionalHexId ? [...active, additionalHexId] : active, classLevel);
 }
 
