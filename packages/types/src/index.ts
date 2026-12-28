@@ -126,11 +126,13 @@ export interface CharacterDraftV1 {
     enhancementBonus?: number;
     broken?: boolean;
     absorptionExpended?: number[];
+    iounSkillTraining?: Array<IounSkillTraining | null>;
   }>;
   coins: { cp: number; sp: number; gp: number; pp: number };
 }
 
 export type CharacterDraft = CharacterDraftV1;
+export type IounSkillTraining = { skill: string; wornForDay?: true };
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
 export type GrabHold = "normal" | "one-limb";
 export type QuiveringPalmMark = { targetName: string; daysRemaining: number };

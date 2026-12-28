@@ -865,7 +865,7 @@ for (const url of await jsonFiles("equipment/")) {
     if(typeof item.name!=="string"||!item.name.trim()||!["armor","shield","weapon","gear","magic"].includes(item.category)) errors.push(`${file}:${item.id??"unknown"} has invalid identity or category`);
     if(typeof item.costGp!=="number"||item.costGp<0||typeof item.weight!=="number"||item.weight<0) errors.push(`${file}:${item.id??"unknown"} has invalid cost or weight`);
     if (item.iounStone !== undefined) {
-      const { effect, abilityEnhancement, armorClassInsight, featId, casterLevelBonus, competenceBonus, sustenance, absorption } = item.iounStone ?? {};
+      const { effect, abilityEnhancement, armorClassInsight, featId, casterLevelBonus, competenceBonus, sustenance, absorption, associatedSkill } = item.iounStone ?? {};
       if (item.category !== "magic" || typeof effect !== "string" || !effect.trim() ||
         (abilityEnhancement !== undefined && !abilities.has(abilityEnhancement)) ||
         (armorClassInsight !== undefined && (!Number.isInteger(armorClassInsight) || armorClassInsight <= 0)) ||
@@ -873,6 +873,7 @@ for (const url of await jsonFiles("equipment/")) {
         (casterLevelBonus !== undefined && (!Number.isInteger(casterLevelBonus) || casterLevelBonus <= 0)) ||
         (competenceBonus !== undefined && (!Number.isInteger(competenceBonus) || competenceBonus <= 0)) ||
         (sustenance !== undefined && !["food-and-water", "air"].includes(sustenance)) ||
+        (associatedSkill !== undefined && (associatedSkill !== true || abilityEnhancement !== "intelligence")) ||
         (absorption !== undefined && (!absorption || !Number.isInteger(absorption.capacity) || absorption.capacity < 1 || absorption.capacity > 999 ||
           !Number.isInteger(absorption.maximumSpellLevel) || absorption.maximumSpellLevel < 1 || absorption.maximumSpellLevel > 9))) errors.push(`${file}:${item.id} has invalid ioun stone rules`);
     }

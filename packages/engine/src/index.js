@@ -1437,6 +1437,10 @@ export function normalizeCharacterDraft(
               absorptionExpended: entry.absorptionExpended.slice(0, Math.min(999, entry.quantity))
                 .map((used) => Number.isInteger(used) ? Math.max(0, Math.min(999, used)) : 0),
             } : {}),
+            ...(Array.isArray(entry.iounSkillTraining) ? {
+              iounSkillTraining: entry.iounSkillTraining.slice(0, Math.min(999, entry.quantity))
+                .map((training) => normalizeIounSkillTraining(training) ?? null),
+            } : {}),
             ...(Number.isInteger(entry.enhancementBonus) &&
             entry.enhancementBonus > 0
               ? { enhancementBonus: Math.min(5, entry.enhancementBonus) }
@@ -3287,6 +3291,12 @@ function prerequisiteMet(prerequisite, context) {
 function assertLevel(level) {
   if (!Number.isInteger(level) || level < 1 || level > 20)
     throw new RangeError("Level must be an integer from 1 to 20.");
+}
+
+export function normalizeIounSkillTraining(value) {
+  const skill = typeof value?.skill === "string" ? value.skill.trim().slice(0, 100) : "";
+  if (!skill) return;
+  return { skill, ...(value.wornForDay === true ? { wornForDay: true } : {}) };
 }
 
 function isRankRecord(value) {
