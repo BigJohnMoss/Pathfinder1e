@@ -1917,7 +1917,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const seen = new Set<string>();
     onEffectsChange((current) => [...current, {
       id: dazzlingDisplaySpentId, name: "Dazzling Display full-round action spent", target: "self",
-      roundsRemaining: 1, bonus: 0,
+      roundsRemaining: 1, bonus: 0, description: "Dazzling Display was used this round.",
     }]);
     rollCheck({ ...intimidate, name: label + " Intimidate" }, "skill", false, (roll) => {
       const updates: ActiveEffect[] = [];

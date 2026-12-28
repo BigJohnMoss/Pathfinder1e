@@ -80,6 +80,7 @@ import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
+import { ShamanWings, shamanWingsEffectId, shamanWingsFeatherFallId, shamanWingsMinutesId, shamanWingsPositionId } from "./shaman-wings";
 import { dazzlingRetryPrefix } from "./dramatic-slam-controls";
 import { SilkstringSnare } from "./silkstring-snare";
 import { TonguesHex, unswornTonguesEffectId, unswornTonguesUsedId, witchTonguesEffectId, witchTonguesUsedId } from "./unsworn-tongues";
@@ -890,6 +891,11 @@ export default function Home() {
     .sort((left, right) => left.name.localeCompare(right.name)) : [];
   const activeRitualHexId = eligibleRitualHexes.some(({ id }) => id === ritualHex.grantedId) ? ritualHex.grantedId : undefined;
   const ritualSpellFailure = ritualHex.hiddenFailure || ritualHex.revealedFailure;
+  const hasWings = normalShamanHexIds.has("shaman-hex-wings") || activeRitualHexId === "shaman-hex-wings";
+  const improvedWings = normalShamanHexIds.has("shaman-hex-wings-improved") || activeRitualHexId === "shaman-hex-wings-improved";
+  const wings = hasWings ? activeEffects.find(({ id }) => id === shamanWingsEffectId) : undefined;
+  const wingsFeatherFall = activeEffects.find(({ id }) => id === shamanWingsFeatherFallId);
+  const wingsPosition = selectedOptions[shamanWingsPositionId] ?? "";
   const pastScrolls = useMemo(() => nameKeeper ? pathfindersPastScrolls(shamanClassLevel, selectedOptions, pathfinderMysteries) : undefined,
     [nameKeeper, selectedOptions, shamanClassLevel]);
   const pastSwords = nameKeeper && shamanClassLevel >= 4 && selectedOptions[pastPathfinderFocusId] === "swords";
@@ -2221,6 +2227,9 @@ export default function Home() {
     ? grappled || pinned ? 0 : conditionAdjustedSpeed(baseFlightHexSpeed + (hasteActive ? hasteMovementBonus(baseFlightHexSpeed) : 0))
     : undefined;
   const flightHexSkillBonus = Math.max(0, ...activeFlightHexes.map(({ bonus }) => bonus));
+  const wingFlySpeed = wings && shamanClassLevel >= 7
+    ? grappled || pinned || equipmentLoad === "overloaded" ? 0 : conditionAdjustedSpeed(30 + (hasteActive ? hasteMovementBonus(30) : 0))
+    : undefined;
   const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
@@ -2731,6 +2740,7 @@ export default function Home() {
     const focusIncrease = pastScrolls?.focusedSkills.has(skill.name) ? pastFocusBonus - permanentFocusBonus : 0;
     const racialBonus = effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0);
     const flightSwimBonus = skill.name === "Swim" && (shamanPassives.flight || witchFlight) ? Math.max(racialBonus, 4) - racialBonus : 0;
+    const wingFlyPenalty = skill.name === "Fly" && !flightHexSpeed && wingFlySpeed && !improvedWings ? -4 : 0;
     const cauldronInsightBonus = skill.name === "Craft (alchemy)" && cauldronActive ? 4 : 0;
     return {
       ...skill,
@@ -2744,7 +2754,7 @@ export default function Home() {
         result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
-        racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
+        racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + wingFlyPenalty + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
@@ -4372,7 +4382,7 @@ export default function Home() {
     <UnswornWanderingPreparation classLevel={shamanClassLevel} spirits={spiritOptions}
       active={selectedOptions} next={unswornOptionsForTomorrow} onChange={setUnswornPreparationChoice} />
     <UnswornMinorSpirits slots={minorSpiritSlots}
-      options={unswornMinorHexOptions(spiritShaman, shamanClassLevel, unswornOptionsForTomorrow, shamanHexes, witchHexes)}
+      options={unswornMinorHexOptions(spiritShaman, shamanClassLevel, unswornOptionsForTomorrow, shamanHexes, witchHexes, true)}
       activeOptions={unswornMinorHexOptions(spiritShaman, shamanClassLevel, selectedOptions, shamanHexes, witchHexes)}
       selected={selectedOptions} casterLevel={shamanClassLevel}
       saveDc={10 + Math.floor(shamanClassLevel / 2) + combat.abilityModifiers.wisdom}
@@ -4406,11 +4416,12 @@ export default function Home() {
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(benefactorBoonPrefix)
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
         && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !id.startsWith(flightHexIds.Shaman.prefix)
-        && !id.startsWith(dazzlingRetryPrefix)));
+        && !id.startsWith(dazzlingRetryPrefix) && id !== shamanWingsEffectId && id !== shamanWingsFeatherFallId));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
           && id !== flightHexIds.Shaman.minutesUsed && id !== flightHexIds.Shaman.levitateUsed
+          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
@@ -5115,7 +5126,14 @@ export default function Home() {
     damageBonus: attack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
     maneuverModifier: (attack.maneuverModifier ?? 0) + meleeAttackModifier + ancestralAttackBonus,
   })) : [];
-  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...equippedWeaponAttacks(
+  const wingAttacks: EquipmentAttack[] = wings ? [{
+    id: "shaman-wings-natural", name: "Wings", damage: combatManeuverSize(combatSize).effectiveSize === "small" ? "1d2" : "1d3",
+    critical: "×2", physicalDamageType: "bludgeoning", cannotBeDisarmed: true,
+    attack: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
+      - (maneuverFeatIds.has("multiattack") ? 2 : 5) + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+    damageBonus: Math.floor(combat.abilityModifiers.strength / 2) + selectedArchetypeCombatBonuses.damageRolls,
+  }] : [];
+  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...wingAttacks, ...equippedWeaponAttacks(
     effectiveInventory,
     combat.baseAttackBonus,
     combat.abilityModifiers.strength,
@@ -6533,7 +6551,7 @@ export default function Home() {
                 combat={combat}
                 climbSpeed={climbSpeed}
                 swimSpeed={swimSpeed}
-                flySpeed={flightHexSpeed}
+                flySpeed={flightHexSpeed === undefined && wingFlySpeed === undefined ? undefined : Math.max(flightHexSpeed ?? 0, wingFlySpeed ?? 0)}
                 burrowSpeed={burrowSpeed}
                 creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
                   : stoneSelf ? "Outsider (native, earth)" : undefined}
@@ -6820,7 +6838,13 @@ export default function Home() {
                   refresh: () => setStunningFistUsed(0),
                 } : undefined}
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
-                onAdvanceRound={() => advanceSpindleRecovery(1)}
+                onAdvanceRound={() => {
+                  advanceSpindleRecovery(1);
+                  if (wingsPosition === "airborne" && !flightHexSpeed
+                    && (!wingFlySpeed || !improvedWings || (wings?.roundsRemaining ?? 0) <= 1)) {
+                    setSelectedOptions((current) => ({ ...current, [shamanWingsPositionId]: "falling" }));
+                  }
+                }}
                 ghostTouchGrappleDc={inescapableGrasp && monkClassLevel >= 17 ? 10 + Math.floor(monkClassLevel / 2) + combat.abilityModifiers.wisdom : undefined}
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,
@@ -7070,6 +7094,31 @@ export default function Home() {
               {(normalShamanHexIds.has("shaman-hex-silkstring-snare") || activeRitualHexId === "shaman-hex-silkstring-snare") &&
                 <SilkstringSnare level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
                   restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {(hasWings || wingsPosition || wingsFeatherFall) &&
+                <ShamanWings level={shamanClassLevel} improved={improvedWings}
+                  used={recordedDailyUses(selectedOptions[shamanWingsMinutesId])} effect={wings} featherFall={wingsFeatherFall}
+                  speed={wingFlySpeed} position={wingsPosition}
+                  restriction={!hasWings ? "Wings hex unavailable." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                  onGrow={(minutes) => {
+                    setSelectedOptions((current) => ({ ...current,
+                      [shamanWingsMinutesId]: String(recordedDailyUses(current[shamanWingsMinutesId]) + minutes) }));
+                    addActiveEffect({ id: shamanWingsEffectId, name: "Shaman Wings", target: "self", bonus: 0,
+                      roundsRemaining: minutes * 10, description: "Your wings are grown and grant a secondary natural attack." });
+                  }}
+                  onEnd={() => {
+                    setActiveEffects((current) => current.filter(({ id }) => id !== shamanWingsEffectId));
+                    if (wingsPosition === "airborne" && !flightHexSpeed)
+                      setSelectedOptions((current) => ({ ...current, [shamanWingsPositionId]: "falling" }));
+                  }}
+                  onFeatherFall={() => {
+                    setSelectedOptions((current) => ({ ...current, [shamanWingsPositionId]: "falling" }));
+                    addActiveEffect({ id: shamanWingsFeatherFallId, name: "Wings Feather Fall", target: "self", bonus: 0,
+                      roundsRemaining: spellCasterLevel("shaman", shamanCastingLevel), description: "Descend up to 60 feet per round and land safely." });
+                  }}
+                  onPosition={(position) => {
+                    setSelectedOptions((current) => ({ ...current, [shamanWingsPositionId]: position }));
+                    if (!position) setActiveEffects((current) => current.filter(({ id }) => id !== shamanWingsFeatherFallId));
+                  }} />}
               {shamanPassives.charm && <CharmHex caster="Shaman" level={shamanClassLevel} minimumRounds={shamanPassives.charmMinimumRounds}
                 abilityModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}

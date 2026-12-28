@@ -61,6 +61,7 @@ test("Draconic hexes track touch immunities and a weapon-free Dazzling Display",
   await tab("Actions");
   await resilience.getByLabel("Grant Resilience to yourself").check();
   await expect(active).toHaveText("Your character · Immune to magical sleep and paralysis. 6 rounds remaining.");
+  await expect(roll).toBeDisabled();
   await expect(grant).toBeDisabled();
   for (let round = 0; round < 6; round += 1) await button("Next round").click();
   await expect(active).toHaveCount(0);

@@ -55,7 +55,7 @@ export function unswornBondsForPreparation(
 ): Record<string, string>;
 export function unswornMinorHexOptions(
   shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>,
-  shamanHexes: CharacterOption[], witchHexes: CharacterOption[],
+  shamanHexes: CharacterOption[], witchHexes: CharacterOption[], preparing?: boolean,
 ): CharacterOption[];
 
 export function shamanPassiveHexes(
