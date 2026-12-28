@@ -43,6 +43,7 @@ export type EquipmentItem = {
     competenceBonus?: number;
     sustenance?: "food-and-water" | "air";
     absorption?: { capacity: number; maximumSpellLevel: number };
+    associatedSkill?: true;
   };
 };
 export type EquipmentAttack = {
@@ -354,6 +355,10 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
     return {
       ...entry, ...update,
       ...(update.quantity !== undefined && entry.absorptionExpended ? { absorptionExpended: entry.absorptionExpended.slice(0, update.quantity) } : {}),
+      ...(entry.iounSkillTraining && (update.quantity !== undefined || update.broken) ? {
+        iounSkillTraining: entry.iounSkillTraining.slice(0, update.quantity ?? entry.quantity)
+          .map((training) => update.broken && training ? { skill: training.skill } : training),
+      } : {}),
     };
   }));
   const removeEntry = (itemId: string) => onInventoryChange(inventory.filter((entry) => entry.itemId !== itemId));
@@ -361,7 +366,12 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
     const exclusive = item.category === "armor";
     onInventoryChange(inventory.map((candidate) => {
       const candidateItem = equipmentItems.find((record) => record.id === candidate.itemId);
-      if (candidate.itemId === entry.itemId) return { ...candidate, equipped };
+      if (candidate.itemId === entry.itemId) return {
+        ...candidate, equipped,
+        ...(!equipped && candidate.iounSkillTraining ? {
+          iounSkillTraining: candidate.iounSkillTraining.map((training) => training ? { skill: training.skill } : null),
+        } : {}),
+      };
       return exclusive && equipped && candidateItem?.category === "armor" ? { ...candidate, equipped: false } : candidate;
     }));
   };

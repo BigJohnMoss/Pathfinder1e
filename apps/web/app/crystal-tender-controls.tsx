@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { reciprocalResonanceFeatureId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
-import { companionIounStoneDefinition, coreIounStones, iounStonePositions, type CompanionIounStone } from "./ioun-stones";
+import { companionIounStoneDefinition, coreIounStones, iounStonePositions, moveCompanionIounStone, type CompanionIounStone } from "./ioun-stones";
 
 export const crystalAnimalDistanceId = "crystal-tender-spirit-animal-distance";
 export const scionOfTheStonesFeatureId = "shaman-crystal-tender-scion-of-the-stones-ex-1";
@@ -48,10 +48,10 @@ export function InvokeLatentFacets({ stones, embeddedLimit, animalUnavailable, s
   const onPosition = (key: string, position: CompanionIounStone["position"]) => {
     const entry = stones.find((item) => item.key === key);
     if (!entry || (position === "embedded" && (animalUnavailable || (embedded >= embeddedLimit && entry.position !== "embedded")))) return;
-    onChange(stones.map((item) => item.key === key ? { ...item, position } : item), animalUnavailable);
+    onChange(stones.map((item) => item.key === key ? moveCompanionIounStone(item, position) : item), animalUnavailable);
   };
   const setAnimalUnavailable = (unavailable: boolean) => {
-    const next = unavailable ? stones.map((stone) => stone.position === "embedded" ? { ...stone, position: "dropped" as const } : stone) : stones;
+    const next = unavailable ? stones.map((stone) => stone.position === "embedded" ? moveCompanionIounStone(stone, "dropped") : stone) : stones;
     onChange(next, unavailable);
   };
 

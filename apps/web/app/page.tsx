@@ -47,8 +47,10 @@ import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { BuoyancyControl, DeepBeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
-import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones, type AbsorbingIounStone } from "./ioun-stones";
+import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone } from "./ioun-stones";
 import { IounAbsorption } from "./ioun-absorption";
+import { IounSkillTrainingControls } from "./ioun-skill-training";
+import type { IounSkillTraining } from "../../../packages/types/src/index.js";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -960,6 +962,26 @@ export default function Home() {
   const absorptionStones = useMemo(() => absorbingIounStones(gearMelded ? [] : inventory,
     latentFacets && hasCrystalAnimal ? crystalStones : [], crystalAnimalUnavailable),
     [crystalAnimalUnavailable, crystalStones, gearMelded, hasCrystalAnimal, inventory, latentFacets]);
+  const iounTrainingStones = useMemo(() => skillIounStones(inventory,
+    latentFacets && hasCrystalAnimal ? crystalStones : [], crystalAnimalUnavailable),
+    [crystalAnimalUnavailable, crystalStones, hasCrystalAnimal, inventory, latentFacets]);
+  const updateIounTraining = (stone: SkillIounStone, training: IounSkillTraining | undefined) => {
+    if (stone.owner === "self") {
+      setInventory((current) => current.map((entry) => {
+        if (entry.itemId !== stone.itemId || stone.copyIndex >= entry.quantity) return entry;
+        const trainings = Array.from({ length: Math.max(entry.iounSkillTraining?.length ?? 0, stone.copyIndex + 1) },
+          (_, index) => entry.iounSkillTraining?.[index] ?? null);
+        trainings[stone.copyIndex] = training ?? null;
+        return { ...entry, iounSkillTraining: trainings };
+      }));
+      return;
+    }
+    setSelectedOptions((current) => ({
+      ...current,
+      [crystalIounStonesId]: JSON.stringify(readCompanionIounStones(current[crystalIounStonesId]).map((entry) =>
+        entry.key === stone.companionKey ? { ...entry, iounSkillTraining: training } : entry)),
+    }));
+  };
   const spendIounAbsorption = (stone: AbsorbingIounStone, levels: number) => {
     if (stone.owner === "self") {
       setInventory((current) => current.map((entry) => {
@@ -1628,7 +1650,7 @@ export default function Home() {
   const possessedChoices = useMemo(() => hasSharedSkill
     ? possessedSkillChoices(displayedSkills, selectedOptions, hasWanderingSkills && hasWanderingSkillSpirit)
     : undefined, [displayedSkills, hasSharedSkill, hasWanderingSkillSpirit, hasWanderingSkills, selectedOptions]);
-  const effectiveSkillRanks = useMemo(() => {
+  const intrinsicSkillRanks = useMemo(() => {
     if (!possessedChoices) return skillRanks;
     const ranks = { ...skillRanks };
     for (const skill of [possessedChoices.first, possessedChoices.second, possessedChoices.wandering]) {
@@ -1636,6 +1658,14 @@ export default function Home() {
     }
     return ranks;
   }, [possessedChoices, shamanClassLevel, skillRanks]);
+  const effectiveSkillRanks = useMemo(() => {
+    const granted = iounTrainingStones.flatMap(({ owner, training }) => training?.wornForDay
+      && (owner === "self" || sharesIounStones)
+      && displayedSkills.some(({ name }) => name === training.skill) ? [training.skill] : []);
+    if (!granted.length) return intrinsicSkillRanks;
+    return { ...intrinsicSkillRanks, ...Object.fromEntries(granted.map((skill) =>
+      [skill, Math.max(level, intrinsicSkillRanks[skill] ?? 0)])) };
+  }, [displayedSkills, intrinsicSkillRanks, iounTrainingStones, level, sharesIounStones]);
   const shieldEquipped = useMemo(() => effectiveInventory.some(({ itemId, equipped }) => equipped
     && equipmentItems.some(({ id, category }) => id === itemId && category === "shield")), [effectiveInventory]);
   const selectedFeatBonuses = useMemo(
@@ -2344,7 +2374,7 @@ export default function Home() {
       abilities,
       baseAttackBonus: progression.baseAttackBonus + bardLevelAsBab,
       saves: progression.saves,
-      skillRanks: effectiveSkillRanks,
+      skillRanks: intrinsicSkillRanks,
       featureIds: [
         ...new Set([
           ...progression.features.flatMap((feature) => {
@@ -2396,7 +2426,7 @@ export default function Home() {
       selectedClassFeatIds,
       selectedFeatChoices,
       selectedOptionFeatureIds,
-      effectiveSkillRanks,
+      intrinsicSkillRanks,
     ],
   );
   const featChoices = featSlots.map((slot) => {
@@ -7126,6 +7156,8 @@ export default function Home() {
               <p className="empty-tab">These classes do not cast spells.</p>
             ))}
           {activeTab === "skills" && (<>
+            {iounTrainingStones.length > 0 && <IounSkillTrainingControls stones={iounTrainingStones}
+              skills={displayedSkills.map(({ name }) => name)} level={level} shared={sharesIounStones} onChange={updateIounTraining} />}
             {possessedChoices && <PossessedShamanSkills skills={displayedSkills} choices={possessedChoices} shamanLevel={shamanClassLevel}
               hasWanderingSkillFeature={hasWanderingSkills} hasWanderingSpirit={hasWanderingSkillSpirit} onChoose={setSelectedOptions} />}
             <SkillAllocation
