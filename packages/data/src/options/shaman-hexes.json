@@ -128,6 +128,12 @@
       "benefit": "Improve a creature's attitude for a limited duration."
     },
     {
+      "id": "shaman-hex-draconic-resilience",
+      "name": "Draconic Resilience",
+      "benefit": "Touch a creature to grant immunity to magical sleep for one round per Shaman level. At level 7, the immunity also covers paralysis.",
+      "source": { "title": "Heroes from the Fringe", "page": 8, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
+    },
+    {
       "id": "shaman-hex-evil-eye",
       "name": "Evil Eye",
       "benefit": "Penalise one category of the target's rolls."
@@ -153,6 +159,12 @@
       "id": "shaman-hex-healing",
       "name": "Healing",
       "benefit": "Heal a creature once per day as cure light wounds, scaling at level 5."
+    },
+    {
+      "id": "shaman-hex-intimidating-display",
+      "name": "Intimidating Display",
+      "benefit": "Gain Dazzling Display as a bonus feat. You can use it without wielding a weapon or meeting its prerequisites.",
+      "source": { "title": "Heroes from the Fringe", "page": 8, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
     },
     {
       "id": "shaman-hex-misfortune",

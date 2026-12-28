@@ -22,7 +22,7 @@ import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-pan
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
-import { DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
+import { dazzlingRetryPrefix, DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
 import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-controls";
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { PhantomPresenceControls, TrapSaboteurControls, trapSaboteurPrefix, type SaboteurCheck } from "./cat-burglar-controls";
@@ -177,7 +177,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -186,6 +186,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   conditionActionRestriction?: string;
   conditionFullRoundRestriction?: string;
   conditionPreventsCharge?: boolean;
+  dazzlingDisplaySize?: CreatureSize;
   conditionSenses?: { blinded: boolean; deafened: boolean; canMove: boolean };
   planarForm?: "Ethereal" | "Astral";
   grappleCondition?: GrappleCondition;
@@ -1906,6 +1907,49 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (!check.automaticNatural20 && !useCatsLuck && concealRewindRoll(check.name, modifier, finish)) return;
     finish(rollD20Check(modifier, check.automaticNatural20 ? () => 19 / 20 : undefined));
   };
+  const dazzlingDisplaySpentId = "dazzling-display-full-round-spent";
+  const dazzlingRestriction = fullRoundRestriction ?? actionRestriction
+    ?? (concealedRewind ? "Resolve Rewind Time first." : undefined)
+    ?? (effects.some(({ id }) => id === dazzlingDisplaySpentId) ? "Dazzling Display was used this round." : undefined);
+  const rollDazzlingDisplay = (targets: DramaticSlamTarget[]) => {
+    if (!dazzlingDisplaySize || dazzlingRestriction || !intimidate) return;
+    const label = "Dazzling Display";
+    const seen = new Set<string>();
+    onEffectsChange((current) => [...current, {
+      id: dazzlingDisplaySpentId, name: "Dazzling Display full-round action spent", target: "self",
+      roundsRemaining: 1, bonus: 0,
+    }]);
+    rollCheck({ ...intimidate, name: label + " Intimidate" }, "skill", false, (roll) => {
+      const updates: ActiveEffect[] = [];
+      const outcomes = [];
+      for (const { name, dc, immune, sizeAdjustment = 0 } of targets) {
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (immune) {
+          outcomes.push(`${name} is immune.`);
+          continue;
+        }
+        const retryId = dazzlingRetryPrefix + key;
+        const previousAttempts = effects.find(({ id }) => id === retryId)?.bonus ?? 0;
+        const targetDc = dc + previousAttempts * 5;
+        updates.push({ id: retryId, name: `Demoralize attempts · ${name}`, target: "enemy",
+          roundsRemaining: 600, bonus: previousAttempts + 1, description: "Each previous attempt within one hour raises this foe’s Intimidate DC by 5." });
+        const margin = roll.total + sizeAdjustment - targetDc;
+        if (margin < 0) {
+          outcomes.push(`${name} resists against DC ${targetDc}.`);
+          continue;
+        }
+        const effectId = "dazzling-display-shaken-" + key;
+        const rounds = Math.max(1 + Math.floor(margin / 5), effects.find(({ id }) => id === effectId)?.roundsRemaining ?? 0);
+        updates.push({ id: effectId, name: `Dazzling Display · ${name}`, target: "enemy", roundsRemaining: rounds, bonus: 0,
+          description: "Shaken. −2 to attacks, saving throws, skill checks, and ability checks." });
+        outcomes.push(`${name} is shaken for ${rounds} round${rounds === 1 ? "" : "s"} against DC ${targetDc}.`);
+      }
+      onEffectsChange((current) => [...current.filter(({ id }) => !updates.some((entry) => entry.id === id)), ...updates]);
+      return outcomes.join(" ");
+    });
+  };
   const keepInitiative = (index: number) => {
     const chosen = initiativeChoices?.rolls[index];
     if (!initiativeChoices || !chosen) return;
@@ -2625,6 +2669,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     />}
     {dramaticSlamReady && !swiftMaintenanceSpent && dramaticSlamModifier !== undefined && <DramaticSlamControls
       modifier={dramaticSlamModifier} onRoll={rollDramaticSlam}
+    />}
+    {dazzlingDisplaySize && dramaticSlamModifier !== undefined && <DramaticSlamControls dazzlingSize={dazzlingDisplaySize}
+      modifier={dramaticSlamModifier} restriction={dazzlingRestriction} onRoll={rollDazzlingDisplay}
     />}
     <section className="combat-roller" aria-labelledby="combat-roller-heading">
       <div><p className="eyebrow">DICE</p><h4 id="combat-roller-heading">Checks and custom rolls</h4><p>Modifiers include your current character statistics and active effects.</p></div>
