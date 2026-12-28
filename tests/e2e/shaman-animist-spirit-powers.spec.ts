@@ -47,13 +47,23 @@ test("Animist separates an exorcism ward from a spirit’s immunity and tracks p
   await creature.click();
   await expect(object).toBeDisabled();
   await level.fill("14");
+  await button("Return to your own body").click();
+  await page.getByLabel("Nonmagical object to possess").fill("Old chest");
+  await combo("Possession object size").selectOption("colossal");
+  await expect(object).toBeDisabled();
+  await combo("Possession object size").selectOption("medium");
   await expect(object).toBeEnabled();
   await object.click();
   await expect(creature).toBeDisabled();
+  await tab("Spells");
+  await expect(button("Cast Speak with Animals")).toBeDisabled();
+  await tab("Features");
+  await button("Return to your own body").click();
   await page.getByLabel(`${contactLabel} rounds to use`).fill("2");
   await button(contactLabel).click();
   await tab("Actions");
   await expect(ghostTouch).toBeVisible();
+  await expect(page.getByText("See nearby ethereal creatures", { exact: true })).toBeVisible();
   await button("Save").click();
   await page.reload();
   await button("Load").click();
@@ -63,10 +73,73 @@ test("Animist separates an exorcism ward from a spirit’s immunity and tracks p
   await expect(ghostTouch).toBeVisible();
   await button("Next round").click();
   await expect(ghostTouch).toHaveCount(0);
+  await expect(page.getByText("See nearby ethereal creatures", { exact: true })).toHaveCount(0);
 
   await level.fill("20");
   await tab("Features");
   await expect(button("Cast etherealness")).toBeEnabled();
   await expect(button("Cast ethereal jaunt")).toBeEnabled();
   await expect(button("Cast astral projection")).toBeEnabled();
+});
+
+test("Dominate Spirit records a vessel, distinct target defenses, and a saved host until return", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const control = page.getByRole("region", { name: "Dominate Spirit", exact: true });
+  const target = control.getByLabel("Possession target", { exact: true });
+  const save = control.getByLabel("Possession target Will modifier", { exact: true });
+  const sr = control.getByLabel("Possession target spell resistance", { exact: true });
+  const result = control.getByRole("status", { name: "Dominate Spirit result", exact: true });
+  const attempt = button("Attempt creature possession (full-round)");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-animist");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("10");
+  await page.getByLabel("Charisma base score").fill("16");
+  await tab("Features");
+  await control.getByLabel("Use Dominate Spirit on a creature Your spirit animal is within 10 feet").check();
+  await button("Use Dominate Spirit on a creature").click();
+  await expect(control).toContainText("0/1 shared uses remaining today");
+  await expect(control.getByLabel("Active possession")).toContainText("spirit animal vessel · 6000 rounds remaining");
+
+  await target.fill("Sentry");
+  const distance = control.getByLabel("Target distance from spirit animal in feet", { exact: true });
+  await distance.fill("101");
+  await expect(attempt).toBeDisabled();
+  await distance.fill("100");
+  await control.getByLabel("A ward blocks possession").check();
+  await attempt.click();
+  await expect(result).toHaveText("A ward prevents possession of Sentry.");
+  await control.getByLabel("A ward blocks possession").uncheck();
+  await save.fill("30");
+  await attempt.click();
+  await expect(result).toContainText("Sentry rolled Will 36 vs. DC 18. The target resists.");
+  await expect(attempt).toBeDisabled();
+
+  await target.fill("Shield keeper");
+  await sr.fill("30");
+  await attempt.click();
+  await expect(result).toContainText("Caster level check 16 vs. spell resistance 30.");
+  await target.fill("Guide");
+  await save.fill("0");
+  await sr.fill("0");
+  await attempt.click();
+  await expect(control.getByLabel("Active possession")).toContainText("possessing Guide");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(control.getByLabel("Active possession")).toContainText("possessing Guide");
+  await button("Return to the spirit animal").click();
+  await target.fill("sentry");
+  await expect(attempt).toBeDisabled();
+  await button("Return to your own body").click();
+  await expect(control.getByLabel("Active possession")).toHaveCount(0);
+  await control.getByLabel("Use Dominate Spirit on a creature Your spirit animal is within 10 feet").check();
+  await expect(button("Use Dominate Spirit on a creature")).toBeDisabled();
 });
