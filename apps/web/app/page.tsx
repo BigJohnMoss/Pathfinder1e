@@ -275,6 +275,7 @@ const defaultAbilities = {
 };
 const spiritGuideSpirits = optionGroups.find(({ id }) => id === "oracle-spirit-guide-spirits")?.options ?? [];
 const guideLifeChannelUsedId = "oracle-spirit-guide-life-channel-used";
+const secretFeatOptionId = "shaman-secret-metamagic-feat";
 const witchDoctorChannelUsedId = "shaman-witch-doctor-channel-used";
 const recordedDailyUses = (value: string | undefined) => Math.max(0, Number.parseInt(value ?? "", 10) || 0);
 const spiritGuideHexes = optionGroups.find(({ id }) => id === "oracle-spirit-guide-hexes")?.options ?? [];
@@ -710,8 +711,6 @@ export default function Home() {
     setActionsVisited(false);
     setActionsSession((session) => session + 1);
   };
-  const { feats: displayFeats, loading: featCatalogueLoading } =
-    useFeatCatalogue(activeTab === "feats");
   const { spells: spellCatalogue, loading: spellCatalogueLoading } = useSpellCatalogue(
     activeTab === "spells",
   );
@@ -1646,7 +1645,7 @@ export default function Home() {
       fighterMasteredWeaponId = weaponId;
     }
   }
-  const selectedClassFeatIds = useMemo(
+  const baseSelectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
       ...new Set([...shamanPassives.featIds, ...guidePassives.featIds]),
@@ -1660,7 +1659,7 @@ export default function Home() {
           .map((grant) => grant.featId);
       }),
       ...Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
-        if (pastPathfinderChoiceIds.includes(featureId)) return [];
+        if (featureId === secretFeatOptionId || pastPathfinderChoiceIds.includes(featureId)) return [];
         const feature = selectableProgressionFeatures.find((candidate) => candidate.id === featureId);
         const selectedFeat = feats.find((feat) => feat.id === optionId);
         if (feature && selectedFeat && (generatedFeatGroupIds.has(feature.optionGroupId ?? "") || alternativeAllowsFeat(feature, selectedFeat))) return [optionId];
@@ -1691,7 +1690,7 @@ export default function Home() {
   const ancestrySpellLikeAbilities = useMemo(() => racialSpellLikeAbilities([...effectiveRacialTraits, ...effectiveAlternateRacialTraits], {
     level,
     charisma: abilities.charisma,
-    featIds: [...selectedFeatIds, ...selectedClassFeatIds],
+    featIds: [...selectedFeatIds, ...baseSelectedClassFeatIds],
     enhancedGnomeMagicChoice: selectedFeatChoices["enhanced-gnome-magic"] ?? selectedClassFeatChoices["enhanced-gnome-magic"],
     heavenlyRadianceChoices: [
       ...selectedFeatIds.flatMap((id, index) => {
@@ -1701,14 +1700,14 @@ export default function Home() {
       }),
       ...selectedClassFeatChoiceEntries.filter(([id]) => id === "heavenly-radiance").map(([, choice]) => choice),
     ],
-  }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, selectedClassFeatIds, selectedClassFeatChoiceEntries, selectedClassFeatChoices, selectedFeatChoices]);
+  }), [effectiveRacialTraits, effectiveAlternateRacialTraits, level, abilities.charisma, selectedFeatIds, baseSelectedClassFeatIds, selectedClassFeatChoiceEntries, selectedClassFeatChoices, selectedFeatChoices]);
   const activeTemporaryFeatIds = useMemo(
     () => [...new Set([...iounBonuses.featIds, ...activeEffects.flatMap((effect) => effect.grantedFeatIds ?? []), ...pastCombatFeats.map(({ feat }) => feat.id)])],
     [activeEffects, iounBonuses.featIds, pastCombatFeats],
   );
   const maneuverFeatIds = useMemo(
-    () => new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds]),
-    [selectedFeatIds, selectedClassFeatIds, activeTemporaryFeatIds],
+    () => new Set([...selectedFeatIds, ...baseSelectedClassFeatIds, ...activeTemporaryFeatIds]),
+    [selectedFeatIds, baseSelectedClassFeatIds, activeTemporaryFeatIds],
   );
   const displayedSkills = useMemo(() => {
     const standardNames = new Set(skills.map((skill) => skill.name));
@@ -1754,7 +1753,7 @@ export default function Home() {
   const selectedFeatBonuses = useMemo(
     () =>
       featBonuses(
-        [...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds],
+        [...selectedFeatIds, ...baseSelectedClassFeatIds, ...activeTemporaryFeatIds],
         feats,
         { ...Object.fromEntries(pastCombatFeats.flatMap(({ feat, choice }) => choice ? [[feat.id, choice]] : [])), ...selectedFeatChoices, ...selectedClassFeatChoices },
         { level, skillRanks: effectiveSkillRanks, shieldEquipped, additionalWeaponChoices: {
@@ -1771,7 +1770,7 @@ export default function Home() {
       activeTemporaryFeatIds,
       pastCombatFeats,
       kensaiWeapon,
-      selectedClassFeatIds,
+      baseSelectedClassFeatIds,
       selectedClassFeatChoices,
       selectedFeatChoices,
       selectedFeatIds,
@@ -1861,8 +1860,8 @@ export default function Home() {
     [allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, progression.features, progressionClasses],
   );
   const classArmorProficiencies = useMemo(
-    () => armorProficienciesWithFeats(classArmor.proficient, selectedClassFeatIds),
-    [classArmor.proficient, selectedClassFeatIds],
+    () => armorProficienciesWithFeats(classArmor.proficient, baseSelectedClassFeatIds),
+    [classArmor.proficient, baseSelectedClassFeatIds],
   );
   const grantedArmorFeatIds = useMemo(
     () => armorProficiencyFeatIds(classArmorProficiencies),
@@ -1873,7 +1872,7 @@ export default function Home() {
     [activeTemporaryFeatIds, classArmor.complete, classArmorProficiencies, selectedFeatIds],
   );
   const hasTowerShieldSpecialistFeat = selectedFeatIds.includes("tower-shield-specialist")
-    || selectedClassFeatIds.includes("tower-shield-specialist") || activeTemporaryFeatIds.includes("tower-shield-specialist");
+    || baseSelectedClassFeatIds.includes("tower-shield-specialist") || activeTemporaryFeatIds.includes("tower-shield-specialist");
   const armorLimits = useMemo(
     () => {
       const limits = equipmentArmorLimits(effectiveInventory, equipmentLoad, { armorTraining, proficiencies: armorProficiencies, hasTowerShieldSpecialistFeat });
@@ -2478,7 +2477,7 @@ export default function Home() {
       racialSpellLikeAbilities: ancestrySpellLikeAbilities,
       racialTraitIds: [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ id }) => id),
       racialTraitNames: [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ name }) => name),
-      selectedIds: selectedClassFeatIds,
+      selectedIds: baseSelectedClassFeatIds,
       grantedFeatIds: grantedArmorFeatIds,
       selectedFeatChoices,
     });
@@ -2507,12 +2506,27 @@ export default function Home() {
       progression.features,
       progression.saves,
       selectedArchetypes,
-      selectedClassFeatIds,
+      baseSelectedClassFeatIds,
       selectedFeatChoices,
       selectedOptionFeatureIds,
       intrinsicSkillRanks,
     ],
   );
+  const hasSecretHex = normalShamanHexIds.has("shaman-hex-secret") || activeRitualHexId === "shaman-hex-secret";
+  const secretFeats = useMemo(() => {
+    if (!hasSecretHex) return [];
+    const acquired = [...selectedFeatIds, ...baseSelectedClassFeatIds];
+    const context = { ...featContext, selectedIds: acquired, selectedFeatChoices: { ...selectedFeatChoices, ...selectedClassFeatChoices } };
+    return feats.filter((feat) => (feat.type === "metamagic" || feat.types?.includes("metamagic"))
+      && (feat.repeatable || !acquired.includes(feat.id))
+      && prerequisitesMet(feat.prerequisites, { ...context, candidateId: feat.id }))
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }, [hasSecretHex, selectedFeatIds, baseSelectedClassFeatIds, featContext, selectedFeatChoices, selectedClassFeatChoices]);
+  const secretFeat = secretFeats.find(({ id }) => id === selectedOptions[secretFeatOptionId]);
+  const { feats: displayFeats, loading: featCatalogueLoading } = useFeatCatalogue(activeTab === "feats" || activeTab === "features" && Boolean(secretFeat));
+  const secretFeatBenefit = secretFeat && displayFeats.find(({ id }) => id === secretFeat.id)?.benefit;
+  const selectedClassFeatIds = useMemo(() => secretFeat ? [...baseSelectedClassFeatIds, secretFeat.id] : baseSelectedClassFeatIds,
+    [baseSelectedClassFeatIds, secretFeat]);
   const featChoices = featSlots.map((slot) => {
     const selected = feats.find(
       (feat) => feat.id === selectedFeatIds[slot.index],
@@ -2534,7 +2548,8 @@ export default function Home() {
       checks,
       eligibleFeatIds: feats
         .filter((feat) =>
-          prerequisitesMet(feat.prerequisites, {
+          (feat.id !== secretFeat?.id || feat.repeatable)
+          && prerequisitesMet(feat.prerequisites, {
             ...context,
             candidateId: feat.id,
           }),
@@ -7391,6 +7406,18 @@ export default function Home() {
               />}
               {speakerForThePast && <SpeakerContemplation time={speakerContemplationTime} onChange={changeSpeakerContemplationTime} />}
               {unswornPreparation}
+              {hasSecretHex && <section className="class-options" aria-label="Shaman Secret">
+                <article>
+                  <h3>Secret</h3>
+                  <label>Bonus metamagic feat<select value={secretFeat?.id ?? ""}
+                    onChange={(event) => updateClassOption(secretFeatOptionId, event.target.value)}>
+                    <option value="">Choose a metamagic feat</option>
+                    {secretFeats.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select></label>
+                  {secretFeatBenefit && <p>{secretFeatBenefit}</p>}
+                  {!secretFeat && selectedOptions[secretFeatOptionId] && <p>The previous feat no longer meets the requirements.</p>}
+                </article>
+              </section>}
               {scarab && <SecondThroneScarab scarab={scarab} maximumHp={scarabMaximumHp} melded={gearMelded}
                 canPay={Boolean(scarabReplacementPayment)}
                 onChange={(next) => setSelectedOptions((current) => writeSecondThroneScarab(current, next))}
