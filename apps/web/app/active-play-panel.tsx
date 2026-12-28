@@ -2367,7 +2367,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
             {attack.naturalRider && <small>{attack.naturalRider === "grab" ? "Can attempt grab after a hit." : "Can attempt trip after a hit."}</small>}
-            {(treetop?.canLunge || guardianFeline?.form) && attack.range === undefined && <small>
+            {(treetop?.canLunge || guardianFeline?.form || attack.naturalReach !== undefined) && attack.range === undefined && <small>
               {attack.meleeReach ? `${attack.meleeReach}–` : ""}{meleeReach(attack)} ft. melee reach{woodLungeActive && attack.wooden ? " with Wood Affinity" : ""}
             </small>}
             {attack.selectableDamageTypes && <label>{attack.name} damage type<select value={attack.physicalDamageType}

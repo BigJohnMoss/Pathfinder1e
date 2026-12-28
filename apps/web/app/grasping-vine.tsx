@@ -17,6 +17,28 @@ const forms = [
   { size: "huge", level: 16, strength: 8, dexterity: -2, constitution: 4, naturalArmor: 6 },
 ] as const;
 
+type PlantPreset = {
+  id: string;
+  name: string;
+  size: typeof forms[number]["size"];
+  landSpeed: number;
+  reach: number;
+  darkvision?: number;
+  lowLightVision: boolean;
+  attack: { kind: "claw" | "slam"; damage: string; count: number };
+};
+
+const plantPresets: PlantPreset[] = [
+  { id: "vegepygmy", name: "Vegepygmy", size: "small", landSpeed: 30, reach: 5, darkvision: 60, lowLightVision: true,
+    attack: { kind: "claw", damage: "1d4", count: 2 } },
+  { id: "basidirond", name: "Basidirond", size: "medium", landSpeed: 20, reach: 5, lowLightVision: true,
+    attack: { kind: "slam", damage: "1d8", count: 1 } },
+  { id: "shambling-mound", name: "Shambling mound", size: "large", landSpeed: 20, reach: 10, darkvision: 60, lowLightVision: true,
+    attack: { kind: "slam", damage: "2d6", count: 2 } },
+  { id: "treant", name: "Treant", size: "huge", landSpeed: 30, reach: 15, lowLightVision: true,
+    attack: { kind: "slam", damage: "2d6", count: 2 } },
+];
+
 const available = ({ maximum, used }: Resource) => Math.max(0, (maximum ?? 0) - used);
 const isIntegerBetween = (value: number, minimum: number, maximum: number) =>
   Number.isInteger(value) && value >= minimum && value <= maximum;
@@ -24,10 +46,12 @@ const isIntegerBetween = (value: number, minimum: number, maximum: number) =>
 export function activeFlowerForm(effects: ActiveEffect[], level: number) {
   const effect = effects.find(({ id }) => id.startsWith(flowerFormPrefix));
   if (!effect) return undefined;
-  const [size, speedText] = effect.id.slice(flowerFormPrefix.length).split("-");
-  const form = forms.find((entry) => entry.size === size && entry.level <= level);
-  const speed = Number(speedText);
-  return form && isIntegerBetween(speed, 5, 200) ? { ...form, speed, effect } : undefined;
+  const formKey = effect.id.slice(flowerFormPrefix.length);
+  const preset = plantPresets.find(({ id }) => formKey === `creature-${id}`);
+  const [size, speedText] = formKey.split("-");
+  const form = forms.find((entry) => entry.size === (preset?.size ?? size) && entry.level <= level);
+  const speed = preset?.landSpeed ?? Number(speedText);
+  return form && isIntegerBetween(speed, 5, 200) ? { ...form, speed, effect, preset } : undefined;
 }
 
 export function Greentongue({ casterLevel, charismaModifier, speak, suggestion, effects, onEffectsChange }: {
@@ -112,28 +136,32 @@ export function FlowersForm({ level, resource, effects, otherFormActive, onEffec
   onEffectsChange: EffectsUpdater;
 }) {
   const [selectedSize, setSelectedSize] = useState("small");
+  const [selectedPlantId, setSelectedPlantId] = useState("custom");
   const [selectedMinutes, setSelectedMinutes] = useState("1");
   const [selectedSpeed, setSelectedSpeed] = useState("30");
   const [formName, setFormName] = useState("");
   const tier = level >= 16 ? "III" : level >= 12 ? "II" : "I";
   const validForms = forms.filter((form) => form.level <= level);
-  const selected = validForms.find(({ size }) => size === selectedSize) ?? validForms[0];
+  const validPresets = plantPresets.filter((plant) => validForms.some(({ size }) => size === plant.size));
+  const preset = validPresets.find(({ id }) => id === selectedPlantId);
+  const selected = validForms.find(({ size }) => size === (preset?.size ?? selectedSize)) ?? validForms[0];
   const currentForm = activeFlowerForm(effects, level);
   const minutes = Number(selectedMinutes);
-  const speed = Number(selectedSpeed);
-  const canAssume = !otherFormActive && Boolean(formName.trim()) && isIntegerBetween(minutes, 1, available(resource)) &&
+  const speed = preset?.landSpeed ?? Number(selectedSpeed);
+  const chosenName = preset?.name ?? formName.trim();
+  const canAssume = !otherFormActive && Boolean(chosenName) && isIntegerBetween(minutes, 1, available(resource)) &&
     isIntegerBetween(speed, 5, 200);
   const end = () => onEffectsChange((current) => current.filter(({ id }) => !id.startsWith(flowerFormPrefix)));
   const assume = () => {
     if (!canAssume) return;
     resource.onUsedChange(resource.used + minutes);
     onEffectsChange((current) => [...current.filter(({ id }) => !id.startsWith(flowerFormPrefix)), {
-      id: `${flowerFormPrefix}${selected.size}-${speed}`,
-      name: `Flower’s Form: ${formName.trim()}`,
+      id: preset ? `${flowerFormPrefix}creature-${preset.id}` : `${flowerFormPrefix}${selected.size}-${speed}`,
+      name: `Flower’s Form: ${chosenName}`,
       target: "self",
       bonus: 0,
       roundsRemaining: minutes * roundsPerMinute,
-      description: `Plant Shape ${tier}. Apply the chosen plant’s form-specific abilities at the table.`,
+      description: `Plant Shape ${tier}. Resolve additional form-specific abilities at the table.`,
     }]);
   };
   return <section className="class-options" aria-label="Flower’s Form">
@@ -145,12 +173,18 @@ export function FlowersForm({ level, resource, effects, otherFormActive, onEffec
         <output aria-label="Flower’s Form duration">{currentForm.effect.name} · {currentForm.effect.roundsRemaining} rounds remaining</output>
         <button type="button" className="secondary-button" onClick={end}>End Flower’s Form</button>
       </>}
-      <label>Plant form name<input value={formName} maxLength={54} onChange={(event) => setFormName(event.target.value)} /></label>
-      <label>Plant form size<select value={selected.size} onChange={(event) => setSelectedSize(event.target.value)}>
-        {validForms.map(({ size }) => <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)}</option>)}
+      <label>Plant creature<select value={preset?.id ?? "custom"} onChange={(event) => setSelectedPlantId(event.target.value)}>
+        <option value="custom">Custom plant</option>
+        {validPresets.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select></label>
-      <label>Plant land speed in feet<input type="number" min={5} max={200} value={selectedSpeed} onChange={(event) => setSelectedSpeed(event.target.value)} /></label>
-      <p>Use 5 feet for an immobile plant.</p>
+      {preset ? <p>{preset.size} · {preset.landSpeed} ft. land speed · {preset.reach} ft. reach</p> : <>
+        <label>Plant form name<input value={formName} maxLength={54} onChange={(event) => setFormName(event.target.value)} /></label>
+        <label>Plant form size<select value={selected.size} onChange={(event) => setSelectedSize(event.target.value)}>
+          {validForms.map(({ size }) => <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)}</option>)}
+        </select></label>
+        <label>Plant land speed in feet<input type="number" min={5} max={200} value={selectedSpeed} onChange={(event) => setSelectedSpeed(event.target.value)} /></label>
+        <p>Use 5 feet for an immobile plant.</p>
+      </>}
       <label>Minutes to use<input type="number" min={1} max={Math.max(1, available(resource))} value={selectedMinutes}
         onChange={(event) => setSelectedMinutes(event.target.value)} /></label>
       <button type="button" disabled={!canAssume} onClick={assume}>Assume plant form</button>

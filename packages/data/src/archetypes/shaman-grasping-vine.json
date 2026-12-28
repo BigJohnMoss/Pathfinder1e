@@ -6,7 +6,8 @@
   "replacesText": "Spirit Animal; Primary Spirit Magic; 2nd-level and 8th-level Hexes",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Plant Spirit retains familiar progression and the primary spirit's companion benefits, with the plant type for spells and abilities. Verdant Magic shares slots with wandering spirit magic. Greentongue tracks its two pools, the prerequisite spell duration, and the target's resistance and Will save. Flower’s Form tracks minutes, legal sizes, ability scores, natural armor, gear melding, and land speed. Resolve the specific plant form’s attacks, other movement modes, senses, elemental defenses, and special abilities at the table."
+    "Plant Spirit retains familiar progression and the primary spirit's companion benefits, with the plant type for spells and abilities. Verdant Magic shares slots with wandering spirit magic. Greentongue tracks its two pools, the prerequisite spell duration, and the target's resistance and Will save.",
+    "Flower’s Form tracks minutes, legal sizes, ability scores, natural armor, gear melding, and land speed. Vegepygmy, basidirond, shambling mound, and treant presets grant natural attacks, reach, and listed senses. Custom plant forms support size and land speed. Resolve other movement, defenses, and special attacks at the table."
   ],
   "replacements": [
     {
