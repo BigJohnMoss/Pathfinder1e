@@ -2,7 +2,7 @@ import type { CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 
 type AnimalSize = Extract<CreatureSize, "diminutive" | "tiny" | "small" | "medium" | "large" | "huge">;
-type FormAttack = { name: string; damage: string; kind: "bite" | "claw"; secondary?: boolean; rider?: "grab" | "trip" };
+type FormAttack = { name: string; damage: string; kind: "bite" | "claw" | "talon"; secondary?: boolean; rider?: "grab" | "trip" };
 type FelineForm = {
   id: string;
   name: string;
@@ -11,6 +11,8 @@ type FelineForm = {
   speed: number;
   reach: number;
   climb?: number;
+  fly?: number;
+  talons?: boolean;
   magical?: boolean;
   darkvision?: number;
   bite: string;
@@ -37,6 +39,11 @@ const forms: FelineForm[] = [
   { id: "warcat", name: "Warcat of Rull", source: "Warcat of Rull", size: "huge", speed: 50, reach: 15, climb: 20, bite: "2d6", claw: "1d8", biteRider: "grab", pounce: true, trample: "2d8" },
 ];
 
+const griffonForm: FelineForm = {
+  id: "griffon", name: "Griffon", source: "Griffon", size: "large", magical: true,
+  speed: 30, fly: 80, reach: 5, darkvision: 60, bite: "1d6", claw: "1d6", talons: true, pounce: true, rake: "1d4",
+};
+
 const animalModifiers: Record<AnimalSize, { strength: number; dexterity: number; naturalArmor: number }> = {
   diminutive: { strength: -4, dexterity: 6, naturalArmor: 1 },
   tiny: { strength: -2, dexterity: 4, naturalArmor: 1 },
@@ -54,25 +61,40 @@ export const felineFormsAtLevel = (level: number) => level >= 7 ? forms.filter((
   level >= 9 || (!form.magical && form.size !== "huge" && form.size !== "diminutive"),
 ) : [];
 
-export function activeGuardianFeline(effects: ActiveEffect[], level: number) {
-  const available = felineFormsAtLevel(level);
+export const beastShapeForms = (tier: number) => [
+  ...forms.filter((form) => tier >= 3 || (!form.magical &&
+    (tier === 2 ? !["huge", "diminutive"].includes(form.size) : ["small", "medium"].includes(form.size)))),
+  ...(tier >= 4 ? [griffonForm] : []),
+];
+
+function felineProfile(effects: ActiveEffect[], available: FelineForm[], prefix: string, tier: number, attackName: string) {
   const effect = effects.find(({ id, target }) =>
-    target === "self" && available.some((form) => id === guardianFelinePrefix + form.id),
+    target === "self" && available.some((form) => id === prefix + form.id),
   );
-  const form = effect && available.find(({ id }) => effect.id === guardianFelinePrefix + id);
+  const form = effect && available.find(({ id }) => effect.id === prefix + id);
   if (!form || !effect) return;
   const modifiers = form.magical
-    ? form.size === "small" ? { strength: 0, dexterity: 4, naturalArmor: 2 } : { strength: 4, dexterity: 0, naturalArmor: 4 }
+    ? form.size === "large" ? { strength: 6, dexterity: -2, naturalArmor: 6 }
+      : form.size === "small" ? { strength: 0, dexterity: 4, naturalArmor: 2 } : { strength: 4, dexterity: 0, naturalArmor: 4 }
     : animalModifiers[form.size];
+  const limb = form.talons ? "talon" : "claw";
   const attacks: FormAttack[] = [
-    { name: "Feline bite", kind: "bite", damage: form.bite, rider: form.biteRider },
+    { name: attackName + " bite", kind: "bite", damage: form.bite, rider: tier >= 2 ? form.biteRider : undefined },
     ...[1, 2].map((number): FormAttack => ({
-      name: "Feline claw " + number, kind: "claw", damage: form.claw,
-      rider: form.clawRider, secondary: form.secondaryClaws,
+      name: `${attackName} ${limb} ${number}`, kind: limb, damage: form.claw,
+      rider: tier >= 2 ? form.clawRider : undefined, secondary: form.secondaryClaws,
     })),
   ];
-  return { ...form, ...modifiers, attacks, roundsRemaining: effect.roundsRemaining,
-    rake: level >= 9 ? form.rake : undefined, trample: level >= 9 ? form.trample : undefined };
+  return { ...form, ...modifiers, constitution: form.magical && form.size === "large" ? 2 : 0, attacks, roundsRemaining: effect.roundsRemaining,
+    pounce: tier >= 2 && form.pounce, rake: tier >= 3 ? form.rake : undefined, trample: tier >= 3 ? form.trample : undefined };
+}
+
+export function activeGuardianFeline(effects: ActiveEffect[], level: number) {
+  return felineProfile(effects, felineFormsAtLevel(level), guardianFelinePrefix, level >= 9 ? 3 : 2, "Feline");
+}
+
+export function activeBeastShapeFeline(effects: ActiveEffect[], tier: number, prefix: string) {
+  return tier > 0 ? felineProfile(effects, beastShapeForms(tier), prefix, tier, "Shapeshift") : undefined;
 }
 
 export type ActiveGuardianFeline = NonNullable<ReturnType<typeof activeGuardianFeline>>;

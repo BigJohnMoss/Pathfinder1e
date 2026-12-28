@@ -180,7 +180,8 @@
     {
       "id": "shaman-hex-shapeshift",
       "name": "Shapeshift",
-      "benefit": "Assume an animal form for a number of hours each day."
+      "benefit": "Change form for one minute per Shaman level per day. Use Alter Self initially and Beast Shape I–IV at levels 8, 12, 16, and 20.",
+      "source": { "title": "Advanced Class Guide", "page": 37, "url": "https://www.aonprd.com/ShamanHexes.aspx" }
     },
     {
       "id": "shaman-hex-silkstring-snare",
