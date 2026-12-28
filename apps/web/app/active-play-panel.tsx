@@ -175,7 +175,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
@@ -259,6 +259,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   monkKiActions?: { ki: NonNullable<MonkFlurry["ki"]>; canIncreaseSpeed: boolean };
   onRoundReset?: () => void;
   checks: CheckRoll[];
+  abilityChecks?: { abilityModifiers: Record<AbilityName, number>; penalty: number };
   knowledgeOfAges?: { resource: DailyResource; insight: number };
   rewindTime?: DailyResource;
   skills: CheckRoll[];
@@ -281,6 +282,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [softstrikeNonlethal, setSoftstrikeNonlethal] = useState(true);
   const [incomingPrecision, setIncomingPrecision] = useState(0);
   const [selectedAbility, setSelectedAbility] = useState<AbilityName>("strength");
+  const activeAbilityChecks = abilityChecks ?? tenetOfLife;
   const [weaponDamageTypes, setWeaponDamageTypes] = useState<Record<string, string>>({});
   const [lifeGivingTarget, setLifeGivingTarget] = useState<LifeGivingTarget>({ name: "", kind: "other" });
   const [lifeGivingHit, setLifeGivingHit] = useState<LifeGivingTarget>();
@@ -2606,13 +2608,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {trapSaboteur && <TrapSaboteurControls trained={Boolean(disableDevice?.ranks)} hasTools={trapSaboteur.hasTools}
         canDisableMagicalTraps={trapSaboteur.trapfindingBonus > 0} pendingTrap={bypassedTrap}
         onRoll={useTrapSaboteur} onSuppress={suppressTrapTrigger} onLeaveActive={() => setBypassedTrap(undefined)} />}
-      {tenetOfLife && <div className="skill-roll">
+      {activeAbilityChecks && <div className="skill-roll">
         <label>Ability check<select value={selectedAbility} onChange={(event) => setSelectedAbility(event.target.value as AbilityName)}>
           {abilityNames.map((id) => <option key={id} value={id}>{abilityName(id)}</option>)}
         </select></label>
         <button type="button" onClick={() => rollCheck({
           id: selectedAbility, name: `${abilityName(selectedAbility)} ability check`,
-          modifier: tenetOfLife.abilityModifiers[selectedAbility] + tenetOfLife.penalty,
+          modifier: activeAbilityChecks.abilityModifiers[selectedAbility] + activeAbilityChecks.penalty,
         })}>Roll ability check</button>
       </div>}
       <div className="skill-roll">

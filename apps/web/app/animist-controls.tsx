@@ -13,6 +13,30 @@ const conditionPrefix = "animist-wrangle-condition-";
 const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
 
+export function transferredConditionPenalties(effects: ActiveEffect[]) {
+  const active = new Set(effects.filter(({ id, roundsRemaining }) => id.startsWith(conditionPrefix) && roundsRemaining > 0)
+    .map(({ name }) => name));
+  const sickened = active.has("Sickened");
+  const afraid = active.has("Shaken") || active.has("Frightened");
+  const exhausted = active.has("Exhausted");
+  const fatigued = active.has("Fatigued");
+  const blinded = active.has("Blinded");
+  const deafened = active.has("Deafened");
+  const stunned = active.has("Stunned");
+  const checkPenalty = -2 * (Number(sickened) + Number(afraid));
+  return {
+    abilityPenalty: exhausted ? -6 : fatigued ? -2 : 0,
+    armorPenalty: -2 * (Number(blinded) + Number(stunned)),
+    blinded,
+    checkPenalty,
+    deniesDexterity: blinded || stunned,
+    initiativePenalty: checkPenalty - (deafened ? 4 : 0),
+    exhausted,
+    fatigued,
+    weaponDamagePenalty: sickened ? -2 : 0,
+  };
+}
+
 export function WrangleCondition({ level, diplomacy, resource, effects, onEffectsChange }: {
   level: number;
   diplomacy: number;
