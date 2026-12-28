@@ -47,11 +47,12 @@ import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { BuoyancyControl, DeepBeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
-import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone } from "./ioun-stones";
+import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, spellStoringIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone, type SpellStoringIounStone } from "./ioun-stones";
 import { IounAbsorption } from "./ioun-absorption";
 import { IounSkillTrainingControls } from "./ioun-skill-training";
+import { IounSpellStorage } from "./ioun-spell-storage";
 import { emptySpindleRecovery, SpindleRecoveryControls, trackSpindleWound } from "./ioun-spindle-recovery";
-import type { IounSkillTraining, SpindleRecovery } from "../../../packages/types/src/index.js";
+import type { IounSkillTraining, SpindleRecovery, StoredIounSpell } from "../../../packages/types/src/index.js";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -961,6 +962,26 @@ export default function Home() {
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
   const brineDragonActive = Boolean(brineDragon);
   const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
+  const iounStorageStones = useMemo(() => spellStoringIounStones(gearMelded ? [] : inventory,
+    latentFacets && hasCrystalAnimal ? crystalStones : [], crystalAnimalUnavailable),
+    [crystalAnimalUnavailable, crystalStones, gearMelded, hasCrystalAnimal, inventory, latentFacets]);
+  const updateStoredIounSpells = (stone: SpellStoringIounStone, update: (stored: StoredIounSpell[]) => StoredIounSpell[]) => {
+    if (stone.owner === "self") {
+      setInventory((current) => current.map((entry) => {
+        if (entry.itemId !== stone.itemId || stone.copyIndex >= entry.quantity) return entry;
+        const stored = Array.from({ length: Math.max(entry.storedIounSpells?.length ?? 0, stone.copyIndex + 1) },
+          (_, index) => entry.storedIounSpells?.[index] ?? []);
+        stored[stone.copyIndex] = update(stored[stone.copyIndex]);
+        return { ...entry, storedIounSpells: stored };
+      }));
+      return;
+    }
+    setSelectedOptions((current) => ({
+      ...current,
+      [crystalIounStonesId]: JSON.stringify(readCompanionIounStones(current[crystalIounStonesId]).map((entry) =>
+        entry.key === stone.companionKey ? { ...entry, storedIounSpells: update(entry.storedIounSpells ?? []) } : entry)),
+    }));
+  };
   const absorptionStones = useMemo(() => absorbingIounStones(gearMelded ? [] : inventory,
     latentFacets && hasCrystalAnimal ? crystalStones : [], crystalAnimalUnavailable),
     [crystalAnimalUnavailable, crystalStones, gearMelded, hasCrystalAnimal, inventory, latentFacets]);
@@ -6901,6 +6922,10 @@ export default function Home() {
                 }))} />}
               {iounBonuses.regenerationRounds > 0 && <SpindleRecoveryControls recovery={spindleRecovery}
                 interval={iounBonuses.regenerationRounds} onAdvance={advanceSpindleRecovery} />}
+              {iounStorageStones.length > 0 && <IounSpellStorage stones={iounStorageStones} shares={sharesIounStones}
+                animalCanAct={hasCrystalAnimal && !crystalAnimalUnavailable}
+                restriction={animistConditions.castingRestriction ?? possessionAttackRestriction}
+                longCastRestriction={animistConditions.fullRoundRestriction} onChange={updateStoredIounSpells} onAddEffect={addActiveEffect} />}
               {absorptionStones.length > 0 && <IounAbsorption stones={absorptionStones} shares={sharesIounStones}
                 animalCanAct={hasCrystalAnimal && !crystalAnimalUnavailable} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

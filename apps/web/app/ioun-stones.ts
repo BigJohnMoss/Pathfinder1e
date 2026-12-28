@@ -1,5 +1,5 @@
-import { normalizeIounSkillTraining } from "../../../packages/engine/src/index.js";
-import type { AbilityName, IounSkillTraining } from "../../../packages/types/src/index.js";
+import { normalizeIounSkillTraining, normalizeStoredIounSpells } from "../../../packages/engine/src/index.js";
+import type { AbilityName, IounSkillTraining, StoredIounSpell } from "../../../packages/types/src/index.js";
 import { equipmentItems, type EquipmentItem, type InventoryEntry } from "./equipment-panel";
 
 type IounStone = EquipmentItem & { iounStone: NonNullable<EquipmentItem["iounStone"]> };
@@ -23,7 +23,7 @@ export const iounStonePositions = {
   dropped: "Dropped",
 } as const;
 type IounStonePosition = keyof typeof iounStonePositions;
-export type CompanionIounStone = { key: string; itemId: string; position: IounStonePosition; absorptionExpended?: number; iounSkillTraining?: IounSkillTraining };
+export type CompanionIounStone = { key: string; itemId: string; position: IounStonePosition; absorptionExpended?: number; iounSkillTraining?: IounSkillTraining; storedIounSpells?: StoredIounSpell[] };
 
 export function readCompanionIounStones(stored: string | undefined): CompanionIounStone[] {
   if (!stored) return [];
@@ -39,6 +39,7 @@ export function readCompanionIounStones(stored: string | undefined): CompanionIo
       return [{ key: entry.key, itemId: entry.itemId, position: entry.position,
         ...(Number.isInteger(entry.absorptionExpended) ? { absorptionExpended: Math.max(0, Math.min(999, entry.absorptionExpended)) } : {}),
         ...(iounSkillTraining ? { iounSkillTraining } : {}),
+        ...(Array.isArray(entry.storedIounSpells) ? { storedIounSpells: normalizeStoredIounSpells(entry.storedIounSpells) } : {}),
       }];
     });
   } catch {
@@ -72,11 +73,11 @@ type IounStoneCopy = {
   label: string;
 } & ({ owner: "self"; copyIndex: number } | { owner: "animal"; companionKey: string });
 
-type WornIounStoneCopy = IounStoneCopy & { definition: IounStone; expended: number; training?: IounSkillTraining };
+type WornIounStoneCopy = IounStoneCopy & { definition: IounStone; expended: number; training?: IounSkillTraining; stored: StoredIounSpell[] };
 
 function wornIounStoneCopies(inventory: InventoryEntry[], companions: CompanionIounStone[], animalUnavailable: boolean,
-  trait: "absorption" | "associatedSkill"): WornIounStoneCopy[] {
-  const personal = inventory.flatMap(({ itemId, equipped, broken, quantity, absorptionExpended, iounSkillTraining }) => {
+  trait: "absorption" | "associatedSkill" | "spellStorageCapacity"): WornIounStoneCopy[] {
+  const personal = inventory.flatMap(({ itemId, equipped, broken, quantity, absorptionExpended, iounSkillTraining, storedIounSpells }) => {
     const stone = stonesById.get(itemId);
     if (!stone?.iounStone[trait] || !equipped || broken) return [];
     return Array.from({ length: Math.min(999, quantity) }, (_, copyIndex) => ({
@@ -85,6 +86,7 @@ function wornIounStoneCopies(inventory: InventoryEntry[], companions: CompanionI
       label: quantity > 1 ? `Your ${stone.name} ${copyIndex + 1}` : `Your ${stone.name}`,
       expended: absorptionExpended?.[copyIndex] ?? 0,
       training: iounSkillTraining?.[copyIndex] ?? undefined,
+      stored: storedIounSpells?.[copyIndex] ?? [],
     }));
   });
   const animal = companions.flatMap((entry) => {
@@ -98,6 +100,7 @@ function wornIounStoneCopies(inventory: InventoryEntry[], companions: CompanionI
       label: `Spirit animal’s ${stone.name}${matching.length > 1 ? ` ${index + 1}` : ""}`,
       expended: entry.absorptionExpended ?? 0,
       training: entry.iounSkillTraining,
+      stored: entry.storedIounSpells ?? [],
     }];
   });
   return [...personal, ...animal];
@@ -116,6 +119,13 @@ export type SkillIounStone = IounStoneCopy & { training?: IounSkillTraining };
 
 export function skillIounStones(inventory: InventoryEntry[], companions: CompanionIounStone[], animalUnavailable: boolean): SkillIounStone[] {
   return wornIounStoneCopies(inventory, companions, animalUnavailable, "associatedSkill");
+}
+
+export type SpellStoringIounStone = IounStoneCopy & { capacity: number; stored: StoredIounSpell[] };
+
+export function spellStoringIounStones(inventory: InventoryEntry[], companions: CompanionIounStone[], animalUnavailable: boolean): SpellStoringIounStone[] {
+  return wornIounStoneCopies(inventory, companions, animalUnavailable, "spellStorageCapacity").flatMap(({ definition, ...stone }) =>
+    definition.iounStone.spellStorageCapacity ? [{ ...stone, capacity: definition.iounStone.spellStorageCapacity }] : []);
 }
 
 export function iounStoneBonuses(stones: IounStone[]) {
