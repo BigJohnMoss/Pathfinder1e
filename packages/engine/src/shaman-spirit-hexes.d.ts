@@ -39,6 +39,13 @@ export function normalizeShamanChoices(
   shaman: CharacterClass | undefined, classLevel: number, selectedOptions: Record<string, string>,
   hexes: CharacterOption[], witchHexes?: CharacterOption[],
 ): Record<string, string>;
+export const shamanWitchHexChoiceKey: string;
+export function shamanWitchHexChoiceId(slotId: string): string;
+export function shamanWitchHexOptions(classLevel: number, shamanHexes: CharacterOption[], witchHexes: CharacterOption[],
+  hasChant: boolean): CharacterOption[];
+export function minorHexesConflict(left: CharacterOption | undefined, right: CharacterOption | undefined): boolean;
+export function activeShamanHexIds(shaman: CharacterClass | undefined, classLevel: number,
+  selectedOptions: Record<string, string>): string[];
 export function unswornMinorHexSlots(shaman: CharacterClass | undefined, classLevel: number): Array<{
   level: number; id: string; pendingId: string;
 }>;

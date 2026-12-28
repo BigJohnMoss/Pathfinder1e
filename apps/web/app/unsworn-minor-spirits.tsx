@@ -1,5 +1,5 @@
 import type { CharacterOption } from "../../../packages/types/src/index";
-import { unswornAnimalBonusId, unswornPendingBondId, unswornSecondSpiritId, unswornWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
+import { minorHexesConflict, unswornAnimalBonusId, unswornPendingBondId, unswornSecondSpiritId, unswornWanderingSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import type { unswornMinorHexSlots } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 
 export function UnswornWanderingPreparation({ classLevel, spirits, active, next, onChange }: {
@@ -58,12 +58,14 @@ export function UnswornMinorSpirits({ slots, options, activeOptions, selected, c
       <header>
         <h2>Minor Spirits</h2>
         <p>Choose your next hexes, then refresh the Shaman’s day in Spells to bind them.</p>
+        <p>Each name can be bound once. Choose either Chant or Cackle.</p>
         <p>Both lists use Shaman level {casterLevel} and Wisdom. Hex save DC {saveDc}.</p>
       </header>
       {slots.map(({ id, pendingId, level }) => {
         const active = activeOptions.find((option) => option.id === selected[id]);
-        const next = options.filter((option) => !slots.some((slot) => slot.id !== id &&
-          (selected[slot.id] === option.id || selected[slot.pendingId] === option.id)));
+        const otherHexes = slots.filter((slot) => slot.id !== id)
+          .map((slot) => options.find((option) => option.id === (selected[slot.pendingId] || selected[slot.id])));
+        const next = options.filter((option) => !otherHexes.some((other) => minorHexesConflict(option, other)));
         return (
           <article key={id}>
             <label>
