@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+
+test("Silkstring Snare tracks the cast DC, escapes, silk damage, and recipient cooldowns", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Silkstring Snare", exact: true });
+  const target = panel.getByLabel("Snare target", { exact: true });
+  const reflex = panel.getByLabel("Target Reflex save modifier", { exact: true });
+  const use = panel.getByRole("button", { name: "Use Silkstring Snare", exact: true });
+  const status = panel.getByLabel("Silkstring status", { exact: true });
+  const result = panel.getByLabel("Silkstring result", { exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("shaman-hex-silkstring-snare");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(panel).toContainText("Reflex DC 18");
+  await target.fill("Scout");
+  await reflex.fill("20");
+  await use.click();
+  await expect(result).toContainText("Silkstring Snare negated.");
+  await expect(use).toBeEnabled();
+
+  await reflex.fill("0");
+  await use.click();
+  await expect(status).toHaveText("Scout · entangled and anchored · 7 rounds · 16 HP · hardness 0");
+  await expect(use).toBeDisabled();
+  await panel.getByLabel("Damage dealt to the silk").fill("5");
+  await button("Apply damage to silk").click();
+  await expect(status).toContainText("11 HP");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await target.fill("scout");
+  await expect(status).toContainText("11 HP");
+  await expect(use).toBeDisabled();
+  await tab("Basic info");
+  await page.getByLabel("Wisdom base score").fill("10");
+  await tab("Actions");
+  await target.fill("scout");
+  await expect(panel).toContainText("Reflex DC 14");
+  const originalDc = panel.getByRole("button", { name: "Attempt escape (standard action, DC 18)", exact: true });
+  await originalDc.click();
+  await expect(result).toContainText("The snare holds.");
+  await panel.getByLabel("Escape method").selectOption("Strength");
+  await panel.getByLabel("Escape check modifier").fill("13");
+  await originalDc.click();
+  await expect(result).toContainText("Escaped the snare.");
+  await expect(status).toHaveCount(0);
+  await expect(use).toBeDisabled();
+
+  await target.fill("Guide");
+  await use.click();
+  await expect(status).toContainText("3 rounds · 16 HP");
+  await panel.getByLabel("Damage dealt to the silk").fill("16");
+  await button("Apply damage to silk").click();
+  await expect(result).toContainText("The silk breaks and Guide is free.");
+  await expect(status).toHaveCount(0);
+  await expect(use).toBeDisabled();
+  await button("Advance day for active effects").click();
+  await expect(use).toBeEnabled();
+});

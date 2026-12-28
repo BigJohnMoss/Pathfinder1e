@@ -81,6 +81,7 @@ import { FortuneHex } from "./fortune-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
 import { dazzlingRetryPrefix } from "./dramatic-slam-controls";
+import { SilkstringSnare } from "./silkstring-snare";
 import { TonguesHex, unswornTonguesEffectId, unswornTonguesUsedId, witchTonguesEffectId, witchTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
 import { WardHex, unswornWardRecipientId, witchWardRecipientId } from "./unsworn-ward";
@@ -7051,6 +7052,9 @@ export default function Home() {
                 abilityModifier={combat.abilityModifiers.intelligence} sustainHex={witchHexSelection.includes("hex-cackle") ? "Cackle" : undefined}
                 showCast={witchHexSelection.includes("hex-evil-eye")}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {(normalShamanHexIds.has("shaman-hex-silkstring-snare") || activeRitualHexId === "shaman-hex-silkstring-snare") &&
+                <SilkstringSnare level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
+                  restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.charm && <CharmHex caster="Shaman" level={shamanClassLevel} minimumRounds={shamanPassives.charmMinimumRounds}
                 abilityModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
