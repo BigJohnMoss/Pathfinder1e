@@ -203,3 +203,60 @@ test("transferred action restrictions block the affected combat and spell action
   await button("Next round").click();
   await expect(button("Roll Exorcism")).toBeEnabled();
 });
+
+test("transferred blindness and deafness affect concealment, Perception, and verbal casting", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.01; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const spiritMagic = page.getByRole("region", { name: "Spirit Magic", exact: true });
+  const spiritSpell = spiritMagic.getByRole("button", { name: "Cast Speak with Animals", exact: true });
+  const quickBless = button("Quick cast Bless");
+  const prepared = page.locator(".spell-panel").filter({ has: quickBless });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-animist");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("4");
+  await tab("Spells");
+  await page.getByLabel("Search spells", { exact: true }).fill("Bless");
+  await button("Add Bless").click();
+  await expect(quickBless).toBeEnabled();
+
+  await tab("Actions");
+  await combo("Target condition").selectOption("Blinded");
+  await button("Roll Wrangle Condition").click();
+  await combo("Target condition").selectOption("Deafened");
+  await button("Roll Wrangle Condition").click();
+  await expect(page.getByText("While blinded, treat opponents as having total concealment.", { exact: true })).toBeVisible();
+  await page.evaluate(() => { Math.random = () => 0.19; });
+  await page.getByLabel("Target Armor Class", { exact: true }).fill("1");
+  await button("Roll Unarmed strike attack").click();
+  await expect(page.getByLabel("Unarmed strike attack total", { exact: true }).locator("..")).toContainText("Miss from concealment");
+
+  await combo("Skill to roll").selectOption("Perception");
+  await combo("Perception context").selectOption("sight");
+  await button("Roll selected skill").click();
+  await expect(page.getByLabel("Perception check total", { exact: true }).first().locator("..")).toContainText("This check requires sight.");
+  await combo("Perception context").selectOption("sound");
+  await button("Roll selected skill").click();
+  await expect(page.getByLabel("Perception check total", { exact: true }).first().locator("..")).toContainText("This check requires hearing.");
+  await button("Check faster movement while blinded").click();
+  await expect(page.getByLabel("Blinded movement Acrobatics total", { exact: true }).locator("..")).toContainText("You fall prone.");
+
+  await tab("Spells");
+  await spiritSpell.click();
+  await expect(spiritMagic.getByLabel("Deafened spell failure result", { exact: true })).toContainText("rolled 20 against 20% deafened spell failure. Spell lost.");
+  await expect(spiritSpell).toBeDisabled();
+  await page.evaluate(() => { Math.random = () => 0.20; });
+  await quickBless.click();
+  await expect(prepared.getByLabel("Deafened spell failure result", { exact: true })).toContainText("rolled 21 against 20% deafened spell failure. Verbal component succeeds.");
+
+  await tab("Actions");
+  await button("Next round").click();
+  await expect(combo("Perception context")).toHaveCount(0);
+  await expect(button("Check faster movement while blinded")).toHaveCount(0);
+  await tab("Spells");
+  await expect(page.getByLabel("Deafened spell failure result", { exact: true })).toHaveCount(0);
+});
