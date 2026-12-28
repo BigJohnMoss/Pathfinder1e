@@ -62,6 +62,6 @@ export function spiritHexPassives(
   activeHexIds: Array<string | undefined>, classLevel: number,
 ): {
   cinderDance: boolean; stoneStability: boolean; benefitOfWisdom: boolean;
-  healing: boolean; slumber: boolean; tongues: boolean; flight: boolean; cauldron: boolean; ward: boolean; featIds: string[];
+  healing: boolean; slumber: boolean; tongues: boolean; flight: boolean; cauldron: boolean; fetish: boolean; ward: boolean; featIds: string[];
   charm: boolean; charmMinimumRounds: number; evilEye: boolean; fortune: boolean; fury: boolean; misfortune: boolean; sustainHex?: "Chant" | "Cackle";
 };

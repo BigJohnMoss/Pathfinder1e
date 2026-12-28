@@ -2735,7 +2735,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           if (!selfCheck || !skill) return null;
           return <article key={selfCheck.id}>
             <div><strong>{selfCheck.label}</strong><span>{condition}</span></div>
-            <button type="button" onClick={() => rollCheck({ ...skill, name: `${skill.name} — ${selfCheck.label}`, modifier: skill.modifier + bonus }, "skill")}>
+            <button type="button" disabled={selfCheck.trainedOnly && !skill.ranks}
+              title={selfCheck.trainedOnly && !skill.ranks ? `Requires at least 1 rank in ${skill.name}` : undefined}
+              onClick={() => rollCheck({ ...skill, name: `${skill.name} — ${selfCheck.label}`, modifier: skill.modifier + bonus }, "skill")}>
               Roll with {bonus >= 0 ? "+" : "−"}{Math.abs(bonus)}
             </button>
           </article>;

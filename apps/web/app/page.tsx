@@ -79,9 +79,9 @@ import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
-import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
+import { TonguesHex, unswornTonguesEffectId, unswornTonguesUsedId, witchTonguesEffectId, witchTonguesUsedId } from "./unsworn-tongues";
 import { UnswornFlight, flightSpellSpeed, unswornFlightEffects, unswornFlyEffectId, unswornFlyUsedId, unswornLevitateUsedId } from "./unsworn-flight";
-import { UnswornWard, unswornWardRecipientId } from "./unsworn-ward";
+import { WardHex, unswornWardRecipientId, witchWardRecipientId } from "./unsworn-ward";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { concentrationCasterLevel, type GrappleCastingRules } from "./grapple-casting";
 import { ClassSpellbook } from "./class-spellbook";
@@ -1184,6 +1184,10 @@ export default function Home() {
       selfCheck: { id, skill: conditionalSkillBonus.skill, label: name },
     }] : [],
   );
+  const shamanConditionalSkills = shamanPassives.fetish ? [{
+    label: "Fetish (Spellcraft)", bonus: 4, condition: "Insight bonus to identify magic items", source: "Fetish hex",
+    selfCheck: { id: "shaman-fetish-identify", skill: "Spellcraft", label: "Identify magic item (Fetish)", trainedOnly: true },
+  }] : [];
   const selectedTraitBonuses = useMemo(
     () =>
       traitBonuses(selectedTraitIds, traits, selectedTraitChoices, {
@@ -4380,6 +4384,10 @@ export default function Home() {
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
     }
+    if (resourceClassId === "witch") {
+      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId));
+      setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== witchTonguesUsedId)));
+    }
     setClassResourceUsesByClass((current) => ({
       ...current,
       [resourceClassId]: Object.fromEntries(
@@ -6547,6 +6555,7 @@ export default function Home() {
                 conditionalModifiers={[
                   ...(selectedTraitBonuses.conditionalModifiers ?? []),
                   ...ancestryConditionalSkills,
+                  ...shamanConditionalSkills,
                   ...ancestryConditionalSaves,
                   ...selectedArchetypeConditionalModifiers.filter((modifier) =>
                     !selectedArchetypeArmorBenefits.suppressedConditionalModifierLabels.includes(`${modifier.source}:${modifier.label}`),
@@ -6863,7 +6872,7 @@ export default function Home() {
                   speedRestricted: landSpeed.slowedByEquipment || landSpeed.speed <= 0,
                 }}
                 effects={activeEffects}
-                conditionalSkillModifiers={[...ancestryConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
+                conditionalSkillModifiers={[...ancestryConditionalSkills, ...shamanConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
                 regenerationSuppression={regenerationSuppression}
                 onRegenerationSuppressionChange={setRegenerationSuppression}
                 recurringHealing={selectedArchetypeDefenses.filter((defense) => defense.kind === "fastHealing" || defense.kind === "regeneration").map((defense, index) => ({
@@ -7031,13 +7040,20 @@ export default function Home() {
               {witchHexSelection.includes("hex-misfortune") && <MisfortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 abilityModifier={combat.abilityModifiers.intelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
-              {shamanPassives.tongues && <UnswornTongues level={shamanClassLevel}
-                used={Math.max(0, Number.parseInt(selectedOptions[unswornTonguesUsedId] ?? "", 10) || 0)}
-                effect={activeEffects.find(({ id }) => id === unswornTonguesEffectId)}
-                onUse={(used, effect) => {
-                  setSelectedOptions((current) => ({ ...current, [unswornTonguesUsedId]: String(used) }));
-                  addActiveEffect(effect);
-                }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== unswornTonguesEffectId))} />}
+              {([
+                { caster: "Shaman", available: shamanPassives.tongues, level: shamanClassLevel,
+                  usedId: unswornTonguesUsedId, effectId: unswornTonguesEffectId },
+                { caster: "Witch", available: witchHexSelection.includes("hex-tongues"), level: classLevelMap.witch ?? 0,
+                  usedId: witchTonguesUsedId, effectId: witchTonguesEffectId },
+              ] as const).map(({ caster, available, level: hexLevel, usedId, effectId }) => available &&
+                <TonguesHex key={caster} caster={caster} level={hexLevel}
+                  used={Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0)}
+                  restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                  effect={activeEffects.find(({ id }) => id === effectId)}
+                  onUse={(used, effect) => {
+                    setSelectedOptions((current) => ({ ...current, [usedId]: String(used) }));
+                    addActiveEffect(effect);
+                  }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== effectId))} />)}
               {shamanPassives.flight && <UnswornFlight level={shamanClassLevel}
                 casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} effects={activeEffects} flySpeed={unswornFlySpeed}
                 levitateUsed={selectedOptions[unswornLevitateUsedId] === "yes"}
@@ -7046,9 +7062,15 @@ export default function Home() {
                   if (use) setSelectedOptions((current) => ({ ...current, [use.id]: use.value }));
                   addActiveEffect(effect);
                 }} onEnd={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))} />}
-              {minorSpiritSlots.length > 0 && (shamanPassives.ward || selectedOptions[unswornWardRecipientId]) &&
-                <UnswornWard prepared={shamanPassives.ward} casterName={name} recipient={selectedOptions[unswornWardRecipientId] ?? ""}
-                  onChange={(recipient) => setSelectedOptions((current) => ({ ...current, [unswornWardRecipientId]: recipient }))} />}
+              {([
+                { caster: "Shaman", prepared: shamanPassives.ward, level: shamanClassLevel, id: unswornWardRecipientId },
+                { caster: "Witch", prepared: witchHexSelection.includes("hex-ward"), level: classLevelMap.witch ?? 0,
+                  id: witchWardRecipientId },
+              ] as const).map(({ caster, prepared, level: hexLevel, id }) =>
+                hexLevel > 0 && (prepared || selectedOptions[id]) &&
+                <WardHex key={caster} caster={caster} level={hexLevel} prepared={prepared} casterName={name}
+                  recipient={selectedOptions[id] ?? ""} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                  onChange={(recipient) => setSelectedOptions((current) => ({ ...current, [id]: recipient }))} />)}
               {spiritTouches.map((power) => {
                 const usedId = spiritTouchUsedPrefix + power.key;
                 const used = Math.max(0, Number.parseInt(selectedOptions[usedId] ?? "", 10) || 0);
