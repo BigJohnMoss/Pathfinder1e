@@ -1,0 +1,92 @@
+import { expect, test } from "@playwright/test";
+
+test("Unsworn Evil Eye changes named target AC and Chant extends distinct penalties", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Shaman Evil Eye", exact: true });
+  const result = panel.getByLabel("Evil Eye result");
+  const effects = panel.getByRole("list", { name: "Active Evil Eye effects", exact: true });
+  const use = panel.getByRole("button", { name: "Use Evil Eye", exact: true });
+  const chant = panel.getByRole("button", { name: "Chant (move action)", exact: true });
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByLabel("Strength base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("shaman-hex-evil-eye");
+  await combo("Minor Spirit level 4").selectOption("shaman-hex-chant");
+  await button("Refresh day").click();
+  await tab("Actions");
+
+  await expect(panel).toContainText("Will DC 18");
+  await panel.getByLabel("Evil Eye target").fill("Gate guard");
+  await panel.getByLabel("Target distance in feet").fill("31");
+  await expect(use).toBeDisabled();
+  await panel.getByLabel("Target distance in feet").fill("30");
+  await panel.getByLabel("You can see this target").uncheck();
+  await expect(use).toBeDisabled();
+  await panel.getByLabel("You can see this target").check();
+  await panel.getByLabel("Target is immune to mind-affecting effects").check();
+  await use.click();
+  await expect(result).toHaveText("Gate guard is immune to mind-affecting effects.");
+  await expect(effects).toHaveCount(0);
+  await panel.getByLabel("Target is immune to mind-affecting effects").uncheck();
+  await use.click();
+  await expect(result).toContainText("vs. DC 18. -4 to Armor Class for 7 rounds.");
+  await page.getByLabel("Target Armor Class", { exact: true }).fill("18");
+  await combo("Evil Eye target for attacks").selectOption("gate guard");
+  await expect(page.getByLabel("Effective target Armor Class")).toHaveText("AC 14");
+  await button("Roll Unarmed strike attack").click();
+  await expect(page.getByLabel("Unarmed strike attack total", { exact: true }).locator("..")).toContainText("against AC 14");
+
+  await combo("Penalty applies to").selectOption("skill");
+  await panel.getByLabel("Target Will save modifier").fill("30");
+  await use.click();
+  await expect(result).toContainText("-4 to Skill checks for 1 round.");
+  await expect(effects.getByRole("listitem")).toHaveCount(2);
+  await panel.getByRole("checkbox", { name: "Gate guard", exact: true }).check();
+  await chant.click();
+  await expect(chant).toBeDisabled();
+  await expect(effects).toContainText("Armor Class · Gate guard · -4 · 8 rounds");
+  await expect(effects).toContainText("Skill checks · Gate guard · -4 · 2 rounds");
+  await button("Next round").click();
+  await expect(chant).toBeEnabled();
+  await expect(effects).toContainText("Skill checks · Gate guard · -4 · 1 round");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(effects).toContainText("Armor Class · Gate guard · -4 · 7 rounds");
+  await button("Next round").click();
+  await expect(effects.getByRole("listitem")).toHaveCount(1);
+});
+
+test("Witch Evil Eye uses Intelligence and can be extended with Cackle", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Witch Evil Eye", exact: true });
+  await combo("Class").selectOption("witch");
+  await page.getByLabel("Intelligence base score").fill("16");
+  await page.getByLabel("Wisdom base score").fill("10");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("2");
+  await combo("Human +2").selectOption("dexterity");
+  await tab("Features");
+  await combo("Hex level 1").selectOption("hex-evil-eye");
+  await combo("Hex level 2").selectOption("hex-cackle");
+  await tab("Actions");
+  await expect(panel).toContainText("Will DC 14");
+  await panel.getByLabel("Evil Eye target").fill("Scout");
+  await panel.getByRole("button", { name: "Use Evil Eye", exact: true }).click();
+  await expect(panel.getByLabel("Evil Eye result")).toContainText("-2 to Armor Class for 6 rounds.");
+  await panel.getByRole("checkbox", { name: "Scout", exact: true }).check();
+  await panel.getByRole("button", { name: "Cackle (move action)", exact: true }).click();
+  await expect(panel.getByRole("list")).toContainText("Scout · -2 · 7 rounds");
+});

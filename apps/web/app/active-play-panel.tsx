@@ -1,3 +1,4 @@
+import { evilEyeArmorTargets } from "./evil-eye";
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { brineDragonPrefix, brineFormPaused, resumeBrineSurfaceTime } from "./brine-dragon-form";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
@@ -421,7 +422,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [customCount, setCustomCount] = useState(1);
   const [customSides, setCustomSides] = useState(20);
   const [customModifier, setCustomModifier] = useState(0);
-  const [targetArmorClass, setTargetArmorClass] = useState(10);
+  const [baseTargetArmorClass, setTargetArmorClass] = useState(10);
+  const [evilEyeTargetKey, setEvilEyeTargetKey] = useState("");
+  const eyeTargets = evilEyeArmorTargets(effects);
+  const eyeTarget = eyeTargets.find(({ key }) => key === evilEyeTargetKey);
+  const targetArmorClass = Math.max(1, baseTargetArmorClass + (eyeTarget?.penalty ?? 0));
   const [incorporealOpponent, setIncorporealOpponent] = useState(false);
   const [materialOpponent, setMaterialOpponent] = useState(false);
   const planarTargetRestriction = planarForm && materialOpponent
@@ -2233,7 +2238,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {!chokehold && <button type="button" className="secondary-button" onClick={() => releaseGrapple()}>Release Joint Lock grapple</button>}
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
-      <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
+      {eyeTargets.length > 0 && <div>
+        <label>Evil Eye target for attacks<select value={eyeTarget?.key ?? ""} onChange={(event) => setEvilEyeTargetKey(event.target.value)}>
+          <option value="">No Evil Eye penalty</option>
+          {eyeTargets.map(({ key, name, penalty }) => <option key={key} value={key}>{name} ({penalty} AC)</option>)}
+        </select></label>
+        {eyeTarget && <output aria-label="Effective target Armor Class">AC {targetArmorClass}</output>}
+      </div>}
+      <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={baseTargetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
       {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
         riders={formRiders} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
