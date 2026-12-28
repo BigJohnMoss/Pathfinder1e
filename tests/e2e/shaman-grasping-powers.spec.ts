@@ -259,3 +259,50 @@ test("Treant Trample resolves each smaller target and spends the full-round atta
   await expect(resolve).toBeEnabled();
   await expect(slam).toBeEnabled();
 });
+
+test("Shambling mound Grab follows a slam hit and Constrict follows successful grapple checks", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.6; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const form = page.getByRole("region", { name: "Flower’s Form", exact: true });
+  const plantCombat = page.getByRole("region", { name: "Plant combat", exact: true });
+  const grab = button("Grab after shambling mound slam 1");
+  const slam = button("Roll Shambling mound slam 1 attack");
+  const constrict = page.getByLabel("Shambling mound constrict damage total", { exact: true });
+  const condition = combo("Current grapple condition");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-grasping-vine");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("12");
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  await form.getByRole("combobox", { name: "Plant creature", exact: true }).selectOption("shambling-mound");
+  await button("Assume plant form").click();
+  await expect(grab).toHaveCount(0);
+  await slam.click();
+  await expect(grab).toBeEnabled();
+  await combo("Plant maneuver target size").selectOption("huge");
+  await expect(grab).toBeDisabled();
+  await combo("Plant maneuver target size").selectOption("large");
+  await plantCombat.getByLabel("Plant maneuver target CMD", { exact: true }).fill("90");
+  await grab.click();
+  await expect(page.getByLabel("Plant grab total", { exact: true }).locator("..")).toContainText("Grab fails.");
+  await expect(constrict).toHaveCount(0);
+  await expect(grab).toHaveCount(0);
+
+  await slam.click();
+  await plantCombat.getByLabel("Plant maneuver target CMD", { exact: true }).fill("5");
+  await grab.click();
+  await expect(condition).toHaveValue("grappled");
+  await expect(constrict).toHaveCount(1);
+  await button("Next round").click();
+  await page.locator("summary").filter({ hasText: "Combat maneuvers" }).click();
+  await combo("Maneuver").selectOption("grapple");
+  await combo("Grapple action").selectOption("maintain");
+  await page.getByRole("button", { name: /^Roll grapple maintenance/ }).click();
+  await expect(constrict).toHaveCount(2);
+
+  await button("End Flower’s Form").click();
+  await expect(condition).toHaveValue("none");
+  await expect(slam).toHaveCount(0);
+});

@@ -4862,7 +4862,7 @@ export default function Home() {
         + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: damageStrength + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: plantAttackProfile.kind === "slam" ? "bludgeoning" : "piercing and slashing",
-      naturalReach: plantPreset.reach, cannotBeDisarmed: true,
+      naturalReach: plantPreset.reach, naturalRider: plantPreset.constrict ? "grab" : undefined, cannotBeDisarmed: true,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : [];
@@ -6410,6 +6410,7 @@ export default function Home() {
                 plantFormCombat={flowerForm && plantPreset ? {
                   size: flowerForm.size, strength: combat.abilityModifiers.strength,
                   canMove: !immobilizedOrHelpless && landSpeed.speed > 0,
+                  constrict: plantPreset.constrict,
                   trample: flowerForm.trample ? { damage: flowerForm.trample, dc: 10 + 7 + combat.abilityModifiers.charisma } : undefined,
                 } : undefined}
                 ironBodyActive={ironBodyActive}

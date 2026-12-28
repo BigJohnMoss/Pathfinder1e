@@ -31,6 +31,7 @@ type PlantPreset = {
   vulnerability?: EnergyType;
   damageReduction?: WeaponDamageReduction;
   trample?: string;
+  constrict?: string;
 };
 
 const plantPresets: PlantPreset[] = [
@@ -40,7 +41,7 @@ const plantPresets: PlantPreset[] = [
   { id: "basidirond", name: "Basidirond", size: "medium", landSpeed: 20, reach: 5, lowLightVision: true,
     attack: { kind: "slam", damage: "1d8", count: 1 }, elements: ["cold"] },
   { id: "shambling-mound", name: "Shambling mound", size: "large", landSpeed: 20, reach: 10, darkvision: 60, lowLightVision: true,
-    attack: { kind: "slam", damage: "2d6", count: 2 }, elements: ["electricity", "fire"] },
+    attack: { kind: "slam", damage: "2d6", count: 2 }, elements: ["electricity", "fire"], constrict: "2d6" },
   { id: "treant", name: "Treant", size: "huge", landSpeed: 30, reach: 15, lowLightVision: true,
     attack: { kind: "slam", damage: "2d6", count: 2 }, vulnerability: "fire",
     damageReduction: { value: 10, bypass: ["slashing"] }, trample: "2d6" },
