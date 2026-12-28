@@ -381,3 +381,66 @@ test("Flight grants Swim and unlocks Feather Fall, Levitate, and limited Fly at 
   await expect(flight).toContainText("5/5 minutes remaining today");
   await expect(button("Use Levitate")).toBeEnabled();
 });
+
+test("Cauldron improves only alchemical Craft and Ward tracks one other creature until a hit or failed save", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const ward = page.getByRole("region", { name: "Ward hex", exact: true });
+  const recipient = ward.getByLabel("Ward recipient", { exact: true });
+  const status = ward.getByRole("status", { name: "Ward recipient status", exact: true });
+  const alchemyRanks = page.getByLabel("Craft (alchemy) ranks", { exact: true });
+  const skillTotal = (skill: string) => page.getByLabel(`${skill} ranks`, { exact: true }).locator("xpath=ancestor::label").locator(".skill-total strong");
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Character name").fill("Liri of the Marsh");
+  await page.getByLabel("Intelligence base score").fill("10");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("4");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-cauldron");
+  await combo("Minor Spirit level 4").selectOption("hex-ward");
+  await tab("Skills");
+  await expect(alchemyRanks).toHaveCount(0);
+  const craftBefore = Number.parseInt(await skillTotal("Craft").textContent() ?? "", 10);
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Skills");
+  await expect(skillTotal("Craft")).toHaveText(`+${craftBefore} class`);
+  await expect(skillTotal("Craft (alchemy)")).toHaveText(`+${craftBefore + 4} class`);
+  await alchemyRanks.fill("1");
+  await expect(skillTotal("Craft (alchemy)")).toHaveText(`+${craftBefore + 8} class`);
+
+  await tab("Actions");
+  await recipient.fill(" liri of  the marsh ");
+  await expect(button("Place ward")).toBeDisabled();
+  await recipient.fill("Scout");
+  await button("Place ward").click();
+  await expect(status).toHaveText("Ward protects Scout.");
+  await expect(ward).toContainText("+2 deflection to AC and +2 resistance on saving throws");
+  await recipient.fill("Guide");
+  await button("Replace ward").click();
+  await expect(status).toHaveText("Ward protects Guide.");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(status).toHaveText("Ward protects Guide.");
+  await button("Record failed save by warded creature").click();
+  await expect(status).toHaveText("No creature warded.");
+  await recipient.fill("Scout");
+  await button("Place ward").click();
+
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-healing");
+  await combo("Minor Spirit level 4").selectOption("hex-tongues");
+  await button("Refresh day").click();
+  await tab("Skills");
+  await expect(skillTotal("Craft (alchemy)")).toHaveText(`+${craftBefore + 4} class`);
+  await tab("Actions");
+  await expect(status).toHaveText("Ward protects Scout.");
+  await expect(recipient).toHaveCount(0);
+  await button("Record hit on warded creature").click();
+  await expect(ward).toHaveCount(0);
+});
