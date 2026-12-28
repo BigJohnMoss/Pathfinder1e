@@ -125,6 +125,7 @@ export interface CharacterDraftV1 {
     equipped: boolean;
     enhancementBonus?: number;
     broken?: boolean;
+    absorptionExpended?: number[];
   }>;
   coins: { cp: number; sp: number; gp: number; pp: number };
 }

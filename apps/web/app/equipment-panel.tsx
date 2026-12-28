@@ -1,10 +1,10 @@
 import { combatSizeModifier, encumbrance, parseCriticalThreatRange } from "../../../packages/engine/src/index.js";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
-import type { AbilityName, ArcaneSpellFailureRules } from "../../../packages/types/src/index.js";
+import type { AbilityName, ArcaneSpellFailureRules, CharacterDraftV1 } from "../../../packages/types/src/index.js";
 import { armorItemProficiency, type ArmorProficiency } from "./armor-proficiencies";
 
-export type InventoryEntry = { itemId: string; quantity: number; equipped: boolean; enhancementBonus?: number; broken?: boolean };
+export type InventoryEntry = CharacterDraftV1["inventory"][number];
 export type CoinPurse = { cp: number; sp: number; gp: number; pp: number };
 export type EquipmentItem = {
   id: string;
@@ -42,6 +42,7 @@ export type EquipmentItem = {
     casterLevelBonus?: number;
     competenceBonus?: number;
     sustenance?: "food-and-water" | "air";
+    absorption?: { capacity: number; maximumSpellLevel: number };
   };
 };
 export type EquipmentAttack = {
@@ -348,7 +349,13 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
     const existing = inventory.find((entry) => entry.itemId === itemId);
     onInventoryChange(existing ? inventory.map((entry) => entry.itemId === itemId ? { ...entry, quantity: entry.quantity + 1 } : entry) : [...inventory, { itemId, quantity: 1, equipped: false }]);
   };
-  const updateEntry = (itemId: string, update: Partial<InventoryEntry>) => onInventoryChange(inventory.map((entry) => entry.itemId === itemId ? { ...entry, ...update } : entry));
+  const updateEntry = (itemId: string, update: Partial<InventoryEntry>) => onInventoryChange(inventory.map((entry) => {
+    if (entry.itemId !== itemId) return entry;
+    return {
+      ...entry, ...update,
+      ...(update.quantity !== undefined && entry.absorptionExpended ? { absorptionExpended: entry.absorptionExpended.slice(0, update.quantity) } : {}),
+    };
+  }));
   const removeEntry = (itemId: string) => onInventoryChange(inventory.filter((entry) => entry.itemId !== itemId));
   const equip = (entry: InventoryEntry, item: EquipmentItem, equipped: boolean) => {
     const exclusive = item.category === "armor";

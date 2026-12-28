@@ -47,7 +47,8 @@ import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { BuoyancyControl, DeepBeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
-import { animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones } from "./ioun-stones";
+import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, wornIounStones, type AbsorbingIounStone } from "./ioun-stones";
+import { IounAbsorption } from "./ioun-absorption";
 import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
@@ -956,6 +957,28 @@ export default function Home() {
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
   const brineDragonActive = Boolean(brineDragon);
   const gearMelded = felineFormActive || flowerFormActive || brineDragonActive;
+  const absorptionStones = useMemo(() => absorbingIounStones(gearMelded ? [] : inventory,
+    latentFacets && hasCrystalAnimal ? crystalStones : [], crystalAnimalUnavailable),
+    [crystalAnimalUnavailable, crystalStones, gearMelded, hasCrystalAnimal, inventory, latentFacets]);
+  const spendIounAbsorption = (stone: AbsorbingIounStone, levels: number) => {
+    if (stone.owner === "self") {
+      setInventory((current) => current.map((entry) => {
+        if (entry.itemId !== stone.itemId || stone.copyIndex >= entry.quantity) return entry;
+        const expended = Array.from({ length: Math.max(entry.absorptionExpended?.length ?? 0, stone.copyIndex + 1) },
+          (_, index) => entry.absorptionExpended?.[index] ?? 0);
+        expended[stone.copyIndex] = Math.min(stone.capacity, expended[stone.copyIndex] + levels);
+        return { ...entry, absorptionExpended: expended };
+      }));
+      return;
+    }
+    setSelectedOptions((current) => ({
+      ...current,
+      [crystalIounStonesId]: JSON.stringify(readCompanionIounStones(current[crystalIounStonesId]).map((entry) =>
+        entry.key === stone.companionKey ? {
+          ...entry, absorptionExpended: Math.min(stone.capacity, (entry.absorptionExpended ?? 0) + levels),
+        } : entry)),
+    }));
+  };
   const primalBlessingLevel = shamanClassLevel >= 4 && spiritShaman?.features.some(({ id }) => id === primalBlessingFeatureId)
     ? shamanClassLevel : 0;
   const primalSizeShift = primalBlessingLevel && !gearMelded ? primalBlessingSizeChange(activeEffects) : 0;
@@ -6793,6 +6816,12 @@ export default function Home() {
                   [crystalIounStonesId]: JSON.stringify(stones),
                   [crystalAnimalUnavailableId]: unavailable ? "yes" : "",
                 }))} />}
+              {absorptionStones.length > 0 && <IounAbsorption stones={absorptionStones} shares={sharesIounStones}
+                animalCanAct={hasCrystalAnimal && !crystalAnimalUnavailable} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onReady={addActiveEffect}
+                onClear={(id) => setActiveEffects((current) => current.filter((effect) => effect.id !== id))}
+                onAbsorb={spendIounAbsorption} />}
               {deepShaman && <section className="class-options" aria-label="Deep Shaman water conditions"><article>
                 <h3>Deep Shaman water conditions</h3>
                 <label>Water conditions<select value={deepEnvironment} disabled={brineDragonActive} onChange={(event) => {
