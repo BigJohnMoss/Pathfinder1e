@@ -136,7 +136,13 @@ export interface CharacterDraftV1 {
 export type CharacterDraft = CharacterDraftV1;
 export type IounSkillTraining = { skill: string; wornForDay?: true };
 export type StoredIounSpell = { spellId: string; classId: string; slotLevel: number };
-export type SpindleRecovery = { damage: number; nonlethal: number; elapsedRounds: number };
+export type SpindleRecovery = {
+  damage: number;
+  nonlethal: number;
+  elapsedRounds: number;
+  regrowing?: Array<{ name: string; roundsRemaining: number }>;
+  lastRegrowth?: string[];
+};
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
 export type GrabHold = "normal" | "one-limb";
 export type QuiveringPalmMark = { targetName: string; daysRemaining: number };
