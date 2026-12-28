@@ -195,6 +195,8 @@ export function spiritHexPassives(activeHexIds, classLevel) {
     stoneStability,
     benefitOfWisdom: active.has("shaman-spirit-hex-benefit-of-wisdom"),
     healing: active.has("shaman-hex-healing") || active.has("hex-healing"),
+    charm: active.has("shaman-hex-charm") || active.has("hex-charm"),
+    charmMinimumRounds: active.has("shaman-hex-charm") ? 1 : 0,
     evilEye: active.has("shaman-hex-evil-eye") || active.has("hex-evil-eye"),
     fortune: active.has("shaman-hex-fortune") || active.has("hex-fortune"),
     fury: active.has("shaman-hex-fury"),

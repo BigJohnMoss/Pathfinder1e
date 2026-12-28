@@ -3,6 +3,7 @@ import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import { misfortuneEffectPrefix } from "./misfortune-hex";
 import { fortuneEffectPrefix } from "./fortune-hex";
+import { charmEffectPrefix } from "./charm-hex";
 import { furyEffectPrefix } from "./fury-hex";
 
 type Caster = "Shaman" | "Witch";
@@ -49,7 +50,7 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const sustainId = `${casterPrefix}sustain-spent`;
   const active = effects.filter(({ id }) => id.startsWith(casterPrefix) && id !== sustainId);
   const extendable = [...active, ...effects.filter(({ id }) =>
-    id.startsWith(misfortuneEffectPrefix(caster)) || id.startsWith(fortuneEffectPrefix(caster))
+    id.startsWith(charmEffectPrefix(caster)) || id.startsWith(misfortuneEffectPrefix(caster)) || id.startsWith(fortuneEffectPrefix(caster))
     || sustainHex === "Chant" && id.startsWith(furyEffectPrefix))];
   const targets = [...new Map(extendable.map((effect) => {
     const targetName = targetOf(effect);

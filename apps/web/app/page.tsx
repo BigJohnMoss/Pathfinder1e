@@ -76,6 +76,7 @@ import { ShamanHealingHex } from "./shaman-healing-hex";
 import { UnswornSlumber } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { MisfortuneHex } from "./misfortune-hex";
+import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { UnswornTongues, unswornTonguesEffectId, unswornTonguesUsedId } from "./unsworn-tongues";
@@ -7012,6 +7013,12 @@ export default function Home() {
                 abilityModifier={combat.abilityModifiers.intelligence} sustainHex={witchHexSelection.includes("hex-cackle") ? "Cackle" : undefined}
                 showCast={witchHexSelection.includes("hex-evil-eye")}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {shamanPassives.charm && <CharmHex caster="Shaman" level={shamanClassLevel} minimumRounds={shamanPassives.charmMinimumRounds}
+                abilityModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("hex-charm") && <CharmHex caster="Witch" level={classLevelMap.witch ?? 0}
+                abilityModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {shamanPassives.misfortune && <MisfortuneHex caster="Shaman" level={shamanClassLevel}
                 abilityModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
