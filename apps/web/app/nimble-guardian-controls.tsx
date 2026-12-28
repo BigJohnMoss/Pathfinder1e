@@ -120,14 +120,15 @@ export function GuardianFelineControls({ level, form, ki, spentStandard, cannotT
   </section>;
 }
 
-export function FelineCombatControls({ form, landSpeed, canCharge, canRake, riders, onPounce, onRake, onRider }: {
-  form: ActiveGuardianFeline;
-  landSpeed: number;
-  canCharge: boolean;
-  canRake: boolean;
+export function FormCombatControls({ title, form, landSpeed = 0, canCharge, canRake, riders, onPounce, onRake, onRider }: {
+  title: string;
+  form: { size: CreatureSize; pounce?: boolean; rake?: string };
+  landSpeed?: number;
+  canCharge?: boolean;
+  canRake?: boolean;
   riders: EquipmentAttack[];
-  onPounce: (distance: number) => void;
-  onRake: () => void;
+  onPounce?: (distance: number) => void;
+  onRake?: () => void;
   onRider: (attack: EquipmentAttack, targetSize: CreatureSize, cmd: number, oneLimb: boolean) => void;
 }) {
   const [chargeDistance, setChargeDistance] = useState("10");
@@ -141,22 +142,22 @@ export function FelineCombatControls({ form, landSpeed, canCharge, canRake, ride
   const sizeDifference = creatureSizes.indexOf(targetSize) - creatureSizes.indexOf(form.size);
   if (!form.pounce && !form.rake && !riders.length) return null;
 
-  return <section className="combat-roller" aria-labelledby="feline-maneuver-heading">
-    <div><h4 id="feline-maneuver-heading">Feline combat</h4></div>
+  return <section className="combat-roller" aria-labelledby="form-maneuver-heading">
+    <div><h4 id="form-maneuver-heading">{title} combat</h4></div>
     {form.pounce && <div className="quick-hp-controls">
       <label>Pounce movement in feet<input type="number" min={10} max={landSpeed * 2} value={chargeDistance}
         onChange={(event) => setChargeDistance(event.target.value)} /></label>
       <label className="attack-damage-toggle"><input type="checkbox" checked={clearPath} onChange={(event) => setClearPath(event.target.checked)} />
         Clear charge path to the target</label>
       <button type="button" disabled={!canCharge || !clearPath || !Number.isInteger(width) || width < 10 || width > landSpeed * 2}
-        onClick={() => onPounce(width)}>Pounce with natural attacks</button>
+        onClick={() => onPounce?.(width)}>Pounce with natural attacks</button>
     </div>}
     {form.rake && <button type="button" disabled={!canRake} onClick={onRake}>Rake the held opponent</button>}
     {riders.length > 0 && <div className="quick-hp-controls">
-      <label>Feline maneuver target size<select value={targetSize} onChange={(event) => setTargetSize(event.target.value as CreatureSize)}>
+      <label>{title} maneuver target size<select value={targetSize} onChange={(event) => setTargetSize(event.target.value as CreatureSize)}>
         {creatureSizes.map((size) => <option key={size} value={size}>{size}</option>)}
       </select></label>
-      <label>Feline maneuver target CMD<input type="number" min={1} max={999} value={targetCmd}
+      <label>{title} maneuver target CMD<input type="number" min={1} max={999} value={targetCmd}
         onChange={(event) => setTargetCmd(event.target.value)} /></label>
       {riders.some(({ naturalRider }) => naturalRider === "grab") && <label className="attack-damage-toggle">
         <input type="checkbox" checked={oneLimb} onChange={(event) => setOneLimb(event.target.checked)} />Hold with one limb (-20 CMB)

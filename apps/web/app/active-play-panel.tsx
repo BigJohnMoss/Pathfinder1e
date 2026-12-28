@@ -25,7 +25,7 @@ import { FlurryControls, type FlurryStrike, type MonkFlurry } from "./flurry-con
 import { AcrobaticsMovement } from "./acrobatics-movement";
 import { PhantomPresenceControls, TrapSaboteurControls, trapSaboteurPrefix, type SaboteurCheck } from "./cat-burglar-controls";
 import { felineFormsAtLevel, guardianFelinePrefix, guardianFelineRounds, type ActiveGuardianFeline } from "./guardian-feline";
-import { DefensiveAidControls, FelineCombatControls, TrampleControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult, type TrampleTarget } from "./nimble-guardian-controls";
+import { DefensiveAidControls, FormCombatControls, TrampleControls, GuardianFelineControls, type DefensiveAidInput, type DefensiveMasteryResult, type TrampleTarget } from "./nimble-guardian-controls";
 import { HurricanePunchControls, WindStepControls, windStepAirborneId, windStepDistanceId, windStepSustainId } from "./windstep-controls";
 import { IncomingManeuverDamage, ManeuverMasterFocusControls, meditativeManeuverId, reliableManeuverId, type IncomingManeuver } from "./maneuver-master-controls";
 import { HealingKiControls, HoneBodyControls, HoneSoulControls, honeBodyWardIds, type HoneBodyWard, type HoneSoulEffect } from "./disciple-wholeness-controls";
@@ -204,7 +204,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   catsLuck?: { used: boolean; spend: () => void; refresh: () => void };
   guardianFeline?: { level: number; form?: ActiveGuardianFeline; cannotTransform: boolean; strength: number; trampleDc: number;
     ki: { remaining: number; spend: (points: number) => void } };
-  plantFormCombat?: { size: CreatureSize; strength: number; trample?: { damage: string; dc: number }; canMove: boolean };
+  plantFormCombat?: { size: CreatureSize; strength: number; constrict?: string; trample?: { damage: string; dc: number }; canMove: boolean };
   defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
     mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
   evasion?: { canEvade: boolean; reflex: number };
@@ -458,7 +458,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [plantAttackUsed, setPlantAttackUsed] = useState(false);
   const [plantTrampleUsed, setPlantTrampleUsed] = useState(false);
   const [felineRakeUsed, setFelineRakeUsed] = useState(false);
-  const [felineHits, setFelineHits] = useState<string[]>([]);
+  const [naturalRiderHits, setNaturalRiderHits] = useState<string[]>([]);
+  const plantGrabActive = Boolean(plantFormCombat?.constrict);
+  const previousPlantGrab = useRef(plantGrabActive);
+  useEffect(() => {
+    if (previousPlantGrab.current && !plantGrabActive) {
+      setNaturalRiderHits([]);
+      if (grabHold) {
+        onGrabHoldChange?.(undefined);
+        onGrappleConditionChange?.("none");
+      }
+    }
+    previousPlantGrab.current = plantGrabActive;
+  }, [plantGrabActive, grabHold, onGrabHoldChange, onGrappleConditionChange]);
   const [defensiveMasteryDamage, setDefensiveMasteryDamage] = useState<DefensiveMasteryResult>();
   const [incomingReflexDc, setIncomingReflexDc] = useState("10");
   const [useCatsLuckForDamage, setUseCatsLuckForDamage] = useState(false);
@@ -534,6 +546,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const recordRoll = (roll: Omit<RollHistory, "id">) => {
     const id = `roll-${++rollSequence.current}`;
     setRollHistory(current => [{ ...roll, id }, ...current].slice(0, 20));
+  };
+  const recordPlantConstrict = () => {
+    if (!plantFormCombat?.constrict) return;
+    const damage = rollDiceExpression(plantFormCombat.constrict, Math.floor(plantFormCombat.strength * 1.5));
+    recordRoll({ label: "Shambling mound constrict damage", formula: `${plantFormCombat.constrict} and 1.5 × Strength modifier`,
+      rolls: damage.rolls, total: Math.max(1, damage.total), verdict: "Bludgeoning damage from a successful grapple check." });
   };
   const rollStabilization = () => {
     if (!stabilization || stabilization.stable || stabilization.diehard || regenerationWorking) return;
@@ -647,7 +665,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setPlantAttackUsed(false);
     setPlantTrampleUsed(false);
     setFelineRakeUsed(false);
-    setFelineHits([]);
+    setNaturalRiderHits([]);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
     setHazardEscapePending(false);
@@ -977,7 +995,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const endGuardianFeline = () => {
     if (!guardianFeline?.form || guardianFeline.cannotTransform || felineStandardUsed) return;
     setFelineStandardUsed(true);
-    setFelineHits([]);
+    setNaturalRiderHits([]);
     onEffectsChange((current) => current.filter(({ id }) => !id.startsWith(guardianFelinePrefix)));
   };
   const useDefensiveAid = (input: DefensiveAidInput) => {
@@ -1399,9 +1417,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         recordRoll({ label: "Strangle damage", formula: `${strangleDice}d6 precision`, rolls: damage.rolls,
           total: damage.total, verdict: nonlethalGrappleDamage ? "Nonlethal damage" : undefined });
       }
-      if (maneuvers?.grappleAdjustments?.constrict && (grappleAction !== "escape" || takeControl)) {
-        const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
-        if (unarmedStrike) recordGrappleDamage(unarmedStrike, "Tetori constrict damage");
+      if (grappleAction !== "escape" || takeControl) {
+        if (plantGrabActive) recordPlantConstrict();
+        else if (maneuvers?.grappleAdjustments?.constrict) {
+          const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
+          if (unarmedStrike) recordGrappleDamage(unarmedStrike, "Tetori constrict damage");
+        }
       }
     }
   };
@@ -1515,7 +1536,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       });
     }
     if (hit) {
-      if (guardianFeline?.form && attack.naturalRider) setFelineHits((current) =>
+      if ((guardianFeline?.form || plantGrabActive) && attack.naturalRider) setNaturalRiderHits((current) =>
         current.includes(attack.id) ? current : [...current, attack.id]);
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       const strikeDamage = softstrikeDamage || attack.physicalDamageType
@@ -1546,7 +1567,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     return hit;
   };
-  const felineRiders = guardianFeline?.form && !guardianFeline.cannotTransform ? activeAttacks.filter(({ id, naturalRider }) => felineHits.includes(id)
+  const maneuverForm = guardianFeline?.form && !guardianFeline.cannotTransform
+    ? { size: guardianFeline.form.size, title: "Feline" }
+    : plantFormCombat?.constrict && currentHitPoints > nonlethalDamage ? { size: plantFormCombat.size, title: "Plant" } : undefined;
+  const formRiders = maneuverForm ? activeAttacks.filter(({ id, naturalRider }) => naturalRiderHits.includes(id)
     && (naturalRider === "trip" || (naturalRider === "grab" && grappleCondition === "none" && !grabHold))) : [];
   const canFelineMoveAttack = Boolean(guardianFeline?.form && !guardianFeline.cannotTransform
     && !felineStandardUsed && !grabHold && grappleCondition === "none" && (maneuvers?.landSpeed ?? 0) > 0);
@@ -1572,11 +1596,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setFelineRakeUsed(true);
     for (const attack of activeAttacks.filter(({ rake }) => rake)) rollAttack(attack);
   };
-  const resolveFelineRider = (weapon: EquipmentAttack, size: CreatureSize, cmd: number, oneLimb: boolean) => {
-    const form = guardianFeline?.form;
-    if (!form || !maneuvers || !felineRiders.some(({ id }) => id === weapon.id)) return;
+  const resolveFormRider = (weapon: EquipmentAttack, size: CreatureSize, cmd: number, oneLimb: boolean) => {
+    if (!maneuverForm || !maneuvers || !formRiders.some(({ id }) => id === weapon.id)) return;
     const grab = weapon.naturalRider === "grab";
-    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(form.size) > (grab ? 0 : 1)) return;
+    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(maneuverForm.size) > (grab ? 0 : 1)) return;
     const maneuver = grab ? "grapple" : "trip";
     const singleLimb = grab && oneLimb;
     const modifier = maneuvers.bonus + (weapon.maneuverModifier ?? maneuvers.attackModifier) + meleeManeuverBonus
@@ -1584,17 +1607,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       + (maneuvers.maneuverTraining.get(maneuver) ?? 0) + (grab ? 4 : 0) - (singleLimb ? 20 : 0);
     const roll = rollD20Check(modifier);
     const { success } = resolveCombatManeuver(roll, cmd, maneuver);
-    setFelineHits((current) => current.filter((id) => id !== weapon.id));
+    setNaturalRiderHits((current) => current.filter((id) => id !== weapon.id));
     if (success && grab) {
       setGrappleStartedThisRound(true);
       onGrabHoldChange?.(singleLimb ? "one-limb" : "normal");
       onGrappleConditionChange?.(singleLimb ? "none" : "grappled");
     }
-    recordRoll({ label: grab ? "Feline grab" : "Feline trip", formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. CMD ${cmd}`,
+    recordRoll({ label: `${maneuverForm.title} ${grab ? "grab" : "trip"}`, formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. CMD ${cmd}`,
       rolls: roll.rolls, total: roll.total, outcome: roll.outcome,
       verdict: success ? (grab ? "The opponent is grappled." : "The opponent falls prone.")
         : grab ? "Grab fails." : "Trip fails. You remain standing.",
     });
+    if (success && grab && maneuverForm.title === "Plant") recordPlantConstrict();
   };
   const resolveTrample = (targets: TrampleTarget[], dc: number, profile: { size: CreatureSize; strength: number; damage: string }, onSpend: () => void) => {
     if (targets.some(({ size }) => creatureSizes.indexOf(size) >= creatureSizes.indexOf(profile.size))) return;
@@ -2185,9 +2209,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={targetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
-      {guardianFeline?.form && maneuvers && <FelineCombatControls form={guardianFeline.form}
+      {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
-        riders={felineRiders} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFelineRider} />}
+        riders={formRiders} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
+      {plantFormCombat?.constrict && maneuvers && <FormCombatControls title="Plant" form={plantFormCombat}
+        riders={formRiders} onRider={resolveFormRider} />}
       {guardianFeline?.form?.trample && <TrampleControls title="Feline trample" size={guardianFeline.form.size}
         dc={guardianFeline.trampleDc} blocked={!canFelineMoveAttack} onTrample={(targets, dc) => {
           const form = guardianFeline.form;

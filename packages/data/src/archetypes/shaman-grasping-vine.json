@@ -7,7 +7,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "Plant Spirit retains familiar progression and the primary spirit's companion benefits, with the plant type for spells and abilities. Verdant Magic shares slots with wandering spirit magic. Greentongue tracks its two pools, the prerequisite spell duration, and the target's resistance and Will save.",
-    "Flower’s Form tracks minutes, legal sizes, ability scores, natural armor, gear melding, and land speed. Vegepygmy, basidirond, shambling mound, and treant presets grant natural attacks, reach, senses, elemental defenses, and tier-appropriate damage reduction. Treant Trample resolves each target’s save or opportunity attack choice. Custom plant forms support size and land speed. Resolve other movement and special attacks at the table."
+    "Flower’s Form tracks minutes, legal sizes, ability scores, natural armor, gear melding, and land speed. Vegepygmy, basidirond, shambling mound, and treant presets grant natural attacks, reach, senses, elemental defenses, and tier-appropriate damage reduction. Treant Trample, shambling mound Grab, and Constrict are playable. Custom plant forms support size and land speed. Resolve other movement and custom special abilities at the table."
   ],
   "replacements": [
     {
