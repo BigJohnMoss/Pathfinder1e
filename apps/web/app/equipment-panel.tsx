@@ -34,7 +34,15 @@ export type EquipmentItem = {
   wooden?: boolean;
   meleeReach?: number;
   magicBonus?: { armorClass?: { deflection?: number; natural?: number }; saves?: number };
-  iounStone?: { effect: string; abilityEnhancement?: AbilityName; armorClassInsight?: number; featId?: string; casterLevelBonus?: number };
+  iounStone?: {
+    effect: string;
+    abilityEnhancement?: AbilityName;
+    armorClassInsight?: number;
+    featId?: string;
+    casterLevelBonus?: number;
+    competenceBonus?: number;
+    sustenance?: "food-and-water" | "air";
+  };
 };
 export type EquipmentAttack = {
   id: string;
