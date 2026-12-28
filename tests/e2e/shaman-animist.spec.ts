@@ -49,6 +49,8 @@ test("Animist keeps both spirit bonds and tracks Wrangle Condition outcomes and 
   await button("Roll Wrangle Condition").click();
   await expect(result).toContainText("Diplomacy 1 vs. DC 20. You and the target both have the condition.");
   await level.fill("9");
+  await expect(button("Remove condition")).toBeDisabled();
+  for (let round = 0; round < 4; round++) await button("Next round").click();
   await button("Remove condition").click();
   await expect(result).toContainText("Dazed ends on the target automatically.");
   await expect(wrangle).toContainText("5 of 8 uses remaining");
@@ -130,4 +132,74 @@ test("transferred Animist conditions change the sheet and rolls until their dura
   await expect(attackText).toHaveText(baseAttackText);
   await tab("Basic info");
   await expect(will).toHaveText(signed(baseWill));
+});
+
+test("transferred action restrictions block the affected combat and spell actions until they expire", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.01; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const wrangle = page.getByRole("region", { name: "Wrangle Condition", exact: true });
+  const exorcism = page.getByRole("region", { name: "Animist Exorcism", exact: true });
+  const attack = button("Roll Unarmed strike attack");
+  const maneuver = page.getByRole("button", { name: /^Roll grapple\s*\(/ });
+  const cast = button("Cast Speak with Animals");
+  const landSpeed = page.locator(".combat-panel").getByText("Land speed", { exact: true }).locator("..").locator("dd");
+  const takeCondition = async (name: string) => {
+    await combo("Target condition").selectOption(name);
+    await button("Roll Wrangle Condition").click();
+    await expect(wrangle.getByLabel("Wrangle Condition result")).toContainText("You and the target both have the condition.");
+  };
+
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-animist");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Spells");
+  await expect(cast).toBeEnabled();
+  await tab("Actions");
+  await exorcism.getByLabel("Possessing entity").fill("Mirror ghost");
+  await exorcism.getByLabel("Possessed creature or object").fill("Old chest");
+  await expect(button("Roll Exorcism")).toBeEnabled();
+  await page.locator("summary").filter({ hasText: "Combat maneuvers" }).click();
+  await combo("Maneuver").selectOption("grapple");
+  await expect(maneuver).toBeEnabled();
+
+  await takeCondition("Dazed");
+  await expect(attack).toBeDisabled();
+  await expect(maneuver).toBeDisabled();
+  await expect(button("Roll Wrangle Condition")).toBeDisabled();
+  await expect(landSpeed).toHaveText("0 ft.");
+  await tab("Spells");
+  await expect(cast).toBeDisabled();
+  await tab("Actions");
+  await button("Next round").click();
+  await expect(attack).toBeEnabled();
+  await expect(maneuver).toBeEnabled();
+
+  await takeCondition("Nauseated");
+  await expect(attack).toBeDisabled();
+  await expect(landSpeed).toHaveText("30 ft.");
+  await tab("Spells");
+  await expect(cast).toBeDisabled();
+  await tab("Actions");
+  await button("Next round").click();
+
+  await takeCondition("Paralyzed");
+  await expect(attack).toBeDisabled();
+  await expect(landSpeed).toHaveText("0 ft.");
+  await tab("Spells");
+  await expect(cast).toBeDisabled();
+  await tab("Actions");
+  await button("Next round").click();
+
+  await takeCondition("Staggered");
+  await expect(attack).toBeEnabled();
+  await expect(button("Roll Exorcism")).toBeDisabled();
+  await tab("Spells");
+  await expect(cast).toBeEnabled();
+  await tab("Actions");
+  await button("Next round").click();
+  await expect(button("Roll Exorcism")).toBeEnabled();
 });
