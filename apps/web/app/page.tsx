@@ -40,6 +40,7 @@ import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./
 import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks, brineSpellBlockReason } from "./brine-dragon-form";
 import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.js";
 import { AnimistExorcism, transferredConditionPenalties, WrangleCondition } from "./animist-controls";
+import { AnimistPossession, animistPossessionBody } from "./animist-possession";
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
@@ -4095,6 +4096,10 @@ export default function Home() {
   const speakerRewind = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerRewindTime");
   const speakerSight = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "speakerTimeSightMinutes");
   const animistWrangle = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistWrangleCondition");
+  const animistDominate = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "animistDominateSpirit");
+  const possessionBody = animistDominate ? animistPossessionBody(activeEffects) : undefined;
+  const possessionAttackRestriction = possessionBody === "vessel" ? "Your spirit is in the vessel. Your own body cannot act."
+    : possessionBody ? "Use the possessed body’s attack statistics while your spirit occupies it." : undefined;
   const serendipityFortune = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityFortune");
   const serendipityTweak = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityTweakTheOdds");
   const serendipityChannel = apgDailyResources.find(({ classId, id }) => classId === "shaman" && id === "serendipityChannelLuck");
@@ -4451,6 +4456,8 @@ export default function Home() {
   };
   const formSpellCastRestriction = (entry: CharacterClass) => {
     if (spiritWalkActive) return () => "Spirit Walk allows only movement until it ends.";
+    if (possessionBody === "vessel") return () => "Your spirit is in the vessel and cannot cast from your body.";
+    if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
     if (!brineRestriction && !animistConditions.paralyzed && !animistConditions.staggered) return undefined;
@@ -5983,6 +5990,7 @@ export default function Home() {
     ...oracleCurse.senses,
     ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
     ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
+    ...(animistSpiritWorld ? [{ sense: "ethereal-sight", label: "See nearby ethereal creatures", operation: "grant" as const, source: "Contact with the Spirit World" }] : []),
     ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
   ];
   if (greaterSpirits.voidAdaptation) {
@@ -6408,8 +6416,8 @@ export default function Home() {
                 }}
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
-                conditionActionRestriction={animistConditions.actionRestriction}
-                conditionFullRoundRestriction={animistConditions.fullRoundRestriction}
+                conditionActionRestriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                conditionFullRoundRestriction={animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
                 conditionSenses={{ blinded: animistConditions.blinded, deafened: animistConditions.deafened, canMove: landSpeed.speed > 0 && !grappled && !pinned }}
                 grappleCondition={grappleCondition}
@@ -7095,6 +7103,10 @@ export default function Home() {
                   Loading complete archetype rules…
                 </p>
               )}
+              {animistDominate && <AnimistPossession resource={animistDominate} casterLevel={shamanClassLevel}
+                charismaModifier={combat.abilityModifiers.charisma} effects={activeEffects} onEffectsChange={setActiveEffects}
+                castingRestriction={animistConditions.castingRestriction}
+                fullRoundRestriction={animistConditions.castingRestriction ?? (animistConditions.staggered ? animistConditions.fullRoundRestriction : undefined)} />}
               {nameKeeper && shamanClassLevel >= 4 && <PathfindersPast
                 level={shamanClassLevel} options={selectedOptions} spirits={spiritOptions} mysteries={pathfinderMysteries}
                 onChange={(id, value) => setSelectedOptions((current) => ({ ...current, [id]: value }))}
