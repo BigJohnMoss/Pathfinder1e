@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+
+test("Unsworn Charm uses Wisdom, tracks attitudes, and extends with Chant", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const hex = page.getByRole("region", { name: "Shaman Charm", exact: true });
+  const chant = page.getByRole("region", { name: "Shaman Chant", exact: true });
+  const target = hex.getByLabel("Charm target");
+  const use = hex.getByRole("button", { name: "Use Charm", exact: true });
+  const result = hex.getByLabel("Charm result");
+  const active = hex.getByLabel("Active Charm");
+  await combo("Class").selectOption("shaman");
+  await combo("Archetype").selectOption("shaman-unsworn-shaman");
+  await page.getByLabel("Wisdom base score").fill("18");
+  await page.getByLabel("Intelligence base score").fill("10");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Spells");
+  await combo("Minor Spirit level 1").selectOption("hex-charm");
+  await combo("Minor Spirit level 4").selectOption("shaman-hex-chant");
+  await button("Refresh day").click();
+  await tab("Actions");
+
+  await expect(hex).toContainText("Will DC 18");
+  await target.fill("Gate guard");
+  await hex.getByLabel("Target distance in feet").fill("31");
+  await expect(use).toBeDisabled();
+  await hex.getByLabel("Target distance in feet").fill("30");
+  await hex.getByLabel("Target creature type").selectOption("other");
+  await expect(use).toBeDisabled();
+  await hex.getByLabel("Target creature type").selectOption("humanoid");
+  await hex.getByLabel("Starting attitude").selectOption("1");
+  await use.click();
+  await expect(active).toHaveText("Unfriendly → Friendly · 4 rounds remaining");
+  await expect(use).toBeDisabled();
+  await chant.getByRole("checkbox", { name: "Gate guard", exact: true }).check();
+  await chant.getByRole("button", { name: "Chant (move action)", exact: true }).click();
+  await expect(active).toHaveText("Unfriendly → Friendly · 5 rounds remaining");
+
+  await target.fill("Wolf");
+  await hex.getByLabel("Target creature type").selectOption("animal");
+  await hex.getByLabel("Target Will save modifier").fill("20");
+  await use.click();
+  await expect(result).toHaveText(/Charm negated\./);
+  await expect(active).toHaveCount(0);
+  await expect(use).toBeDisabled();
+
+  await target.fill("Elf");
+  await hex.getByLabel("Target creature type").selectOption("humanoid");
+  await hex.getByLabel("Target is immune to mind-affecting charm effects").check();
+  await use.click();
+  await expect(result).toHaveText(/is immune/);
+  await expect(active).toHaveCount(0);
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await target.fill("gate guard");
+  await expect(active).toHaveText("Unfriendly → Friendly · 5 rounds remaining");
+  for (let round = 0; round < 5; round += 1) await button("Next round").click();
+  await expect(active).toHaveCount(0);
+  await expect(use).toBeDisabled();
+  await button("Advance day for active effects").click();
+  await expect(use).toBeEnabled();
+});
+
+test("Witch Charm uses Intelligence with one attitude step and Cackle", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const hex = page.getByRole("region", { name: "Witch Charm", exact: true });
+  const cackle = page.getByRole("region", { name: "Witch Cackle", exact: true });
+  await combo("Class").selectOption("witch");
+  await page.getByLabel("Intelligence base score").fill("16");
+  await page.getByLabel("Wisdom base score").fill("10");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("2");
+  await combo("Human +2").selectOption("dexterity");
+  await tab("Features");
+  await combo("Hex level 1").selectOption("hex-charm");
+  await combo("Hex level 2").selectOption("hex-cackle");
+  await tab("Actions");
+  await expect(hex).toContainText("Will DC 14");
+  await hex.getByLabel("Charm target").fill("Scout");
+  await hex.getByRole("button", { name: "Use Charm", exact: true }).click();
+  await expect(hex.getByLabel("Active Charm")).toHaveText("Indifferent → Friendly · 3 rounds remaining");
+  await cackle.getByRole("checkbox", { name: "Scout", exact: true }).check();
+  await cackle.getByRole("button", { name: "Cackle (move action)", exact: true }).click();
+  await expect(hex.getByLabel("Active Charm")).toHaveText("Indifferent → Friendly · 4 rounds remaining");
+});

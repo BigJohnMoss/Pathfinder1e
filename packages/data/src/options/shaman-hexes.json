@@ -120,7 +120,7 @@
     {
       "id": "shaman-hex-chant",
       "name": "Chant",
-      "benefit": "Extend the duration of the evil eye, fortune, fury, and misfortune hexes."
+      "benefit": "Extend nearby Charm, Evil Eye, Fortune, Fury, and Misfortune hexes."
     },
     {
       "id": "shaman-hex-charm",
