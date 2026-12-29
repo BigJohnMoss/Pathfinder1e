@@ -12,10 +12,11 @@ const offerPrefix = "animist-wrangle-offer-";
 const conditionPrefix = "animist-wrangle-condition-";
 const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
+export const isWrangledCondition = ({ id }: Pick<ActiveEffect, "id">) => id.startsWith(conditionPrefix);
 
 export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[] } = {}) {
   const active = new Set([
-    ...effects.filter(({ id, roundsRemaining }) => id.startsWith(conditionPrefix) && roundsRemaining > 0).map(({ name }) => name),
+    ...effects.filter((effect) => isWrangledCondition(effect) && effect.roundsRemaining > 0).map(({ name }) => name),
     ...(options.otherConditions ?? []),
   ]);
   const sickened = active.has("Sickened");

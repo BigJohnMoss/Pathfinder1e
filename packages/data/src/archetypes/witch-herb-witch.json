@@ -15,9 +15,12 @@
       ]
     }
   ],
-  "mechanicalCoverage": "partial",
+  "skillBonusAdjustments": [
+    { "sourceFeatureId": "witch-herb-witch-herb-lore-ex-1", "skill": "Profession (herbalist)", "minimumLevel": 1, "base": 0, "levelDivisor": 2 }
+  ],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "The builder restricts patron choices, retains their spell grants, and grants Cauldron at level 2. Herbal remedies and herbalist checks are resolved at the table."
+    "The builder tracks patron spell grants, Cauldron, Profession (herbalist), and remedy preparation, uses, and recovery. Enter the source DC and any conditions recorded at the table."
   ],
   "replacements": [
     {

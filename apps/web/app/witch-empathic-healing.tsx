@@ -5,8 +5,8 @@ import type { ActiveEffect } from "../../../packages/types/src/index.js";
 const prefix = "witch-hedge-empathic-";
 const consequencePrefix = "witch-hedge-consequence-";
 export const isEmpathicTreatment = ({ id }: ActiveEffect) => id.startsWith(prefix);
-export const empathicConditions = (effects: ActiveEffect[]) => effects
-  .filter(({ id }) => id.startsWith(consequencePrefix)).map(({ name }) => name.split(" · ")[0]);
+export const empathicConditionName = ({ id, name }: ActiveEffect) => id.startsWith(consequencePrefix) ? name.split(" · ")[0] : undefined;
+export const empathicConditions = (effects: ActiveEffect[]) => effects.flatMap((effect) => empathicConditionName(effect) ?? []);
 
 export function advanceEmpathicTreatment(effect: ActiveEffect, rounds: number): ActiveEffect {
   const treatment = effect.empathicTreatment;
