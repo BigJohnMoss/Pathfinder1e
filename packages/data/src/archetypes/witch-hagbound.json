@@ -6,7 +6,8 @@
   "replacesText": "1st, 2nd, 4th, 8th, 10th, 12th, 14th, and 20th--level Hexes",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The builder enforces the Witch-only progression, patron choices, and alignment restrictions. Hag claws, Hunched Muscle, and the level-20 transformation are automated.",
+    "Vain Glamour and Vile Curse remain rules references."
   ],
   "replacements": [
     {
@@ -67,8 +68,89 @@
     }
   ],
   "source": {
-    "title": "Archives of Nethys",
-    "page": null,
+    "title": "Blood of the Coven",
+    "page": 16,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Hagbound"
-  }
+  },
+  "singleClassOnly": true,
+  "requirements": [
+    {
+      "type": "alignment",
+      "allowed": [
+        "lawful-neutral",
+        "neutral",
+        "chaotic-neutral",
+        "lawful-evil",
+        "neutral-evil",
+        "chaotic-evil"
+      ]
+    }
+  ],
+  "featureOverrides": [
+    {
+      "featureId": "witch-patron-1",
+      "summary": "Choose one of the nine patrons available to Hagbound witches.",
+      "optionChoiceIds": [
+        "patron-deception",
+        "patron-jynx",
+        "patron-moon",
+        "patron-occult",
+        "patron-plague",
+        "patron-shadow",
+        "patron-strength",
+        "patron-vengeance",
+        "patron-winter"
+      ]
+    }
+  ],
+  "modifiedFeatureIds": [
+    "witch-patron-1"
+  ],
+  "abilityScoreAdjustments": [
+    {
+      "sourceFeatureId": "witch-hagbound-hunched-muscle-ex-2",
+      "label": "Hunched Muscle",
+      "ability": "strength",
+      "minimumLevel": 2,
+      "base": 2,
+      "perInterval": 2,
+      "interval": 6,
+      "maximum": 6,
+      "bonusType": "size"
+    }
+  ],
+  "defenseAdjustments": [
+    {
+      "sourceFeatureId": "witch-hagbound-hag-transformation-20",
+      "kind": "immunity",
+      "label": "Hag Transformation",
+      "minimumLevel": 20,
+      "base": 0,
+      "qualifier": "charm"
+    },
+    {
+      "sourceFeatureId": "witch-hagbound-hag-transformation-20",
+      "kind": "immunity",
+      "label": "Hag Transformation",
+      "minimumLevel": 20,
+      "base": 0,
+      "qualifier": "fear"
+    },
+    {
+      "sourceFeatureId": "witch-hagbound-hag-transformation-20",
+      "kind": "immunity",
+      "label": "Hag Transformation",
+      "minimumLevel": 20,
+      "base": 0,
+      "qualifier": "spell effects"
+    },
+    {
+      "sourceFeatureId": "witch-hagbound-hag-transformation-20",
+      "kind": "spellResistance",
+      "label": "Hag Transformation",
+      "minimumLevel": 20,
+      "base": 31,
+      "qualifier": "spell resistance"
+    }
+  ]
 }

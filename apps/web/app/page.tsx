@@ -86,7 +86,7 @@ import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber
 import { DeathCurseHex } from "./death-curse-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
-import { witchPatronFromChoices } from "../../../packages/engine/src/witch-patrons.js";
+import { normalizeWitchPatronChoice, witchPatronFromChoices } from "../../../packages/engine/src/witch-patrons.js";
 import { normalizeSeasonWitchChoices, seasonWitchFeatureId, seasonWitchHexFeatureId, seasonWitchHexIds } from "../../../packages/engine/src/season-witch.js";
 import { NailsHex, PrehensileHairHex, prehensileHairEffectId, prehensileHairMinutesId, trimmedNailsId } from "./witch-natural-hexes";
 import { MisfortuneHex } from "./misfortune-hex";
@@ -786,6 +786,15 @@ export default function Home() {
       ),
     [availableArchetypes, primaryArchetypeIds.join("|")],
   );
+  const singleClassOnly = selectedArchetypes.some((entry) => entry.singleClassOnly);
+  const hagboundArchetype = selectedArchetypes.find(({ id }) => id === "witch-hagbound");
+  const hagboundTransformed = Boolean(hagboundArchetype && level === 20 && !additionalClassLevels.length);
+  const hagboundAlignments = hagboundArchetype?.requirements?.find((rule) => rule.type === "alignment")?.allowed;
+  const permittedAlignments = hagboundTransformed ? hagboundAlignments?.filter((value) => value.endsWith("-evil")) : hagboundAlignments;
+  useEffect(() => {
+    if (!hagboundTransformed || alignment.endsWith("-evil")) return;
+    setAlignment(alignment.startsWith("lawful-") ? "lawful-evil" : alignment.startsWith("chaotic-") ? "chaotic-evil" : "neutral-evil");
+  }, [alignment, hagboundTransformed]);
   const selectedArchetypeReplacesText = selectedArchetypes
     .map((item) => item.replacesText)
     .filter(Boolean)
@@ -876,7 +885,7 @@ export default function Home() {
       : choices;
     const witch = progressionClasses.find(({ id }) => id === "witch");
     const seasonalChoices = archetypeCatalogueLoaded || !allSelectedArchetypes.some(({ classId }) => classId === "witch")
-      ? normalizeSeasonWitchChoices(witch, shamanChoices) : shamanChoices;
+      ? normalizeWitchPatronChoice(witch, normalizeSeasonWitchChoices(witch, shamanChoices)) : shamanChoices;
     const guidedChoices = normalizeSpiritGuideChoices(seasonalChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
     const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
     const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
@@ -963,11 +972,12 @@ export default function Home() {
   const hasLifeSpiritChannel = hasGuideLifeSpirit || selectedShamanSpirits.primary === lifeSpiritId ||
     selectedShamanSpirits.wanderingSecond === lifeSpiritId ||
     (selectedShamanSpirits.wandering === lifeSpiritId && !selectedShamanSpirits.suppressWanderingAbility);
-  const selectedLevelUpClassId = levelUpClassId || characterClass.id;
+  const selectedLevelUpClassId = singleClassOnly ? characterClass.id : levelUpClassId || characterClass.id;
   const levelUpClassEntry = classLevels.find(
     (entry) => entry.classId === selectedLevelUpClassId,
   ) ?? { classId: selectedLevelUpClassId, level: 0 };
   const levelUpClassChoices = classes
+    .filter((entry) => !singleClassOnly || entry.id === characterClass.id)
     .filter(
       (item) =>
         item.classType !== "prestige" ||
@@ -1340,6 +1350,8 @@ export default function Home() {
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
   const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? humanoidShape?.strength ?? 2 * primalSizeShift;
+  const hagboundStrength = hagboundArchetype ? archetypeAbilityScoreBonuses([hagboundArchetype], classLevelMap).strength : 0;
+  const formStrengthAdjustment = formStrength > 0 ? Math.max(0, formStrength - hagboundStrength) : formStrength;
   const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? humanoidShape?.dexterity ?? -2 * primalSizeShift;
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? beastShape?.constitution ?? 0;
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
@@ -1347,10 +1359,10 @@ export default function Home() {
   const animistConditions = useMemo(() => transferredConditionPenalties(activeEffects), [activeEffects]);
   const combatAbilities = useMemo(() => ({
     ...abilities,
-    strength: animistConditions.paralyzed ? 1 : Math.max(1, abilities.strength + formStrength + animistConditions.abilityPenalty),
+    strength: animistConditions.paralyzed ? 1 : Math.max(1, abilities.strength + formStrengthAdjustment + animistConditions.abilityPenalty),
     dexterity: animistConditions.paralyzed ? 1 : Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
     constitution: abilities.constitution + formConstitution,
-  }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrength, grappleDexterityPenalty]);
+  }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp ?? combat.averageHitPoints;
@@ -2527,7 +2539,7 @@ export default function Home() {
       deityAlignment: featDeityAlignment,
       alignment,
       ancestryId,
-      creatureType: hasPlanarOracleCapstone ? "outsider" : ancestry.type,
+      creatureType: hagboundTransformed ? "monstrous humanoid" : hasPlanarOracleCapstone ? "outsider" : ancestry.type,
       size: ancestry.size,
       classLevel: level,
       casterLevel,
@@ -2578,6 +2590,7 @@ export default function Home() {
       featSpellLevels,
       grantedArmorFeatIds,
       hasPlanarOracleCapstone,
+      hagboundTransformed,
       hasLifeSpiritChannel,
       level,
       progression.baseAttackBonus,
@@ -5216,12 +5229,21 @@ export default function Home() {
       damageBonus: Math.floor(ability / 2) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
     };
   };
-  const nailAttacks = nailsHex && !nailsTrimmed && !activeShapeshift && !gearMelded
+  const hagClaws = Boolean(hagboundArchetype && !activeShapeshift && !gearMelded);
+  const hagClawBonus = equipmentWeaponBonuses.claw ?? { attack: 0, damage: 0 };
+  const hagClawAttacks: EquipmentAttack[] = hagClaws ? [1, 2].map((number) => ({
+    id: `hagbound-claw-${number}`, name: `Hag claw ${number}`, damage: isSmallCombatSize ? "1d3" : "1d4",
+    critical: "×2", physicalDamageType: "bludgeoning and slashing", cannotBeDisarmed: true,
+    attack: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
+      + hagClawBonus.attack + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+    damageBonus: combat.abilityModifiers.strength + hagClawBonus.damage + selectedArchetypeCombatBonuses.damageRolls,
+  })) : [];
+  const nailAttacks = nailsHex && !hagClaws && !nailsTrimmed && !activeShapeshift && !gearMelded
     ? [1, 2].map((number) => naturalHexAttack(`hex-nail-${number}`, `Witch nail ${number}`, "claw", combat.abilityModifiers.strength)) : [];
   const hairAttack = activeShamanHair || activeWitchHair
     ? [naturalHexAttack("hex-prehensile-hair-attack", "Prehensile Hair", "hair",
       activeShamanHair ? combat.abilityModifiers.wisdom : combat.abilityModifiers.intelligence, 10)] : [];
-  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...wingAttacks, ...nailAttacks, ...hairAttack, ...equippedWeaponAttacks(
+  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...wingAttacks, ...hagClawAttacks, ...nailAttacks, ...hairAttack, ...equippedWeaponAttacks(
     effectiveInventory,
     combat.baseAttackBonus,
     combat.abilityModifiers.strength,
@@ -6336,6 +6358,7 @@ export default function Home() {
               archetypeId={archetypeId}
               ancestryId={ancestryId}
               alignment={alignment}
+              allowedAlignments={permittedAlignments}
               racialTraitNames={[...effectiveRacialTraits, ...effectiveAlternateRacialTraits].map(({ name }) => name)}
               selectedFeatIds={[...selectedFeatIds, ...selectedClassFeatIds]}
               selectedFeatChoices={selectedFeatChoices}
@@ -6365,6 +6388,7 @@ export default function Home() {
                 );
               }}
               onAdditionalClassLevelsChange={(next) => {
+                if (singleClassOnly && next.length > additionalClassLevels.length) return;
                 setAdditionalClassLevels(next);
                 const validIds = new Set(next.map((entry) => entry.classId));
                 setAdditionalArchetypeIds((current) =>
@@ -6449,6 +6473,7 @@ export default function Home() {
                 setSelectedRacialTraitChoices({});
               }}
               onAlignmentChange={(next) => {
+                if (permittedAlignments && !permittedAlignments.includes(next)) return;
                 setAlignment(next);
                 if (classLevelMap.cleric) setSelectedOptions((current) => ({ ...current, "cleric-alignment-1": `alignment-${next}` }));
               }}
@@ -6645,7 +6670,7 @@ export default function Home() {
                 flySpeed={flySpeed}
                 burrowSpeed={burrowSpeed}
                 creatureType={hasPlanarOracleCapstone ? (onAssociatedPlane ? "Outsider (native)" : "Outsider (extraplanar)")
-                  : stoneSelf ? "Outsider (native, earth)" : undefined}
+                  : hagboundTransformed ? "Monstrous humanoid" : stoneSelf ? "Outsider (native, earth)" : undefined}
                 form={brineDragon ? `Brine Dragon Form (${brineDragon.size} dragon)` : flowerForm ? `${flowerForm.effect.name} (${flowerForm.size} plant)`
                   : feline ? `${feline.name} (${feline.size} ${feline.magical ? "magical beast" : "animal"})`
                   : humanoidShape ? `${humanoidShape.name} (${humanoidShape.size} humanoid)` : undefined}
@@ -7313,6 +7338,18 @@ export default function Home() {
               ] as const).map(({ caster, available, level: casterLevel }) => available && <CovenHex key={caster}
                 caster={caster} casterLevel={casterLevel} characterName={name} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hagboundArchetype && <section className="class-options" aria-label="Witch Hagbound">
+                <article>
+                  <h3>Hagbound</h3>
+                  {hagboundStrength > 0 && <p>Hunched Muscle grants +{hagboundStrength} size bonus to Strength.</p>}
+                  {hagboundTransformed && <p>As a true hag, you can join a coven and share spell resistance 31 with its other members.</p>}
+                  <button type="button" onClick={() => {
+                    const remaining = primaryArchetypeIds.filter((id) => id !== hagboundArchetype.id);
+                    setArchetypeId(remaining[0] ?? "");
+                    setArchetypeStacksByClass((current) => ({ ...current, [classId]: remaining }));
+                  }}>Record release from the hag</button>
+                </article>
+              </section>}
               {witchHexSelection.includes("major-hex-hags-eye") && <HagsEyeHex level={witchClassLevel} coven={witchCoven}
                 used={recordedDailyUses(selectedOptions[hagsEyeMinutesUsedId])} effect={activeEffects.find(({ id }) => id === hagsEyeId)}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

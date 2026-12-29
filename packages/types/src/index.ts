@@ -775,6 +775,7 @@ export interface CharacterArchetype {
   nestedReplacements?: string[];
   requirements?: Prerequisite[];
   manualRequirements?: string[];
+  singleClassOnly?: boolean;
   mechanicalCoverage?: "full" | "partial" | "descriptive";
   mechanicalNotes?: string[];
   replacements: Array<{

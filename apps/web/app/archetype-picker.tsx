@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import type { Alignment, CharacterArchetype, CharacterClass } from "../../../packages/types/src/index.js";
 import { archetypeConflictReasons, archetypeEligibilityIssues, compatibleArchetypes } from "../../../packages/engine/src/index.js";
 
-export function ArchetypePicker({ className, characterClass, archetypes, selectedIds, ancestryId, alignment, racialTraitNames = [], selectedFeatIds = [], selectedFeatChoices = {}, onChange, label = "Archetype" }: {
+export function ArchetypePicker({ className, characterClass, archetypes, selectedIds, ancestryId, alignment, startingClassId, classLevels, racialTraitNames = [], selectedFeatIds = [], selectedFeatChoices = {}, onChange, label = "Archetype" }: {
   className: string;
   characterClass?: CharacterClass;
   archetypes: CharacterArchetype[];
   selectedIds: string[];
   ancestryId: string;
   alignment: Alignment;
+  startingClassId?: string;
+  classLevels?: Record<string, number>;
   racialTraitNames?: string[];
   selectedFeatIds?: string[];
   selectedFeatChoices?: Record<string, string>;
@@ -31,7 +33,7 @@ export function ArchetypePicker({ className, characterClass, archetypes, selecte
     : archetype.mechanicalCoverage === "descriptive"
       ? "Rules reference"
       : "Partially automated";
-  const requirementIssues = (archetype: CharacterArchetype) => archetypeEligibilityIssues(archetype, { ancestryId, alignment, racialTraitNames, selectedIds: selectedFeatIds, selectedFeatChoices });
+  const requirementIssues = (archetype: CharacterArchetype) => archetypeEligibilityIssues(archetype, { ancestryId, alignment, classId: startingClassId, classLevels, racialTraitNames, selectedIds: selectedFeatIds, selectedFeatChoices });
   const primaryOptions = [...selected, ...filtered.filter(archetype => !selectedIds.includes(archetype.id))];
   useEffect(() => {
     const legalIds = selectedIds.filter(id => {
@@ -39,7 +41,7 @@ export function ArchetypePicker({ className, characterClass, archetypes, selecte
       return archetype && requirementIssues(archetype).length === 0;
     });
     if (legalIds.length !== selectedIds.length) onChange(legalIds);
-  }, [alignment, ancestryId, archetypes, racialTraitNames.join("|"), selectedIds.join("|"), selectedFeatIds.join("|"), selectedFeatChoices["racial-heritage"], selectedFeatChoices["planar-heritage"]]);
+  }, [alignment, ancestryId, startingClassId, classLevels, archetypes, racialTraitNames.join("|"), selectedIds.join("|"), selectedFeatIds.join("|"), selectedFeatChoices["racial-heritage"], selectedFeatChoices["planar-heritage"]]);
   return <section className="archetype-picker" aria-label={`${className} archetypes`}>
     <div className="archetype-picker-heading">
       <label>{label}

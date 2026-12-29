@@ -250,6 +250,7 @@ const sourceArchetypes = await Promise.all(archetypeUrls.map(load));
 const mergedArchetypes = mergeArchetypeAutomation(sourceArchetypes, archetypeOverlayFiles);
 for (const [index, url] of archetypeUrls.entries()) {
   const archetype=mergedArchetypes[index]; const file=url.pathname.split('/').pop(); checkId(archetype,file); checkSource(archetype,file);
+  if (archetype.singleClassOnly !== undefined && typeof archetype.singleClassOnly !== "boolean") errors.push(`${file}: invalid single-class restriction`);
   if(!classIds.has(archetype.classId)) errors.push(`${file}: references missing class ${archetype.classId}`);
   if(typeof archetype.summary!=="string"||!archetype.summary.trim()||!Array.isArray(archetype.replacements)||archetype.replacements.length===0) errors.push(`${file}: missing summary or replacements`);
   const replacementFeatureIds=new Set();
