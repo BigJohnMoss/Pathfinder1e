@@ -1422,6 +1422,16 @@ export function normalizeCharacterDraft(
               ? { blight: effect.blight } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-vile-curse-active-")
               && Number.isInteger(effect.vileCurseDc) && effect.vileCurseDc > 0 && effect.vileCurseDc <= 999 ? { vileCurseDc: effect.vileCurseDc } : {}),
+            ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-reincarnation-result-")
+              && Number.isInteger(effect.reincarnationPending?.hitDice) && effect.reincarnationPending.hitDice >= 1 && effect.reincarnationPending.hitDice <= 999
+              && Number.isInteger(effect.reincarnationPending.constitution) && effect.reincarnationPending.constitution >= 1 && effect.reincarnationPending.constitution <= 999
+              && Number.isInteger(effect.reincarnationPending.spells) && effect.reincarnationPending.spells >= 0 && effect.reincarnationPending.spells <= 30
+              && Array.isArray(effect.reincarnationPending.rolls) && effect.reincarnationPending.rolls.length <= 2
+              && effect.reincarnationPending.rolls.every((roll) => Number.isInteger(roll) && roll >= 1 && roll <= 100)
+              ? { reincarnationPending: {
+                hitDice: effect.reincarnationPending.hitDice, constitution: effect.reincarnationPending.constitution,
+                spells: effect.reincarnationPending.spells, rolls: effect.reincarnationPending.rolls,
+              } } : {}),
             ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-nightmares-active-")
               && Number.isInteger(effect.nightmaresDc) && effect.nightmaresDc > 0 && effect.nightmaresDc <= 999
               ? { nightmaresDc: effect.nightmaresDc } : {}),
