@@ -16,8 +16,9 @@ export function normalizeWitchPatronChoice(witch, choices) {
   const incompatibleSpecific = Boolean(choices[specificPatronKey] && (incompatibleTheme
     || !witchMaySelectSpecificPatron(witch) || !specificPatronForChoices(choices)));
   const grantedHex = incompatibleSpecific ? undefined : specificPatronForChoices(choices)?.hexId;
-  const duplicates = grantedHex ? witch?.features.filter(({ id, optionGroupId }) =>
-    optionGroupId === "witch-hexes" && choices[id] === grantedHex) ?? [] : [];
+  const herbWitchCauldron = witch?.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
+  const duplicates = witch?.features.filter(({ id, optionGroupId }) => optionGroupId === "witch-hexes"
+    && ((grantedHex && choices[id] === grantedHex) || (herbWitchCauldron && choices[id] === "hex-cauldron"))) ?? [];
   if (!incompatibleTheme && !incompatibleSpecific && !duplicates.length) return choices;
   const next = { ...choices };
   for (const { id } of duplicates) delete next[id];

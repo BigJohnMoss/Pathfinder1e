@@ -1761,10 +1761,13 @@ export default function Home() {
     }
   }
   const witchClassLevel = classLevelMap.witch ?? 0;
+  const herbWitchCauldron = witchClassLevel >= 2 &&
+    progression.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
   const witchHexSelection = witchPatronSuspension ? [] : [
     ...progression.features.filter(({ id, optionGroupId }) => id.startsWith("witch-") && optionGroupId === "witch-hexes")
       .map(({ id }) => selectedOptions[id]),
     ...(specificPatron ? [specificPatron.hexId] : []),
+    ...(herbWitchCauldron ? ["hex-cauldron"] : []),
   ];
   const witchCoven = witchHexSelection.includes("hex-coven");
   const shamanCoven = normalShamanHexIds.has("hex-coven");
@@ -3252,7 +3255,8 @@ export default function Home() {
           : feature.maximumSpellLevel !== undefined
             ? baseOptions.filter((option) => ((option as CharacterOption).spellLevel ?? 0) <= feature.maximumSpellLevel!)
             : feature.optionGroupId === "witch-hexes"
-              ? baseOptions.filter((option) => option.id !== specificPatron?.hexId && ((option as CharacterOption).repeatable
+              ? baseOptions.filter((option) => option.id !== specificPatron?.hexId && (!herbWitchCauldron || option.id !== "hex-cauldron")
+                && ((option as CharacterOption).repeatable
                 || option.id === selectedOptions[feature.id]
                 || !Object.entries(selectedOptions).some(([featureId, optionId]) => featureId !== feature.id && optionId === option.id)))
               : baseOptions;
