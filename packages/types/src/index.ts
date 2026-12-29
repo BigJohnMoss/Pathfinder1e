@@ -187,6 +187,7 @@ export interface ActiveEffect {
   deathCurse?: { dc: number; level: number; stage: 1 | 2 | 3 };
   disguiseDc?: number;
   weatherControl?: { season: string; current: string; pending: string; ceremony: number; delay: number };
+  naturalDisaster?: { dc: number; round: number; maintained: boolean; sharedDamage?: number; results: Array<{ name: string; description: string }> };
   hagboundForm?: {
     name: string;
     size: "small" | "medium";

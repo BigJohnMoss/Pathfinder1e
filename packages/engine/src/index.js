@@ -1399,6 +1399,18 @@ export function normalizeCharacterDraft(
                 darkvision: effect.hagboundForm.darkvision === true, lowLight: effect.hagboundForm.lowLight === true,
                 scent: effect.hagboundForm.scent === true, swim: effect.hagboundForm.swim === true,
               } } : {}),
+            ...(effect.target === "area" && effect.id === "witch-natural-disaster"
+              && Number.isInteger(effect.naturalDisaster?.round) && effect.naturalDisaster.round >= 1 && effect.naturalDisaster.round <= 10
+              && Number.isInteger(effect.naturalDisaster.dc) && effect.naturalDisaster.dc > 0 && effect.naturalDisaster.dc <= 999
+              && Array.isArray(effect.naturalDisaster.results)
+              ? { naturalDisaster: {
+                dc: effect.naturalDisaster.dc, round: effect.naturalDisaster.round, maintained: effect.naturalDisaster.maintained === true,
+                ...(Number.isInteger(effect.naturalDisaster.sharedDamage) && effect.naturalDisaster.sharedDamage > 0
+                  && effect.naturalDisaster.sharedDamage <= 30 ? { sharedDamage: effect.naturalDisaster.sharedDamage } : {}),
+                results: effect.naturalDisaster.results.filter((entry) => typeof entry?.name === "string" && entry.name.trim()
+                  && typeof entry.description === "string" && entry.description.trim()).slice(0, effect.naturalDisaster.round === 3 ? 6 : 50)
+                  .map(({ name, description }) => ({ name: name.trim().slice(0, 54), description: description.trim().slice(0, 240) })),
+              } } : {}),
             ...(effect.target === "area" && effect.id.startsWith("witch-weather-control-area-")
               && ["Spring", "Summer", "Autumn", "Winter", "Late winter"].includes(effect.weatherControl?.season)
               && typeof effect.weatherControl.current === "string" && typeof effect.weatherControl.pending === "string"

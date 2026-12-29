@@ -89,6 +89,7 @@ import { WitchVisionHex } from "./witch-vision-hex";
 import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
 import { ForcedReincarnationHex } from "./witch-forced-reincarnation";
 import { HoarfrostHex } from "./hoarfrost-hex";
+import { NaturalDisasterHex, naturalDisasterUseId } from "./witch-natural-disaster";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
 import { DireProphecy } from "./witch-dire-prophecy";
@@ -4530,7 +4531,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect)).filter(({ id }) => id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster).filter(({ id }) => id !== naturalDisasterUseId && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
@@ -7361,6 +7362,9 @@ export default function Home() {
                 onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-death-curse") && <DeathCurseHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-natural-disaster") && <NaturalDisasterHex level={witchClassLevel}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-life-giver") && <LifeGiverHex casterLevel={spellCasterLevel("witch", witchClassLevel)}
                 use={activeEffects.find(({ id }) => id === lifeGiverUseId)}
