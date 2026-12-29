@@ -2,11 +2,13 @@
   "id": "witch-season-witch",
   "name": "Season Witch",
   "classId": "witch",
-  "summary": "Season witches gain their power from the cyclical and mystical exchange of energy passed from one season of nature to another.",
+  "summary": "Season witches draw magic from the cycle of the seasons and commit to the philosophy of one season.",
   "replacesText": "Patron; 1st-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Choose a seasonal patron and one of its two bonus hexes. The normal patron and first-level hex choices are replaced.",
+    "The spellbook applies the selected season’s save DC bonus to supported Witch spells with matching damage. For spells whose damage can vary, it shows the adjusted DC and when to use it.",
+    "The remaining standard Witch hex slots follow the normal progression."
   ],
   "replacements": [
     {
@@ -17,10 +19,21 @@
       "features": [
         {
           "id": "witch-season-witch-season-of-the-witch-su-1",
-          "name": "Season of the Witch (Su)",
+          "name": "Season",
           "level": 1,
-          "type": "archetype",
-          "summary": "A season witch observes the cycles of life through symbolic festivals and the very real passage of time. Their covens celebrate the seasons and their impact on magic. These seasonal cycles alter their magic and mind-set, focusing their spells and hexes on a predominant energy type and philosophy. A season witch makes a commitment to embody the sacred symbolism of a season year round, and learns her spells through communion with nature, divining secrets from shapes in the clouds or the play of leaves on the wind. At 1st level, a season witch chooses the season that defines her abilities as her patron; this choice also provides her certain benefits. A spring witch has dominion over the renewing spirit of life and youth. The save DCs of her spells that deal electricity damage increase by 1. At 1st level, she gains either the charm hex or disguise hex as a bonus hex. A summer witch has dominion over growth, the harvest, and toil. The save DCs of her spells that deal fire damage increase by 1. At 1st level, she gains either the fortune hex or misfortune hex as a bonus hex. An autumn witch has dominion over the provision of the land and the passing of life. The save DCs of her spells that deal acid damage increase by 1. At 1st level, she gains either the blight hex or slumber hex as a bonus hex. A winter witch has dominion over hearth and home. The save DCs of her spells that deal cold damage increase by 1. At 1st level, she gains either the healing hex or ward hex as a bonus hex. This alters patron and the hex gained at 1st level."
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "witch-seasons",
+          "summary": "Choose Spring, Summer, Autumn, or Winter. This season determines your bonus hex choices and your Witch spell save DC bonus."
+        },
+        {
+          "id": "witch-season-witch-bonus-hex-1",
+          "name": "Season bonus hex",
+          "level": 1,
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "witch-hexes",
+          "summary": "Choose one of the season's two bonus hexes."
         },
         {
           "id": "witch-season-witch-hexes-1",
@@ -46,9 +59,150 @@
       ]
     }
   ],
+  "spellModifierAdjustments": [
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Spring season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-spring",
+      "spellIds": [
+        "aggressive-thundercloud",
+        "aggressive-thundercloud-greater",
+        "chain-lightning",
+        "later-spell-lightning-lash",
+        "lightning-bolt",
+        "storm-of-vengeance",
+        "storm-step",
+        "stormbolts",
+        "symbol-of-storms"
+      ]
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Spring season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-spring",
+      "spellIds": [
+        "hellmouth-lash",
+        "numerological-evocation"
+      ],
+      "conditional": true,
+      "condition": "when the spell deals electricity damage"
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Summer season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-summer",
+      "spellIds": [
+        "blightburn-weapon",
+        "blood-blaze",
+        "boiling-blood",
+        "burning-gaze",
+        "burning-hands",
+        "burning-sands",
+        "curse-of-burning-sleep",
+        "damnation-stride",
+        "hellfire-ray",
+        "later-spell-burning-entanglement",
+        "molten-orb",
+        "touch-of-combustion",
+        "trial-of-fire-and-acid",
+        "volcanic-storm"
+      ]
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Summer season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-summer",
+      "spellIds": [
+        "final-sacrifice",
+        "flaming-aura",
+        "hellmouth-lash",
+        "maze-of-madness-and-suffering",
+        "numerological-evocation"
+      ],
+      "conditional": true,
+      "condition": "when the spell deals fire damage"
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Autumn season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-autumn",
+      "spellIds": [
+        "eruptive-pustules",
+        "storm-of-vengeance",
+        "trial-of-fire-and-acid"
+      ]
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Autumn season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-autumn",
+      "spellIds": [
+        "hellmouth-lash",
+        "numerological-evocation"
+      ],
+      "conditional": true,
+      "condition": "when the spell deals acid damage"
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Winter season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-winter",
+      "spellIds": [
+        "cone-of-cold",
+        "flurry-of-snowballs",
+        "frost-fall",
+        "ice-slick",
+        "ice-spears",
+        "ice-storm",
+        "icicle-dagger",
+        "later-spell-frostbite",
+        "later-spell-polar-midnight",
+        "snowball",
+        "umbral-strike",
+        "umbral-weapon",
+        "unshakable-chill"
+      ]
+    },
+    {
+      "sourceFeatureId": "witch-season-witch-season-of-the-witch-su-1",
+      "label": "Winter season",
+      "target": "saveDc",
+      "minimumLevel": 1,
+      "base": 1,
+      "requiredOptionId": "witch-season-winter",
+      "spellIds": [
+        "final-sacrifice",
+        "frosty-aura",
+        "numerological-evocation"
+      ],
+      "conditional": true,
+      "condition": "when the spell deals cold damage"
+    }
+  ],
   "source": {
-    "title": "Archives of Nethys",
-    "page": null,
+    "title": "Ultimate Wilderness",
+    "page": 90,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Season%20Witch"
   }
 }

@@ -78,6 +78,7 @@ import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
+import { normalizeSeasonWitchChoices, seasonWitchFeatureId, seasonWitchHexFeatureId, seasonWitchHexIds } from "../../../packages/engine/src/season-witch.js";
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
@@ -862,7 +863,10 @@ export default function Home() {
       ? normalizeSpeakerRevelations(spiritShaman, shamanClassLevel,
         normalizeShamanChoices(spiritShaman, shamanClassLevel, choices, shamanHexes, witchHexes), speakerRevelationOptions)
       : choices;
-    const guidedChoices = normalizeSpiritGuideChoices(shamanChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
+    const witch = progressionClasses.find(({ id }) => id === "witch");
+    const seasonalChoices = archetypeCatalogueLoaded || !allSelectedArchetypes.some(({ classId }) => classId === "witch")
+      ? normalizeSeasonWitchChoices(witch, shamanChoices) : shamanChoices;
+    const guidedChoices = normalizeSpiritGuideChoices(seasonalChoices, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
     const selections = restrictOracleMysterySelection(progressionClasses, guidedChoices);
     const separatist = progressionClasses.some((entry) => entry.features.some(({ id }) => id === separatistDomainFeatureId));
     if (!separatist) {
@@ -3109,6 +3113,8 @@ export default function Home() {
           ? baseOptions.filter(({ id }) => id === wavesSpiritId)
         : deepShaman && feature.id === "shaman-spirit-animal-1"
           ? baseOptions.filter(({ id }) => deepShamanAnimalIds.has(id))
+        : feature.id === seasonWitchHexFeatureId
+          ? baseOptions.filter(({ id }) => seasonWitchHexIds(selectedOptions[seasonWitchFeatureId]).includes(id))
         : feature.id === bondedHexFeatureId
           ? (baseOptions as CharacterOption[]).filter(({ shamanHexSpiritIds }) =>
               shamanHexSpiritIds?.includes(selectedOptions[bondedSpiritFeatureId]))
@@ -3210,6 +3216,8 @@ export default function Home() {
     }
     setSelectedOptions((current) => {
       const updated = { ...current, [featureId]: optionId };
+      if (featureId === seasonWitchFeatureId || featureId === seasonWitchHexFeatureId)
+        return normalizeSeasonWitchChoices(progressionClasses.find(({ id }) => id === "witch"), updated);
       if (featureId === bondedSpiritFeatureId)
         return normalizeSpiritGuideChoices(updated, spiritGuide, oracleClassLevel, spiritGuideSpirits, spiritGuideHexes);
       return featureId === "shaman-spirit-1" || featureId === "shaman-wandering-spirit-4" || featureId === visionaryWanderingSpiritId
