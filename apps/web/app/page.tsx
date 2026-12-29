@@ -92,6 +92,7 @@ import { HoarfrostHex } from "./hoarfrost-hex";
 import { NaturalDisasterHex, naturalDisasterUseId } from "./witch-natural-disaster";
 import { DeathInterruptedHex } from "./witch-death-interrupted";
 import { WitchHutHex } from "./witch-hut";
+import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
 import { CurseNonviolenceHex } from "./witch-curse-nonviolence";
@@ -687,7 +688,7 @@ export default function Home() {
   >({});
   const [eidolonSize, setEidolonSize] = useState<"Small" | "Medium">("Medium");
   const [eidolonEvolutionIds, setEidolonEvolutionIds] = useState<string[]>([]);
-  const [{ hp: currentHitPoints, stable: stabilizedBelowZero, pendingNatureHealing, nonlethalDamage, spindleRecovery }, setHitPointState] = useState<{
+  const [{ hp: hitPointsBeforeNegativeLevels, stable: stabilizedBelowZero, pendingNatureHealing, nonlethalDamage, spindleRecovery }, setHitPointState] = useState<{
     hp: number | null;
     stable: boolean;
     pendingNatureHealing?: { amount: number };
@@ -713,6 +714,9 @@ export default function Home() {
   const [jointLockFatigueRounds, setJointLockFatigueRounds] = useState<number>();
   const [immobilizedOrHelpless, setImmobilizedOrHelpless] = useState(false);
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
+  const spiritNegativeLevels = spiritPactNegativeLevels(activeEffects);
+  const spiritHpPenalty = spiritNegativeLevels * 5;
+  const currentHitPoints = hitPointsBeforeNegativeLevels === null ? null : hitPointsBeforeNegativeLevels - spiritHpPenalty;
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
     setActiveEffects((current) => effect.id === hasteAttackEffectId
       ? refreshHasteAttackEffect(current, effect.roundsRemaining)
@@ -1206,7 +1210,7 @@ export default function Home() {
     effectiveSpellcastingLevelMap[characterClass.id] ?? primaryClassLevel;
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
-  const casterLevelBonus = iounBonuses.casterLevel;
+  const casterLevelBonus = iounBonuses.casterLevel - spiritNegativeLevels;
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
   const effectiveAlternateRacialTraits = useMemo(() => {
     const selectedIds = normalizeSelectedAlternateRacialTraits(selectedAlternateRacialTraitIds, ancestry.alternateTraits ?? []);
@@ -1388,7 +1392,14 @@ export default function Home() {
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? beastShape?.constitution ?? 0;
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
-  const animistConditions = useMemo(() => transferredConditionPenalties(activeEffects), [activeEffects]);
+  const animistConditions = useMemo(() => {
+    const conditions = transferredConditionPenalties(activeEffects);
+    return spiritNegativeLevels ? {
+      ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
+      initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
+      actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
+    } : conditions;
+  }, [activeEffects, level, spiritNegativeLevels]);
   const combatAbilities = useMemo(() => ({
     ...abilities,
     strength: animistConditions.paralyzed ? 1 : Math.max(1, abilities.strength + formStrengthAdjustment + animistConditions.abilityPenalty),
@@ -1397,7 +1408,7 @@ export default function Home() {
   }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
-      const previousHp = current.hp ?? combat.averageHitPoints;
+      const previousHp = current.hp === null ? combat.averageHitPoints : current.hp - spiritHpPenalty;
       const nextHp = typeof next === "number" ? next : next(previousHp);
       const aliveBelowZero = nextHp < 0 && nextHp > -combatAbilities.constitution;
       const spiritOfNatureTriggers = natureFastHealing > 0 && change === "damage" && previousHp >= 0 && aliveBelowZero;
@@ -1406,7 +1417,7 @@ export default function Home() {
         change === "damage" && iounBonuses.regenerationRounds > 0);
       return {
         ...current,
-        hp: nextHp,
+        hp: nextHp + spiritHpPenalty,
         stable: spiritOfNatureTriggers || manifestationStabilizes || updateStabilization({
           previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
         }),
@@ -1437,7 +1448,7 @@ export default function Home() {
     if (!interval) return;
     setHitPointState((current) => {
       const { damage, nonlethal, elapsedRounds, regrowing = [], lastRegrowth } = current.spindleRecovery;
-      const hp = current.hp ?? combat.averageHitPoints;
+      const hp = current.hp === null ? combat.averageHitPoints : current.hp - spiritHpPenalty;
       if ((!damage && !nonlethal && !regrowing.length) || hp <= -combatAbilities.constitution) return current;
       const totalRounds = elapsedRounds + rounds;
       const healed = Math.floor(totalRounds / interval);
@@ -1452,7 +1463,7 @@ export default function Home() {
       const remaining = regrowing.filter(({ roundsRemaining }) => roundsRemaining > rounds)
         .map((part) => ({ ...part, roundsRemaining: part.roundsRemaining - rounds }));
       return {
-        ...current, hp: current.hp === null && !recoveredHp ? null : nextHp,
+        ...current, hp: current.hp === null && !recoveredHp ? null : nextHp + spiritHpPenalty,
         stable: updateStabilization({ previousHp: hp, nextHp, constitution: combatAbilities.constitution,
           stable: current.stable, change: "healing" }),
         pendingNatureHealing: nextHp < 0 ? current.pendingNatureHealing : undefined,
@@ -1743,11 +1754,11 @@ export default function Home() {
   const shamanCovenBonus = shamanCoven ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
   const casterLevelsForActions = useMemo(() => casterLevelBonus || witchCovenBonus || shamanCovenBonus
     ? Object.fromEntries(Object.entries(effectiveSpellcastingLevelMap).map(([id, value]) => [id, value > 0
-      ? value + casterLevelBonus + (id === "witch" ? witchCovenBonus : id === "shaman" ? shamanCovenBonus : 0) : value]))
+      ? Math.max(0, value + casterLevelBonus + (id === "witch" ? witchCovenBonus : id === "shaman" ? shamanCovenBonus : 0)) : value]))
     : effectiveSpellcastingLevelMap, [casterLevelBonus, witchCovenBonus, shamanCovenBonus, effectiveSpellcastingLevelMap]);
   const spellCasterLevel = (casterClassId: string, spellcastingLevel: number) =>
-    concentrationCasterLevel(casterClassId, spellcastingLevel) + casterLevelBonus
-    + (casterClassId === "witch" ? witchCovenBonus : casterClassId === "shaman" ? shamanCovenBonus : 0);
+    Math.max(0, concentrationCasterLevel(casterClassId, spellcastingLevel) + casterLevelBonus
+    + (casterClassId === "witch" ? witchCovenBonus : casterClassId === "shaman" ? shamanCovenBonus : 0));
   const witchCauldron = witchHexSelection.includes("hex-cauldron");
   const cauldronActive = shamanPassives.cauldron || witchCauldron;
   const witchFlight = witchHexSelection.includes("hex-flight");
@@ -2105,7 +2116,7 @@ export default function Home() {
     const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
     const maneuverDefense = baseCombat.combatManeuverDefense + armorInsightBonus
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
-      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty + animistConditions.armorPenalty;
+      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty + animistConditions.armorPenalty - spiritNegativeLevels;
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -2168,10 +2179,7 @@ export default function Home() {
           selectedFeatBonuses.armorClass.flatFooted + monkArmorBonus +
           activeBonus("armorClass") - pinnedArmorPenalty + animistConditions.armorPenalty,
       },
-      averageHitPoints:
-        baseCombat.averageHitPoints +
-        selectedFeatBonuses.hitPoints +
-        favoredClassHitPoints,
+      averageHitPoints: Math.max(0, baseCombat.averageHitPoints + selectedFeatBonuses.hitPoints + favoredClassHitPoints - spiritHpPenalty),
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty,
@@ -2196,6 +2204,8 @@ export default function Home() {
     equipmentBonuses,
     baseCombat,
     favoredClassHitPoints,
+    spiritHpPenalty,
+    spiritNegativeLevels,
     brawlerArmorBonus,
     monkArmorBonus,
     kiDodgeBonus,
@@ -6061,7 +6071,8 @@ export default function Home() {
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
     setHitPointState({
-      hp: draft.currentHitPoints, stable: draft.stabilizedBelowZero === true,
+      hp: draft.currentHitPoints === null ? null : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects),
+      stable: draft.stabilizedBelowZero === true,
       nonlethalDamage: draft.nonlethalDamage ?? 0, spindleRecovery: draft.spindleRecovery ?? emptySpindleRecovery,
     });
     setRegenerationSuppression(draft.regenerationSuppression);
@@ -6792,7 +6803,8 @@ export default function Home() {
                   stable: stabilizedBelowZero,
                   diehard: maneuverFeatIds.has("diehard"),
                   onRecordStable: () => setHitPointState((current) => current.hp !== null
-                    && current.hp < 0 && current.hp > -combatAbilities.constitution ? { ...current, stable: true } : current),
+                    && current.hp - spiritHpPenalty < 0 && current.hp - spiritHpPenalty > -combatAbilities.constitution
+                    ? { ...current, stable: true } : current),
                 }}
                 temporaryHitPoints={temporaryHitPoints}
                 nonlethalDamage={nonlethalDamage}
@@ -7383,6 +7395,10 @@ export default function Home() {
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} familiarName={companionDescriptors.find(({ id }) => id === "witch-familiar")?.label}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-summon-spirit") && <SummonSpiritHex
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} characterLevel={level} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                longActionRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-witchs-hut") && <WitchHutHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} perception={skillEntries.find(({ name }) => name === "Perception")?.total ?? combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

@@ -189,6 +189,7 @@ export interface ActiveEffect {
     mentality: string;
     order?: string;
   };
+  spiritPact?: { remainingRounds: number; task: string; payment: string };
   nonviolenceExceptions?: string[];
   witchHut?: { size: "tiny" | "small" | "medium" | "large" | "huge"; mode: "idle" | "guard" | "hide" | "move"; hardness: number; hp: number; maximumHp: number; dc: number };
   waxenImage?: { dc: number; uses: number };

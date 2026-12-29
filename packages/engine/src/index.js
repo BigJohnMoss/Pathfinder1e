@@ -1479,6 +1479,12 @@ export function normalizeCharacterDraft(
                 mentality: typeof effect.witchPolymorph.mentality === "string" ? effect.witchPolymorph.mentality.slice(0, 100) : "",
                 order: typeof effect.witchPolymorph.order === "string" ? effect.witchPolymorph.order.slice(0, 120) : "",
               } } : {}),
+            ...(effect.target === "self" && effect.untilEnded && effect.id.startsWith("witch-summon-spirit-")
+              && Number.isInteger(effect.spiritPact?.remainingRounds) && effect.spiritPact.remainingRounds > 0 && effect.spiritPact.remainingRounds <= 14400000
+              && typeof effect.spiritPact.task === "string" && effect.spiritPact.task.trim()
+              && typeof effect.spiritPact.payment === "string" && effect.spiritPact.payment.trim()
+              ? { spiritPact: { remainingRounds: effect.spiritPact.remainingRounds, task: effect.spiritPact.task.trim().slice(0, 150),
+                payment: effect.spiritPact.payment.trim().slice(0, 120) } } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
