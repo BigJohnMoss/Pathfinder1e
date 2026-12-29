@@ -7,7 +7,7 @@
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
     "The builder enforces the Witch-only progression, patron choices, and alignment restrictions. Hag claws, Hunched Muscle, and the level-20 transformation are automated.",
-    "Vain Glamour and Vile Curse remain rules references."
+    "Vain Glamour tracks the at-will disguise and the available humanoid forms. Vile Curse remains a rules reference."
   ],
   "replacements": [
     {
