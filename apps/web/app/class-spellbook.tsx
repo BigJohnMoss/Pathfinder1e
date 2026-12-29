@@ -13,6 +13,7 @@ import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers,
 import { normalizePreparedSpellsWithOpposition } from "../../../packages/engine/src/wizard-opposition-preparation.js";
 import { normalizeKnownSpells, spontaneousSpellcastingProgression } from "../../../packages/engine/src/spontaneous-spellcasting.js";
 import { bloodlineBonusSpells } from "../../../packages/engine/src/sorcerer-bloodlines.js";
+import { witchPatronFromChoices, witchPatronSpells } from "../../../packages/engine/src/witch-patrons.js";
 import { mysteryBonusSpells } from "../../../packages/engine/src/oracle-mysteries.js";
 import { hauntedCurseSpells } from "../../../packages/engine/src/oracle-curses.js";
 import { oracleCureInflictSpells } from "../../../packages/engine/src/oracle-spellcasting.js";
@@ -26,6 +27,7 @@ const abilityLabels = { intelligence: "Intelligence", wisdom: "Wisdom", charisma
 const wizardOppositionFeatureIds = ["wizard-opposition-school-1-first", "wizard-opposition-school-1-second"];
 const schoolSavantOppositionFeatureIds = ["school-savant-opposition-school-1-first", "school-savant-opposition-school-1-second"];
 
+const witchPatrons = optionGroups.find(({ id }) => id === "witch-patrons")?.options ?? [];
 const spiritGuideSpirits = optionGroups.find(({ id }) => id === "oracle-spirit-guide-spirits")?.options ?? [];
 
 function selectedOption(classId: string, groupId: string, featureId: string, selectedOptions: Record<string, string>) {
@@ -180,7 +182,9 @@ export function ClassSpellbook({
       ? bloodlineBonusSpells(spells, bloodline, classLevel, characterClass.id)
       : characterClass.id === "oracle"
         ? mysteryBonusSpells(spells, mystery, earnedClassLevel, characterClass.id, characterClass.bonusSpellReplacementClassLevels)
-        : [];
+        : characterClass.id === "witch"
+          ? witchPatronSpells(spells, witchPatronFromChoices(witchPatrons, selectedOptions), earnedClassLevel, characterClass.id, characterClass.bonusSpellReplacementClassLevels)
+          : [];
     return [
       ...classGrants.filter((spell) => spell.levelByClass[characterClass.id] <= maximumSpellLevel),
       ...oracleBondedSpiritSpells(characterClass, earnedClassLevel, maximumSpellLevel, selectedOptions, spiritGuideSpirits, spells),

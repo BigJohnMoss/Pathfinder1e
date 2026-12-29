@@ -4,10 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const expectedCounts = {
   alchemist: 395, arcanist: 1897, bloodrager: 323, hunter: 767,
-  inquisitor: 614, investigator: 391, magus: 469, medium: 375,
-  mesmerist: 550, occultist: 663, oracle: 1027, psychic: 1092,
+  inquisitor: 615, investigator: 391, magus: 469, medium: 375,
+  mesmerist: 551, occultist: 663, oracle: 1029, psychic: 1093,
   shaman: 645, skald: 821, spiritualist: 402, summoner: 409,
-  warpriest: 890, witch: 1159
+  warpriest: 892, witch: 1159
 };
 
 test("later spellcasting classes use exact sourced list membership", async () => {
@@ -54,11 +54,11 @@ test("refreshed Core classes use the published ranks for expanded spell access",
 test("Cleric and Oracle both have their published ranks for source-marked divine staples", async () => {
   const data = JSON.parse(await readFile(new URL("../generated/pf1e-data.json", import.meta.url), "utf8"));
   const spellById = new Map(data.spells.map((spell) => [spell.id, spell]));
-  for (const [id, rank] of [["bless", 1], ["command", 1], ["divine-favor", 1], ["flame-strike", 5], ["resurrection", 7]]) {
+  for (const [id, rank] of [["bless", 1], ["command", 1], ["divine-favor", 1], ["flame-strike", 5], ["resurrection", 7], ["pillar-of-life", 5], ["sacred-bond", 3]]) {
     assert.equal(spellById.get(id)?.levelByClass.cleric, rank, `${id} cleric rank`);
     assert.equal(spellById.get(id)?.levelByClass.oracle, rank, `${id} oracle rank`);
   }
-  assert.equal(data.spells.filter((spell) => spell.levelByClass.cleric !== undefined).length, 1037);
+  assert.equal(data.spells.filter((spell) => spell.levelByClass.cleric !== undefined).length, 1039);
 });
 
 test("both divine lists include the restored Core spells and the existing qualified names", async () => {

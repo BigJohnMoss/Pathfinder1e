@@ -1385,6 +1385,7 @@ export interface CharacterOption extends SelectableOption {
   baseForms?: string[];
   requiredEvolutionIds?: string[];
   patronSpells?: string[];
+  patronSpellRestrictions?: Record<number, { energyType?: EnergyType; note?: string }>;
   associatedSchool?: string;
   elementalOppositionSchool?: string;
   elementalSpellIdsByLevel?: Record<string, string[]>;
@@ -1467,6 +1468,7 @@ export interface CharacterSpell {
   id: string;
   baseSpellId?: string;
   bonusSpellSource?: string;
+  restrictedEnergyType?: EnergyType;
   name: string;
   school?: string;
   schools?: string[];

@@ -827,7 +827,7 @@ export function Spellbook({
                             </small>
                           </span>
                           <div>
-                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "quick", canCast))}
+                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "quick", canCast))}
                               disabled={!canCast} title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                               onCast={(energy) => castPreparedSpell(spell, level, false, energy)} /> : <>
                             <button
@@ -1139,7 +1139,7 @@ export function Spellbook({
                         </small>
                       </div>
                       <div className="spell-actions">
-                        {canTrackResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast))}
+                        {canTrackResistEnergy(spell) ? <ResistEnergyCast fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast))}
                           disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                           onCast={(energy) => castSpell(undefined, false, energy)} /> : <>

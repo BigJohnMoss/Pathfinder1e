@@ -25,8 +25,8 @@ function createResistEnergyEffect(energy: EnergyType, value: number, roundsRemai
   };
 }
 
-function ResistEnergyTypeOptions() {
-  return <>{resistEnergyTypes.map((type) =>
+function ResistEnergyTypeOptions({ fixedEnergy }: { fixedEnergy?: EnergyType }) {
+  return <>{(fixedEnergy ? [fixedEnergy] : resistEnergyTypes).map((type) =>
     <option key={type} value={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}</>;
 }
 
@@ -66,22 +66,24 @@ export function ReceiveResistEnergy({ onReceive }: { onReceive: (effect: ActiveE
   </details>;
 }
 
-export function ResistEnergyCast({ quick = false, casterLevel, disabled, title, extended, onCast }: {
+export function ResistEnergyCast({ quick = false, casterLevel, disabled, title, extended, fixedEnergy, onCast }: {
   quick?: boolean;
   casterLevel: number;
   disabled: boolean;
   title?: string;
   extended?: boolean;
+  fixedEnergy?: EnergyType;
   onCast: (selfEnergy?: EnergyType) => void;
 }) {
-  const [energy, setEnergy] = useState<EnergyType>("acid");
+  const [selectedEnergy, setEnergy] = useState<EnergyType>("acid");
+  const energy = fixedEnergy ?? selectedEnergy;
   const prefix = quick ? "Quick cast" : "Cast";
   const stats = resistEnergyAtCasterLevel(casterLevel, energy, extended);
   return <>
     <label>{quick ? "Quick Resist Energy type" : "Resist Energy type"}
       <select aria-label={quick ? "Quick Resist Energy type" : "Resist Energy type"} value={energy}
-        disabled={disabled} onChange={(event) => setEnergy(event.currentTarget.value as EnergyType)}>
-        <ResistEnergyTypeOptions />
+        disabled={disabled || Boolean(fixedEnergy)} onChange={(event) => setEnergy(event.currentTarget.value as EnergyType)}>
+        <ResistEnergyTypeOptions fixedEnergy={fixedEnergy} />
       </select>
     </label>
     {stats && <small>{stats.resistEnergy.value} resistance · {stats.roundsRemaining / roundsPerMinute} min</small>}

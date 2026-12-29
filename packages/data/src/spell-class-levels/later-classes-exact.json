@@ -4,6 +4,9 @@
     "url": "https://www.aonprd.com/Spells.aspx?Class=All"
   },
   "levelsBySpellId": {
+    "pillar-of-life": { "oracle": 5, "warpriest": 5 },
+    "psychic-surgery": { "mesmerist": 5, "psychic": 6 },
+    "sacred-bond": { "inquisitor": 2, "oracle": 3, "warpriest": 3 },
     "font-of-spirit-magic": {
       "shaman": 3
     },

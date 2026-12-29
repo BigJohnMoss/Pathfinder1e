@@ -21,8 +21,16 @@ test("Witch prepares all nine spell levels from its imported familiar list",()=>
   assert.equal(spellsAvailableToClass(spells,"witch",9).length,1159);
 });
 
-test("every APG Witch patron automatically grants nine familiar spells",async()=>{
+test("each standard Witch patron grants nine familiar spells at the correct levels",async()=>{
  const patrons=JSON.parse(await readFile(new URL("../packages/data/src/options/witch-patrons.json",import.meta.url),"utf8"));
- assert.equal(patrons.options.length,12);
- for(const patron of patrons.options) assert.equal(witchPatronSpells(spells,patron,20).length,9,patron.name);
+ assert.equal(patrons.options.length,53);
+ for(const patron of patrons.options) {
+  const grants = witchPatronSpells(spells, patron, 20);
+  assert.deepEqual(grants.map((spell) => spell.levelByClass.witch), [1,2,3,4,5,6,7,8,9], patron.name);
+ }
+ const winter = patrons.options.find(({ id }) => id === "patron-winter");
+ assert.equal(witchPatronSpells(spells, winter, 4)[1].restrictedEnergyType, "cold");
+ const water = patrons.options.find(({ id }) => id === "patron-water-curse-water");
+ assert.equal(witchPatronSpells(spells, water, 2)[0].id, "curse-water");
+ assert.match(witchPatronSpells(spells, water, 14)[6].summary, /Water elemental form only/);
 });

@@ -6,7 +6,7 @@
   "replacesText": "Patron; 1st-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Choose a seasonal patron and one of its two bonus hexes. The normal patron and first-level hex choices are replaced.",
+    "Choose a seasonal patron and one of its two bonus hexes. The season grants its published patron spell progression.",
     "The spellbook applies the selected season’s save DC bonus to supported Witch spells with matching damage. For spells whose damage can vary, it shows the adjusted DC and when to use it.",
     "The remaining standard Witch hex slots follow the normal progression."
   ],
@@ -24,7 +24,7 @@
           "type": "selectable",
           "choiceRequired": true,
           "optionGroupId": "witch-seasons",
-          "summary": "Choose Spring, Summer, Autumn, or Winter. This season determines your bonus hex choices and your Witch spell save DC bonus."
+          "summary": "Choose Spring, Summer, Autumn, or Winter. This season determines your patron spells, bonus hex choices, and Witch spell save DC bonus."
         },
         {
           "id": "witch-season-witch-bonus-hex-1",
@@ -72,6 +72,7 @@
         "aggressive-thundercloud-greater",
         "chain-lightning",
         "later-spell-lightning-lash",
+        "lightning-arc",
         "lightning-bolt",
         "storm-of-vengeance",
         "storm-step",
@@ -109,9 +110,12 @@
         "burning-sands",
         "curse-of-burning-sleep",
         "damnation-stride",
+        "flaming-sphere",
+        "flaming-sphere-greater",
         "hellfire-ray",
         "later-spell-burning-entanglement",
         "molten-orb",
+        "sirocco",
         "touch-of-combustion",
         "trial-of-fire-and-acid",
         "volcanic-storm"
@@ -142,6 +146,7 @@
       "base": 1,
       "requiredOptionId": "witch-season-autumn",
       "spellIds": [
+        "caustic-eruption",
         "eruptive-pustules",
         "storm-of-vengeance",
         "trial-of-fire-and-acid"
@@ -171,6 +176,7 @@
       "spellIds": [
         "cone-of-cold",
         "flurry-of-snowballs",
+        "freezing-sphere",
         "frost-fall",
         "ice-slick",
         "ice-spears",
@@ -181,7 +187,8 @@
         "snowball",
         "umbral-strike",
         "umbral-weapon",
-        "unshakable-chill"
+        "unshakable-chill",
+        "wall-of-ice"
       ]
     },
     {
