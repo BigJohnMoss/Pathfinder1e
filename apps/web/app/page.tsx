@@ -77,6 +77,7 @@ import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
 import { hagboundHumanoidForm, isVainGlamour, VainGlamour, vainGlamourIllusionId } from "./witch-vain-glamour";
+import { VileCurse } from "./witch-vile-curse";
 import { CovenHex, covenCasterLevelBonus, isCovenAid } from "./witch-coven-hex";
 import { HagsEyeHex, hagsEyeId, hagsEyeMinutesUsedId } from "./witch-hags-eye-hex";
 import { RetributionHex } from "./witch-retribution-hex";
@@ -7357,6 +7358,9 @@ export default function Home() {
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onUse={(effect) => setActiveEffects((current) => [...current.filter((entry) => !isVainGlamour(entry)), effect].slice(-20))}
                 onEnd={() => setActiveEffects((current) => current.filter((entry) => !isVainGlamour(entry)))} />}
+              {hagboundArchetype && level >= 10 && <VileCurse casterLevel={level} charismaModifier={combat.abilityModifiers.charisma}
+                touchModifier={speakerTouchModifier} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {hagboundArchetype && <section className="class-options" aria-label="Witch Hagbound">
                 <article>
                   <h3>Hagbound</h3>
