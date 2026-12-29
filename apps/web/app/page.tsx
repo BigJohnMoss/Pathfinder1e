@@ -76,6 +76,7 @@ import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
+import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
@@ -1209,6 +1210,10 @@ export default function Home() {
     ...(shamanPassives.fetish ? [{
       label: "Fetish (Spellcraft)", bonus: 4, condition: "Insight bonus to identify magic items", source: "Fetish hex",
       selfCheck: { id: "shaman-fetish-identify", skill: "Spellcraft", label: "Identify magic item (Fetish)", trainedOnly: true },
+    }] : []),
+    ...(activeEffects.some(({ id }) => id === disguiseEffectId("Shaman") || id === disguiseEffectId("Witch")) ? [{
+      label: "Disguise hex", bonus: 10, condition: "To pass as your illusory appearance", source: "Disguise hex",
+      selfCheck: { id: "disguise-hex-check", skill: "Disguise", label: "Maintain the illusory disguise" },
     }] : []),
     ...(activeShapeshift ? [{
       label: "Shapeshift (Disguise)", bonus: 10, condition: "To pass as a member of the assumed form", source: "Shapeshift hex",
@@ -4442,20 +4447,20 @@ export default function Home() {
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
         && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !id.startsWith(flightHexIds.Shaman.prefix)
         && !id.startsWith(dazzlingRetryPrefix) && id !== shamanWingsEffectId && id !== shamanWingsFeatherFallId
-        && !id.startsWith(shapeshiftPrefix)));
+        && !id.startsWith(shapeshiftPrefix) && id !== disguiseEffectId("Shaman")));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
           && id !== flightHexIds.Shaman.minutesUsed && id !== flightHexIds.Shaman.levitateUsed
-          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId && id !== shapeshiftMinutesId
+          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId && id !== shapeshiftMinutesId && id !== disguiseHoursId("Shaman")
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== disguiseEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
-        id !== witchTonguesUsedId && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+        id !== witchTonguesUsedId && id !== disguiseHoursId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
     setClassResourceUsesByClass((current) => ({
       ...current,
@@ -7180,6 +7185,24 @@ export default function Home() {
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-fortune") && <FortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("major-hex-major-healing") && <HealingHex caster="Witch" major classLevel={witchClassLevel}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onAddEffect={addActiveEffect} onHealSelf={restoreSelfHitPoints} />}
+              {([
+                { caster: "Shaman", available: normalShamanHexIds.has("hex-disguise"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
+                { caster: "Witch", available: witchHexSelection.includes("hex-disguise"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+              ] as const).map(({ caster, available, level: hexLevel, modifier }) => {
+                const effect = activeEffects.find(({ id }) => id === disguiseEffectId(caster));
+                return (available || effect) && <DisguiseHex key={caster} caster={caster} level={hexLevel} abilityModifier={modifier}
+                  used={recordedDailyUses(selectedOptions[disguiseHoursId(caster)])} effect={effect}
+                  restriction={!available ? "Disguise hex unavailable." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                  onUse={(next, hours) => {
+                    const usedId = disguiseHoursId(caster);
+                    setSelectedOptions((current) => ({ ...current, [usedId]: String(recordedDailyUses(current[usedId]) + hours) }));
+                    addActiveEffect(next);
+                  }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== disguiseEffectId(caster)))} />;
+              })}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
