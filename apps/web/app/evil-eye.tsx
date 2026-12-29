@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { agonyEffectPrefix } from "./agony-hex";
 import { misfortuneEffectPrefix } from "./misfortune-hex";
 import { fortuneEffectPrefix } from "./fortune-hex";
 import { charmEffectPrefix } from "./charm-hex";
@@ -51,7 +52,8 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const active = effects.filter(({ id }) => id.startsWith(casterPrefix) && id !== sustainId);
   const extendable = [...active, ...effects.filter(({ id }) =>
     id.startsWith(charmEffectPrefix(caster)) || id.startsWith(misfortuneEffectPrefix(caster)) || id.startsWith(fortuneEffectPrefix(caster))
-    || sustainHex === "Chant" && id.startsWith(furyEffectPrefix))];
+    || sustainHex === "Chant" && id.startsWith(furyEffectPrefix)
+    || caster === "Witch" && id.startsWith(agonyEffectPrefix))];
   const targets = [...new Map(extendable.map((effect) => {
     const targetName = targetOf(effect);
     return [targetName.toLowerCase(), targetName] as const;
