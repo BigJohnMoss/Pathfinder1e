@@ -1425,6 +1425,10 @@ export function normalizeCharacterDraft(
             ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-nightmares-active-")
               && Number.isInteger(effect.nightmaresDc) && effect.nightmaresDc > 0 && effect.nightmaresDc <= 999
               ? { nightmaresDc: effect.nightmaresDc } : {}),
+            ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-waxen-image-active-")
+              && Number.isInteger(effect.waxenImage?.dc) && effect.waxenImage.dc > 0 && effect.waxenImage.dc <= 999
+              && Number.isInteger(effect.waxenImage.uses) && effect.waxenImage.uses > 0 && effect.waxenImage.uses <= 99
+              ? { waxenImage: { dc: effect.waxenImage.dc, uses: effect.waxenImage.uses } } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")

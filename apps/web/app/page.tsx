@@ -78,6 +78,7 @@ import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
 import { NightmaresHex } from "./witch-nightmares";
 import { WeatherControlHex, weatherControlUseId } from "./witch-weather-control";
+import { WaxenImageHex } from "./witch-waxen-image";
 import { hagboundHumanoidForm, isVainGlamour, VainGlamour, vainGlamourIllusionId } from "./witch-vain-glamour";
 import { VileCurse } from "./witch-vile-curse";
 import { HagboundCoven, hagboundCovenId } from "./witch-hagbound-coven";
@@ -7408,6 +7409,10 @@ export default function Home() {
               {witchHexSelection.includes("major-hex-nightmares") && <NightmaresHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("major-hex-waxen-image") && <WaxenImageHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                creationRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
