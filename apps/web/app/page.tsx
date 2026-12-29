@@ -96,6 +96,7 @@ import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber
 import { DeathCurseHex } from "./death-curse-hex";
 import { CurseNonviolenceHex } from "./witch-curse-nonviolence";
 import { LayToRestHex } from "./witch-lay-to-rest";
+import { HostilePolymorphHex } from "./witch-hostile-polymorph";
 import { DireProphecy } from "./witch-dire-prophecy";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
@@ -7367,6 +7368,10 @@ export default function Home() {
               {witchHexSelection.includes("grand-hex-curse-nonviolence") && <CurseNonviolenceHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {(["abominate", "animal-servant"] as const).map((mode) => witchHexSelection.includes(`grand-hex-${mode}`) &&
+                <HostilePolymorphHex key={mode} mode={mode} level={witchClassLevel} casterLevel={spellCasterLevel("witch", witchClassLevel)}
+                  intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                  restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("grand-hex-lay-to-rest") && <LayToRestHex level={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

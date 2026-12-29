@@ -176,6 +176,19 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   fortuneSpent?: true;
   agonyDc?: number;
+  witchPolymorph?: {
+    form: string;
+    size: "tiny" | "small" | "medium" | "large";
+    baseSpeed: number;
+    lostMind: boolean;
+    shapechanger: boolean;
+    linkBlocked: boolean;
+    capabilities: string[];
+    traits: string[];
+    naturalAttacks: string;
+    mentality: string;
+    order?: string;
+  };
   nonviolenceExceptions?: string[];
   witchHut?: { size: "tiny" | "small" | "medium" | "large" | "huge"; mode: "idle" | "guard" | "hide" | "move"; hardness: number; hp: number; maximumHp: number; dc: number };
   waxenImage?: { dc: number; uses: number };

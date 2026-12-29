@@ -1463,6 +1463,22 @@ export function normalizeCharacterDraft(
               && Number.isInteger(effect.witchHut.dc) && effect.witchHut.dc > 0 && effect.witchHut.dc <= 999
               ? { witchHut: { size: effect.witchHut.size, mode: effect.witchHut.mode, hardness: effect.witchHut.hardness,
                 hp: effect.witchHut.hp, maximumHp: effect.witchHut.maximumHp, dc: effect.witchHut.dc } } : {}),
+            ...(effect.target === "enemy" && effect.untilEnded && /^witch-(abominate|animal-servant)-active-/.test(effect.id)
+              && typeof effect.witchPolymorph?.form === "string" && effect.witchPolymorph.form.trim()
+              && ["tiny", "small", "medium", "large"].includes(effect.witchPolymorph.size)
+              && Number.isInteger(effect.witchPolymorph.baseSpeed) && effect.witchPolymorph.baseSpeed >= 0 && effect.witchPolymorph.baseSpeed <= 300
+              ? { witchPolymorph: {
+                form: effect.witchPolymorph.form.trim().slice(0, 54), size: effect.witchPolymorph.size, baseSpeed: effect.witchPolymorph.baseSpeed,
+                lostMind: effect.witchPolymorph.lostMind === true, shapechanger: effect.witchPolymorph.shapechanger === true,
+                linkBlocked: effect.witchPolymorph.linkBlocked === true,
+                capabilities: Array.isArray(effect.witchPolymorph.capabilities) ? effect.witchPolymorph.capabilities
+                  .filter((trait) => typeof trait === "string").slice(0, 7).map((trait) => trait.slice(0, 30)) : [],
+                traits: Array.isArray(effect.witchPolymorph.traits) ? effect.witchPolymorph.traits
+                  .filter((trait) => typeof trait === "string").slice(0, 50).map((trait) => trait.slice(0, 50)) : [],
+                naturalAttacks: typeof effect.witchPolymorph.naturalAttacks === "string" ? effect.witchPolymorph.naturalAttacks.slice(0, 160) : "",
+                mentality: typeof effect.witchPolymorph.mentality === "string" ? effect.witchPolymorph.mentality.slice(0, 100) : "",
+                order: typeof effect.witchPolymorph.order === "string" ? effect.witchPolymorph.order.slice(0, 120) : "",
+              } } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
