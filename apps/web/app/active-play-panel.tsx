@@ -10,6 +10,8 @@ import { advanceHoarfrost } from "./hoarfrost-hex";
 import { advanceDeathCurse } from "./death-curse-hex";
 import { advanceWeatherControl } from "./witch-weather-control";
 import { advanceNaturalDisaster } from "./witch-natural-disaster";
+import { isShelteredSoul } from "./witch-death-interrupted";
+import { witchHutId } from "./witch-hut";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
 import { primalBlessingEffectPrefix } from "./primal-blessing";
@@ -2267,10 +2269,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || effect.id === eternalSlumberDoseId) && <button type="button" className="secondary-button"
+    {effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix)) return [];
-        if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || effect.id === eternalSlumberDoseId) return [];
+        if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
         if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
         if (effect.weatherControl) return advanceWeatherControl(effect, 14400);
         if (effect.blight) return [{ ...effect, blight: { ...effect.blight, days: Math.min(99999, effect.blight.days + 1) } }];

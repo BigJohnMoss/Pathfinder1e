@@ -177,6 +177,7 @@ export interface ActiveEffect {
   fortuneSpent?: true;
   agonyDc?: number;
   nonviolenceExceptions?: string[];
+  witchHut?: { size: "tiny" | "small" | "medium" | "large" | "huge"; mode: "idle" | "guard" | "hide" | "move"; hardness: number; hp: number; maximumHp: number; dc: number };
   waxenImage?: { dc: number; uses: number };
   nightmaresDc?: number;
   vileCurseDc?: number;

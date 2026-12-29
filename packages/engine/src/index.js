@@ -1454,6 +1454,15 @@ export function normalizeCharacterDraft(
             ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-nonviolence-active-")
               && Array.isArray(effect.nonviolenceExceptions) ? { nonviolenceExceptions: effect.nonviolenceExceptions
                 .filter((name) => typeof name === "string" && name.trim()).slice(0, 50).map((name) => name.trim().slice(0, 54)) } : {}),
+            ...(effect.target === "allies" && effect.id === "witch-animated-hut"
+              && ["tiny", "small", "medium", "large", "huge"].includes(effect.witchHut?.size)
+              && ["idle", "guard", "hide", "move"].includes(effect.witchHut.mode)
+              && Number.isInteger(effect.witchHut.hardness) && effect.witchHut.hardness >= 4 && effect.witchHut.hardness <= 103
+              && Number.isInteger(effect.witchHut.maximumHp) && effect.witchHut.maximumHp >= 2 && effect.witchHut.maximumHp <= 1998
+              && Number.isInteger(effect.witchHut.hp) && effect.witchHut.hp > 0 && effect.witchHut.hp <= effect.witchHut.maximumHp
+              && Number.isInteger(effect.witchHut.dc) && effect.witchHut.dc > 0 && effect.witchHut.dc <= 999
+              ? { witchHut: { size: effect.witchHut.size, mode: effect.witchHut.mode, hardness: effect.witchHut.hardness,
+                hp: effect.witchHut.hp, maximumHp: effect.witchHut.maximumHp, dc: effect.witchHut.dc } } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
