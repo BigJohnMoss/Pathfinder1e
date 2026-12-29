@@ -87,6 +87,7 @@ import { HagsEyeHex, hagsEyeId, hagsEyeMinutesUsedId } from "./witch-hags-eye-he
 import { RetributionHex } from "./witch-retribution-hex";
 import { WitchVisionHex } from "./witch-vision-hex";
 import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
+import { ForcedReincarnationHex } from "./witch-forced-reincarnation";
 import { HoarfrostHex } from "./hoarfrost-hex";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
@@ -7350,6 +7351,9 @@ export default function Home() {
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-eternal-slumber") && <EternalSlumberHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-forced-reincarnation") && <ForcedReincarnationHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-dire-prophecy") && <DireProphecy level={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}

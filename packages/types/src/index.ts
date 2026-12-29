@@ -179,6 +179,7 @@ export interface ActiveEffect {
   waxenImage?: { dc: number; uses: number };
   nightmaresDc?: number;
   vileCurseDc?: number;
+  reincarnationPending?: { hitDice: number; constitution: number; spells: number; rolls: number[] };
   hagsEye?: { location: string; pathFeet: number; moved: boolean; concentrating: boolean };
   eternalSlumberDc?: number;
   direProphecyForce?: number;
