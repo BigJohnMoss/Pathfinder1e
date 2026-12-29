@@ -1,17 +1,30 @@
 import { seasonWitchFeatureId, seasonWitchHexIds } from "./season-witch.js";
+import { applySpecificPatron, specificPatronForChoices, specificPatronKey, specificPatronAlignmentKey, specificPatronBrokenKey,
+  specificPatronMetalArmorKey, infernalPreparationKey, witchMaySelectSpecificPatron } from "./witch-specific-patrons.js";
 
 export function witchPatronFromChoices(patrons, choices) {
   const season = choices[seasonWitchFeatureId];
-  const patronId = seasonWitchHexIds(season).length ? season.replace("witch-season-", "patron-") : choices["witch-patron-1"];
-  return patrons.find(({ id }) => id === patronId);
+  const seasonal = seasonWitchHexIds(season).length > 0;
+  const patronId = seasonal ? season.replace("witch-season-", "patron-") : choices["witch-patron-1"];
+  return applySpecificPatron(patrons.find(({ id }) => id === patronId), seasonal ? undefined : specificPatronForChoices(choices));
 }
 
 export function normalizeWitchPatronChoice(witch, choices) {
   const allowed = witch?.features.find(({ id }) => id === "witch-patron-1")?.optionChoiceIds;
   const patron = choices["witch-patron-1"];
-  if (!allowed?.length || !patron || allowed.includes(patron)) return choices;
+  const incompatibleTheme = Boolean(allowed?.length && patron && !allowed.includes(patron));
+  const incompatibleSpecific = Boolean(choices[specificPatronKey] && (incompatibleTheme
+    || !witchMaySelectSpecificPatron(witch) || !specificPatronForChoices(choices)));
+  const grantedHex = incompatibleSpecific ? undefined : specificPatronForChoices(choices)?.hexId;
+  const duplicates = grantedHex ? witch?.features.filter(({ id, optionGroupId }) =>
+    optionGroupId === "witch-hexes" && choices[id] === grantedHex) ?? [] : [];
+  if (!incompatibleTheme && !incompatibleSpecific && !duplicates.length) return choices;
   const next = { ...choices };
-  delete next["witch-patron-1"];
+  for (const { id } of duplicates) delete next[id];
+  if (incompatibleTheme) delete next["witch-patron-1"];
+  if (incompatibleSpecific) {
+    for (const key of [specificPatronKey, specificPatronAlignmentKey, specificPatronBrokenKey, specificPatronMetalArmorKey, infernalPreparationKey]) delete next[key];
+  }
   return next;
 }
 

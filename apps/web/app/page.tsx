@@ -102,6 +102,12 @@ import { DireProphecy } from "./witch-dire-prophecy";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
 import { normalizeWitchPatronChoice, witchPatronFromChoices } from "../../../packages/engine/src/witch-patrons.js";
+import { rollDice } from "../../../packages/engine/src/dice.js";
+import { infernalPreparationKey, specificPatronBrokenKey, specificPatronForChoices, specificPatronMetalArmorKey,
+  specificPatronSuspension, witchMaySelectSpecificPatron } from "../../../packages/engine/src/witch-specific-patrons.js";
+import { feyGiftsUsedId, greenWhispersContactKey, shadowboundBlindId, shadowboundBrightLightKey,
+  SpecificPatronChoice, SpecificPatronPlay } from "./witch-specific-patron-panels";
+import { feralSpeechId, FeralSpeechHex, isUnnervedBeasts, ScarHex, UnnerveBeastsHex } from "./witch-patron-hexes";
 import { normalizeSeasonWitchChoices, seasonWitchFeatureId, seasonWitchHexFeatureId, seasonWitchHexIds } from "../../../packages/engine/src/season-witch.js";
 import { NailsHex, PrehensileHairHex, prehensileHairEffectId, prehensileHairMinutesId, trimmedNailsId } from "./witch-natural-hexes";
 import { MisfortuneHex } from "./misfortune-hex";
@@ -922,6 +928,14 @@ export default function Home() {
     const domains = optionGroups.find(({ id }) => id === "cleric-domains")?.options ?? [];
     return normalizeSeparatistDomains(selections, domains, deity, alignment);
   }, [alignment, allSelectedArchetypes, archetypeCatalogueLoaded, classLevels, oracleClassLevel, progressionClasses, shamanClassLevel, shamanHexes, spiritGuide, spiritShaman, storedSelectedOptions]);
+  const canSelectSpecificPatron = witchMaySelectSpecificPatron(progressionClasses.find(({ id }) => id === "witch"));
+  const specificPatron = canSelectSpecificPatron ? specificPatronForChoices(selectedOptions) : undefined;
+  const witchPatronSuspension = specificPatronSuspension(specificPatron, selectedOptions, alignment);
+  const aidBlockedByPatron = specificPatron?.id === "hags-calling";
+  const greenWhispersContact = specificPatron?.id === "green-whispers" && selectedOptions[greenWhispersContactKey] === "yes";
+  const shadowboundBright = specificPatron?.id === "shadowbound" && selectedOptions[shadowboundBrightLightKey] === "yes";
+  const shadowboundBlinded = shadowboundBright && activeEffects.some(({ id }) => id === shadowboundBlindId);
+  const shadowboundAttackPenalty = shadowboundBright && !shadowboundBlinded ? -1 : 0;
   const wanderingRitual = activeEffects.find(({ id, roundsRemaining }) => id.startsWith(wanderingRitualPrefix) && roundsRemaining > 0);
   const activeRitualSpirit = wanderingRitual?.id.slice(wanderingRitualPrefix.length);
   const shamanSpiritOptions = useMemo(() => activeRitualSpirit
@@ -1393,13 +1407,13 @@ export default function Home() {
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const animistConditions = useMemo(() => {
-    const conditions = transferredConditionPenalties(activeEffects);
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, level, spiritNegativeLevels]);
+  }, [activeEffects, level, shadowboundBlinded, spiritNegativeLevels]);
   const combatAbilities = useMemo(() => ({
     ...abilities,
     strength: animistConditions.paralyzed ? 1 : Math.max(1, abilities.strength + formStrengthAdjustment + animistConditions.abilityPenalty),
@@ -1746,12 +1760,15 @@ export default function Home() {
     }
   }
   const witchClassLevel = classLevelMap.witch ?? 0;
-  const witchHexSelection = progression.features.filter(({ id, optionGroupId }) =>
-    id.startsWith("witch-") && optionGroupId === "witch-hexes").map(({ id }) => selectedOptions[id]);
+  const witchHexSelection = witchPatronSuspension ? [] : [
+    ...progression.features.filter(({ id, optionGroupId }) => id.startsWith("witch-") && optionGroupId === "witch-hexes")
+      .map(({ id }) => selectedOptions[id]),
+    ...(specificPatron ? [specificPatron.hexId] : []),
+  ];
   const witchCoven = witchHexSelection.includes("hex-coven");
   const shamanCoven = normalShamanHexIds.has("hex-coven");
-  const witchCovenBonus = witchCoven ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
-  const shamanCovenBonus = shamanCoven ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
+  const witchCovenBonus = witchCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
+  const shamanCovenBonus = shamanCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
   const casterLevelsForActions = useMemo(() => casterLevelBonus || witchCovenBonus || shamanCovenBonus
     ? Object.fromEntries(Object.entries(effectiveSpellcastingLevelMap).map(([id, value]) => [id, value > 0
       ? Math.max(0, value + casterLevelBonus + (id === "witch" ? witchCovenBonus : id === "shaman" ? shamanCovenBonus : 0)) : value]))
@@ -2871,6 +2888,7 @@ export default function Home() {
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
+        (specificPatron?.id === "celestial-agenda" && ["Bluff", "Intimidate", "Sleight of Hand"].includes(skill.name) ? -2 : 0) +
         (skill.name === "Heal" ? Math.max(lifeSpirit?.healBonus ?? 0, guideLifeSpirit?.healBonus ?? 0) : 0) +
         (ability === "charisma" && skill.name !== "Intimidate" ? oracleCurse.charismaSkillPenalty : 0) +
         (wieldingBlackBlade && ["Perception", "Sense Motive"].includes(skill.name) ? (effectiveRanks >= 10 ? 4 : 2) : 0),
@@ -3233,7 +3251,9 @@ export default function Home() {
           : feature.maximumSpellLevel !== undefined
             ? baseOptions.filter((option) => ((option as CharacterOption).spellLevel ?? 0) <= feature.maximumSpellLevel!)
             : feature.optionGroupId === "witch-hexes"
-              ? baseOptions.filter((option) => (option as CharacterOption).repeatable || option.id === selectedOptions[feature.id] || !Object.entries(selectedOptions).some(([featureId, optionId]) => featureId !== feature.id && optionId === option.id))
+              ? baseOptions.filter((option) => option.id !== specificPatron?.hexId && ((option as CharacterOption).repeatable
+                || option.id === selectedOptions[feature.id]
+                || !Object.entries(selectedOptions).some(([featureId, optionId]) => featureId !== feature.id && optionId === option.id)))
               : baseOptions;
     const eligibleOptions = (options as CharacterOption[]).filter(
       (option) => (!option.spellId || !unavailableAncestrySpellIds.has(option.spellId))
@@ -4094,7 +4114,8 @@ export default function Home() {
       if (optionId && adjustedEffectiveLevel > 0) descriptors.push({ id, kind, optionId, label: optionLabel(optionId, fallback), effectiveLevel: adjustedEffectiveLevel, ...bonuses });
     };
     add("eidolon", "eidolon", eidolonBaseFormId, "Eidolon", summonerClassLevel, { bonusHitPoints: reward("gnome-summoner-eidolon-hp"), bonusSkillRanks: reward("halfling-summoner-eidolon-skill") });
-    add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
+    if (selectedOptions[specificPatronBrokenKey] !== "yes")
+      add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
     const spiritAnimal = spiritShaman?.features.find(({ optionGroupId }) => optionGroupId === "shaman-spirit-animals");
     if (spiritAnimal) {
       const animalSpirit = primalWardenAnimal ? undefined : optionDefinition(animalSpiritId ?? "");
@@ -4546,9 +4567,17 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster).filter(({ id }) => id !== naturalDisasterUseId && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect))
+        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+      if (specificPatron?.id === "infernal-contract" && !witchPatronSuspension) {
+        const damage = rollDice(1 + Math.floor(witchClassLevel / 5), 6, 0).total;
+        updateCurrentHitPoints((hp) => hp - damage, "damage");
+        addActiveEffect({ id: infernalPreparationKey, name: "Infernal preparation",
+          target: "self", bonus: 0, roundsRemaining: 1, daysRemaining: 1,
+          description: `Prepared Witch spells after paying ${damage} hit points in the infernal ritual.` });
+      }
     }
     setClassResourceUsesByClass((current) => ({
       ...current,
@@ -4789,6 +4818,11 @@ export default function Home() {
     };
   };
   const formSpellCastRestriction = (entry: CharacterClass) => {
+    if (specificPatron?.id === "green-whispers" && selectedOptions[specificPatronMetalArmorKey] === "yes")
+      return () => "Metal armor prevents Green Whispers spellcasting.";
+    if (entry.id === "witch" && witchPatronSuspension) return () => witchPatronSuspension;
+    if (entry.id === "witch" && specificPatron?.id === "infernal-contract" && !activeEffects.some(({ id }) => id === infernalPreparationKey))
+      return () => "Refresh Witch spells to complete the infernal ritual.";
     if (spiritWalkActive) return () => "Spirit Walk allows only movement until it ends.";
     if (possessionBody === "vessel") return () => "Your spirit is in the vessel and cannot cast from your body.";
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
@@ -5217,7 +5251,7 @@ export default function Home() {
       - combatManeuverAbilityModifier(combat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty;
+    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + shadowboundAttackPenalty;
   const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
@@ -5348,12 +5382,12 @@ export default function Home() {
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : []), ...plantAttacks];
-  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
+  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty || shadowboundAttackPenalty
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
         const expanded = warriorWeapon === weaponId && !attack.broken;
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty,
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + shadowboundAttackPenalty,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty,
           ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
           ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
@@ -7001,6 +7035,10 @@ export default function Home() {
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
                   advanceSpindleRecovery(1);
+                  if (greenWhispersContact) {
+                    const damage = rollDice(1, 3, 0).total;
+                    updateCurrentHitPoints((hp) => hp - damage, "damage");
+                  }
                   if (wingsPosition === "airborne" && !flightHexSpeed
                     && (!wingFlySpeed || !improvedWings || (wings?.roundsRemaining ?? 0) <= 1)) {
                     setSelectedOptions((current) => ({ ...current, [shamanWingsPositionId]: "falling" }));
@@ -7413,8 +7451,20 @@ export default function Home() {
                 { caster: "Witch", available: witchCoven, level: spellCasterLevel("witch", witchClassLevel) },
                 { caster: "Shaman", available: shamanCoven, level: spellCasterLevel("shaman", shamanCastingLevel) },
               ] as const).map(({ caster, available, level: casterLevel }) => available && <CovenHex key={caster}
-                caster={caster} casterLevel={casterLevel} characterName={name} effects={activeEffects}
+                caster={caster} casterLevel={casterLevel} characterName={name} effects={activeEffects} aidBlocked={aidBlockedByPatron}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {specificPatron && <SpecificPatronPlay key={specificPatron.id} patron={specificPatron} choices={selectedOptions}
+                effects={activeEffects} saves={combat.saves} suspension={witchPatronSuspension}
+                onChoicesChange={setSelectedOptions} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("hex-feral-speech") && <FeralSpeechHex level={witchClassLevel}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} effect={activeEffects.find(({ id }) => id === feralSpeechId)}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("hex-scar") && <ScarHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("hex-unnerve-beasts") && <UnnerveBeastsHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {hagboundArchetype && level >= 4 && <VainGlamour level={level} charismaModifier={combat.abilityModifiers.charisma}
                 ancestries={ancestries} effect={vainGlamourEffect}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
@@ -7772,6 +7822,9 @@ export default function Home() {
           )}
           {activeTab === "features" && (
             <div className="feature-workspace">
+              {canSelectSpecificPatron && selectedOptions["witch-patron-1"] && <SpecificPatronChoice
+                theme={selectedOptions["witch-patron-1"]} alignment={alignment} patron={specificPatron}
+                choices={selectedOptions} suspension={witchPatronSuspension} onChoicesChange={setSelectedOptions} />}
               {archetypeCatalogueLoading && (
                 <p className="catalogue-loading" role="status">
                   Loading complete archetype rules…
