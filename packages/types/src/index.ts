@@ -176,6 +176,7 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   fortuneSpent?: true;
   agonyDc?: number;
+  nightmaresDc?: number;
   vileCurseDc?: number;
   hagsEye?: { location: string; pathFeet: number; moved: boolean; concentrating: boolean };
   eternalSlumberDc?: number;
