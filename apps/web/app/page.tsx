@@ -76,6 +76,8 @@ import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
+import { CovenHex, covenCasterLevelBonus, isCovenAid } from "./witch-coven-hex";
+import { HagsEyeHex, hagsEyeId, hagsEyeMinutesUsedId } from "./witch-hags-eye-hex";
 import { RetributionHex } from "./witch-retribution-hex";
 import { WitchVisionHex } from "./witch-vision-hex";
 import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
@@ -1167,11 +1169,6 @@ export default function Home() {
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
   const casterLevelBonus = iounBonuses.casterLevel;
-  const casterLevelsForActions = useMemo(() => casterLevelBonus
-    ? Object.fromEntries(Object.entries(effectiveSpellcastingLevelMap).map(([id, value]) => [id, value > 0 ? value + casterLevelBonus : value]))
-    : effectiveSpellcastingLevelMap, [casterLevelBonus, effectiveSpellcastingLevelMap]);
-  const spellCasterLevel = (casterClassId: string, spellcastingLevel: number) =>
-    concentrationCasterLevel(casterClassId, spellcastingLevel) + casterLevelBonus;
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
   const effectiveAlternateRacialTraits = useMemo(() => {
     const selectedIds = normalizeSelectedAlternateRacialTraits(selectedAlternateRacialTraitIds, ancestry.alternateTraits ?? []);
@@ -1696,6 +1693,17 @@ export default function Home() {
   const witchClassLevel = classLevelMap.witch ?? 0;
   const witchHexSelection = progression.features.filter(({ id, optionGroupId }) =>
     id.startsWith("witch-") && optionGroupId === "witch-hexes").map(({ id }) => selectedOptions[id]);
+  const witchCoven = witchHexSelection.includes("hex-coven");
+  const shamanCoven = normalShamanHexIds.has("hex-coven");
+  const witchCovenBonus = witchCoven ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
+  const shamanCovenBonus = shamanCoven ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
+  const casterLevelsForActions = useMemo(() => casterLevelBonus || witchCovenBonus || shamanCovenBonus
+    ? Object.fromEntries(Object.entries(effectiveSpellcastingLevelMap).map(([id, value]) => [id, value > 0
+      ? value + casterLevelBonus + (id === "witch" ? witchCovenBonus : id === "shaman" ? shamanCovenBonus : 0) : value]))
+    : effectiveSpellcastingLevelMap, [casterLevelBonus, witchCovenBonus, shamanCovenBonus, effectiveSpellcastingLevelMap]);
+  const spellCasterLevel = (casterClassId: string, spellcastingLevel: number) =>
+    concentrationCasterLevel(casterClassId, spellcastingLevel) + casterLevelBonus
+    + (casterClassId === "witch" ? witchCovenBonus : casterClassId === "shaman" ? shamanCovenBonus : 0);
   const witchCauldron = witchHexSelection.includes("hex-cauldron");
   const cauldronActive = shamanPassives.cauldron || witchCauldron;
   const witchFlight = witchHexSelection.includes("hex-flight");
@@ -4443,6 +4451,7 @@ export default function Home() {
       onChange={setUnswornPreparationChoice} />
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
+    if (resourceClassId === "witch" || resourceClassId === "shaman") setActiveEffects((current) => current.filter((effect) => !isCovenAid(effect)));
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => !id.startsWith(`${spiritBurstUsedPrefix}${resourceClassId}-`)
@@ -4482,9 +4491,9 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== lifeGiverUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== hagsEyeId && id !== lifeGiverUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
-        id !== witchTonguesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+        id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
     setClassResourceUsesByClass((current) => ({
       ...current,
@@ -4941,7 +4950,7 @@ export default function Home() {
         ritualSpellFailure={ritualSpellFailure && !["alchemist", "investigator"].includes(extraActiveClass.id)}
         spells={spells}
         earnedClassLevel={extraActiveClassLevel.level}
-        casterLevelBonus={casterLevelBonus}
+        casterLevelBonus={casterLevelBonus + (extraActiveClass.id === "witch" ? witchCovenBonus : extraActiveClass.id === "shaman" ? shamanCovenBonus : 0)}
         additionalBaseSpells={extraActiveClass.id === "shaman" ? additionalShamanSpells : undefined}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
@@ -7295,6 +7304,19 @@ export default function Home() {
               {witchHexSelection.includes("grand-hex-life-giver") && <LifeGiverHex casterLevel={spellCasterLevel("witch", witchClassLevel)}
                 use={activeEffects.find(({ id }) => id === lifeGiverUseId)}
                 restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction} onUse={addActiveEffect} />}
+              {([
+                { caster: "Witch", available: witchCoven, level: spellCasterLevel("witch", witchClassLevel) },
+                { caster: "Shaman", available: shamanCoven, level: spellCasterLevel("shaman", shamanCastingLevel) },
+              ] as const).map(({ caster, available, level: casterLevel }) => available && <CovenHex key={caster}
+                caster={caster} casterLevel={casterLevel} characterName={name} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {witchHexSelection.includes("major-hex-hags-eye") && <HagsEyeHex level={witchClassLevel} coven={witchCoven}
+                used={recordedDailyUses(selectedOptions[hagsEyeMinutesUsedId])} effect={activeEffects.find(({ id }) => id === hagsEyeId)}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffectsChange={setActiveEffects} onCreate={(effect, minutes) => {
+                  setSelectedOptions((current) => ({ ...current, [hagsEyeMinutesUsedId]: String(recordedDailyUses(current[hagsEyeMinutesUsedId]) + minutes) }));
+                  addActiveEffect(effect);
+                }} />}
               {witchHexSelection.includes("major-hex-retribution") && <RetributionHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
