@@ -78,6 +78,7 @@ import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
 import { hagboundHumanoidForm, isVainGlamour, VainGlamour, vainGlamourIllusionId } from "./witch-vain-glamour";
 import { VileCurse } from "./witch-vile-curse";
+import { HagboundCoven, hagboundCovenId } from "./witch-hagbound-coven";
 import { CovenHex, covenCasterLevelBonus, isCovenAid } from "./witch-coven-hex";
 import { HagsEyeHex, hagsEyeId, hagsEyeMinutesUsedId } from "./witch-hags-eye-hex";
 import { RetributionHex } from "./witch-retribution-hex";
@@ -791,6 +792,11 @@ export default function Home() {
   const singleClassOnly = selectedArchetypes.some((entry) => entry.singleClassOnly);
   const hagboundArchetype = selectedArchetypes.find(({ id }) => id === "witch-hagbound");
   const hagboundTransformed = Boolean(hagboundArchetype && level === 20 && !additionalClassLevels.length);
+  const hagboundCoven = activeEffects.find(({ id }) => id === hagboundCovenId);
+  useEffect(() => {
+    if ((!archetypeCatalogueLoaded && hasSelectedArchetype) || hagboundTransformed || !hagboundCoven) return;
+    setActiveEffects((current) => current.filter(({ id }) => id !== hagboundCovenId));
+  }, [archetypeCatalogueLoaded, hasSelectedArchetype, hagboundTransformed, hagboundCoven]);
   const hagboundAlignments = hagboundArchetype?.requirements?.find((rule) => rule.type === "alignment")?.allowed;
   const permittedAlignments = hagboundTransformed ? hagboundAlignments?.filter((value) => value.endsWith("-evil")) : hagboundAlignments;
   useEffect(() => {
@@ -6335,7 +6341,7 @@ export default function Home() {
       ...(plantPreset.lowLightVision ? [{ sense: "low-light-vision", label: "Low-Light Vision", operation: "grant" as const, source: "Flower’s Form" }] : []),
       ...(plantPreset.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: plantPreset.darkvision, source: "Flower’s Form" }] : []),
     ] : humanoidShape ? humanoidShape.senses.map(({ kind, range }) => ({ sense: kind,
-      label: kind === "darkvision" ? "Darkvision" : "Low-Light Vision", operation: "grant" as const,
+      label: kind === "darkvision" ? "Darkvision" : kind === "scent" ? "Scent" : "Low-Light Vision", operation: "grant" as const,
       range, source: hagboundShape ? "Vain Glamour" : "Shapeshift",
     })) : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
@@ -7365,7 +7371,9 @@ export default function Home() {
                 <article>
                   <h3>Hagbound</h3>
                   {hagboundStrength > 0 && <p>Hunched Muscle grants +{hagboundStrength} size bonus to Strength.</p>}
-                  {hagboundTransformed && <p>As a true hag, you can join a coven and share spell resistance 31 with its other members.</p>}
+                  {hagboundTransformed && <HagboundCoven characterName={name} membership={hagboundCoven}
+                    onJoin={(effect) => setActiveEffects((current) => [...current.filter(({ id }) => id !== hagboundCovenId), effect].slice(-20))}
+                    onLeave={() => setActiveEffects((current) => current.filter(({ id }) => id !== hagboundCovenId))} />}
                   <button type="button" onClick={() => {
                     const remaining = primaryArchetypeIds.filter((id) => id !== hagboundArchetype.id);
                     setArchetypeId(remaining[0] ?? "");
