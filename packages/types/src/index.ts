@@ -176,6 +176,7 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   fortuneSpent?: true;
   agonyDc?: number;
+  nonviolenceExceptions?: string[];
   waxenImage?: { dc: number; uses: number };
   nightmaresDc?: number;
   vileCurseDc?: number;
