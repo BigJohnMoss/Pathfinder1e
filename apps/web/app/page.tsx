@@ -93,6 +93,7 @@ import { NaturalDisasterHex, naturalDisasterUseId } from "./witch-natural-disast
 import { DeathInterruptedHex } from "./witch-death-interrupted";
 import { WitchHutHex } from "./witch-hut";
 import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
+import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
 import { CurseNonviolenceHex } from "./witch-curse-nonviolence";
@@ -1407,7 +1408,7 @@ export default function Home() {
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const animistConditions = useMemo(() => {
-    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded });
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions: empathicConditions(activeEffects) });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
@@ -7376,6 +7377,11 @@ export default function Home() {
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <SummersHeatHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {progression.features.some(({ id }) => id === "witch-hedge-witch-empathic-healing-su-8") && <EmpathicHealing effects={activeEffects}
+                diseaseImmune={selectedArchetypeDefenses.some(({ kind, qualifier }) => kind === "immunity" && /\bdisease\b/i.test(qualifier))}
+                poisonImmune={selectedArchetypeDefenses.some(({ kind, qualifier }) => kind === "immunity" && /\bpoison\b/i.test(qualifier))}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} longRestriction={animistConditions.fullRoundRestriction}
+                onEffectsChange={setActiveEffects} onDamage={(amount) => updateCurrentHitPoints((hp) => hp - amount, "damage")} />}
               {witchHexSelection.includes("major-hex-major-healing") && <HealingHex caster="Witch" major classLevel={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

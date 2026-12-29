@@ -9,6 +9,7 @@ import {
 import {
   extendedSpellDuration,
   isPersonalRangeSpell,
+  rollDice,
   spellHasDescriptor,
   spellHasSchool,
 } from "../../../packages/engine/src/index.js";
@@ -505,9 +506,17 @@ export function Spellbook({
     const spell = spells.find((candidate) => candidate.id === id);
     return spell?.levelByClass[classId] === level && spellHasSchool(spell, requiredPreparedSchool);
   });
+  const conversionIds = spellAutomation?.preparedKeywordConversion?.requiresTargetPrepared
+    ? undefined : spellAutomation?.preparedKeywordConversion?.spellIds;
+  const conversionOnlySpells = useMemo(() => {
+    if (!sourceBook || !conversionIds?.length) return [];
+    const spellIds = new Set(spells.map(({ id }) => id));
+    return sourceBook.catalogue.filter(({ id, levelByClass }) =>
+      conversionIds.includes(id) && !spellIds.has(id) && levelByClass[classId] > 0 && levelByClass[classId] <= maximumSpellLevel);
+  }, [classId, conversionIds, maximumSpellLevel, sourceBook, spells]);
   const filteredSpells = useMemo(
     () =>
-      spells.filter((spell) => {
+      [...spells, ...conversionOnlySpells].filter((spell) => {
         const level = spell.levelByClass[classId];
         const matchesLevel = query
           ? true
@@ -519,7 +528,7 @@ export function Spellbook({
             .includes(query.trim().toLowerCase())
         );
       }),
-    [classId, levelFilter, query, spells],
+    [classId, conversionOnlySpells, levelFilter, query, spells],
   );
   const groupedSpells = useMemo(
     () =>
@@ -975,6 +984,7 @@ export function Spellbook({
                     (preparedConversion.keyword && spell.name.toLowerCase().includes(preparedConversion.keyword.toLowerCase()))
                   ));
                   const conversionEligible = conversionMatches && (!preparedConversion!.requiresTargetPrepared || prepared > 0);
+                  const conversionOnly = conversionOnlySpells.some(({ id }) => id === spell.id);
                   const conversionBlocked = Boolean(
                     preparedConversion?.blockedByActiveEffectName &&
                     activeEffects.some((effect) => effect.name === preparedConversion.blockedByActiveEffectName),
@@ -982,7 +992,7 @@ export function Spellbook({
                   const conversionSourceLevel = conversionEligible
                     ? preparedLimits
                         .map((entry) => entry.level)
-                        .filter((sourceLevel) => sourceLevel > 0 && sourceLevel >= level && preparedCount(sourceLevel) > 0 && remainingSlots(sourceLevel) > 0)
+                        .filter((sourceLevel) => sourceLevel > 0 && sourceLevel >= level && preparedCount(sourceLevel) > (slotUses[sourceLevel] ?? 0) && remainingSlots(sourceLevel) > 0)
                         .sort((left, right) => left - right)[0]
                     : undefined;
                   const armamentConversion = spellAutomation?.preparedArmamentConversion;
@@ -1066,10 +1076,14 @@ export function Spellbook({
                       ...slotUses,
                       [conversionSourceLevel]: (slotUses[conversionSourceLevel] ?? 0) + 1,
                     });
-                    if (!grapple.resolve(spell, level)) return;
+                    if (!resolveSpellCasting(spell, level)) return;
+                    const strength = /^cure-(light|moderate|serious|critical)-wounds(-mass)?$/.exec(spell.id);
+                    const dice = strength ? ["light", "moderate", "serious", "critical"].indexOf(strength[1]) + 1 : 0;
+                    const healing = dice ? rollDice(dice, 8, Math.min(effectiveCasterLevel(spell), dice * 5 + (strength?.[2] ? 20 : 0))).total : undefined;
                     setSignatureTechniqueResults((current) => ({
                       ...current,
-                      [spell.id]: `${preparedConversion.label}: cast ${spell.name} by losing a prepared ${levelLabel(conversionSourceLevel)} spell.`,
+                      [spell.id]: `${preparedConversion.label}: cast ${spell.name} by losing a prepared ${levelLabel(conversionSourceLevel)} spell.`
+                        + (healing === undefined ? "" : ` ${healing} HP healed per living target.`),
                     }));
                   };
                   const castArmamentConversion = () => {
@@ -1221,7 +1235,7 @@ export function Spellbook({
                           <button
                             type="button"
                             aria-label={`Add ${spell.name}`}
-                            disabled={full || Boolean(onDemandCost) || Boolean(preparationBlockReason)}
+                            disabled={full || conversionOnly || Boolean(onDemandCost) || Boolean(preparationBlockReason)}
                             onClick={() =>
                               onPreparedSpellIdsChange([
                                 ...preparedSpellIds,

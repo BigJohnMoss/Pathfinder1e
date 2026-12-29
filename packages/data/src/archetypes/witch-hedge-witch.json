@@ -4,9 +4,10 @@
   "classId": "witch",
   "summary": "Among witches, there are those who devote themselves to the care of others and restrict their practices to the healing arts.",
   "replacesText": "4th-level Hex; 8th-level Hex",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Trade a prepared spell of the appropriate level for a cure spell and roll healing using your Witch caster level.",
+    "Track treatment for a poisoned or diseased ally and apply the failed save’s hit point damage or condition to the witch."
   ],
   "replacements": [
     {
@@ -27,7 +28,14 @@
           "name": "Spontaneous Healing (Su)",
           "level": 4,
           "type": "archetype",
-          "summary": "A hedge witch can channel stored spell energy into healing spells that she did not prepare ahead of time. The witch can “lose” any prepared spell that is not an orison in order to cast any cure spell of the same spell level or lower, even if she doesn’t know that cure spell. This replaces the witch’s hex gained at 4th level."
+          "summary": "A hedge witch can channel stored spell energy into healing spells that she did not prepare ahead of time. The witch can “lose” any prepared spell that is not an orison in order to cast any cure spell of the same spell level or lower, even if she doesn’t know that cure spell. This replaces the witch’s hex gained at 4th level.",
+          "spellAutomation": {
+            "preparedKeywordConversion": {
+              "label": "Spontaneous Healing",
+              "spellIds": ["cure-light-wounds", "cure-moderate-wounds", "cure-serious-wounds", "cure-critical-wounds",
+                "cure-light-wounds-mass", "cure-moderate-wounds-mass", "cure-serious-wounds-mass", "cure-critical-wounds-mass"]
+            }
+          }
         },
         {
           "id": "witch-hedge-witch-empathic-healing-su-8",
@@ -61,8 +69,8 @@
     }
   ],
   "source": {
-    "title": "Archives of Nethys",
-    "page": null,
+    "title": "Ultimate Magic",
+    "page": 84,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Hedge%20Witch"
   }
 }
