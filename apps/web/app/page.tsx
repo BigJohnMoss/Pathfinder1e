@@ -75,6 +75,7 @@ import { UnswornMinorSpirits, UnswornWanderingPreparation } from "./unsworn-mino
 import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
+import { AgonyHex } from "./agony-hex";
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
@@ -7179,6 +7180,9 @@ export default function Home() {
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-fortune") && <FortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-misfortune") && <MisfortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 abilityModifier={combat.abilityModifiers.intelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
