@@ -83,6 +83,7 @@ import { NailsHex, PrehensileHairHex, prehensileHairEffectId, prehensileHairMinu
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
+import { ProtectiveLuckHex } from "./protective-luck-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
 import { ShamanWings, shamanWingsEffectId, shamanWingsFeatherFallId, shamanWingsMinutesId, shamanWingsPositionId } from "./shaman-wings";
@@ -7233,6 +7234,13 @@ export default function Home() {
                     setSelectedOptions((current) => ({ ...current, [usedId]: String(recordedDailyUses(current[usedId]) + minutes) }));
                     addActiveEffect(next);
                   }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== prehensileHairEffectId(caster)))} />)}
+
+              {([
+                { caster: "Shaman", available: normalShamanHexIds.has("hex-protective-luck"), level: shamanClassLevel },
+                { caster: "Witch", available: witchHexSelection.includes("hex-protective-luck"), level: witchClassLevel },
+              ] as const).map(({ caster, available, level: hexLevel }) => available && <ProtectiveLuckHex key={caster}
+                caster={caster} level={hexLevel} characterName={name} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("major-hex-major-healing") && <HealingHex caster="Witch" major classLevel={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}

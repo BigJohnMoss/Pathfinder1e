@@ -4,6 +4,7 @@ import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import { agonyEffectPrefix } from "./agony-hex";
 import { misfortuneEffectPrefix } from "./misfortune-hex";
 import { fortuneEffectPrefix } from "./fortune-hex";
+import { protectiveLuckPrefix } from "./protective-luck-hex";
 import { charmEffectPrefix } from "./charm-hex";
 import { furyEffectPrefix } from "./fury-hex";
 
@@ -52,6 +53,7 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const active = effects.filter(({ id }) => id.startsWith(casterPrefix) && id !== sustainId);
   const extendable = [...active, ...effects.filter(({ id }) =>
     id.startsWith(charmEffectPrefix(caster)) || id.startsWith(misfortuneEffectPrefix(caster)) || id.startsWith(fortuneEffectPrefix(caster))
+    || id.startsWith(protectiveLuckPrefix(caster))
     || sustainHex === "Chant" && id.startsWith(furyEffectPrefix)
     || caster === "Witch" && id.startsWith(agonyEffectPrefix))];
   const targets = [...new Map(extendable.map((effect) => {
