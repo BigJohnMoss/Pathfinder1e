@@ -2151,9 +2151,14 @@ export function compatibleArchetypes(selected, candidate, characterClass) {
 export function archetypeEligibilityIssues(archetype, context = {}) {
   if (!archetype) return ["Archetype is unavailable."];
   const issues = [...(archetype.manualRequirements ?? [])];
+  if (archetype.singleClassOnly && ((context.classId && context.classId !== archetype.classId)
+    || Object.entries(context.classLevels ?? {}).some(([id, level]) => id !== archetype.classId && level > 0)))
+    issues.push("Requires all character levels in the starting class.");
   for (const requirement of archetype.requirements ?? []) {
     if (prerequisiteMet(requirement, context)) continue;
-    if (requirement.type === "ancestry")
+    if (requirement.type === "alignment")
+      issues.push(`Requires ${requirement.allowed.map(characterAlignmentLabel).join(" or ")} alignment.`);
+    else if (requirement.type === "ancestry")
       issues.push(`Requires ${requirement.id.replace(/-/g, " ")} ancestry.`);
     else if (
       requirement.type === "any" &&

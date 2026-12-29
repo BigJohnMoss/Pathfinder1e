@@ -6,6 +6,15 @@ export function witchPatronFromChoices(patrons, choices) {
   return patrons.find(({ id }) => id === patronId);
 }
 
+export function normalizeWitchPatronChoice(witch, choices) {
+  const allowed = witch?.features.find(({ id }) => id === "witch-patron-1")?.optionChoiceIds;
+  const patron = choices["witch-patron-1"];
+  if (!allowed?.length || !patron || allowed.includes(patron)) return choices;
+  const next = { ...choices };
+  delete next["witch-patron-1"];
+  return next;
+}
+
 const normalizeName = value => typeof value === "string" ? value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "";
 const keys = name => { const value = normalizeName(name); const parts = value.split(" "); return [value, ...(parts.length > 1 ? [`${parts.slice(1).join(" ")} ${parts[0]}`] : [])]; };
 
