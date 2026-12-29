@@ -11,11 +11,12 @@ export function covenCasterLevelBonus(effects: ActiveEffect[], caster: CovenCast
   return effects.filter(({ id }) => id.startsWith(incomingPrefix(caster))).length;
 }
 
-export function CovenHex({ caster, casterLevel, characterName, effects, restriction, onEffectsChange }: {
+export function CovenHex({ caster, casterLevel, characterName, effects, restriction, aidBlocked = false, onEffectsChange }: {
   caster: CovenCaster;
   casterLevel: number;
   characterName: string;
   effects: ActiveEffect[];
+  aidBlocked?: boolean;
   restriction?: string;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
@@ -30,9 +31,9 @@ export function CovenHex({ caster, casterLevel, characterName, effects, restrict
   const eligible = Boolean(name && distance.trim()) && !self && qualified && feet >= 0 && feet <= 30;
   const incomingId = incomingPrefix(caster) + key;
   const outgoingId = outgoingPrefix + key;
-  const canReceive = eligible && !effects.some(({ id }) => id === incomingId);
-  const canGrant = eligible && !restriction && !effects.some(({ id }) => id === outgoingId);
-  const bonus = covenCasterLevelBonus(effects, caster);
+  const canReceive = !aidBlocked && eligible && !effects.some(({ id }) => id === incomingId);
+  const canGrant = !aidBlocked && eligible && !restriction && !effects.some(({ id }) => id === outgoingId);
+  const bonus = aidBlocked ? 0 : covenCasterLevelBonus(effects, caster);
 
   const recordAid = (receiving: boolean) => {
     if (receiving ? !canReceive : !canGrant) return;
@@ -50,6 +51,7 @@ export function CovenHex({ caster, casterLevel, characterName, effects, restrict
       <h3>Coven</h3>
       <p>You qualify as a hag for membership. The coven still needs at least one actual hag.</p>
       <p>Aid another Coven witch within 30 feet as a standard action to grant +1 caster level for 1 round.</p>
+      {aidBlocked && <p>Hag’s Calling bars you from giving or receiving Aid Another.</p>}
       <p aria-label="Coven caster level">Caster level {casterLevel}{bonus ? ` (+${bonus} from Coven)` : ""}</p>
       <label>Other Coven witch<input maxLength={54} value={partner} onChange={(event) => {
         setPartner(event.target.value);

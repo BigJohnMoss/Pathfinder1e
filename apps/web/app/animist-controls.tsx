@@ -13,14 +13,14 @@ const conditionPrefix = "animist-wrangle-condition-";
 const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
 
-export function transferredConditionPenalties(effects: ActiveEffect[]) {
+export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean } = {}) {
   const active = new Set(effects.filter(({ id, roundsRemaining }) => id.startsWith(conditionPrefix) && roundsRemaining > 0)
     .map(({ name }) => name));
   const sickened = active.has("Sickened");
   const afraid = active.has("Shaken") || active.has("Frightened");
   const exhausted = active.has("Exhausted");
   const fatigued = active.has("Fatigued");
-  const blinded = active.has("Blinded");
+  const blinded = active.has("Blinded") || options.blinded === true;
   const deafened = active.has("Deafened");
   const stunned = active.has("Stunned");
   const dazed = active.has("Dazed");

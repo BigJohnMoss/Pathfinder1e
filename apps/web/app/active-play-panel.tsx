@@ -13,6 +13,8 @@ import { advanceNaturalDisaster } from "./witch-natural-disaster";
 import { isShelteredSoul } from "./witch-death-interrupted";
 import { witchHutId } from "./witch-hut";
 import { advanceSpiritPact, isSpiritPact } from "./witch-summon-spirit";
+import { feralSpeechId, isUnnervedBeasts } from "./witch-patron-hexes";
+import { shadowboundBlindId } from "./witch-specific-patron-panels";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
 import { primalBlessingEffectPrefix } from "./primal-blessing";
@@ -2274,7 +2276,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix)) return [];
-        if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
+        if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
+          || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
         if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
         if (effect.weatherControl) return advanceWeatherControl(effect, 14400);
         if (isSpiritPact(effect)) return advanceSpiritPact(effect, 14400);

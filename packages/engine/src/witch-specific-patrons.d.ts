@@ -1,0 +1,22 @@
+import type { CharacterClass, CharacterOption } from "../../types/src/index.js";
+export const specificPatronKey: string;
+export const specificPatronAlignmentKey: string;
+export const specificPatronBrokenKey: string;
+export const specificPatronMetalArmorKey: string;
+export const infernalPreparationKey: string;
+export type SpecificWitchPatron = {
+  id: string;
+  name: string;
+  themes: string[];
+  hexId: string;
+  hexName: string;
+  drawback: string;
+  spells: Partial<Record<number, string>>;
+  notes?: Partial<Record<number, string>>;
+};
+export const witchSpecificPatrons: SpecificWitchPatron[];
+export function specificPatronForChoices(choices: Record<string, string>): SpecificWitchPatron | undefined;
+export function eligibleSpecificPatrons(theme: string | undefined, alignment: string): SpecificWitchPatron[];
+export function witchMaySelectSpecificPatron(witch?: CharacterClass): boolean;
+export function specificPatronSuspension(patron: SpecificWitchPatron | undefined, choices: Record<string, string>, alignment: string): string | undefined;
+export function applySpecificPatron(theme: CharacterOption | undefined, patron?: SpecificWitchPatron): CharacterOption | undefined;
