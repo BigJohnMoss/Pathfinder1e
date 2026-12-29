@@ -1393,6 +1393,13 @@ export function normalizeCharacterDraft(
               ? { blight: effect.blight } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
+            ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
+              && Number.isInteger(effect.hoarfrost?.dc) && effect.hoarfrost.dc > 0 && effect.hoarfrost.dc <= 999
+              && Number.isInteger(effect.hoarfrost.constitution) && effect.hoarfrost.constitution > 0 && effect.hoarfrost.constitution <= 999
+              && Number.isInteger(effect.hoarfrost.constitutionDamage) && effect.hoarfrost.constitutionDamage >= 0
+              && effect.hoarfrost.constitutionDamage < effect.hoarfrost.constitution
+              && Number.isInteger(effect.hoarfrost.elapsedRounds) && effect.hoarfrost.elapsedRounds >= 0 && effect.hoarfrost.elapsedRounds <= 99999
+              ? { hoarfrost: effect.hoarfrost } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("silkstring-snare-")
               && Number.isInteger(effect.silkstring?.escapeDc) && effect.silkstring.escapeDc > 0 && effect.silkstring.escapeDc <= 999
               && Number.isInteger(effect.silkstring.hitPoints) && effect.silkstring.hitPoints > 0 && effect.silkstring.hitPoints <= 40
