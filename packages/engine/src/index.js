@@ -1451,6 +1451,9 @@ export function normalizeCharacterDraft(
               && Number.isInteger(effect.waxenImage?.dc) && effect.waxenImage.dc > 0 && effect.waxenImage.dc <= 999
               && Number.isInteger(effect.waxenImage.uses) && effect.waxenImage.uses > 0 && effect.waxenImage.uses <= 99
               ? { waxenImage: { dc: effect.waxenImage.dc, uses: effect.waxenImage.uses } } : {}),
+            ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-nonviolence-active-")
+              && Array.isArray(effect.nonviolenceExceptions) ? { nonviolenceExceptions: effect.nonviolenceExceptions
+                .filter((name) => typeof name === "string" && name.trim()).slice(0, 50).map((name) => name.trim().slice(0, 54)) } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")

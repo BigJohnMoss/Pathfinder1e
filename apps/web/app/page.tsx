@@ -92,6 +92,8 @@ import { HoarfrostHex } from "./hoarfrost-hex";
 import { NaturalDisasterHex, naturalDisasterUseId } from "./witch-natural-disaster";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
+import { CurseNonviolenceHex } from "./witch-curse-nonviolence";
+import { LayToRestHex } from "./witch-lay-to-rest";
 import { DireProphecy } from "./witch-dire-prophecy";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
@@ -7357,6 +7359,13 @@ export default function Home() {
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-dire-prophecy") && <DireProphecy level={witchClassLevel}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-curse-nonviolence") && <CurseNonviolenceHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-lay-to-rest") && <LayToRestHex level={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
