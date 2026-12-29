@@ -42,7 +42,7 @@ export function normalizeShamanChoices(
 export const shamanWitchHexChoiceKey: string;
 export function shamanWitchHexChoiceId(slotId: string): string;
 export function shamanWitchHexOptions(classLevel: number, shamanHexes: CharacterOption[], witchHexes: CharacterOption[],
-  hasChant: boolean): CharacterOption[];
+  hasChant: boolean, shaman?: CharacterClass): CharacterOption[];
 export function minorHexesConflict(left: CharacterOption | undefined, right: CharacterOption | undefined): boolean;
 export function activeShamanHexIds(shaman: CharacterClass | undefined, classLevel: number,
   selectedOptions: Record<string, string>): string[];

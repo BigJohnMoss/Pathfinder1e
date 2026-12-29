@@ -77,6 +77,7 @@ import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
+import { activeBlight, BlightHex } from "./blight-hex";
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
@@ -3157,7 +3158,7 @@ export default function Home() {
     const levelAwareOptions = eligibleOptions.map((option) => {
       const richOption = option;
       if (featureClassId === "shaman" && option.id === "shaman-hex-witch") {
-        const borrowed = shamanWitchHexOptions(shamanClassLevel, shamanHexes, witchHexes, normalShamanHexIds.has("shaman-hex-chant"));
+        const borrowed = shamanWitchHexOptions(shamanClassLevel, shamanHexes, witchHexes, normalShamanHexIds.has("shaman-hex-chant"), spiritShaman);
         return { ...option, choice: { key: shamanWitchHexChoiceKey, label: "Borrowed hex",
           options: borrowed.map(({ id, name }) => ({ id, name })).sort((left, right) => left.name.localeCompare(right.name)) } };
       }
@@ -7203,6 +7204,14 @@ export default function Home() {
                     addActiveEffect(next);
                   }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== disguiseEffectId(caster)))} />;
               })}
+              {([
+                { caster: "Shaman", available: normalShamanHexIds.has("hex-blight"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
+                { caster: "Witch", available: witchHexSelection.includes("hex-blight"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+              ] as const).map(({ caster, available, level: hexLevel, modifier }) =>
+                (available || activeBlight(activeEffects, caster)) && <BlightHex key={caster} caster={caster} level={hexLevel}
+                  abilityModifier={modifier} touchModifier={speakerTouchModifier} effects={activeEffects}
+                  restriction={!available ? "Blight hex unavailable." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                  longActionRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}

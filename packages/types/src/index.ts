@@ -163,6 +163,10 @@ export type ActiveEffectTarget =
   | "allies" | "self" | "area" | "enemy";
 export type EnergyType = "acid" | "cold" | "electricity" | "fire" | "sonic";
 
+export type BlightEffect =
+  | { kind: "creature"; dc: number; days: number; lastSaveDay: number; constitutionDamage: number }
+  | { kind: "land"; dc: number; days: number; radius: number };
+
 export interface ActiveEffect {
   id: string;
   name: string;
@@ -173,6 +177,7 @@ export interface ActiveEffect {
   fortuneSpent?: true;
   agonyDc?: number;
   disguiseDc?: number;
+  blight?: BlightEffect;
   silkstring?: { escapeDc: number; hitPoints: number };
   resistEnergy?: { energy: EnergyType; value: number };
   daysRemaining?: number;

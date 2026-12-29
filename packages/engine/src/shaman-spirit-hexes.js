@@ -57,14 +57,16 @@ export function shamanHexMatchesSpirit(option, spirits, wanderingHex) {
   return required.includes(spirits.primary) || (wanderingHex && required.includes(spirits.wandering));
 }
 
+const benefactorProhibitsHex = (shaman, option) => (option.shamanHexCurseEffect || /\bcurse\b/i.test(option.name))
+  && shaman?.features.some(({ id }) => id === benefactorHexFeatureId);
+
 export function shamanHexEligible(option, shaman, classLevel, spirits, wanderingHex, priorHexIds) {
   if ((option.minimumLevel ?? 2) > classLevel || (option.id === chantId && priorHexIds?.has(cackleId))) return false;
   if (option.shamanHexRequiresOptionId && !priorHexIds?.has(option.shamanHexRequiresOptionId)) return false;
   if (option.shamanHexArchetypeFeatureId)
     return (!wanderingHex || option.shamanHexCanWander === true) &&
       Boolean(shaman?.features.some(({ id, level }) => id === option.shamanHexArchetypeFeatureId && level <= classLevel));
-  if ((option.shamanHexCurseEffect || /\bcurse\b/i.test(option.name)) &&
-      shaman?.features.some(({ id }) => id === benefactorHexFeatureId)) return false;
+  if (benefactorProhibitsHex(shaman, option)) return false;
   if (primalWardenProhibitedHexes.has(option.id) && shaman?.features.some(({ id }) => id === primalWardenHexFeatureId)) return false;
   if ((option.id === "shaman-spirit-hex-mists-shroud" || option.id === "shaman-spirit-hex-water-sight") &&
       shaman?.features.some(({ id }) => id === deepSpiritFeatureId)) return false;
@@ -91,10 +93,10 @@ export function normalizeShamanHexChoices(shaman, classLevel, selectedOptions, h
   return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) => !storedHexIds.includes(id) || valid.has(id)));
 }
 
-export function shamanWitchHexOptions(classLevel, shamanHexes, witchHexes, hasChant) {
+export function shamanWitchHexOptions(classLevel, shamanHexes, witchHexes, hasChant, shaman) {
   const shamanNames = new Set(shamanHexes.map(({ name }) => name.toLowerCase()));
-  return witchHexes.filter(({ id, name, minimumLevel }) => id.startsWith("hex-") && minimumLevel <= classLevel
-    && !shamanNames.has(name.toLowerCase()) && !(hasChant && id === cackleId));
+  return witchHexes.filter((option) => option.id.startsWith("hex-") && option.minimumLevel <= classLevel
+    && !shamanNames.has(option.name.toLowerCase()) && !(hasChant && option.id === cackleId) && !benefactorProhibitsHex(shaman, option));
 }
 
 function normalizeShamanWitchHex(shaman, classLevel, selectedOptions, shamanHexes, witchHexes) {
@@ -102,7 +104,7 @@ function normalizeShamanWitchHex(shaman, classLevel, selectedOptions, shamanHexe
   const borrowed = slots.find(({ id }) => selectedOptions[id] === witchHexId);
   const key = borrowed && shamanWitchHexChoiceId(borrowed.id);
   const hasChant = slots.some(({ id }) => selectedOptions[id] === chantId);
-  const keep = key && shamanWitchHexOptions(classLevel, shamanHexes, witchHexes, hasChant)
+  const keep = key && shamanWitchHexOptions(classLevel, shamanHexes, witchHexes, hasChant, shaman)
     .some(({ id }) => id === selectedOptions[key]);
   return Object.fromEntries(Object.entries(selectedOptions).filter(([id]) =>
     !id.startsWith("shaman-") || !id.endsWith(`-${shamanWitchHexChoiceKey}`) || keep && id === key));

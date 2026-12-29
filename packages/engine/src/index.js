@@ -1381,6 +1381,16 @@ export function normalizeCharacterDraft(
             ...(effect.fortuneSpent === true ? { fortuneSpent: true } : {}),
             ...(effect.target === "self" && /^(?:shaman|witch)-disguise-hex$/.test(effect.id)
               && Number.isInteger(effect.disguiseDc) && effect.disguiseDc > 0 && effect.disguiseDc <= 999 ? { disguiseDc: effect.disguiseDc } : {}),
+            ...(effect.untilEnded && /^(?:shaman|witch)-blight-hex$/.test(effect.id)
+              && Number.isInteger(effect.blight?.dc) && effect.blight.dc > 0 && effect.blight.dc <= 999
+              && Number.isInteger(effect.blight.days) && effect.blight.days >= 0 && effect.blight.days <= 99999
+              && (effect.target === "area" && effect.blight.kind === "land"
+                && Number.isInteger(effect.blight.radius) && effect.blight.radius > 0 && effect.blight.radius <= 200
+                || effect.target === "enemy" && effect.blight.kind === "creature"
+                && Number.isInteger(effect.blight.lastSaveDay) && effect.blight.lastSaveDay >= 0 && effect.blight.lastSaveDay <= effect.blight.days
+                && Number.isInteger(effect.blight.constitutionDamage) && effect.blight.constitutionDamage >= 1
+                && effect.blight.constitutionDamage <= effect.blight.days + 1)
+              ? { blight: effect.blight } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("silkstring-snare-")
