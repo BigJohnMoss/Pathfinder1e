@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+
+test("Herb Lore uses the skill sheet, counts inert remedies, and preserves each recipient’s daily limit", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-herb-witch");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByLabel("Intelligence base score").fill("14");
+  await page.getByLabel("Wisdom base score").fill("14");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("4");
+
+  await tab("Skills");
+  const herbalism = page.getByLabel("Profession (herbalist) ranks", { exact: true });
+  await herbalism.fill("2");
+  await expect(herbalism.locator("xpath=ancestor::label").locator(".skill-total strong")).toHaveText("+9 class");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  const lore = page.getByRole("region", { name: "Herb Witch Herb Lore", exact: true });
+  const supply = lore.getByLabel("Herbal remedy supply");
+  const result = lore.getByLabel("Herbal remedy result");
+  const administer = button("Administer remedy (standard action)");
+  await expect(supply).toHaveText("5 ready · 0 set aside · 5 maximum");
+  await button("Set one remedy aside").click();
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await expect(supply).toHaveText("4 ready · 1 set aside · 5 maximum");
+  await button("Return one remedy").click();
+
+  await lore.getByLabel("Remedy recipient").fill("Forage   Guide");
+  await lore.getByLabel("Poison or disease name").fill("Wyvern poison");
+  await expect(administer).toBeDisabled();
+  await lore.getByLabel("Recipient is within reach").check();
+  await administer.click();
+  await expect(result).toHaveText("Forage Guide · Wyvern poison. Profession check 15 (rolled 6) vs. DC 15. The affliction is suppressed for 1 minute.");
+  await expect(supply).toHaveText("4 ready · 0 set aside · 5 maximum");
+  await expect(lore.getByLabel("Remedy suppression")).toContainText("10 rounds remaining");
+  await button("Next round").click();
+  await expect(lore.getByLabel("Remedy suppression")).toContainText("9 rounds remaining");
+  await expect(administer).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await lore.getByLabel("Remedy recipient").fill("FORAGE GUIDE");
+  await lore.getByLabel("Poison or disease name").fill("Wyvern poison");
+  await lore.getByLabel("Recipient is within reach").check();
+  await expect(administer).toBeDisabled();
+  await expect(lore.getByLabel("Remedy suppression")).toContainText("9 rounds remaining");
+  await button("Advance day for active effects").click();
+  await expect(lore.getByLabel("Remedy suppression")).toHaveCount(0);
+  await expect(administer).toBeEnabled();
+
+  await lore.getByText("Use herbalism for alchemy", { exact: true }).click();
+  await button("Roll herbalist alchemy check").click();
+  await expect(lore.getByLabel("Herbalist alchemy result")).toHaveText("Profession check 15 (rolled 6) vs. DC 15. Success.");
+});
+
+test("Level 10 remedies use DC 25 for a permanent condition from a source without a save", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.99; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-herb-witch");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByLabel("Intelligence base score").fill("14");
+  await page.getByLabel("Wisdom base score").fill("16");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("10");
+  await tab("Skills");
+  await page.getByLabel("Profession (herbalist) ranks", { exact: true }).fill("4");
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  const lore = page.getByRole("region", { name: "Herb Witch Herb Lore", exact: true });
+  await lore.getByLabel("Treat yourself").check();
+  await lore.getByLabel("Remedy target ailment").selectOption("condition");
+  await lore.getByLabel("Condition to treat").selectOption("Deafened");
+  await lore.getByLabel("The condition is permanent").check();
+  await lore.getByLabel("The source allows a saving throw").uncheck();
+  await button("Administer remedy (standard action)").click();
+  await expect(lore.getByLabel("Herbal remedy result")).toHaveText("Self · Deafened. Profession check 35 (rolled 20) vs. DC 25. The condition is removed.");
+});

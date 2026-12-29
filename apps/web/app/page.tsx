@@ -94,6 +94,8 @@ import { DeathInterruptedHex } from "./witch-death-interrupted";
 import { WitchHutHex } from "./witch-hut";
 import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
+import { HerbLore } from "./witch-herb-lore";
+import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
 import { CurseNonviolenceHex } from "./witch-curse-nonviolence";
@@ -1761,6 +1763,11 @@ export default function Home() {
     }
   }
   const witchClassLevel = classLevelMap.witch ?? 0;
+  const hasHerbLore = progression.features.some(({ id }) => id === "witch-herb-witch-herb-lore-ex-1");
+  const herbalRemedyCapacity = remedyCapacity(Math.floor((combatAbilities.intelligence - 10) / 2));
+  useEffect(() => {
+    if (hasHerbLore) setSelectedOptions((options) => storeRemedyInventory(options, remedyInventory(options, herbalRemedyCapacity)));
+  }, [hasHerbLore, herbalRemedyCapacity]);
   const herbWitchCauldron = witchClassLevel >= 2 &&
     progression.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
   const witchHexSelection = witchPatronSuspension ? [] : [
@@ -4576,6 +4583,10 @@ export default function Home() {
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+      if (hasHerbLore) setSelectedOptions((current) => {
+        const { away } = remedyInventory(current, herbalRemedyCapacity);
+        return storeRemedyInventory(current, { away, held: herbalRemedyCapacity - away });
+      });
       if (specificPatron?.id === "infernal-contract" && !witchPatronSuspension) {
         const damage = rollDice(1 + Math.floor(witchClassLevel / 5), 6, 0).total;
         updateCurrentHitPoints((hp) => hp - damage, "damage");
@@ -7129,6 +7140,8 @@ export default function Home() {
                 abilityChecks={animistConditions.checkPenalty || iounCompetence ? { abilityModifiers: combat.abilityModifiers,
                   modifier: animistConditions.checkPenalty + tenetPenalty + iounCompetence } : undefined}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
+                onAdvanceDailyUses={hasHerbLore && Object.keys(selectedOptions).some((id) => id.startsWith(remedyRecipientPrefix))
+                  ? () => setSelectedOptions(advanceRemedyDay) : undefined}
                 knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
                 rewindTime={spiritWalkActive ? undefined : speakerRewind}
                 movementAcrobatics={{
@@ -7381,6 +7394,11 @@ export default function Home() {
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <SummersHeatHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hasHerbLore && <HerbLore level={witchClassLevel} capacity={herbalRemedyCapacity} characterName={name}
+                options={selectedOptions} practice={skillEntries.find(({ name }) => name === herbalistSkill)}
+                effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+                  : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onOptions={setSelectedOptions} onEffects={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "witch-hedge-witch-empathic-healing-su-8") && <EmpathicHealing effects={activeEffects}
                 diseaseImmune={selectedArchetypeDefenses.some(({ kind, qualifier }) => kind === "immunity" && /\bdisease\b/i.test(qualifier))}
                 poisonImmune={selectedArchetypeDefenses.some(({ kind, qualifier }) => kind === "immunity" && /\bpoison\b/i.test(qualifier))}
