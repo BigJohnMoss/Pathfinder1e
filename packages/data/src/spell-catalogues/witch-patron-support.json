@@ -1,0 +1,98 @@
+{
+  "source": {
+    "title": "Archives of Nethys",
+    "url": "https://www.aonprd.com/WitchPatrons.aspx"
+  },
+  "spells": [
+    {
+      "id": "pillar-of-life",
+      "name": "Pillar of Life",
+      "levelByClass": {
+        "cleric": 5,
+        "oracle": 5,
+        "warpriest": 5
+      },
+      "school": "conjuration",
+      "descriptors": [
+        "light"
+      ],
+      "castingTime": "1 standard action",
+      "components": [
+        "V",
+        "S",
+        "DF"
+      ],
+      "range": "Medium (100 ft. + 10 ft./level)",
+      "target": "A 5-foot square",
+      "duration": "1 round/level",
+      "savingThrow": "None",
+      "spellResistance": "No",
+      "summary": "Creates a pillar of light and positive energy. A living creature can touch it once to heal 2d8 plus caster level (maximum +20). Undead entering it take damage.",
+      "source": {
+        "title": "Advanced Player's Guide",
+        "page": 236,
+        "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Pillar%20of%20Life"
+      },
+      "description": "The pillar occupies one 5-foot square and rises 20 feet. It sheds light like a sunrod. A living creature adjacent to it can touch it as a standard action to regain 2d8 hit points plus 1 per caster level, to a maximum bonus of 20. An undead creature that enters the pillar takes 1d6 damage per caster level, to a maximum of 10d6. Undead vulnerable to bright light instead take 1d8 per caster level, to a maximum of 10d8. Each creature can receive the healing or damage only once per casting."
+    },
+    {
+      "id": "psychic-surgery",
+      "name": "Psychic Surgery",
+      "levelByClass": {
+        "mesmerist": 5,
+        "psychic": 6
+      },
+      "school": "enchantment",
+      "descriptors": [
+        "mind-affecting"
+      ],
+      "castingTime": "10 minutes",
+      "components": [
+        "V",
+        "M (250 gp of diamond dust)"
+      ],
+      "range": "Touch",
+      "target": "One willing living creature",
+      "duration": "Instantaneous",
+      "savingThrow": "None",
+      "spellResistance": "No",
+      "summary": "Restores mental ability damage and drain, ends fear, confusion, and insanity, and can undo some other mental afflictions and magical memory changes.",
+      "source": {
+        "title": "Occult Adventures",
+        "page": 183,
+        "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Psychic%20Surgery"
+      },
+      "description": "Repair all Intelligence, Wisdom, and Charisma damage and drain. End ongoing fear, confusion, and insanity. Other mental effects may be removed as well, including instantaneous effects, but if dispel magic could not end the effect, its actual or equivalent spell level must be 6th or lower. The spell also undoes magical memory alterations and can restore one memory with the clarity of modify memory."
+    },
+    {
+      "id": "sacred-bond",
+      "name": "Sacred Bond",
+      "levelByClass": {
+        "cleric": 3,
+        "inquisitor": 2,
+        "oracle": 3,
+        "paladin": 2,
+        "warpriest": 3
+      },
+      "school": "conjuration",
+      "castingTime": "1 round",
+      "components": [
+        "V",
+        "S",
+        "F (two golden bracelets, 100 gp each)"
+      ],
+      "range": "Touch to establish; close for later healing spells",
+      "target": "Creature touched",
+      "duration": "10 minutes/level (dismissible)",
+      "savingThrow": "Will negates (harmless)",
+      "spellResistance": "Yes (harmless)",
+      "summary": "While both linked creatures wear their bracelets, they can cast touch-range conjuration healing spells on each other from close range.",
+      "source": {
+        "title": "Advanced Player's Guide",
+        "page": 240,
+        "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Sacred%20Bond"
+      },
+      "description": "Touch the other creature while you are both wearing the paired bracelets. After the bond forms, either participant may use touch-range conjuration spells of the healing subschool on the other while within 25 feet plus 5 feet per two caster levels. Removing either bracelet immediately breaks the bond."
+    }
+  ]
+}

@@ -86,6 +86,7 @@ import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber
 import { DeathCurseHex } from "./death-curse-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
+import { witchPatronFromChoices } from "../../../packages/engine/src/witch-patrons.js";
 import { normalizeSeasonWitchChoices, seasonWitchFeatureId, seasonWitchHexFeatureId, seasonWitchHexIds } from "../../../packages/engine/src/season-witch.js";
 import { NailsHex, PrehensileHairHex, prehensileHairEffectId, prehensileHairMinutesId, trimmedNailsId } from "./witch-natural-hexes";
 import { MisfortuneHex } from "./misfortune-hex";
@@ -485,9 +486,7 @@ const witchPatronFromOptions = (
   options: Record<string, string>,
 ) =>
   selectedClassId === "witch"
-    ? optionGroups
-        .find((group) => group.id === "witch-patrons")
-        ?.options.find((option) => option.id === options["witch-patron-1"])
+    ? witchPatronFromChoices(optionGroups.find((group) => group.id === "witch-patrons")?.options ?? [], options)
     : undefined;
 
 function mergeSpellLists<T extends { id: string }>(

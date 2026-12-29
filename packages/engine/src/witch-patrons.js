@@ -1,3 +1,11 @@
+import { seasonWitchFeatureId, seasonWitchHexIds } from "./season-witch.js";
+
+export function witchPatronFromChoices(patrons, choices) {
+  const season = choices[seasonWitchFeatureId];
+  const patronId = seasonWitchHexIds(season).length ? season.replace("witch-season-", "patron-") : choices["witch-patron-1"];
+  return patrons.find(({ id }) => id === patronId);
+}
+
 const normalizeName = value => typeof value === "string" ? value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "";
 const keys = name => { const value = normalizeName(name); const parts = value.split(" "); return [value, ...(parts.length > 1 ? [`${parts.slice(1).join(" ")} ${parts[0]}`] : [])]; };
 
@@ -8,6 +16,12 @@ export function witchPatronSpells(spells, patron, witchLevel, classId = "witch",
   return patron.patronSpells.slice(0, Math.min(9, Math.floor(witchLevel / 2))).flatMap((name, index) => {
     if (replacedClassLevels.includes((index + 1) * 2)) return [];
     const spell = keys(name).map(key => byName.get(key)).find(Boolean);
-    return spell ? [{ ...spell, name, levelByClass: { ...(spell.levelByClass ?? {}), [classId]: index + 1 } }] : [];
+    if (!spell) return [];
+    const level = index + 1;
+    const restriction = patron.patronSpellRestrictions?.[level];
+    return [{ ...spell, name, levelByClass: { ...(spell.levelByClass ?? {}), [classId]: level },
+      ...(restriction?.energyType ? { restrictedEnergyType: restriction.energyType } : {}),
+      ...(restriction?.note ? { summary: `${spell.summary} ${restriction.note}` } : {}),
+    }];
   });
 }
