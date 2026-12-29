@@ -85,6 +85,7 @@ import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
 import { ProtectiveLuckHex } from "./protective-luck-hex";
+import { NoPlaceLikeHomeHex } from "./no-place-like-home-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
 import { ShamanWings, shamanWingsEffectId, shamanWingsFeatherFallId, shamanWingsMinutesId, shamanWingsPositionId } from "./shaman-wings";
@@ -7241,6 +7242,12 @@ export default function Home() {
                 { caster: "Witch", available: witchHexSelection.includes("hex-protective-luck"), level: witchClassLevel },
               ] as const).map(({ caster, available, level: hexLevel }) => available && <ProtectiveLuckHex key={caster}
                 caster={caster} level={hexLevel} characterName={name} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {([
+                { caster: "Shaman", available: normalShamanHexIds.has("hex-no-place-like-home"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
+                { caster: "Witch", available: witchHexSelection.includes("hex-no-place-like-home"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+              ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <NoPlaceLikeHomeHex key={caster}
+                caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("major-hex-major-healing") && <HealingHex caster="Witch" major classLevel={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
