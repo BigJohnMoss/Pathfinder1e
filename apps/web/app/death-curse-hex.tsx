@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 const cursePrefix = "witch-death-curse-active-";
 const lockPrefix = "witch-death-curse-cooldown-";
@@ -35,6 +36,7 @@ export function DeathCurseHex({ level, intelligenceModifier, effects, restrictio
   const [selectedId, setSelectedId] = useState("");
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = scarredHexRange(effects, name, 30);
   const key = name.toLowerCase();
   const id = cursePrefix + key;
   const lockId = lockPrefix + key;
@@ -46,7 +48,7 @@ export function DeathCurseHex({ level, intelligenceModifier, effects, restrictio
   const locked = effects.some((entry) => entry.id === lockId || entry.id === id);
   const range = Number(distance);
   const validModifier = (value: string) => Boolean(value.trim()) && Number.isInteger(Number(value)) && Math.abs(Number(value)) <= 99;
-  const canUse = !restriction && Boolean(name && distance.trim()) && range >= 0 && range <= 30 && validModifier(willInput) && !locked;
+  const canUse = !restriction && Boolean(name && distance.trim()) && range >= 0 && range <= maxRange && validModifier(willInput) && !locked;
   const saveAgainst = (modifier: number, saveDc: number) => {
     const roll = rollD20Check(modifier);
     return { success: roll.natural === 20 || (roll.natural !== 1 && roll.total >= saveDc),
@@ -103,12 +105,12 @@ export function DeathCurseHex({ level, intelligenceModifier, effects, restrictio
   return <section className="class-options" aria-label="Witch Death Curse">
     <article>
       <h3>Death Curse</h3>
-      <p>Standard action · one creature within 30 feet · Will DC {dc} negates</p>
+      <p>Standard action · one creature within {maxRange} feet · Will DC {dc} negates</p>
       <label>Death Curse target<input maxLength={54} value={target} onChange={(event) => {
         setTarget(event.target.value);
         setResult("");
       }} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="30" value={distance}
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance}
         onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={willInput}
         onChange={(event) => setWillInput(event.target.value)} /></label>

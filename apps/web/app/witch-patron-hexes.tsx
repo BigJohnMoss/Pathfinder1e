@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarPrefix } from "./witch-scar-range";
 
 type EffectSetter = Dispatch<SetStateAction<ActiveEffect[]>>;
 const valid = (input: string, minimum: number, maximum: number) =>
@@ -30,7 +31,7 @@ export function FeralSpeechHex({ level, casterLevel, effect, restriction, onEffe
   </section>;
 }
 
-const scarPrefix = "witch-scar-active-";
+const scryingLockPrefix = "witch-scar-scrying-";
 export const scarHexTargets = (effects: ActiveEffect[]) => effects.filter(({ id }) => id.startsWith(scarPrefix));
 
 export function ScarHex({ level, intelligenceModifier, touchModifier, effects, restriction, onEffectsChange }: {
@@ -43,6 +44,11 @@ export function ScarHex({ level, intelligenceModifier, touchModifier, effects, r
   const [touchAc, setTouchAc] = useState("10");
   const [will, setWill] = useState("0");
   const [selectedId, setSelectedId] = useState("");
+  const [scryingWill, setScryingWill] = useState("0");
+  const [scryingDc, setScryingDc] = useState("15");
+  const [familiarity, setFamiliarity] = useState("0");
+  const [otherPlane, setOtherPlane] = useState(false);
+  const [scryingResult, setScryingResult] = useState("");
   const [result, setResult] = useState("");
   const name = nameKey(target);
   const id = scarPrefix + name.toLowerCase();
@@ -50,6 +56,8 @@ export function ScarHex({ level, intelligenceModifier, touchModifier, effects, r
   const scars = scarHexTargets(effects);
   const maximum = Math.max(0, intelligenceModifier);
   const selected = scars.find((entry) => entry.id === selectedId) ?? scars[0];
+  const scryingLock = scryingLockPrefix + (selected?.name.toLowerCase() ?? "");
+  const scryingBlocked = effects.some(({ id }) => id === scryingLock);
   const canUse = !restriction && name && design.trim() && scars.length < maximum && !scars.some((entry) => entry.id === id)
     && valid(will, -99, 99) && (consent || valid(touchAc, 1, 999));
   const scar = () => {
@@ -89,11 +97,40 @@ export function ScarHex({ level, intelligenceModifier, touchModifier, effects, r
       <button type="button" disabled={!canUse} title={restriction} onClick={scar}>Use Scar</button>
       {selected && <fieldset>
         <legend>Active marks</legend>
-        <label>Scarred creature<select value={selected.id} onChange={(event) => setSelectedId(event.target.value)}>
+        <label>Scarred creature<select value={selected.id} onChange={(event) => {
+          setSelectedId(event.target.value);
+          setScryingResult("");
+        }}>
           {scars.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </select></label>
         <output aria-label="Scar status">{selected.name} · {selected.description}</output>
-        <p>Persists across disguise and shapechanging. Your hexes can reach this creature at one mile. Use the body part connection for scrying.</p>
+        <p>Persists across disguise and shapechanging. Your hexes can reach this creature at one mile. The scar supplies a body-part connection for scrying.</p>
+        <details>
+          <summary>Scry through this scar</summary>
+          <p>Resolve the subject’s Will save after casting a scrying spell and overcoming any spell resistance.</p>
+          <label>Scrying save DC<input type="number" min="1" max="999" value={scryingDc} onChange={(event) => setScryingDc(event.target.value)} /></label>
+          <label>Scrying subject Will modifier<input type="number" min="-99" max="99" value={scryingWill}
+            onChange={(event) => setScryingWill(event.target.value)} /></label>
+          <label>Knowledge of the scrying subject<select value={familiarity} onChange={(event) => setFamiliarity(event.target.value)}>
+            <option value="10">None (+10)</option><option value="5">Secondhand (+5)</option>
+            <option value="0">Firsthand (+0)</option><option value="-5">Familiar (−5)</option>
+          </select></label>
+          <label><input type="checkbox" checked={otherPlane} onChange={(event) => setOtherPlane(event.target.checked)} />
+            Subject is on another plane (+5 Will)</label>
+          <button type="button" disabled={scryingBlocked || !valid(scryingWill, -99, 99) || !valid(scryingDc, 1, 999)} onClick={() => {
+            const save = rollD20Check(Number(scryingWill) + Number(familiarity) + (otherPlane ? 5 : 0) - 10);
+            const saved = save.natural === 20 || save.natural !== 1 && save.total >= Number(scryingDc);
+            setScryingResult(`${selected.name} · Will ${save.total} (rolled ${save.natural}, −10 from the scar) vs. DC ${scryingDc}. ${saved
+              ? "Negates scrying. Wait 24 hours before trying again." : "The scrying sensor is established."}`);
+            if (saved) {
+              const effect: ActiveEffect = { id: scryingLock, name: `Scrying limit · ${selected.name}`, target: "enemy", bonus: 0,
+                roundsRemaining: 1, daysRemaining: 1, description: "Cannot be scried on by this caster again today." };
+              onEffectsChange((current) => current.some(({ id }) => id === scryingLock) ? current : [...current, effect].slice(-20));
+            }
+          }}>Resolve scrying save with scar</button>
+          {scryingBlocked && <p>The subject resisted scrying today.</p>}
+          {scryingResult && <output aria-label="Scar scrying result">{scryingResult}</output>}
+        </details>
         <button type="button" disabled={Boolean(restriction)} title={restriction} onClick={() =>
           onEffectsChange((current) => current.filter(({ id }) => id !== selected.id))}>Withdraw scar (move action)</button>
         <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== selected.id))}>

@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 export const agonyEffectPrefix = "witch-agony-afflicted-";
 
@@ -17,6 +18,7 @@ export function AgonyHex({ level, intelligenceModifier, effects, restriction, on
   const [immune, setImmune] = useState(false);
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = scarredHexRange(effects, name, 60);
   const key = name.toLowerCase();
   const id = agonyEffectPrefix + key;
   const dailyId = "witch-agony-cooldown-" + key;
@@ -28,7 +30,7 @@ export function AgonyHex({ level, intelligenceModifier, effects, restriction, on
   const range = Number(distance);
   const modifier = Number(fortitude);
   const validSave = Boolean(fortitude.trim()) && Number.isInteger(modifier) && Math.abs(modifier) <= 99;
-  const canUse = !restriction && !locked && Boolean(name && distance.trim()) && range >= 0 && range <= 60 && (immune || validSave);
+  const canUse = !restriction && !locked && Boolean(name && distance.trim()) && range >= 0 && range <= maxRange && (immune || validSave);
   const cooldown = (effectId: string, label: string, description: string, daysRemaining?: number): ActiveEffect => ({
     id: effectId, name: `${label} · ${name}`, target: "enemy", bonus: 0, roundsRemaining: 1, description, daysRemaining,
   });
@@ -63,12 +65,12 @@ export function AgonyHex({ level, intelligenceModifier, effects, restriction, on
   return <section className="class-options" aria-label="Witch Agony">
     <article>
       <h3>Agony</h3>
-      <p>Standard action · one creature within 60 feet · Fortitude DC {dc} negates</p>
+      <p>Standard action · one creature within {maxRange} feet · Fortitude DC {dc} negates</p>
       <label>Agony target<input maxLength={46} value={target} onChange={(event) => {
         setTarget(event.target.value);
         setResult("");
       }} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="60" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Fortitude save modifier<input type="number" min="-99" max="99" value={fortitude}
         onChange={(event) => setFortitude(event.target.value)} /></label>
       <label><input type="checkbox" checked={immune} onChange={(event) => setImmune(event.target.checked)} /> Target is immune to nausea</label>

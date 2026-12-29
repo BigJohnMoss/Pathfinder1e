@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 const prefix = "witch-nightmares-active-";
 const restPrefix = "witch-nightmares-rest-";
@@ -38,6 +39,7 @@ export function NightmaresHex({ level, intelligenceModifier, effects, restrictio
   const [link, setLink] = useState("0");
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = scarredHexRange(effects, name, 60);
   const id = prefix + name.toLowerCase();
   const feet = Number(distance);
   const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
@@ -47,7 +49,7 @@ export function NightmaresHex({ level, intelligenceModifier, effects, restrictio
   const resolvedRest = effects.find(({ id: effectId }) => effectId === restId);
   const restDc = selected?.nightmaresDc ?? dc;
   const hasHex = active.some(({ id: effectId }) => effectId === id);
-  const canHex = !restriction && name && distance.trim() && feet >= 0 && feet <= 60 && validSave(will) && !immune && !hasHex;
+  const canHex = !restriction && name && distance.trim() && feet >= 0 && feet <= maxRange && validSave(will) && !immune && !hasHex;
   const canRest = !resolvedRest && validSave(restWill) && (familiarity !== "10" || link !== "0");
 
   const apply = () => {
@@ -83,13 +85,13 @@ export function NightmaresHex({ level, intelligenceModifier, effects, restrictio
   return <section className="class-options" aria-label="Witch Nightmares">
     <article>
       <h3>Nightmares</h3>
-      <p>Standard action · 60 feet · Will DC {dc} negates</p>
+      <p>Standard action · {maxRange} feet · Will DC {dc} negates</p>
       <label>Nightmares target<input value={target} maxLength={54} onChange={(event) => {
         setTarget(event.target.value);
         setImmune(false);
         setResult("");
       }} /></label>
-      <label>Distance in feet<input type="number" min="0" max="60" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={will} onChange={(event) => setWill(event.target.value)} /></label>
       <label><input type="checkbox" checked={immune} onChange={(event) => setImmune(event.target.checked)} />
         Target cannot sleep or dream, or is immune to mind-affecting effects</label>

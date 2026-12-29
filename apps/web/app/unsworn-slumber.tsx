@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 export function SlumberHex({ caster, level, dc, effects, restriction, onEffectsChange }: {
   caster: "Shaman" | "Witch";
@@ -16,6 +17,7 @@ export function SlumberHex({ caster, level, dc, effects, restriction, onEffectsC
   const [immune, setImmune] = useState(false);
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const prefix = caster === "Shaman" ? "unsworn-slumber-" : "witch-slumber-";
   const dailyId = `${prefix}day-${key}`;
@@ -23,7 +25,7 @@ export function SlumberHex({ caster, level, dc, effects, restriction, onEffectsC
   const locked = effects.some(({ id }) => id === dailyId);
   const asleep = effects.find(({ id }) => id === sleepId);
   const range = Number(distance);
-  const validRange = Boolean(distance.trim()) && range >= 0 && range <= 30;
+  const validRange = Boolean(distance.trim()) && range >= 0 && range <= maxRange;
   const modifier = Number(will);
   const validSave = Boolean(will.trim()) && Number.isInteger(modifier) && Math.abs(modifier) <= 99;
   const canUse = !restriction && Boolean(name) && validRange && (immune || validSave) && !locked;
@@ -52,9 +54,9 @@ export function SlumberHex({ caster, level, dc, effects, restriction, onEffectsC
     <section className="class-options" aria-label={caster === "Witch" ? "Witch Slumber hex" : "Slumber hex"}>
       <article>
         <h3>Slumber</h3>
-        <p>Standard action · one creature within 30 feet · Will DC {dc}</p>
+        <p>Standard action · one creature within {maxRange} feet · Will DC {dc}</p>
         <label>Slumber target<input value={target} maxLength={54} onChange={(event) => setTarget(event.target.value)} /></label>
-        <label>Target distance in feet<input type="number" min="0" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+        <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
         <label>Target Will save modifier<input type="number" min="-99" max="99" value={will} onChange={(event) => setWill(event.target.value)} /></label>
         <label><input type="checkbox" checked={immune} onChange={(event) => setImmune(event.target.checked)} /> Immune to magical sleep</label>
         <button type="button" disabled={!canUse} title={restriction} onClick={apply}>Use Slumber</button>

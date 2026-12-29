@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 const attitudes = ["Hostile", "Unfriendly", "Indifferent", "Friendly", "Helpful"];
@@ -23,6 +24,7 @@ export function CharmHex({ caster, level, abilityModifier, effects, restriction,
   const [immune, setImmune] = useState(false);
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const id = charmEffectPrefix(caster) + key;
   const cooldown = `charm-cooldown-${caster.toLowerCase()}-${key}`;
@@ -31,7 +33,7 @@ export function CharmHex({ caster, level, abilityModifier, effects, restriction,
   const steps = level >= 8 ? 2 : 1;
   const active = effects.find((effect) => effect.id === id);
   const locked = effects.some((effect) => effect.id === cooldown);
-  const inRange = Boolean(distance.trim()) && Number(distance) >= 0 && Number(distance) <= 30;
+  const inRange = Boolean(distance.trim()) && Number(distance) >= 0 && Number(distance) <= maxRange;
   const modifier = Number(will);
   const canUse = !restriction && !locked && Boolean(name) && creatureType !== "other" && inRange
     && (immune || Boolean(will.trim()) && Number.isInteger(modifier) && Math.abs(modifier) <= 99);
@@ -63,7 +65,7 @@ export function CharmHex({ caster, level, abilityModifier, effects, restriction,
   return <section className="class-options" aria-label={`${caster} Charm`}>
     <article>
       <h3>Charm</h3>
-      <p>Standard action · speak to an animal or humanoid within 30 feet · Will DC {dc} negates</p>
+      <p>Standard action · speak to an animal or humanoid within {maxRange} feet · Will DC {dc} negates</p>
       <p>Improve the target’s attitude by {steps} step{steps === 1 ? "" : "s"} for {duration} round{duration === 1 ? "" : "s"}.</p>
       <label>Charm target<input maxLength={46} value={target} onChange={(event) => {
         setTarget(event.target.value);
@@ -72,7 +74,7 @@ export function CharmHex({ caster, level, abilityModifier, effects, restriction,
       <label>Target creature type<select value={creatureType} onChange={(event) => setCreatureType(event.target.value)}>
         <option value="animal">Animal</option><option value="humanoid">Humanoid</option><option value="other">Other creature</option>
       </select></label>
-      <label>Target distance in feet<input type="number" min="0" max="30" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={will} disabled={immune} onChange={(event) => setWill(event.target.value)} /></label>
       <label>Starting attitude<select value={attitude} onChange={(event) => setAttitude(Number(event.target.value))}>
         {attitudes.map((entry, index) => <option value={index} key={entry}>{entry}</option>)}
