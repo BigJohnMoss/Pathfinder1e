@@ -10,6 +10,8 @@ import {
   witchPatronSpells,
 } from "../packages/engine/src/index.js";
 
+import { normalizeWitchPatronChoice, witchPatronFromChoices } from "../packages/engine/src/witch-patrons.js";
+
 const archetype = (id) => archetypes.find((entry) => entry.id === id);
 const characterClass = (id) => data.classes.find((entry) => entry.id === id);
 
@@ -37,6 +39,21 @@ test("complete Witch patron-spell tables replace the exact patron milestones", (
     assert.equal(applied.spellGrants.length, inferred.spellGrants.length, `${id} applied replacement spells`);
     assert.equal(archetypeAutomationSummary(selected, data.feats, data.spells).manual.includes("Spells (level 1)"), false, id);
   }
+});
+
+test("Herb Witch keeps twelve patron themes and replaces the correct hexes", () => {
+  const witch = applyArchetype(characterClass("witch"), archetype("witch-herb-witch"), data.classes, data.spells);
+  const features = new Map(witch.features.map((feature) => [feature.id, feature]));
+  const patrons = data.optionGroups.find(({ id }) => id === "witch-patrons").options;
+  assert.equal(features.get("witch-patron-1").optionChoiceIds.length, 12);
+  for (const id of ["witch-hex-1", "witch-hex-2", "witch-major-hex-10"]) assert.equal(features.has(id), false, id);
+  assert.equal(features.get("witch-herb-witch-herb-lore-ex-1").level, 1);
+  assert.equal(features.get("witch-herb-witch-hexes-2").level, 2);
+  assert.deepEqual(normalizeWitchPatronChoice(witch, { "witch-patron-1": "patron-agility" }), {});
+  const choices = normalizeWitchPatronChoice(witch, { "witch-patron-1": "patron-ancestors", "witch-hex-4": "hex-cauldron" });
+  assert.deepEqual(choices, { "witch-patron-1": "patron-ancestors" });
+  const spells = witchPatronSpells(data.spells, witchPatronFromChoices(patrons, choices), 2);
+  assert.deepEqual(spells.map(({ name }) => name), ["Bless"]);
 });
 
 test("incomplete patron tables stay manual instead of hiding unavailable replacement spells", () => {
