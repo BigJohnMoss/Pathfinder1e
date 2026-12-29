@@ -172,6 +172,7 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   fortuneSpent?: true;
   agonyDc?: number;
+  disguiseDc?: number;
   silkstring?: { escapeDc: number; hitPoints: number };
   resistEnergy?: { energy: EnergyType; value: number };
   daysRemaining?: number;

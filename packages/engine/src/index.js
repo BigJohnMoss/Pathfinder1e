@@ -1379,6 +1379,8 @@ export function normalizeCharacterDraft(
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
             ...(effect.untilEnded === true ? { untilEnded: true } : {}),
             ...(effect.fortuneSpent === true ? { fortuneSpent: true } : {}),
+            ...(effect.target === "self" && /^(?:shaman|witch)-disguise-hex$/.test(effect.id)
+              && Number.isInteger(effect.disguiseDc) && effect.disguiseDc > 0 && effect.disguiseDc <= 999 ? { disguiseDc: effect.disguiseDc } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("silkstring-snare-")
