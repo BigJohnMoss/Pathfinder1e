@@ -1,7 +1,8 @@
 import { isResistEnergy, ResistEnergyCast, resistEnergySelfEffect } from "./resist-energy-cast";
 import { hasteSelfCastEffect } from "./haste-effect";
 import { useEffect, useMemo, useState } from "react";
-import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/index.js";
+import { spellSavingThrowDcText } from "./spell-saving-throw-dc";
+import type { ActiveEffect, CharacterSpell, SpellModifierSummary } from "../../../packages/types/src/index.js";
 import { SpellDetails } from "./spell-details";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { useRitualSpellFailure } from "./ritual-hex";
@@ -13,7 +14,7 @@ type Spell = CharacterSpell;
 type Slot = { level: number; base: number; bonus: number; count: number };
 type KnownLimit = { level: number; count: number };
 type SpellTraitBonuses = Record<string, { casterLevel: number; metamagicLevelAdjustment: number }>;
-type SpellArchetypeBonuses = Record<string, { casterLevel: number; saveDc: number; concentration: number; sources: string[] }>;
+type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
@@ -139,7 +140,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           const effectiveCasterLevel = (casterLevel ?? 0) + (traitBonus?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0);
           const effect = onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel);
           return <article key={spell.id}>
-            <div><strong>{spell.name}</strong><small>level {level} · DC {spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0)} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
+            <div><strong>{spell.name}</strong><small>level {level} · {spellSavingThrowDcText(spellDcs[level], spellArchetypeBonuses[spell.id])} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
             <div className="spell-actions">{onAddEffect && isResistEnergy(spell) ? <ResistEnergyCast casterLevel={effectiveCasterLevel}
               disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}{spiritAnimalCasting?.holdCharge && spiritAnimalCasterLevelBonus(spell) !== undefined && <button type="button"
               aria-label={"Charge " + spell.name + " through spirit animal"} disabled={!known || !canCast}

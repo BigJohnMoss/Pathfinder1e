@@ -1009,10 +1009,19 @@ export interface ArchetypeSpellGrant {
   requiredActiveEffectName?: string;
   requiredOptionId?: string;
 }
+export type SpellModifierSummary = {
+  casterLevel: number;
+  saveDc: number;
+  concentration: number;
+  sources: string[];
+  conditionalSaveDcs?: { bonus: number; condition: string }[];
+};
+
 export interface ArchetypeSpellModifierAdjustment {
   sourceFeatureId?: string;
   label: string;
   target: "casterLevel" | "saveDc" | "concentration";
+  conditional?: boolean;
   minimumLevel?: number;
   maximumLevel?: number;
   base: number;

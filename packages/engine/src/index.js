@@ -1494,7 +1494,7 @@ export function normalizeCharacterDraft(
   };
 }
 
-const spellModifierRuleKey = (rule) => `${rule.sourceFeatureId ?? "class"}:${rule.target}:${[...(rule.spellIds ?? [])].sort().join("|")}:${[...(rule.descriptors ?? [])].sort().join("|")}`;
+const spellModifierRuleKey = (rule) => `${rule.sourceFeatureId ?? "class"}:${rule.target}:${[...(rule.spellIds ?? [])].sort().join("|")}:${[...(rule.descriptors ?? [])].sort().join("|")}:${rule.requiredOptionId ?? ""}:${Boolean(rule.conditional)}`;
 
 function mergedSpellModifierAdjustments(...collections) {
   const byRule = new Map();

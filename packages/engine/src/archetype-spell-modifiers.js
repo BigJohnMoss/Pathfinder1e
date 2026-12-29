@@ -165,6 +165,10 @@ export function archetypeSpellModifiers(characterClass, classLevel, spell, selec
   const result = { casterLevel: 0, saveDc: 0, concentration: 0, sources: [] };
   for (const rule of matches) {
     const bonus = rule.bonusByLevel?.filter((step) => step.level <= classLevel).sort((left, right) => left.level - right.level).at(-1)?.bonus ?? rule.base;
+    if (rule.conditional && rule.target === "saveDc" && rule.condition) {
+      (result.conditionalSaveDcs ??= []).push({ bonus, condition: rule.condition });
+      continue;
+    }
     result[rule.target] += bonus;
     const statistic = rule.target === "casterLevel" ? "caster level" : rule.target === "saveDc" ? "save DC" : "concentration";
     result.sources.push(`${rule.label}: +${bonus} ${statistic}${rule.condition ? ` (${rule.condition})` : ""}`);

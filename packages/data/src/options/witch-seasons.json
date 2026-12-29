@@ -1,0 +1,42 @@
+{
+  "id": "witch-seasons",
+  "name": "Witch Seasons",
+  "classIds": [
+    "witch"
+  ],
+  "optionDefaults": {
+    "groupId": "witch-seasons",
+    "classIds": [
+      "witch"
+    ],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Ultimate Wilderness",
+      "page": 90,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Season%20Witch"
+    }
+  },
+  "options": [
+    {
+      "id": "witch-season-spring",
+      "name": "Spring",
+      "benefit": "Choose Charm or Disguise and add +1 to save DCs of Witch spells that deal electricity damage."
+    },
+    {
+      "id": "witch-season-summer",
+      "name": "Summer",
+      "benefit": "Choose Fortune or Misfortune and add +1 to save DCs of Witch spells that deal fire damage."
+    },
+    {
+      "id": "witch-season-autumn",
+      "name": "Autumn",
+      "benefit": "Choose Blight or Slumber and add +1 to save DCs of Witch spells that deal acid damage."
+    },
+    {
+      "id": "witch-season-winter",
+      "name": "Winter",
+      "benefit": "Choose Healing or Ward and add +1 to save DCs of Witch spells that deal cold damage."
+    }
+  ]
+}
