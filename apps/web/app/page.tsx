@@ -87,6 +87,7 @@ import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
 import { HoarfrostHex } from "./hoarfrost-hex";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
+import { DireProphecy } from "./witch-dire-prophecy";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
 import { normalizeWitchPatronChoice, witchPatronFromChoices } from "../../../packages/engine/src/witch-patrons.js";
@@ -7347,6 +7348,10 @@ export default function Home() {
               {witchHexSelection.includes("grand-hex-eternal-slumber") && <EternalSlumberHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-dire-prophecy") && <DireProphecy level={witchClassLevel}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-death-curse") && <DeathCurseHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}

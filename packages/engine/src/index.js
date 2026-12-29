@@ -1384,6 +1384,9 @@ export function normalizeCharacterDraft(
               && Number.isFinite(effect.hagsEye.pathFeet) && effect.hagsEye.pathFeet >= 0 && effect.hagsEye.pathFeet <= 99999
               && typeof effect.hagsEye.moved === "boolean" && typeof effect.hagsEye.concentrating === "boolean"
               ? { hagsEye: { ...effect.hagsEye, location: effect.hagsEye.location.trim().slice(0, 100) } } : {}),
+            ...(effect.target === "enemy" && effect.untilEnded && effect.id.startsWith("witch-dire-prophecy-active-")
+              && Number.isInteger(effect.direProphecyForce) && effect.direProphecyForce > 0 && effect.direProphecyForce <= 999
+              ? { direProphecyForce: effect.direProphecyForce } : {}),
             ...(effect.target === "area" && effect.id === "witch-eternal-slumber-dose"
               && Number.isInteger(effect.eternalSlumberDc) && effect.eternalSlumberDc > 0 && effect.eternalSlumberDc <= 999
               ? { eternalSlumberDc: effect.eternalSlumberDc } : {}),
