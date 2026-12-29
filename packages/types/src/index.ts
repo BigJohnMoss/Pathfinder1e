@@ -209,9 +209,11 @@ export interface ActiveEffect {
     size: "small" | "medium";
     speed: number;
     darkvision: boolean;
+    darkvisionRange?: number;
     lowLight: boolean;
     scent: boolean;
     swim: boolean;
+    swimSpeed?: number;
   };
   blight?: BlightEffect;
   silkstring?: { escapeDc: number; hitPoints: number };
