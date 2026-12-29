@@ -4,10 +4,11 @@
   "classId": "witch",
   "summary": "Whether a changeling in the process of succumbing to her mother’s call, a witch cursed by a hag to become her instrument of torment, a vain and petty witch overeager for power, or some other unfortunate soul, a hagbound witch finds its soul has been infected by a hag’s spite and powerful, corrupt arcane magic.",
   "replacesText": "1st, 2nd, 4th, 8th, 10th, 12th, 14th, and 20th--level Hexes",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "The builder enforces the Witch-only progression, patron choices, and alignment restrictions. Hag claws, Hunched Muscle, and the level-20 transformation are automated.",
-    "Vain Glamour tracks the at-will disguise and the available humanoid forms. Vile Curse resolves touch, spell resistance, tailored saves, the standard curse effects, the 24-hour immunity, and curse removal."
+    "The builder enforces Witch-only progression, patron choices, and alignment restrictions and supports recording release from the hag. Hag claws, Hunched Muscle, and the level-20 transformation are applied to the character.",
+    "Vain Glamour supports at-will disguise and Small or Medium humanoid forms, including forms entered from a stat block. Vile Curse resolves touch, spell resistance, tailored saves, the curse effects, 24-hour immunity, and removal.",
+    "At level 20 you can record two other coven members and their shared spell resistance 31."
   ],
   "replacements": [
     {

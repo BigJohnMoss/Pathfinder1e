@@ -1387,6 +1387,15 @@ export function normalizeCharacterDraft(
             ...(effect.target === "area" && effect.id === "witch-eternal-slumber-dose"
               && Number.isInteger(effect.eternalSlumberDc) && effect.eternalSlumberDc > 0 && effect.eternalSlumberDc <= 999
               ? { eternalSlumberDc: effect.eternalSlumberDc } : {}),
+            ...(effect.target === "self" && effect.id === "witch-hagbound-alter-self-custom"
+              && typeof effect.hagboundForm?.name === "string" && effect.hagboundForm.name.trim()
+              && ["small", "medium"].includes(effect.hagboundForm.size)
+              && Number.isInteger(effect.hagboundForm.speed) && effect.hagboundForm.speed >= 0 && effect.hagboundForm.speed <= 300
+              ? { hagboundForm: {
+                name: effect.hagboundForm.name.trim().slice(0, 54), size: effect.hagboundForm.size, speed: effect.hagboundForm.speed,
+                darkvision: effect.hagboundForm.darkvision === true, lowLight: effect.hagboundForm.lowLight === true,
+                scent: effect.hagboundForm.scent === true, swim: effect.hagboundForm.swim === true,
+              } } : {}),
             ...(effect.target === "self" && /^(?:(?:shaman|witch)-disguise-hex|witch-hagbound-disguise)$/.test(effect.id)
               && Number.isInteger(effect.disguiseDc) && effect.disguiseDc > 0 && effect.disguiseDc <= 999 ? { disguiseDc: effect.disguiseDc } : {}),
             ...(effect.untilEnded && /^(?:shaman|witch)-blight-hex$/.test(effect.id)

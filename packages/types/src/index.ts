@@ -182,6 +182,15 @@ export interface ActiveEffect {
   hoarfrost?: { dc: number; constitution: number; constitutionDamage: number; elapsedRounds: number };
   deathCurse?: { dc: number; level: number; stage: 1 | 2 | 3 };
   disguiseDc?: number;
+  hagboundForm?: {
+    name: string;
+    size: "small" | "medium";
+    speed: number;
+    darkvision: boolean;
+    lowLight: boolean;
+    scent: boolean;
+    swim: boolean;
+  };
   blight?: BlightEffect;
   silkstring?: { escapeDc: number; hitPoints: number };
   resistEnergy?: { energy: EnergyType; value: number };
