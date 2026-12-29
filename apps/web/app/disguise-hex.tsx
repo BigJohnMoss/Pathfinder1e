@@ -47,7 +47,7 @@ export function DisguiseHex({ caster, level, abilityModifier, used, effect, rest
   </section>;
 }
 
-export function DisguiseDisbelief({ dc }: { dc: number }) {
+export function DisguiseDisbelief({ dc, illusion = "disguise" }: { dc: number; illusion?: "disguise" | "wall" }) {
   const [will, setWill] = useState("0");
   const [result, setResult] = useState("");
   const modifier = Number(will);
@@ -57,8 +57,8 @@ export function DisguiseDisbelief({ dc }: { dc: number }) {
     <button type="button" disabled={!canRoll} onClick={() => {
       const save = rollD20Check(modifier);
       const succeeds = save.natural === 20 || (save.natural !== 1 && save.total >= dc);
-      setResult(`Will ${save.total} (rolled ${save.natural}) vs. DC ${dc}. ${succeeds ? "Disbelieves the illusion." : "Believes the disguise."}`);
+      setResult(`Will ${save.total} (rolled ${save.natural}) vs. DC ${dc}. ${succeeds ? "Disbelieves the illusion." : `Believes the ${illusion}.`}`);
     }}>Roll observer’s Will save</button>
-    {result && <output aria-label="Disguise disbelief result">{result}</output>}
+    {result && <output aria-label={illusion === "wall" ? "Wall disbelief result" : "Disguise disbelief result"}>{result}</output>}
   </>;
 }

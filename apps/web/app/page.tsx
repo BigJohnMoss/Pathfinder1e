@@ -90,6 +90,8 @@ import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
 import { ForcedReincarnationHex } from "./witch-forced-reincarnation";
 import { HoarfrostHex } from "./hoarfrost-hex";
 import { NaturalDisasterHex, naturalDisasterUseId } from "./witch-natural-disaster";
+import { DeathInterruptedHex } from "./witch-death-interrupted";
+import { WitchHutHex } from "./witch-hut";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
 import { CurseNonviolenceHex } from "./witch-curse-nonviolence";
@@ -7372,6 +7374,14 @@ export default function Home() {
               {witchHexSelection.includes("grand-hex-death-curse") && <DeathCurseHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-death-interrupted") && <DeathInterruptedHex level={witchClassLevel}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} familiarName={companionDescriptors.find(({ id }) => id === "witch-familiar")?.label}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-witchs-hut") && <WitchHutHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} perception={skillEntries.find(({ name }) => name === "Perception")?.total ?? combat.abilityModifiers.wisdom}
+                effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-natural-disaster") && <NaturalDisasterHex level={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
