@@ -79,6 +79,7 @@ import { AgonyHex } from "./agony-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
 import { normalizeSeasonWitchChoices, seasonWitchFeatureId, seasonWitchHexFeatureId, seasonWitchHexIds } from "../../../packages/engine/src/season-witch.js";
+import { NailsHex, PrehensileHairHex, prehensileHairEffectId, prehensileHairMinutesId, trimmedNailsId } from "./witch-natural-hexes";
 import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
@@ -1690,6 +1691,12 @@ export default function Home() {
   const witchCauldron = witchHexSelection.includes("hex-cauldron");
   const cauldronActive = shamanPassives.cauldron || witchCauldron;
   const witchFlight = witchHexSelection.includes("hex-flight");
+  const nailsHex = witchHexSelection.includes("hex-nails") || normalShamanHexIds.has("hex-nails");
+  const nailsTrimmed = activeEffects.find(({ id }) => id === trimmedNailsId);
+  const shamanHair = normalShamanHexIds.has("hex-prehensile-hair");
+  const witchHair = witchHexSelection.includes("hex-prehensile-hair");
+  const activeShamanHair = shamanHair ? activeEffects.find(({ id }) => id === prehensileHairEffectId("Shaman")) : undefined;
+  const activeWitchHair = witchHair ? activeEffects.find(({ id }) => id === prehensileHairEffectId("Witch")) : undefined;
   const baseSelectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
@@ -4456,20 +4463,20 @@ export default function Home() {
         && id !== brineBreathCooldownId && !id.startsWith(wanderingRitualPrefix) && !id.startsWith(ritualHexFatiguePrefix)
         && id !== unstableRerollMarkerId && id !== unswornTonguesEffectId && !id.startsWith(flightHexIds.Shaman.prefix)
         && !id.startsWith(dazzlingRetryPrefix) && id !== shamanWingsEffectId && id !== shamanWingsFeatherFallId
-        && !id.startsWith(shapeshiftPrefix) && id !== disguiseEffectId("Shaman")));
+        && !id.startsWith(shapeshiftPrefix) && id !== disguiseEffectId("Shaman") && id !== prehensileHairEffectId("Shaman")));
       setSelectedOptions((current) => Object.fromEntries(
         Object.entries(current).filter(([id]) => id !== lifeChannelUsedId && id !== quickHealingUsedId && id !== witchDoctorChannelUsedId && id !== brineBreathUsedId
           && id !== primalSpiritResistanceId && id !== unstablePendingOptionId && id !== unswornTonguesUsedId
           && id !== flightHexIds.Shaman.minutesUsed && id !== flightHexIds.Shaman.levitateUsed
-          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId && id !== shapeshiftMinutesId && id !== disguiseHoursId("Shaman")
+          && id !== shamanWingsMinutesId && id !== shamanWingsPositionId && id !== shapeshiftMinutesId && id !== disguiseHoursId("Shaman") && id !== prehensileHairMinutesId("Shaman")
           && (!nameKeeper || (id !== "shaman-wandering-hex-6" && id !== "shaman-wandering-hex-14"
             && !pastPathfinderChoiceIds.includes(id)))),
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== disguiseEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
-        id !== witchTonguesUsedId && id !== disguiseHoursId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+        id !== witchTonguesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
     setClassResourceUsesByClass((current) => ({
       ...current,
@@ -5179,7 +5186,25 @@ export default function Home() {
       - (maneuverFeatIds.has("multiattack") ? 2 : 5) + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
     damageBonus: Math.floor(combat.abilityModifiers.strength / 2) + selectedArchetypeCombatBonuses.damageRolls,
   }] : [];
-  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...wingAttacks, ...equippedWeaponAttacks(
+  const isSmallCombatSize = combatManeuverSize(combatSize).effectiveSize === "small";
+  const secondaryHexPenalty = maneuverFeatIds.has("multiattack") ? 2 : 5;
+  const naturalHexAttack = (id: string, name: string, kind: "claw" | "hair", ability: number, reach?: number): EquipmentAttack => {
+    const finesseAbility = finesse ? combat.abilityModifiers.dexterity + armorLimits.finesseShieldPenalty : ability;
+    const bonus = equipmentWeaponBonuses[kind] ?? { attack: 0, damage: 0 };
+    return {
+      id, name, damage: isSmallCombatSize ? "1d2" : "1d3", critical: "×2", cannotBeDisarmed: true,
+      physicalDamageType: kind === "claw" ? "piercing and slashing" : "bludgeoning", naturalReach: reach,
+      attack: combat.baseAttackBonus + Math.max(ability, finesseAbility) + combatSizeModifier(combatSize)
+        - secondaryHexPenalty + bonus.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+      damageBonus: Math.floor(ability / 2) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
+    };
+  };
+  const nailAttacks = nailsHex && !nailsTrimmed && !activeShapeshift && !gearMelded
+    ? [1, 2].map((number) => naturalHexAttack(`hex-nail-${number}`, `Witch nail ${number}`, "claw", combat.abilityModifiers.strength)) : [];
+  const hairAttack = activeShamanHair || activeWitchHair
+    ? [naturalHexAttack("hex-prehensile-hair-attack", "Prehensile Hair", "hair",
+      activeShamanHair ? combat.abilityModifiers.wisdom : combat.abilityModifiers.intelligence, 10)] : [];
+  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...wingAttacks, ...nailAttacks, ...hairAttack, ...equippedWeaponAttacks(
     effectiveInventory,
     combat.baseAttackBonus,
     combat.abilityModifiers.strength,
@@ -7194,6 +7219,20 @@ export default function Home() {
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-fortune") && <FortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {nailsHex && <NailsHex trimmed={nailsTrimmed}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onTrim={addActiveEffect} />}
+              {([
+                { caster: "Shaman", available: shamanHair, effect: activeShamanHair, other: activeWitchHair, level: shamanClassLevel, strength: combatAbilities.wisdom },
+                { caster: "Witch", available: witchHair, effect: activeWitchHair, other: activeShamanHair, level: witchClassLevel, strength: combatAbilities.intelligence },
+              ] as const).map(({ caster, available, effect, other, level: hexLevel, strength }) => available &&
+                <PrehensileHairHex key={caster} caster={caster} level={hexLevel} strength={strength}
+                  used={recordedDailyUses(selectedOptions[prehensileHairMinutesId(caster)])} effect={effect}
+                  restriction={animistConditions.actionRestriction ?? possessionAttackRestriction ?? (other ? "Your hair is already extended." : undefined)}
+                  onUse={(next, minutes) => {
+                    const usedId = prehensileHairMinutesId(caster);
+                    setSelectedOptions((current) => ({ ...current, [usedId]: String(recordedDailyUses(current[usedId]) + minutes) }));
+                    addActiveEffect(next);
+                  }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== prehensileHairEffectId(caster)))} />)}
               {witchHexSelection.includes("major-hex-major-healing") && <HealingHex caster="Witch" major classLevel={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
