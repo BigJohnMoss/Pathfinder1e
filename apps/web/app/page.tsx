@@ -76,6 +76,7 @@ import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
+import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
 import { HoarfrostHex } from "./hoarfrost-hex";
 import { DeathCurseHex } from "./death-curse-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
@@ -4478,7 +4479,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== lifeGiverUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
@@ -7282,6 +7283,9 @@ export default function Home() {
               {witchHexSelection.includes("grand-hex-death-curse") && <DeathCurseHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("grand-hex-life-giver") && <LifeGiverHex casterLevel={spellCasterLevel("witch", witchClassLevel)}
+                use={activeEffects.find(({ id }) => id === lifeGiverUseId)}
+                restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction} onUse={addActiveEffect} />}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
