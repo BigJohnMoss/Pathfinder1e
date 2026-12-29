@@ -184,6 +184,7 @@ export interface ActiveEffect {
   hoarfrost?: { dc: number; constitution: number; constitutionDamage: number; elapsedRounds: number };
   deathCurse?: { dc: number; level: number; stage: 1 | 2 | 3 };
   disguiseDc?: number;
+  weatherControl?: { season: string; current: string; pending: string; ceremony: number; delay: number };
   hagboundForm?: {
     name: string;
     size: "small" | "medium";
