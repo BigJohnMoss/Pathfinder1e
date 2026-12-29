@@ -3,6 +3,7 @@ import { rollFortune, selfFortune, spendFortune } from "./fortune-hex";
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { brineDragonPrefix, brineFormPaused, resumeBrineSurfaceTime } from "./brine-dragon-form";
 import { advanceHoarfrost } from "./hoarfrost-hex";
+import { advanceDeathCurse } from "./death-curse-hex";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
 import { primalBlessingEffectPrefix } from "./primal-blessing";
@@ -753,6 +754,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     onEffectsChange(effects.flatMap((effect) => {
       if (ancestralWeaponVanishing && effect.id === ancestralWeaponEffectId) return [];
       if (effect.hoarfrost) return [advanceHoarfrost(effect, 1)];
+      if (effect.deathCurse) return [advanceDeathCurse(effect)];
       if (effect.untilEnded || effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];

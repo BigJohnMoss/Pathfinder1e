@@ -1400,6 +1400,10 @@ export function normalizeCharacterDraft(
               && effect.hoarfrost.constitutionDamage < effect.hoarfrost.constitution
               && Number.isInteger(effect.hoarfrost.elapsedRounds) && effect.hoarfrost.elapsedRounds >= 0 && effect.hoarfrost.elapsedRounds <= 99999
               ? { hoarfrost: effect.hoarfrost } : {}),
+            ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-death-curse-active-")
+              && Number.isInteger(effect.deathCurse?.dc) && effect.deathCurse.dc > 0 && effect.deathCurse.dc <= 999
+              && Number.isInteger(effect.deathCurse.level) && effect.deathCurse.level >= 18 && effect.deathCurse.level <= 20
+              && [1, 2, 3].includes(effect.deathCurse.stage) ? { deathCurse: effect.deathCurse } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("silkstring-snare-")
               && Number.isInteger(effect.silkstring?.escapeDc) && effect.silkstring.escapeDc > 0 && effect.silkstring.escapeDc <= 999
               && Number.isInteger(effect.silkstring.hitPoints) && effect.silkstring.hitPoints > 0 && effect.silkstring.hitPoints <= 40
