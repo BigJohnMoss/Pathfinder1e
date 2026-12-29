@@ -1399,6 +1399,8 @@ export function normalizeCharacterDraft(
                 && Number.isInteger(effect.blight.constitutionDamage) && effect.blight.constitutionDamage >= 1
                 && effect.blight.constitutionDamage <= effect.blight.days + 1)
               ? { blight: effect.blight } : {}),
+            ...(effect.target === "enemy" && effect.id.startsWith("witch-vile-curse-active-")
+              && Number.isInteger(effect.vileCurseDc) && effect.vileCurseDc > 0 && effect.vileCurseDc <= 999 ? { vileCurseDc: effect.vileCurseDc } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
