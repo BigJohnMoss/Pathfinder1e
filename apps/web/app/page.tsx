@@ -87,6 +87,7 @@ import { MisfortuneHex } from "./misfortune-hex";
 import { CharmHex } from "./charm-hex";
 import { FortuneHex } from "./fortune-hex";
 import { ProtectiveLuckHex } from "./protective-luck-hex";
+import { SummersHeatHex } from "./summers-heat-hex";
 import { NoPlaceLikeHomeHex } from "./no-place-like-home-hex";
 import { FuryHex, selfFuryBonus } from "./fury-hex";
 import { DraconicResilience, draconicResilienceSelfId } from "./draconic-resilience";
@@ -7249,6 +7250,12 @@ export default function Home() {
                 { caster: "Shaman", available: normalShamanHexIds.has("hex-no-place-like-home"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
                 { caster: "Witch", available: witchHexSelection.includes("hex-no-place-like-home"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <NoPlaceLikeHomeHex key={caster}
+                caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {([
+                { caster: "Shaman", available: normalShamanHexIds.has("hex-summers-heat"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
+                { caster: "Witch", available: witchHexSelection.includes("hex-summers-heat"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+              ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <SummersHeatHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("major-hex-major-healing") && <HealingHex caster="Witch" major classLevel={witchClassLevel}
