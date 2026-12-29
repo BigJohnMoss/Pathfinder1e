@@ -23,9 +23,9 @@ export function activeHumanoidPolymorph(effects: ActiveEffect[], ancestries: Cha
   const form = effect && humanoidPolymorphForms(ancestries).find(({ id }) => effect.id === prefix + id);
   if (!effect || !form) return;
   return {
-    name: form.name, size: form.size, speed: form.speed, swim: form.swimSpeed ? 30 : undefined,
+    name: form.name, size: form.size, speed: form.speed, swim: form.swimSpeed ? Math.min(form.swimSpeed, 30) : undefined,
     strength: form.size === "medium" ? 2 : 0, dexterity: form.size === "small" ? 2 : 0,
-    senses: form.traits.flatMap(({ sense }) => !sense ? [] : sense.kind === "darkvision" ? [{ ...sense, range: 60 }]
+    senses: form.traits.flatMap(({ sense }) => !sense ? [] : sense.kind === "darkvision" ? [{ ...sense, range: Math.min(sense.range ?? 60, 60) }]
       : [sense]), effect,
   };
 }

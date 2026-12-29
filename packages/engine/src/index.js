@@ -1398,6 +1398,10 @@ export function normalizeCharacterDraft(
                 name: effect.hagboundForm.name.trim().slice(0, 54), size: effect.hagboundForm.size, speed: effect.hagboundForm.speed,
                 darkvision: effect.hagboundForm.darkvision === true, lowLight: effect.hagboundForm.lowLight === true,
                 scent: effect.hagboundForm.scent === true, swim: effect.hagboundForm.swim === true,
+                ...(Number.isInteger(effect.hagboundForm.darkvisionRange) && effect.hagboundForm.darkvisionRange > 0
+                  ? { darkvisionRange: Math.min(60, effect.hagboundForm.darkvisionRange) } : {}),
+                ...(Number.isInteger(effect.hagboundForm.swimSpeed) && effect.hagboundForm.swimSpeed > 0
+                  ? { swimSpeed: Math.min(30, effect.hagboundForm.swimSpeed) } : {}),
               } } : {}),
             ...(effect.target === "area" && effect.id === "witch-natural-disaster"
               && Number.isInteger(effect.naturalDisaster?.round) && effect.naturalDisaster.round >= 1 && effect.naturalDisaster.round <= 10

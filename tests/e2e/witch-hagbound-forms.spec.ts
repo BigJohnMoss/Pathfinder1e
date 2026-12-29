@@ -21,13 +21,15 @@ test("Hagbound custom humanoid forms save their size, land and swim speeds, and 
   await glamour.getByLabel("Low-light vision", { exact: true }).check();
   await glamour.getByLabel("Scent", { exact: true }).check();
   await glamour.getByLabel("Swim speed", { exact: true }).check();
+  await glamour.getByLabel("Form darkvision range in feet (maximum 60)").fill("30");
+  await glamour.getByLabel("Form swim speed in feet (maximum 30)").fill("20");
   await transform.click();
   await expect(glamour.getByLabel("Active Vain Glamour")).toContainText("Reef Scout");
   await expect(page.getByText("Reef Scout (small humanoid)", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Land speed calculation")).toContainText("Base 40 ft.");
-  await expect(swimSpeed).toHaveText("30 ft.");
+  await expect(swimSpeed).toHaveText("20 ft.");
   const senses = page.getByRole("region", { name: "Special senses", exact: true });
-  await expect(senses).toContainText("Darkvision 60 ft.");
+  await expect(senses).toContainText("Darkvision 30 ft.");
   await expect(senses).toContainText("Low-Light Vision");
   await expect(senses).toContainText("Scent");
   await button("Save").click();
@@ -37,7 +39,7 @@ test("Hagbound custom humanoid forms save their size, land and swim speeds, and 
   await expect(page.getByText("Reef Scout (small humanoid)", { exact: true })).toBeVisible();
   await expect(senses).toContainText("Scent");
   await expect(page.getByLabel("Land speed calculation")).toContainText("Base 40 ft.");
-  await expect(swimSpeed).toHaveText("30 ft.");
+  await expect(swimSpeed).toHaveText("20 ft.");
   await button("Dismiss Vain Glamour").click();
   await expect(page.getByText("Reef Scout (small humanoid)", { exact: true })).toHaveCount(0);
   await expect(senses).toHaveCount(0);

@@ -19,9 +19,11 @@ export function hagboundHumanoidForm(effects: ActiveEffect[], ancestries: Charac
   const form = effect?.hagboundForm;
   if (!effect || !form) return activeHumanoidPolymorph(effects, ancestries, formPrefix);
   return {
-    name: form.name, size: form.size, speed: form.speed, swim: form.swim ? 30 : undefined,
+    name: form.name, size: form.size, speed: form.speed, swim: form.swim ? Math.min(form.swimSpeed ?? 30, 30) : undefined,
     strength: form.size === "medium" ? 2 : 0, dexterity: form.size === "small" ? 2 : 0,
-    senses: senses.filter(({ key }) => form[key]).map(({ kind, range }) => ({ kind, range })),
+    senses: senses.filter(({ key }) => form[key]).map(({ kind, range }) => ({
+      kind, range: kind === "darkvision" ? Math.min(form.darkvisionRange ?? 60, 60) : range,
+    })),
     effect,
   };
 }
@@ -41,13 +43,18 @@ export function VainGlamour({ level, charismaModifier, ancestries, effect, restr
     name: "", size: "medium", speed: 30, darkvision: false, lowLight: false, scent: false, swim: false,
   });
   const [customSpeed, setCustomSpeed] = useState("30");
+  const [customDarkvision, setCustomDarkvision] = useState("60");
+  const [customSwim, setCustomSwim] = useState("30");
   const alterSelf = level >= 12;
   const forms = humanoidPolymorphForms(ancestries);
   const form = forms.find(({ id }) => id === formId);
   const custom = alterSelf && formId === "custom";
   const customName = customForm.name.trim().replace(/\s+/g, " ");
   const speed = Number(customSpeed);
-  const validCustomForm = Boolean(customName && customSpeed.trim()) && Number.isInteger(speed) && speed >= 0 && speed <= 300;
+  const validDistance = (value: string, minimum: number) => Boolean(value.trim()) && Number.isInteger(Number(value))
+    && Number(value) >= minimum && Number(value) <= 300;
+  const validCustomForm = Boolean(customName) && validDistance(customSpeed, 0)
+    && (!customForm.darkvision || validDistance(customDarkvision, 1)) && (!customForm.swim || validDistance(customSwim, 1));
   const name = alterSelf ? custom ? customName : form?.name : appearance.trim().replace(/\s+/g, " ");
   const dc = 11 + charismaModifier;
   const canUse = !restriction && Boolean(name) && (!custom || validCustomForm);
@@ -76,6 +83,10 @@ export function VainGlamour({ level, charismaModifier, ancestries, effect, restr
             onChange={(event) => setCustomForm({ ...customForm, [key]: event.target.checked })} /> {label}</label>)}
           <label><input type="checkbox" checked={customForm.swim}
             onChange={(event) => setCustomForm({ ...customForm, swim: event.target.checked })} /> Swim speed</label>
+          {customForm.darkvision && <label>Form darkvision range in feet (maximum 60)<input type="number" min="1" max="300" value={customDarkvision}
+            onChange={(event) => setCustomDarkvision(event.target.value)} /></label>}
+          {customForm.swim && <label>Form swim speed in feet (maximum 30)<input type="number" min="1" max="300" value={customSwim}
+            onChange={(event) => setCustomSwim(event.target.value)} /></label>}
         </fieldset>}
       </> : <>
         <p>Visual change only · use your creature type and an apparent height within one foot of your own.</p>
@@ -87,7 +98,10 @@ export function VainGlamour({ level, charismaModifier, ancestries, effect, restr
           id: alterSelf ? formPrefix + formId : vainGlamourIllusionId, target: "self",
           name: `Vain Glamour · ${name}`, bonus: 0, roundsRemaining: duration * 10,
           ...(alterSelf ? {} : { disguiseDc: dc }),
-          ...(custom ? { hagboundForm: { ...customForm, name: customName, speed } } : {}),
+          ...(custom ? { hagboundForm: { ...customForm, name: customName, speed,
+            darkvisionRange: customForm.darkvision ? Math.min(60, Number(customDarkvision)) : undefined,
+            swimSpeed: customForm.swim ? Math.min(30, Number(customSwim)) : undefined,
+          } } : {}),
           description: alterSelf ? "Alter Self polymorph." : "Visual illusion. An observer who interacts with it can try to disbelieve.",
         });
       }}>{alterSelf ? "Transform with Vain Glamour" : "Disguise with Vain Glamour"}</button>
