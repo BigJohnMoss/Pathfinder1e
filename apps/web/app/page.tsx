@@ -76,6 +76,7 @@ import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
+import { hagboundHumanoidForm, isVainGlamour, VainGlamour, vainGlamourIllusionId } from "./witch-vain-glamour";
 import { CovenHex, covenCasterLevelBonus, isCovenAid } from "./witch-coven-hex";
 import { HagsEyeHex, hagsEyeId, hagsEyeMinutesUsedId } from "./witch-hags-eye-hex";
 import { RetributionHex } from "./witch-retribution-hex";
@@ -1004,9 +1005,18 @@ export default function Home() {
   const brineDragon = felineFormActive || flowerFormActive ? undefined : activeBrineDragon(activeEffects, brineDragonLevel);
   const brineDragonActive = Boolean(brineDragon);
   const shapeshiftAvailable = hasShapeshift && !felineFormActive && !flowerFormActive && !brineDragonActive;
-  const humanoidShape = shapeshiftAvailable ? shamanHumanoidForm(activeEffects, shamanClassLevel, ancestries) : undefined;
+  const shamanHumanoidShape = shapeshiftAvailable ? shamanHumanoidForm(activeEffects, shamanClassLevel, ancestries) : undefined;
+  const hagboundShape = hagboundArchetype && level >= 12 ? hagboundHumanoidForm(activeEffects, ancestries) : undefined;
+  const vainGlamourIllusion = hagboundArchetype && level >= 4 && level < 12
+    ? activeEffects.find(({ id }) => id === vainGlamourIllusionId) : undefined;
+  const humanoidShape = hagboundShape ?? shamanHumanoidShape;
+  const vainGlamourEffect = hagboundShape?.effect ?? vainGlamourIllusion;
+  useEffect(() => {
+    if ((!archetypeCatalogueLoaded && hasSelectedArchetype) || !activeEffects.some((effect) => isVainGlamour(effect) && effect.id !== vainGlamourEffect?.id)) return;
+    setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) || effect.id === vainGlamourEffect?.id));
+  }, [activeEffects, archetypeCatalogueLoaded, hasSelectedArchetype, vainGlamourEffect]);
   const beastShape = shapeshiftAvailable ? shamanBeastForm(activeEffects, shamanClassLevel) : undefined;
-  const activeShapeshift = humanoidShape?.effect ?? (beastShape && activeEffects.find(({ id }) => id.startsWith(shapeshiftPrefix)));
+  const activeShapeshift = shamanHumanoidShape?.effect ?? (beastShape && activeEffects.find(({ id }) => id.startsWith(shapeshiftPrefix)));
   const feline = guardianFelineForm ?? beastShape;
   const gearMelded = Boolean(feline || flowerForm || brineDragon);
   const iounStorageStones = useMemo(() => spellStoringIounStones(gearMelded ? [] : inventory,
@@ -1235,6 +1245,10 @@ export default function Home() {
     ...(activeEffects.some(({ id }) => id === disguiseEffectId("Shaman") || id === disguiseEffectId("Witch")) ? [{
       label: "Disguise hex", bonus: 10, condition: "To pass as your illusory appearance", source: "Disguise hex",
       selfCheck: { id: "disguise-hex-check", skill: "Disguise", label: "Maintain the illusory disguise" },
+    }] : []),
+    ...(vainGlamourEffect ? [{
+      label: "Vain Glamour (Disguise)", bonus: 10, condition: "To pass as your chosen appearance", source: "Vain Glamour",
+      selfCheck: { id: "vain-glamour-disguise", skill: "Disguise", label: "Maintain the Vain Glamour disguise" },
     }] : []),
     ...(activeShapeshift ? [{
       label: "Shapeshift (Disguise)", bonus: 10, condition: "To pass as a member of the assumed form", source: "Shapeshift hex",
@@ -4504,7 +4518,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect)).filter(({ id }) => id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
@@ -5229,7 +5243,7 @@ export default function Home() {
       damageBonus: Math.floor(ability / 2) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
     };
   };
-  const hagClaws = Boolean(hagboundArchetype && !activeShapeshift && !gearMelded);
+  const hagClaws = Boolean(hagboundArchetype && !hagboundShape && !activeShapeshift && !gearMelded);
   const hagClawBonus = equipmentWeaponBonuses.claw ?? { attack: 0, damage: 0 };
   const hagClawAttacks: EquipmentAttack[] = hagClaws ? [1, 2].map((number) => ({
     id: `hagbound-claw-${number}`, name: `Hag claw ${number}`, damage: isSmallCombatSize ? "1d3" : "1d4",
@@ -5238,7 +5252,7 @@ export default function Home() {
       + hagClawBonus.attack + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
     damageBonus: combat.abilityModifiers.strength + hagClawBonus.damage + selectedArchetypeCombatBonuses.damageRolls,
   })) : [];
-  const nailAttacks = nailsHex && !hagClaws && !nailsTrimmed && !activeShapeshift && !gearMelded
+  const nailAttacks = nailsHex && !hagClaws && !hagboundShape && !nailsTrimmed && !activeShapeshift && !gearMelded
     ? [1, 2].map((number) => naturalHexAttack(`hex-nail-${number}`, `Witch nail ${number}`, "claw", combat.abilityModifiers.strength)) : [];
   const hairAttack = activeShamanHair || activeWitchHair
     ? [naturalHexAttack("hex-prehensile-hair-attack", "Prehensile Hair", "hair",
@@ -6321,7 +6335,7 @@ export default function Home() {
       ...(plantPreset.darkvision ? [{ sense: "darkvision", label: "Darkvision", operation: "grant" as const, range: plantPreset.darkvision, source: "Flower’s Form" }] : []),
     ] : humanoidShape ? humanoidShape.senses.map(({ kind, range }) => ({ sense: kind,
       label: kind === "darkvision" ? "Darkvision" : "Low-Light Vision", operation: "grant" as const,
-      range: range && Math.min(range, 60), source: "Shapeshift",
+      range, source: hagboundShape ? "Vain Glamour" : "Shapeshift",
     })) : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
     ...oracleCurse.senses,
@@ -7338,6 +7352,11 @@ export default function Home() {
               ] as const).map(({ caster, available, level: casterLevel }) => available && <CovenHex key={caster}
                 caster={caster} casterLevel={casterLevel} characterName={name} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hagboundArchetype && level >= 4 && <VainGlamour level={level} charismaModifier={combat.abilityModifiers.charisma}
+                ancestries={ancestries} effect={vainGlamourEffect}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onUse={(effect) => setActiveEffects((current) => [...current.filter((entry) => !isVainGlamour(entry)), effect].slice(-20))}
+                onEnd={() => setActiveEffects((current) => current.filter((entry) => !isVainGlamour(entry)))} />}
               {hagboundArchetype && <section className="class-options" aria-label="Witch Hagbound">
                 <article>
                   <h3>Hagbound</h3>

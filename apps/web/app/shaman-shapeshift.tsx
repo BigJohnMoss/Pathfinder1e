@@ -14,19 +14,24 @@ export function shamanShapeshiftTier(level: number) {
   return level >= 8 ? 1 : 0;
 }
 
-const humanoidForms = (ancestries: CharacterAncestry[]) => ancestries.filter(({ type, size }) =>
-  (!type || type === "humanoid") && (size === "small" || size === "medium"));
+export const humanoidPolymorphForms = (ancestries: CharacterAncestry[]) => ancestries.filter(({ type, size }) =>
+  (!type || type === "humanoid") && (size === "small" || size === "medium"))
+  .sort((left, right) => left.name.localeCompare(right.name));
 
-export function shamanHumanoidForm(effects: ActiveEffect[], level: number, ancestries: CharacterAncestry[]) {
-  if (shamanShapeshiftTier(level) > 0) return;
-  const effect = effects.find(({ id, target }) => target === "self" && id.startsWith(humanoidPrefix));
-  const form = effect && humanoidForms(ancestries).find(({ id }) => effect.id === humanoidPrefix + id);
+export function activeHumanoidPolymorph(effects: ActiveEffect[], ancestries: CharacterAncestry[], prefix: string) {
+  const effect = effects.find(({ id, target }) => target === "self" && id.startsWith(prefix));
+  const form = effect && humanoidPolymorphForms(ancestries).find(({ id }) => effect.id === prefix + id);
   if (!effect || !form) return;
   return {
-    name: form.name, size: form.size, speed: form.speed, swim: Math.min(form.swimSpeed ?? 0, 30) || undefined,
-    strength: form.size === "medium" ? 2 : 0, dexterity: form.size === "small" ? 2 : 0, senses: form.traits.flatMap(({ sense }) => sense ? [sense] : []), effect,
+    name: form.name, size: form.size, speed: form.speed, swim: form.swimSpeed ? 30 : undefined,
+    strength: form.size === "medium" ? 2 : 0, dexterity: form.size === "small" ? 2 : 0,
+    senses: form.traits.flatMap(({ sense }) => !sense ? [] : sense.kind === "darkvision" ? [{ ...sense, range: 60 }]
+      : [sense]), effect,
   };
 }
+
+export const shamanHumanoidForm = (effects: ActiveEffect[], level: number, ancestries: CharacterAncestry[]) =>
+  shamanShapeshiftTier(level) ? undefined : activeHumanoidPolymorph(effects, ancestries, humanoidPrefix);
 
 export const shamanBeastForm = (effects: ActiveEffect[], level: number) =>
   activeBeastShapeFeline(effects, shamanShapeshiftTier(level), beastPrefix);
@@ -44,7 +49,7 @@ export function ShamanShapeshift({ level, ancestries, used, active, restriction,
   const [minutes, setMinutes] = useState("1");
   const tier = shamanShapeshiftTier(level);
   const spell = tier ? `Beast Shape ${["", "I", "II", "III", "IV"][tier]}` : "Alter Self";
-  const forms = (tier ? beastShapeForms(tier) : humanoidForms(ancestries))
+  const forms = (tier ? beastShapeForms(tier) : humanoidPolymorphForms(ancestries))
     .map(({ id, name, size }) => ({ id: (tier ? beastPrefix : humanoidPrefix) + id, name, size }))
     .sort((left, right) => left.name.localeCompare(right.name));
   const form = forms.find(({ id }) => id === picked);

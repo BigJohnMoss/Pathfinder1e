@@ -1387,7 +1387,7 @@ export function normalizeCharacterDraft(
             ...(effect.target === "area" && effect.id === "witch-eternal-slumber-dose"
               && Number.isInteger(effect.eternalSlumberDc) && effect.eternalSlumberDc > 0 && effect.eternalSlumberDc <= 999
               ? { eternalSlumberDc: effect.eternalSlumberDc } : {}),
-            ...(effect.target === "self" && /^(?:shaman|witch)-disguise-hex$/.test(effect.id)
+            ...(effect.target === "self" && /^(?:(?:shaman|witch)-disguise-hex|witch-hagbound-disguise)$/.test(effect.id)
               && Number.isInteger(effect.disguiseDc) && effect.disguiseDc > 0 && effect.disguiseDc <= 999 ? { disguiseDc: effect.disguiseDc } : {}),
             ...(effect.untilEnded && /^(?:shaman|witch)-blight-hex$/.test(effect.id)
               && Number.isInteger(effect.blight?.dc) && effect.blight.dc > 0 && effect.blight.dc <= 999
