@@ -176,6 +176,7 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   fortuneSpent?: true;
   agonyDc?: number;
+  empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
   witchPolymorph?: {
     form: string;
     size: "tiny" | "small" | "medium" | "large";

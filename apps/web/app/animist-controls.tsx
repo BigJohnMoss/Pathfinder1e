@@ -13,9 +13,11 @@ const conditionPrefix = "animist-wrangle-condition-";
 const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
 
-export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean } = {}) {
-  const active = new Set(effects.filter(({ id, roundsRemaining }) => id.startsWith(conditionPrefix) && roundsRemaining > 0)
-    .map(({ name }) => name));
+export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[] } = {}) {
+  const active = new Set([
+    ...effects.filter(({ id, roundsRemaining }) => id.startsWith(conditionPrefix) && roundsRemaining > 0).map(({ name }) => name),
+    ...(options.otherConditions ?? []),
+  ]);
   const sickened = active.has("Sickened");
   const afraid = active.has("Shaken") || active.has("Frightened");
   const exhausted = active.has("Exhausted");

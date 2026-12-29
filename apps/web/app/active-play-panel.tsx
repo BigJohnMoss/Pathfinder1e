@@ -15,6 +15,7 @@ import { witchHutId } from "./witch-hut";
 import { advanceSpiritPact, isSpiritPact } from "./witch-summon-spirit";
 import { feralSpeechId, isUnnervedBeasts } from "./witch-patron-hexes";
 import { shadowboundBlindId } from "./witch-specific-patron-panels";
+import { advanceEmpathicTreatment, isEmpathicTreatment } from "./witch-empathic-healing";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
 import { primalBlessingEffectPrefix } from "./primal-blessing";
@@ -770,6 +771,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (effect.weatherControl) return advanceWeatherControl(effect, 1);
       if (effect.naturalDisaster) return advanceNaturalDisaster(effect);
       if (isSpiritPact(effect)) return advanceSpiritPact(effect, 1);
+      if (isEmpathicTreatment(effect)) return [advanceEmpathicTreatment(effect, 1)];
       if (effect.untilEnded || effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];

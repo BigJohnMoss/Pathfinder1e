@@ -1489,6 +1489,13 @@ export function normalizeCharacterDraft(
               && typeof effect.spiritPact.payment === "string" && effect.spiritPact.payment.trim()
               ? { spiritPact: { remainingRounds: effect.spiritPact.remainingRounds, task: effect.spiritPact.task.trim().slice(0, 150),
                 payment: effect.spiritPact.payment.trim().slice(0, 120) } } : {}),
+            ...(effect.target === "allies" && effect.untilEnded && effect.id.startsWith("witch-hedge-empathic-")
+              && ["poison", "disease"].includes(effect.empathicTreatment?.kind)
+              && typeof effect.empathicTreatment.affliction === "string" && effect.empathicTreatment.affliction.trim()
+              && Number.isInteger(effect.empathicTreatment.careRemaining)
+              && effect.empathicTreatment.careRemaining >= 0 && effect.empathicTreatment.careRemaining <= 600
+              ? { empathicTreatment: { kind: effect.empathicTreatment.kind, affliction: effect.empathicTreatment.affliction.trim().slice(0, 95),
+                careRemaining: effect.empathicTreatment.careRemaining } } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
