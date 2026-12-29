@@ -1379,6 +1379,11 @@ export function normalizeCharacterDraft(
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
             ...(effect.untilEnded === true ? { untilEnded: true } : {}),
             ...(effect.fortuneSpent === true ? { fortuneSpent: true } : {}),
+            ...(effect.target === "area" && effect.id === "witch-hags-eye"
+              && typeof effect.hagsEye?.location === "string" && effect.hagsEye.location.trim()
+              && Number.isFinite(effect.hagsEye.pathFeet) && effect.hagsEye.pathFeet >= 0 && effect.hagsEye.pathFeet <= 99999
+              && typeof effect.hagsEye.moved === "boolean" && typeof effect.hagsEye.concentrating === "boolean"
+              ? { hagsEye: { ...effect.hagsEye, location: effect.hagsEye.location.trim().slice(0, 100) } } : {}),
             ...(effect.target === "self" && /^(?:shaman|witch)-disguise-hex$/.test(effect.id)
               && Number.isInteger(effect.disguiseDc) && effect.disguiseDc > 0 && effect.disguiseDc <= 999 ? { disguiseDc: effect.disguiseDc } : {}),
             ...(effect.untilEnded && /^(?:shaman|witch)-blight-hex$/.test(effect.id)
