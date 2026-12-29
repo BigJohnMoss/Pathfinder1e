@@ -77,6 +77,7 @@ import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
 import { NightmaresHex } from "./witch-nightmares";
+import { WeatherControlHex, weatherControlUseId } from "./witch-weather-control";
 import { hagboundHumanoidForm, isVainGlamour, VainGlamour, vainGlamourIllusionId } from "./witch-vain-glamour";
 import { VileCurse } from "./witch-vile-curse";
 import { HagboundCoven, hagboundCovenId } from "./witch-hagbound-coven";
@@ -4527,7 +4528,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect)).filter(({ id }) => id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect)).filter(({ id }) => id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
     }
@@ -7401,6 +7402,9 @@ export default function Home() {
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
+              {witchHexSelection.includes("major-hex-weather-control") && <WeatherControlHex effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
+                ceremonyRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-nightmares") && <NightmaresHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}

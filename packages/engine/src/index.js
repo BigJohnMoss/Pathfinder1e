@@ -1399,6 +1399,15 @@ export function normalizeCharacterDraft(
                 darkvision: effect.hagboundForm.darkvision === true, lowLight: effect.hagboundForm.lowLight === true,
                 scent: effect.hagboundForm.scent === true, swim: effect.hagboundForm.swim === true,
               } } : {}),
+            ...(effect.target === "area" && effect.id.startsWith("witch-weather-control-area-")
+              && ["Spring", "Summer", "Autumn", "Winter", "Late winter"].includes(effect.weatherControl?.season)
+              && typeof effect.weatherControl.current === "string" && typeof effect.weatherControl.pending === "string"
+              && Number.isInteger(effect.weatherControl.ceremony) && effect.weatherControl.ceremony >= 0 && effect.weatherControl.ceremony <= 600
+              && Number.isInteger(effect.weatherControl.delay) && effect.weatherControl.delay >= 0 && effect.weatherControl.delay <= 100
+              ? { weatherControl: {
+                season: effect.weatherControl.season, current: effect.weatherControl.current.slice(0, 115),
+                pending: effect.weatherControl.pending.slice(0, 115), ceremony: effect.weatherControl.ceremony, delay: effect.weatherControl.delay,
+              } } : {}),
             ...(effect.target === "self" && /^(?:(?:shaman|witch)-disguise-hex|witch-hagbound-disguise)$/.test(effect.id)
               && Number.isInteger(effect.disguiseDc) && effect.disguiseDc > 0 && effect.disguiseDc <= 999 ? { disguiseDc: effect.disguiseDc } : {}),
             ...(effect.untilEnded && /^(?:shaman|witch)-blight-hex$/.test(effect.id)
