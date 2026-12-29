@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 const prefix = "witch-retribution-active-";
 const label = "Retribution · ";
@@ -24,12 +25,13 @@ export function RetributionHex({ level, intelligenceModifier, effects, restricti
   const [saveResult, setSaveResult] = useState("");
   const [damageResult, setDamageResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = scarredHexRange(effects, name, 60);
   const id = prefix + name.toLowerCase();
   const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
   const duration = Math.max(0, intelligenceModifier);
   const active = effects.filter((effect) => effect.id.startsWith(prefix));
   const attacker = active.find((effect) => effect.id === attackerId) ?? active[0];
-  const canUse = !restriction && duration > 0 && Boolean(name) && integerIn(distance, 0, 60) && integerIn(will, -99, 99);
+  const canUse = !restriction && duration > 0 && Boolean(name) && integerIn(distance, 0, maxRange) && integerIn(will, -99, 99);
   const canReflect = Boolean(attacker) && integerIn(damage, 1, 9999);
 
   const apply = () => {
@@ -53,12 +55,12 @@ export function RetributionHex({ level, intelligenceModifier, effects, restricti
   return <section className="class-options" aria-label="Witch Retribution">
     <article>
       <h3>Retribution</h3>
-      <p>Standard action · one creature within 60 feet · Will DC {dc} negates · {duration} rounds</p>
+      <p>Standard action · one creature within {maxRange} feet · Will DC {dc} negates · {duration} rounds</p>
       <label>Retribution target<input maxLength={54} value={target} onChange={(event) => {
         setTarget(event.target.value);
         setSaveResult("");
       }} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="60" value={distance}
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance}
         onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={will}
         onChange={(event) => setWill(event.target.value)} /></label>

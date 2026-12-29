@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 export const misfortuneEffectPrefix = (caster: Caster) => `misfortune-${caster.toLowerCase()}-`;
@@ -20,6 +21,7 @@ export function MisfortuneHex({ caster, level, abilityModifier, effects, restric
   const [checkModifier, setCheckModifier] = useState("0");
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const id = misfortuneEffectPrefix(caster) + key;
   const cooldown = cooldownPrefix + key;
@@ -29,7 +31,7 @@ export function MisfortuneHex({ caster, level, abilityModifier, effects, restric
   const rounds = level >= 16 ? 3 : level >= 8 ? 2 : 1;
   const validNumber = (input: string) => Boolean(input.trim()) && Number.isInteger(Number(input)) && Math.abs(Number(input)) <= 99;
   const canUse = !restriction && !locked && Boolean(name && distance.trim()) && Number(distance) >= 0
-    && Number(distance) <= 30 && validNumber(will);
+    && Number(distance) <= maxRange && validNumber(will);
   const apply = () => {
     if (!canUse) return;
     const save = rollD20Check(Number(will));
@@ -60,12 +62,12 @@ export function MisfortuneHex({ caster, level, abilityModifier, effects, restric
   return <section className="class-options" aria-label={`${caster} Misfortune`}>
     <article>
       <h3>Misfortune</h3>
-      <p>Standard action · one creature within 30 feet · Will DC {dc} negates</p>
+      <p>Standard action · one creature within {maxRange} feet · Will DC {dc} negates</p>
       <label>Misfortune target<input maxLength={54} value={target} onChange={(event) => {
         setTarget(event.target.value);
         setResult("");
       }} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="30" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={will} onChange={(event) => setWill(event.target.value)} /></label>
       <button type="button" disabled={!canUse} title={restriction} onClick={apply}>Use Misfortune</button>
       {locked && <p>This creature cannot be targeted again until 24 hours have elapsed.</p>}

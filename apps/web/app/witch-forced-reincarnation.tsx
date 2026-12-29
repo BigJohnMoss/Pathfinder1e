@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { rollReincarnationForm } from "../../../packages/engine/src/reincarnation.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 const dailyPrefix = "witch-reincarnation-limit-";
 const recordPrefix = "witch-reincarnation-result-";
@@ -29,6 +30,7 @@ export function ForcedReincarnationHex({ level, intelligenceModifier, effects, r
   const [manualForm, setManualForm] = useState("");
   const [manualStats, setManualStats] = useState({ strength: "0", dexterity: "0", constitution: "0" });
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = scarredHexRange(effects, name, 30);
   const key = name.toLowerCase();
   const limitId = dailyPrefix + key;
   const recordId = recordPrefix + key;
@@ -37,7 +39,7 @@ export function ForcedReincarnationHex({ level, intelligenceModifier, effects, r
   const record = effects.find(({ id }) => id === recordId);
   const pending = record?.reincarnationPending;
   const canUse = !restriction && name && !limit && !pending && type !== "ineligible"
-    && isInteger(distance, 0, 30) && isInteger(will, -99, 99) && isInteger(hitDice, 1, 999)
+    && isInteger(distance, 0, maxRange) && isInteger(will, -99, 99) && isInteger(hitDice, 1, 999)
     && isInteger(constitution, 1, 999) && isInteger(spells, 0, 30);
   const canResolve = manualForm.trim() && Object.values(manualStats).every((score) => isInteger(score, -99, 99));
   const rollText = (rolls: number[]) => rolls.length ? `d100 ${rolls.join(" → ")}. ` : "";
@@ -76,13 +78,13 @@ export function ForcedReincarnationHex({ level, intelligenceModifier, effects, r
   return <section className="class-options" aria-label="Witch Forced Reincarnation">
     <article>
       <h3>Forced Reincarnation</h3>
-      <p>Standard action · 30 feet · Will DC {dc} negates · each creature can be targeted once per day</p>
+      <p>Standard action · {maxRange} feet · Will DC {dc} negates · each creature can be targeted once per day</p>
       <label>Reincarnation target<input value={target} maxLength={42} onChange={(event) => {
         setTarget(event.target.value);
         setManualForm("");
         setResult("");
       }} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="30" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={will} onChange={(event) => setWill(event.target.value)} /></label>
       <label>Target creature type<select value={type} onChange={(event) => setType(event.target.value)}>
         <option value="humanoid">Living humanoid</option>

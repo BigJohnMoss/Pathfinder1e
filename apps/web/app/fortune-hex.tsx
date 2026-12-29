@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 export const fortuneEffectPrefix = (caster: Caster) => `fortune-hex-${caster.toLowerCase()}-`;
@@ -31,13 +32,14 @@ export function FortuneHex({ caster, level, effects, restriction, onEffectsChang
   const [modifierInput, setModifierInput] = useState("0");
   const [result, setResult] = useState("");
   const name = self ? "Your character" : target.trim().replace(/\s+/g, " ");
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const key = self ? "self" : "ally-" + name.toLowerCase();
   const id = fortuneEffectPrefix(caster) + key;
   const cooldown = cooldownPrefix + key;
   const active = effects.find((effect) => effect.id === id);
   const locked = effects.some((effect) => effect.id === cooldown);
   const rounds = level >= 16 ? 3 : level >= 8 ? 2 : 1;
-  const allowedRange = self || Boolean(distance.trim()) && Number(distance) >= 0 && Number(distance) <= 30;
+  const allowedRange = self || Boolean(distance.trim()) && Number(distance) >= 0 && Number(distance) <= maxRange;
   const canGrant = !restriction && !locked && Boolean(name) && allowedRange;
   const modifier = Number(modifierInput);
   const canRoll = Boolean(active && !active.fortuneSpent && modifierInput.trim() && Number.isInteger(modifier) && Math.abs(modifier) <= 99);
@@ -63,7 +65,7 @@ export function FortuneHex({ caster, level, effects, restriction, onEffectsChang
   return <section className="class-options" aria-label={`${caster} Fortune`}>
     <article>
       <h3>Fortune</h3>
-      <p>Standard action · one creature within 30 feet · once per round for {rounds} round{rounds === 1 ? "" : "s"}</p>
+      <p>Standard action · one creature within {maxRange} feet · once per round for {rounds} round{rounds === 1 ? "" : "s"}</p>
       <label><input type="checkbox" checked={self} onChange={(event) => {
         setSelf(event.target.checked);
         setResult("");
@@ -73,7 +75,7 @@ export function FortuneHex({ caster, level, effects, restriction, onEffectsChang
           setTarget(event.target.value);
           setResult("");
         }} /></label>
-        <label>Recipient distance in feet<input type="number" min="0" max="30" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+        <label>Recipient distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       </>}
       <button type="button" disabled={!canGrant} title={restriction} onClick={grant}>Grant Fortune</button>
       {locked && <p>This creature can benefit again after 24 hours.</p>}

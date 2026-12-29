@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 type TrapRoll = "reflex" | "attack";
@@ -32,6 +33,7 @@ export function NoPlaceLikeHomeHex({ caster, level, abilityModifier, effects, re
   const [result, setResult] = useState("");
   const [trapResult, setTrapResult] = useState("");
   const name = recipient.trim().replace(/\s+/g, " ");
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const id = prefix(caster) + key;
   const lockId = lockPrefix + key;
@@ -42,7 +44,7 @@ export function NoPlaceLikeHomeHex({ caster, level, abilityModifier, effects, re
   const magnitude = level >= 16 ? 6 : level >= 8 ? 4 : 2;
   const bonus = isAlly ? magnitude : -magnitude;
   const waive = isAlly && waivesSave;
-  const canUse = !restriction && Boolean(name) && !locked && validNumber(distance, 0, 30)
+  const canUse = !restriction && Boolean(name) && !locked && validNumber(distance, 0, maxRange)
     && (waive || validNumber(willInput, -999, 999));
   const canRoll = Boolean(target && validNumber(modifierInput, -990, 990) && validNumber(defenseInput, 1, 999));
 
@@ -87,13 +89,13 @@ export function NoPlaceLikeHomeHex({ caster, level, abilityModifier, effects, re
   return <section className="class-options" aria-label={`${caster} No Place Like Home`}>
     <article>
       <h3>No Place Like Home</h3>
-      <p>Standard action · one creature within 30 feet · Will DC {dc} negates</p>
+      <p>Standard action · one creature within {maxRange} feet · Will DC {dc} negates</p>
       <p>Allies gain a +{magnitude} dodge bonus to AC and Reflex against traps. Opponents take a −{magnitude} penalty.</p>
       <label>No Place Like Home target<input maxLength={46} value={recipient} onChange={(event) => {
         setRecipient(event.target.value);
         setResult("");
       }} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="30" value={distance}
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance}
         onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target relation<select value={isAlly ? "ally" : "opponent"} onChange={(event) => setIsAlly(event.target.value === "ally")}>
         <option value="ally">Ally</option><option value="opponent">Opponent</option>

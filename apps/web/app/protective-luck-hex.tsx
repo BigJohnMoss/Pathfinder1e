@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 export const protectiveLuckPrefix = (caster: Caster) => `protective-luck-${caster.toLowerCase()}-`;
@@ -21,12 +22,13 @@ export function ProtectiveLuckHex({ caster, level, characterName, effects, restr
   const [acInput, setAcInput] = useState("10");
   const [result, setResult] = useState("");
   const name = cleanName(recipient);
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const targetKey = name.toLowerCase();
   const id = protectiveLuckPrefix(caster) + targetKey;
   const active = effects.filter(({ id: effectId }) => effectId.startsWith(protectiveLuckPrefix(caster)));
   const target = active.find((effect) => effect.id === targetId) ?? active[0];
   const rounds = level >= 16 ? 3 : level >= 8 ? 2 : 1;
-  const inRange = Boolean(distance.trim()) && Number(distance) >= 0 && Number(distance) <= 30;
+  const inRange = Boolean(distance.trim()) && Number(distance) >= 0 && Number(distance) <= maxRange;
   const isSelf = targetKey === cleanName(characterName).toLowerCase() || targetKey === "self" || targetKey === "your character";
   const canGrant = !restriction && Boolean(name) && !isSelf && inRange;
   const modifier = Number(modifierInput);
@@ -56,9 +58,9 @@ export function ProtectiveLuckHex({ caster, level, characterName, effects, restr
   return <section className="class-options" aria-label={`${caster} Protective Luck`}>
     <article>
       <h3>Protective Luck</h3>
-      <p>Standard action · another creature within 30 feet · {rounds} round{rounds === 1 ? "" : "s"}</p>
+      <p>Standard action · another creature within {maxRange} feet · {rounds} round{rounds === 1 ? "" : "s"}</p>
       <label>Protective Luck recipient<input maxLength={49} value={recipient} onChange={(event) => setRecipient(event.target.value)} /></label>
-      <label>Recipient distance in feet<input type="number" min="0" max="30" value={distance}
+      <label>Recipient distance in feet<input type="number" min="0" max={maxRange} value={distance}
         onChange={(event) => setDistance(event.target.value)} /></label>
       {name && isSelf && <p>Choose another creature.</p>}
       <button type="button" disabled={!canGrant} title={restriction} onClick={grant}>Grant Protective Luck</button>

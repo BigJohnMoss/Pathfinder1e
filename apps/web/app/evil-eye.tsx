@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 import { agonyEffectPrefix } from "./agony-hex";
 import { misfortuneEffectPrefix } from "./misfortune-hex";
 import { fortuneEffectPrefix } from "./fortune-hex";
@@ -48,6 +49,7 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const [nearby, setNearby] = useState(new Set<string>());
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
+  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
   const casterPrefix = prefix(caster);
   const sustainId = `${casterPrefix}sustain-spent`;
   const active = effects.filter(({ id }) => id.startsWith(casterPrefix) && id !== sustainId);
@@ -64,7 +66,7 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const penalty = level >= 8 ? -4 : -2;
   const range = Number(distance);
   const modifier = Number(will);
-  const canUse = !restriction && Boolean(name && distance.trim()) && visible && range >= 0 && range <= 30
+  const canUse = !restriction && Boolean(name && distance.trim()) && visible && range >= 0 && range <= maxRange
     && (immune || Boolean(will.trim()) && Number.isInteger(modifier) && Math.abs(modifier) <= 99);
   const sustained = extendable.filter((effect) => nearby.has(targetOf(effect).toLowerCase()));
   const canSustain = !restriction && sustained.length > 0 && !effects.some(({ id }) => id === sustainId);
@@ -101,9 +103,9 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
     <article>
       <h3>{showCast ? "Evil Eye" : sustainHex}</h3>
       {showCast && <>
-      <p>Standard action · visible target within 30 feet · Will DC {dc}</p>
+      <p>Standard action · visible target within {maxRange} feet · Will DC {dc}</p>
       <label>Evil Eye target<input maxLength={44} value={target} onChange={(event) => setTarget(event.target.value)} /></label>
-      <label>Target distance in feet<input type="number" min="0" max="30" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Target distance in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
       <label>Target Will save modifier<input type="number" min="-99" max="99" value={will} onChange={(event) => setWill(event.target.value)} /></label>
       <label>Penalty applies to<select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
         {Object.entries(categories).map(([id, label]) => <option value={id} key={id}>{label}</option>)}

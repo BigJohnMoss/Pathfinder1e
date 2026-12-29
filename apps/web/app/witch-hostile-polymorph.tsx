@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { scarredHexRange } from "./witch-scar-range";
 
 type Mode = "abominate" | "animal-servant";
 type Form = NonNullable<ActiveEffect["witchPolymorph"]>;
@@ -62,6 +63,7 @@ export function HostilePolymorphHex({ mode, level, casterLevel, intelligenceModi
   const form = formName.trim().replace(/\s+/g, " ");
   const label = labels[mode];
   const animal = mode === "animal-servant";
+  const maxRange = scarredHexRange(effects, name, 30);
   const prefix = `witch-${mode}-active-`;
   const limitPrefix = `witch-${mode}-limit-`;
   const id = prefix + name.toLowerCase();
@@ -75,7 +77,7 @@ export function HostilePolymorphHex({ mode, level, casterLevel, intelligenceModi
   const allowedCapabilities = Object.entries(speedLimits[mode]).filter(([, limit]) => limit > 0);
   const hasValidForm = form && valid(baseSpeed, 0, 300) && allowedCapabilities.every(([key]) => valid(capabilities[key] ?? "0", 0, 999));
   const canUse = !restriction && name && creatureEligible && !spent && !forbidden && hasValidForm && valid(will, -99, 99)
-    && (animal || valid(distance, 0, 30) && valid(fortitude, -99, 99) && valid(spellResistance, 0, 999));
+    && (animal || valid(distance, 0, maxRange) && valid(fortitude, -99, 99) && valid(spellResistance, 0, 999));
 
   const updateForm = (entry: ActiveEffect, update: Partial<Form>) => onEffectsChange((current) => current.map((effect) =>
     effect.id === entry.id && effect.witchPolymorph ? { ...effect, witchPolymorph: { ...effect.witchPolymorph, ...update } } : effect));
@@ -130,7 +132,7 @@ export function HostilePolymorphHex({ mode, level, casterLevel, intelligenceModi
   return <section className="class-options" aria-label={`Witch ${label}`}>
     <article>
       <h3>{label}</h3>
-      <p>{animal ? "Standard action · humanoid target · Will negates" : "Standard action · 30 feet · spell resistance · Fortitude negates, Will partial"} · DC {dc} · once per target per day</p>
+      <p>{animal ? "Standard action · humanoid target · Will negates" : `Standard action · ${maxRange} feet · spell resistance · Fortitude negates, Will partial`} · DC {dc} · once per target per day</p>
       <label>Transform target<input value={target} maxLength={54} onChange={(event) => {
         setTarget(event.target.value);
         setCreatureEligible(false);
@@ -141,7 +143,7 @@ export function HostilePolymorphHex({ mode, level, casterLevel, intelligenceModi
       <label><input type="checkbox" checked={creatureEligible} onChange={(event) => setCreatureEligible(event.target.checked)} />
         {animal ? "Enemy is a humanoid susceptible to mind-affecting control" : "Target is neither incorporeal nor gaseous"}</label>
       {!animal && <>
-        <label>Distance to target in feet<input type="number" min="0" max="30" value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
+        <label>Distance to target in feet<input type="number" min="0" max={maxRange} value={distance} onChange={(event) => setDistance(event.target.value)} /></label>
         <label>Target spell resistance<input type="number" min="0" max="999" value={spellResistance}
           onChange={(event) => setSpellResistance(event.target.value)} /></label>
         <label>Fortitude save modifier<input type="number" min="-99" max="99" value={fortitude} onChange={(event) => setFortitude(event.target.value)} /></label>
