@@ -76,6 +76,7 @@ import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
+import { WitchVisionHex } from "./witch-vision-hex";
 import { LifeGiverHex, lifeGiverUseId } from "./witch-life-giver";
 import { HoarfrostHex } from "./hoarfrost-hex";
 import { DeathCurseHex } from "./death-curse-hex";
@@ -7293,6 +7294,10 @@ export default function Home() {
               {witchHexSelection.includes("grand-hex-life-giver") && <LifeGiverHex casterLevel={spellCasterLevel("witch", witchClassLevel)}
                 use={activeEffects.find(({ id }) => id === lifeGiverUseId)}
                 restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction} onUse={addActiveEffect} />}
+              {witchHexSelection.includes("major-hex-vision") && <WitchVisionHex level={witchClassLevel} characterName={name}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
+                onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
