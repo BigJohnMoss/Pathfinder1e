@@ -76,6 +76,7 @@ import { HealingHex } from "./shaman-healing-hex";
 import { SlumberHex } from "./unsworn-slumber";
 import { EvilEye } from "./evil-eye";
 import { AgonyHex } from "./agony-hex";
+import { HoarfrostHex } from "./hoarfrost-hex";
 import { DisguiseHex, disguiseEffectId, disguiseHoursId } from "./disguise-hex";
 import { activeBlight, BlightHex } from "./blight-hex";
 import { normalizeSeasonWitchChoices, seasonWitchFeatureId, seasonWitchHexFeatureId, seasonWitchHexIds } from "../../../packages/engine/src/season-witch.js";
@@ -7267,6 +7268,9 @@ export default function Home() {
                   abilityModifier={modifier} touchModifier={speakerTouchModifier} effects={activeEffects}
                   restriction={!available ? "Blight hex unavailable." : animistConditions.actionRestriction ?? possessionAttackRestriction}
                   longActionRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />)}
+              {witchHexSelection.includes("major-hex-hoarfrost") && <HoarfrostHex level={witchClassLevel}
+                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
                 intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}

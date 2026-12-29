@@ -2,6 +2,7 @@ import { evilEyeArmorTargets } from "./evil-eye";
 import { rollFortune, selfFortune, spendFortune } from "./fortune-hex";
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
 import { brineDragonPrefix, brineFormPaused, resumeBrineSurfaceTime } from "./brine-dragon-form";
+import { advanceHoarfrost } from "./hoarfrost-hex";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
 import { primalBlessingEffectPrefix } from "./primal-blessing";
@@ -751,6 +752,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const ancestralWeaponVanishing = effects.some(({ id, roundsRemaining }) => id === ancestralWeaponReleasedId && roundsRemaining <= 1);
     onEffectsChange(effects.flatMap((effect) => {
       if (ancestralWeaponVanishing && effect.id === ancestralWeaponEffectId) return [];
+      if (effect.hoarfrost) return [advanceHoarfrost(effect, 1)];
       if (effect.untilEnded || effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
@@ -2254,9 +2256,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {effects.some(({ daysRemaining, blight }) => daysRemaining || blight) && <button type="button" className="secondary-button"
+    {effects.some(({ daysRemaining, blight, hoarfrost }) => daysRemaining || blight || hoarfrost) && <button type="button" className="secondary-button"
       onClick={() => onEffectsChange((current) => current.flatMap((effect) => {
         if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix)) return [];
+        if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
         if (effect.blight) return [{ ...effect, blight: { ...effect.blight, days: Math.min(99999, effect.blight.days + 1) } }];
         if (!effect.daysRemaining) return [effect];
         return effect.daysRemaining > 1 ? [{ ...effect, daysRemaining: effect.daysRemaining - 1 }] : [];

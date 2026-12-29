@@ -176,6 +176,7 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   fortuneSpent?: true;
   agonyDc?: number;
+  hoarfrost?: { dc: number; constitution: number; constitutionDamage: number; elapsedRounds: number };
   disguiseDc?: number;
   blight?: BlightEffect;
   silkstring?: { escapeDc: number; hitPoints: number };
