@@ -118,16 +118,27 @@ export const inferArchetypeWildEmpathyAdjustments = (archetype) => inferredArche
 
 export function archetypeWildEmpathyChecks(characterClasses = [], classLevels = {}, abilityModifiers = {}, skillTotals = {}) {
   const checks = [];
-  for (const characterClass of characterClasses ?? []) {
-    const level = Math.max(0, Number(classLevels[characterClass.id]) || 0);
+  const classes = characterClasses ?? [];
+  const classLevel = (id) => Math.max(0, Number(classLevels[id]) || 0);
+  const grantsWildEmpathy = (entry, level) => (entry.features ?? []).some((feature) =>
+    feature.level <= level && feature.id === `${entry.id}-wild-empathy-1`);
+  const activeAdjustments = (entry, level) => (entry.wildEmpathyAdjustments ?? [])
+    .filter((rule) => level >= (rule.minimumLevel ?? 1) && level <= (rule.maximumLevel ?? 20));
+  const generalEmpathyLevel = (entry, level) => grantsWildEmpathy(entry, level) || activeAdjustments(entry, level).some((rule) =>
+    (rule.checkName ?? "Wild Empathy") === "Wild Empathy" && (rule.targets ?? "animals") === "animals"
+    && !rule.skill && !rule.condition && (rule.classId ?? entry.id) === entry.id) ? level : 0;
+  const wildEmpathyLevels = classes.reduce((total, entry) => total + generalEmpathyLevel(entry, classLevel(entry.id)), 0);
+  for (const characterClass of classes) {
+    const level = classLevel(characterClass.id);
     if (!level) continue;
-    const rules = (characterClass.wildEmpathyAdjustments ?? []).filter((rule) => level >= (rule.minimumLevel ?? 1) && level <= (rule.maximumLevel ?? 20));
-    const hasBase = (characterClass.features ?? []).some((feature) => feature.level <= level && feature.id === `${characterClass.id}-wild-empathy-1`);
+    const rules = activeAdjustments(characterClass, level);
+    const hasBase = grantsWildEmpathy(characterClass, level);
     const baseRule = { sourceFeatureId: `${characterClass.id}-wild-empathy`, label: "Wild Empathy", classId: characterClass.id, checkName: "Wild Empathy", targets: "animals", ability: "charisma", bonus: 0 };
     const activeRules = [...(hasBase ? [baseRule] : []), ...rules];
     for (const [index, rule] of activeRules.entries()) {
       const effectiveLevel = Math.max(0, Number(classLevels[rule.classId ?? characterClass.id]) || level);
-      const base = rule.skill ? Number(skillTotals[rule.skill] ?? 0) : effectiveLevel + Number(abilityModifiers[rule.ability ?? "charisma"] ?? 0);
+      const stackedLevels = rule.stackWildEmpathyLevels ? wildEmpathyLevels - generalEmpathyLevel(characterClass, level) : 0;
+      const base = rule.skill ? Number(skillTotals[rule.skill] ?? 0) : effectiveLevel + stackedLevels + Number(abilityModifiers[rule.ability ?? "charisma"] ?? 0);
       checks.push({
         id: `wild-empathy-${characterClass.id}-${rule.sourceFeatureId ?? index}-${index}`,
         name: `${rule.checkName ?? "Wild Empathy"} - ${rule.targets ?? "animals"}`,

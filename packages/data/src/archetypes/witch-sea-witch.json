@@ -3,25 +3,39 @@
   "name": "Sea Witch",
   "classId": "witch",
   "summary": "A sea witch’s affinities are tied to the vast oceans and the rolling waves.",
-  "replacesText": "Patron Spells; 1st-level Hex",
-  "mechanicalCoverage": "partial",
+  "replacesText": "Alters the patron and replaces the 1st-level hex.",
+  "modifiedFeatureIds": ["witch-patron-1"],
+  "featureOverrides": [{
+    "featureId": "witch-patron-1",
+    "summary": "Choose a patron whose theme is compatible with water. Sea Witch supplies the bonus spells.",
+    "optionChoiceIds": ["patron-agility", "patron-ancestors", "patron-animals", "patron-aurora", "patron-autumn", "patron-boundaries", "patron-conspiracies", "patron-death", "patron-decadence", "patron-deception", "patron-devotion", "patron-enchantment", "patron-endurance", "patron-entropy", "patron-ethereal", "patron-fate", "patron-healing", "patron-insanity", "patron-jynx", "patron-light", "patron-mercy", "patron-mind", "patron-moon", "patron-nightmares", "patron-occult", "patron-peace", "patron-plague", "patron-plant", "patron-portents", "patron-protection", "patron-recovery", "patron-revenge", "patron-rot", "patron-shadow", "patron-space", "patron-spirits", "patron-spring", "patron-stars", "patron-storms", "patron-strength", "patron-thorns", "patron-time", "patron-transformation", "patron-trickery", "patron-vengeance", "patron-water", "patron-water-curse-water", "patron-winter", "patron-wisdom", "patron-woodlands"]
+  }],
+  "bonusSpellReplacementClassLevels": [2, 4, 6, 8, 10, 12, 14, 16, 18],
+  "spellGrants": [
+    { "spellId": "touch-of-the-sea", "spellLevel": 1, "minimumClassLevel": 2, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "gust-of-wind", "spellLevel": 2, "minimumClassLevel": 4, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "water-breathing", "spellLevel": 3, "minimumClassLevel": 6, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "control-water", "spellLevel": 4, "minimumClassLevel": 8, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "cloudkill", "spellLevel": 5, "minimumClassLevel": 10, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "control-winds", "spellLevel": 6, "minimumClassLevel": 12, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "control-weather", "spellLevel": 7, "minimumClassLevel": 14, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "vortex", "spellLevel": 8, "minimumClassLevel": 16, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" },
+    { "spellId": "tsunami", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-sea-witch-spells-1" }
+  ],
+  "wildEmpathyAdjustments": [{
+    "sourceFeatureId": "witch-sea-witch-sea-creature-empathy-ex-1", "label": "Sea Creature Empathy",
+    "checkName": "Sea Creature Empathy", "targets": "aquatic and coastal animals", "action": "usually 1 minute", "stackWildEmpathyLevels": true
+  }],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Retain the familiar and choose a water-compatible patron. The builder excludes Elements, Mountain, and Summer, and the familiar gains the nine Sea Witch bonus spells. Know Direction requires a nearby body of water at least 1 mile across and reports whether the spell reveals north. Sea Creature Empathy rolls with Witch level, Charisma, and qualifying Wild Empathy class levels."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-patron-1",
         "witch-hex-1"
       ],
       "features": [
-        {
-          "id": "witch-sea-witch-patron-1",
-          "name": "Patron",
-          "level": 1,
-          "type": "archetype",
-          "summary": "A sea witch cannot choose a patron whose interests or theme opposes that of water (for example, earth or fire)."
-        },
         {
           "id": "witch-sea-witch-spells-1",
           "name": "Spells",

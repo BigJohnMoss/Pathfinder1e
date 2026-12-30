@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { SeaKnowDirection, seaKnowDirectionId } from "./witch-sea-direction";
 import { AlleyCity, alleyCityBonus, alleyCityFeatureId, alleyCitySkills } from "./witch-alley-city";
 import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId, coralWavesFeatureId } from "./coral-witch";
 import { Rhetorician } from "./witch-rhetorician";
@@ -7608,6 +7609,8 @@ export default function Home() {
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {progression.features.some(({ id }) => id === seaKnowDirectionId) && <SeaKnowDirection
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               {hasCityRapport && <AlleyCity options={selectedOptions} onOptionsChange={setSelectedOptions} />}
               {hasHexTrade && <HexTrader level={witchClassLevel} options={selectedOptions} onOptionsChange={setSelectedOptions}
                 hexes={witchHexes.filter(({ id }) => knownWitchHexes.includes(id))}
