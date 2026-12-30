@@ -10,7 +10,7 @@
       "base": 1, "maximum": 1, "dedicatedAction": true, "refreshCadence": "day" }
   ],
   "mechanicalNotes": [
-    "Choose an item, prepare spells stored in it, and track its daily spell and missing-item concentration. Resolve masterwork item creation, enchantments, repairs, and the replacement ritual at the table."
+    "Choose an item, prepare spells stored in it, and track its daily spell and missing-item concentration. Track damage, repair on preparation, and the wait and payment for replacing a lost or destroyed item. Item crafting and enchantments still use table resolution."
   ],
   "replacements": [
     {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CoinPurse } from "./equipment-panel";
+import { payCoinCost } from "./coin-payment";
 
 export const secondThroneScarabFeatureId = "shaman-true-silvered-throne-scarab-of-the-second-throne-ex-4";
 export const scarabDefenseBonus = 4;
@@ -34,15 +35,7 @@ export function writeSecondThroneScarab(options: Record<string, string>, scarab:
 }
 
 export function payForScarab(coins: CoinPurse) {
-  const remaining = { ...coins };
-  const denominations = [["pp", 1000], ["gp", 100], ["sp", 10], ["cp", 1]] as const;
-  let cost = replacementCostGp * 100;
-  for (const [coin, value] of denominations) {
-    const spent = Math.min(remaining[coin], Math.floor(cost / value));
-    remaining[coin] -= spent;
-    cost -= spent * value;
-  }
-  return cost === 0 ? remaining : undefined;
+  return payCoinCost(coins, replacementCostGp * 100);
 }
 
 export function SecondThroneScarab({ scarab, maximumHp, melded, canPay, onChange, onReplace }: {
