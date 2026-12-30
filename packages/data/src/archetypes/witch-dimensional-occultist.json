@@ -3,21 +3,30 @@
   "name": "Dimensional Occultist",
   "classId": "witch",
   "summary": "The dimensional occultist sacrifices some of her mastery over hexes in return for much increased planar lore.",
-  "replacesText": "2nd-level Hex, 8th-level Hex, 12th-level Hex",
+  "replacesText": "Patron, 2nd-level Hex, 8th-level Hex, 12th-level Hex",
+  "bonusSpellReplacementClassLevels": [2, 4, 6, 8, 10, 12, 14, 16, 18],
+  "spellGrants": [
+    { "spellId": "hold-portal", "spellLevel": 1, "minimumClassLevel": 2, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "rope-trick", "spellLevel": 2, "minimumClassLevel": 4, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "blink", "spellLevel": 3, "minimumClassLevel": 6, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "dimensional-anchor", "spellLevel": 4, "minimumClassLevel": 8, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "planar-binding-lesser", "spellLevel": 5, "minimumClassLevel": 10, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "planar-binding", "spellLevel": 6, "minimumClassLevel": 12, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "banishment", "spellLevel": 7, "minimumClassLevel": 14, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "planar-binding-greater", "spellLevel": 8, "minimumClassLevel": 16, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
+    { "spellId": "gate", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The Dimensions patron adds all nine published spells to the familiar. The 2nd-, 8th-, and 12th-level hexes are replaced by Dimensional Augmentation, Commune with Familiar, and Dimensional Waypoints. Effects of those three abilities use table resolution."
   ],
   "replacements": [
     {
-      "featureIds": [
-        "witch-hex-2",
-        "witch-hex-8"
-      ],
+      "featureIds": ["witch-patron-1", "witch-hex-2", "witch-hex-8", "witch-major-hex-12"],
       "features": [
         {
           "id": "witch-dimensional-occultist-patron-1",
-          "name": "Patron",
+          "name": "Dimensions Patron",
           "level": 1,
           "type": "archetype",
           "summary": "A dimensional occultist witch does not have the same freedom of choice among her patrons as do other witches—she must select the Dimensions patron when she gains this archetype. The Dimensions patron provides the following bonus spells: 2nd— hold portal , 4th— rope trick , 6th— blink , 8th— dimensional anchor , 10th— lesser planar binding , 12th— planar binding , 14th— banishment , 16th— greater planar binding , 18th— gate ."

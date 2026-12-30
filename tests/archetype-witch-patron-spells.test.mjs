@@ -99,6 +99,16 @@ test("Wyrm Witch draconic patrons grant all 54 spells at their published ranks",
   }
 });
 
+test("Dimensional Occultist retains its familiar and gains the nine Dimensions spells", () => {
+  const witch = applyArchetype(characterClass("witch"), archetype("witch-dimensional-occultist"), data.classes, data.spells);
+  const featureIds = new Set(witch.features.map(({ id }) => id));
+  assert.ok(featureIds.has("witch-familiar-1"));
+  assert.ok(featureIds.has("witch-major-hex-10"));
+  for (const id of ["witch-patron-1", "witch-hex-2", "witch-hex-8", "witch-major-hex-12"]) assert.ok(!featureIds.has(id));
+  assert.deepEqual(witch.spellGrants.map(({ spellId }) => spellId), ["hold-portal","rope-trick","blink","dimensional-anchor","planar-binding-lesser","planar-binding","banishment","planar-binding-greater","gate"]);
+  assert.deepEqual(witch.spellGrants.map(({ minimumClassLevel }) => minimumClassLevel), [2, 4, 6, 8, 10, 12, 14, 16, 18]);
+});
+
 test("incomplete patron tables stay manual instead of hiding unavailable replacement spells", () => {
   for (const id of ["witch-dreamweaver", "witch-sea-witch"]) {
     const selected = archetype(id);
