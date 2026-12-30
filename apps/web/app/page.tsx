@@ -1009,7 +1009,6 @@ export default function Home() {
   const guideHex = selectedOptions[bondedHexFeatureId];
   const guidePassives = useMemo(() => spiritHexPassives([guideHex], oracleClassLevel), [guideHex, oracleClassLevel]);
   const cinderDanceActive = shamanPassives.cinderDance || guidePassives.cinderDance;
-  const stoneStabilityActive = shamanPassives.stoneStability || guidePassives.stoneStability;
   const natureFastHealing = Math.max(
     spiritOfNatureFastHealing(selectedShamanSpirits, shamanClassLevel),
     spiritOfNatureFastHealing({ wandering: guideSpirit }, oracleClassLevel >= 15 ? oracleClassLevel : 0),
@@ -1780,12 +1779,16 @@ export default function Home() {
   }, [hasHerbLore, herbalRemedyCapacity]);
   const herbWitchCauldron = witchClassLevel >= 2 &&
     progression.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
-  const witchHexSelection = witchPatronSuspension ? [] : [
+  const witchHexSelection = useMemo(() => witchPatronSuspension ? [] : [
     ...progression.features.filter(({ id, optionGroupId }) => id.startsWith("witch-") && optionGroupId === "witch-hexes")
       .map(({ id }) => selectedOptions[id]),
     ...(specificPatron ? [specificPatron.hexId] : []),
     ...(herbWitchCauldron ? ["hex-cauldron"] : []),
-  ];
+  ], [herbWitchCauldron, progression.features, selectedOptions, specificPatron, witchPatronSuspension]);
+  const mountainWitchHexes = progression.features.some(({ id }) => id === "witch-mountain-witch-stone-spirit-hex-1");
+  const mountainPassives = useMemo(() => spiritHexPassives(mountainWitchHexes ? witchHexSelection : [], witchClassLevel),
+    [mountainWitchHexes, witchHexSelection, witchClassLevel]);
+  const stoneStabilityActive = shamanPassives.stoneStability || guidePassives.stoneStability || mountainPassives.stoneStability;
   const witchCoven = witchHexSelection.includes("hex-coven");
   const shamanCoven = normalShamanHexIds.has("hex-coven");
   const witchCovenBonus = witchCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
@@ -1809,7 +1812,7 @@ export default function Home() {
   const baseSelectedClassFeatIds = useMemo(
     () => [
       ...racialWeaponGrants.map(({ featId }) => featId),
-      ...new Set([...shamanPassives.featIds, ...guidePassives.featIds, ...(witchCauldron ? ["brew-potion"] : [])]),
+      ...new Set([...shamanPassives.featIds, ...guidePassives.featIds, ...mountainPassives.featIds, ...(witchCauldron ? ["brew-potion"] : [])]),
       ...progression.features.flatMap((feature) =>
         [feature.grantedFeatId, ...(feature.grantedFeatIds ?? [])].filter((featId): featId is string => Boolean(featId)),
       ),
@@ -1830,7 +1833,7 @@ export default function Home() {
         return option?.featId ? [option.featId] : [];
       }),
     ],
-    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds, guidePassives.featIds, witchCauldron],
+    [archetypeFeatAlternatives, classLevels, selectableProgressionFeatures, progression.features, selectedArchetypes, selectedOptions, racialWeaponGrants, shamanPassives.featIds, guidePassives.featIds, mountainPassives.featIds, witchCauldron],
   );
   const selectedClassFeatChoiceEntries = useMemo(
     () => Object.entries(selectedOptions).flatMap(([featureId, optionId]) => {
@@ -3066,6 +3069,7 @@ export default function Home() {
       .flatMap((augmentation) => {
         const source = optionGroups.find((group) => group.id === augmentation.sourceGroupId);
         return (source?.options ?? []).filter((option) =>
+          (!augmentation.optionChoiceIds || augmentation.optionChoiceIds.includes(option.id)) &&
           (!augmentation.matchOptionLevel || option.minimumLevel === feature.level) &&
           (!augmentation.respectOptionMinimumLevel || option.minimumLevel <= feature.level) &&
           (!source?.uniqueAcrossSelections ||
@@ -3073,7 +3077,7 @@ export default function Home() {
             !Object.values(selectedOptions).includes(option.id)),
         );
       })
-      .map((option) => ({ ...option, groupId: feature.optionGroupId! }));
+      .map((option) => ({ ...option, groupId: feature.optionGroupId!, classIds: [featureClassId] }));
     const baseGroup = rawBaseGroup && augmentationOptions.length
       ? {
           ...rawBaseGroup,
@@ -7186,7 +7190,7 @@ export default function Home() {
                   trainingByWeapon,
                   maneuverTraining,
                   strengthOfStone: groundedStone,
-                  shamanStoneStability: stoneStabilityActive,
+                  stoneStability: stoneStabilityActive,
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,

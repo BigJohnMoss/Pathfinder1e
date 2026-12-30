@@ -7,6 +7,7 @@ const errors = [];
 const ids = new Map();
 const classIds = new Set();
 const groupIds = new Set();
+const optionGroupsById = new Map();
 const optionIds = new Set();
 const activeEffectUpgradeOptionRefs = [];
 const resourceAdvancementOptionRefs = [];
@@ -739,7 +740,7 @@ for (const [index, url] of archetypeUrls.entries()) {
 }
 for (const archetypeId of archetypeOverlayIds) if (!sourceArchetypes.some(archetype => archetype.id === archetypeId)) errors.push(`archetype automation overlay references missing archetype ${archetypeId}`);
 const weaponOptionGroups = new Map();
-for (const url of await jsonFiles("options/")) { const g=await load(url); if (g.options?.some(option => option.proficiencyWeaponId !== undefined)) weaponOptionGroups.set(g.id, g); const file=url.pathname.split('/').pop(); checkId(g,file); groupIds.add(g.id); if(g.uniqueAcrossSelections !== undefined && typeof g.uniqueAcrossSelections !== "boolean") errors.push(`${file}: uniqueAcrossSelections must be boolean`); for (const raw of g.options??[]) {const o={...g.optionDefaults,...raw}; checkId(o,`${file}:${o.id}`); optionIds.add(o.id); checkSource(o,`${file}:${o.id}`); if(!Number.isInteger(o.minimumLevel)) errors.push(`${file}:${o.id} missing minimumLevel`); if(o.featId !== undefined && (typeof o.featId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.featId))) errors.push(`${file}:${o.id} has invalid featId`); if(o.spellId !== undefined && (typeof o.spellId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.spellId))) errors.push(`${file}:${o.id} has invalid spellId`); if(o.spellLevel !== undefined && (!Number.isInteger(o.spellLevel)||o.spellLevel<0||o.spellLevel>9)) errors.push(`${file}:${o.id} has invalid spellLevel`); checkSelectableOption(o, `${file}:${o.id}`); checkPrerequisites(o.prerequisites, `${file}:${o.id}`);} }
+for (const url of await jsonFiles("options/")) { const g=await load(url); if (g.options?.some(option => option.proficiencyWeaponId !== undefined)) weaponOptionGroups.set(g.id, g); const file=url.pathname.split('/').pop(); checkId(g,file); groupIds.add(g.id); optionGroupsById.set(g.id, g); if(g.uniqueAcrossSelections !== undefined && typeof g.uniqueAcrossSelections !== "boolean") errors.push(`${file}: uniqueAcrossSelections must be boolean`); for (const raw of g.options??[]) {const o={...g.optionDefaults,...raw}; checkId(o,`${file}:${o.id}`); optionIds.add(o.id); checkSource(o,`${file}:${o.id}`); if(!Number.isInteger(o.minimumLevel)) errors.push(`${file}:${o.id} missing minimumLevel`); if(o.featId !== undefined && (typeof o.featId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.featId))) errors.push(`${file}:${o.id} has invalid featId`); if(o.spellId !== undefined && (typeof o.spellId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.spellId))) errors.push(`${file}:${o.id} has invalid spellId`); if(o.spellLevel !== undefined && (!Number.isInteger(o.spellLevel)||o.spellLevel<0||o.spellLevel>9)) errors.push(`${file}:${o.id} has invalid spellLevel`); checkSelectableOption(o, `${file}:${o.id}`); checkPrerequisites(o.prerequisites, `${file}:${o.id}`);} }
 for (const { file, ids } of shamanHexSpiritRefs) if (ids.some(id => !optionIds.has(id))) errors.push(`${file}: references an unknown Shaman spirit`);
 for (const reference of activeEffectUpgradeOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.file}: ${reference.featureId} ${reference.actionId} references unknown activeEffect upgrade option ${reference.optionId}`);
 for (const reference of resourceAdvancementOptionRefs) if (!optionIds.has(reference.optionId)) errors.push(`${reference.prefix} references unknown advancement option ${reference.optionId}`);
@@ -813,7 +814,14 @@ for (const [index, url] of archetypeUrls.entries()) {
   }
   for (const augmentation of archetype.optionGroupAugmentations ?? []) {
     if (!groupIds.has(augmentation.targetGroupId)) errors.push(`${file}: option group augmentation references missing target group ${augmentation.targetGroupId}`);
-    if (!groupIds.has(augmentation.sourceGroupId)) errors.push(`${file}: option group augmentation references missing source group ${augmentation.sourceGroupId}`);
+    const source = optionGroupsById.get(augmentation.sourceGroupId);
+    if (!source) errors.push(`${file}: option group augmentation references missing source group ${augmentation.sourceGroupId}`);
+    if (augmentation.optionChoiceIds !== undefined) {
+      const ids = augmentation.optionChoiceIds;
+      if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length || ids.some(id => !source?.options.some(option => option.id === id))) {
+        errors.push(`${file}: option group augmentation must list distinct options from ${augmentation.sourceGroupId}`);
+      }
+    }
   }
   for (const grant of archetype.companionGrants ?? []) {
     if (grant.requiredOptionId !== undefined && !optionIds.has(grant.requiredOptionId)) errors.push(`${file}: companion grant ${grant.id} references missing option ${grant.requiredOptionId}`);

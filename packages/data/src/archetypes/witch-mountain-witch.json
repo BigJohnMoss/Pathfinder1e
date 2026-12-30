@@ -3,27 +3,29 @@
   "name": "Mountain Witch",
   "classId": "witch",
   "summary": "Mountains can be sanctuaries for witches hunted by society. Here they form bonds with the spirits of the lofty reaches.",
-  "replacesText": "Spells; Hex; 2nd-level Hex",
+  "replacesText": "Alters Patron Spells and Hex; 2nd-level Hex",
+  "modifiedFeatureIds": [
+    "witch-patron-1", "witch-hex-1", "witch-hex-4", "witch-hex-6", "witch-hex-8",
+    "witch-major-hex-10", "witch-major-hex-12", "witch-major-hex-14", "witch-major-hex-16",
+    "witch-grand-hex-18", "witch-grand-hex-20"
+  ],
+  "featureOverrides": [
+    { "featureId": "witch-patron-1", "summary": "Choose a patron theme. Mountain Witch supplies the bonus spells." }
+  ],
+  "optionGroupAugmentations": [
+    {
+      "targetGroupId": "witch-hexes",
+      "sourceGroupId": "shaman-hexes",
+      "optionChoiceIds": ["shaman-spirit-hex-crystal-sight", "shaman-spirit-hex-lodestone", "shaman-spirit-hex-metal-curse", "shaman-spirit-hex-stone-stability", "shaman-spirit-hex-ward-of-stone"]
+    }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Prepared casting and normal hex progression continue with Mountain Beast Empathy at level 2. The familiar learns the nine replacement patron spells, the five Stone spirit hexes are available, and Stone Stability grants its grounded CMD bonus and level-based trip feats. Other Stone hex effects remain descriptive."
   ],
   "replacements": [
     {
-      "featureIds": [
-        "witch-spellcasting-1",
-        "witch-hex-1",
-        "witch-hex-2",
-        "witch-hex-4",
-        "witch-hex-6",
-        "witch-hex-8",
-        "witch-major-hex-10",
-        "witch-major-hex-12",
-        "witch-major-hex-14",
-        "witch-major-hex-16",
-        "witch-grand-hex-18",
-        "witch-grand-hex-20"
-      ],
+      "featureIds": ["witch-hex-2"],
       "features": [
         {
           "id": "witch-mountain-witch-spells-1",
