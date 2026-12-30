@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+
+test("Coral Witch retains its familiar and Waves hex choices and anchors against forced movement", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const anchor = button("Anchor at the end of your turn");
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-coral-witch");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await level.fill("7");
+  await tab("Features");
+  const patron = combo("Patron level 1");
+  await expect(patron.locator("option[value='patron-summer']")).toHaveCount(0);
+  await expect(patron.locator("option[value='patron-elements']")).toHaveCount(0);
+  await patron.selectOption("patron-endurance");
+  await combo("Witch's Familiar level 1").selectOption("witch-familiar-crab");
+  await expect(combo("Hex level 1").locator("option").filter({ hasText: /^(Beckoning Chill|Crashing Waves|Fluid Magic|Mist’s Shroud|Water Sight)$/ })).toHaveCount(5);
+  await expect(combo("Hex level 1").locator("option[value='shaman-spirit-hex-crystal-sight']")).toHaveCount(0);
+  await combo("Hex level 1").selectOption("shaman-spirit-hex-water-sight");
+  await tab("Spells");
+  await page.getByLabel("Search spells", { exact: true }).fill("Endure Elements");
+  await expect(button("Add Endure Elements")).toBeEnabled();
+
+  await tab("Actions");
+  await expect(anchor).toHaveCount(0);
+  await tab("Features");
+  const recovery = page.getByRole("region", { name: "Coral familiar recovery", exact: true });
+  await expect(recovery).toContainText("Aquatic vermin · amphibious · immune to mind-affecting effects.");
+  const crab = page.locator("article.companion-card").filter({ hasText: "Crab" });
+  const hp = crab.getByLabel("Current HP", { exact: true });
+  const maximumHp = await hp.getAttribute("placeholder");
+  await hp.fill("2");
+  const restore = button("Restore coral familiar after 8 hours");
+  await expect(restore).toBeDisabled();
+  await recovery.getByLabel("You are underwater near a coral reef").check();
+  await recovery.getByLabel("Familiar has died").check();
+  await expect(restore).toHaveCount(0);
+  await recovery.getByLabel("Familiar has died").uncheck();
+  await restore.click();
+  await expect(hp).toHaveValue(maximumHp ?? "");
+
+  await level.fill("8");
+  await tab("Features");
+  await expect(combo("Hex level 8")).toHaveCount(0);
+  await tab("Actions");
+  await page.locator("details.maneuver-controls > summary").filter({ hasText: /^Combat maneuvers$/ }).click();
+  await combo("Maneuver").selectOption("bull-rush");
+  const defense = page.getByText(/Your CMD against bull rush is/);
+  const base = Number((await defense.textContent())?.match(/is (\d+)/)?.[1]);
+  await page.getByLabel("You stand on solid ground", { exact: true }).check();
+  await expect(anchor).toBeDisabled();
+  await page.getByLabel("You stayed in the same space this round").check();
+  await anchor.click();
+  await expect(defense).toContainText(`is ${base + 8}. Immovability adds +8 CMD.`);
+  await combo("Maneuver").selectOption("trip");
+  await expect(page.getByText(/Your CMD against trip is/)).not.toContainText("Immovability");
+  await combo("Maneuver").selectOption("grapple");
+  await expect(page.getByText(/Your CMD against grapple is/)).not.toContainText("Immovability");
+  await page.getByLabel("The incoming grapple would move you").check();
+  await expect(page.getByText(/Your CMD against grapple is/)).toContainText("Immovability adds +8 CMD.");
+  await button("Next round").click();
+  await expect(page.getByText(/Your CMD against grapple is/)).not.toContainText("Immovability");
+});

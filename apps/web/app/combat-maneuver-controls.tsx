@@ -87,6 +87,7 @@ export type ManeuverStats = {
   maneuverTraining: ReadonlyMap<string, number>;
   strengthOfStone?: boolean;
   stoneStability?: boolean;
+  coralImmovability?: number;
   grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
@@ -170,6 +171,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [nonlethalGrappleDamage, setNonlethalGrappleDamage] = useState(false);
   const [applyStrangle, setApplyStrangle] = useState(true);
   const [grounded, setGrounded] = useState(true);
+  const [grappleMovesDefender, setGrappleMovesDefender] = useState(false);
   const [opponentType, setOpponentType] = useState("other");
   const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
@@ -289,7 +291,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const defense = flatFootedDefense ?? stats.defense + (stats.deniesDodge ? 0 : opponentDodgeBonus);
   const grappleCheckBonus = grappling ? (stats.grappleAdjustments?.check ?? 0) + stats.grappleCheckPenaltyExemption : 0;
   const grappleDefenseBonus = grappling ? stats.grappleAdjustments?.defense ?? 0 : 0;
-  const maneuverDefense = defense + improvedBonus + stabilityBonus + stoneBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0);
+  const immovabilityApplies = ["bull-rush", "drag", "overrun", "reposition"].includes(maneuver.id) || (grappling && grappleMovesDefender);
+  const immovabilityBonus = immovabilityApplies ? stats.coralImmovability ?? 0 : 0;
+  const maneuverDefense = defense + improvedBonus + stabilityBonus + stoneBonus + maneuverTraining + grappleDefenseBonus + (trip?.sizeBonus ?? 0) + immovabilityBonus;
   const opponentEscapesAutomatically = opponentFreedomOfMovement && !stats.inescapableGrasp;
   const grappleEscapeBonus = escaping ? stats.grappleAdjustments?.escape ?? 0 : 0;
   const flurryBonus = Boolean(masterFlurry && action === "flurry-bonus");
@@ -601,6 +605,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         <input type="checkbox" checked={grounded} onChange={(event) => setGrounded(event.target.checked)} />
         {relentless ? "Both creatures stand on the ground" : "You stand on the ground"}
       </label>}
+      {grappling && Boolean(stats.coralImmovability) && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={grappleMovesDefender} onChange={(event) => setGrappleMovesDefender(event.target.checked)} /> The incoming grapple would move you
+      </label>}
       {stats.flatFootedDefense !== undefined && <label className="attack-damage-toggle">
         <input type="checkbox" checked={flatFooted} onChange={(event) => setFlatFooted(event.target.checked)} />
         Use flat-footed CMD
@@ -608,6 +615,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
       <p className="hint">Your CMD against {maneuver.name.toLowerCase()} is {maneuverDefense}.
         {stability && grounded && " Stability adds +4 CMD."}
         {shamanStability && grounded && " Stone Stability adds +4 CMD."}
+        {immovabilityBonus > 0 && ` Immovability adds +${immovabilityBonus} CMD.`}
         {stoneBonus > 0 && " Strength of Stone adds +1 to the check and CMD."}
         {relentless && grounded && " Relentless adds +2 CMB."}
         {grappling && !escaping && againstAberration && " Deep Warrior adds +2 CMB."}

@@ -1,11 +1,18 @@
 import { animalCompanionProgression, drakeCompanionProgression, eidolonProgression, familiarProgression, phantomProgression } from "../../../packages/engine/src/index.js";
 import { hippogriffCompanionProfile } from "../../../packages/engine/src/sable-company-marine.js";
 import type { CharacterDraftV1 } from "../../../packages/types/src/index.js";
+import { CoralFamiliarRecovery } from "./coral-witch";
 
 type CompanionState = NonNullable<CharacterDraftV1["companions"]>[string];
 export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
 
-export function CompanionManager({ companions, states, masterHitPoints, onChange }: { companions: CompanionDescriptor[]; states: Record<string, CompanionState>; masterHitPoints: number; onChange: (states: Record<string, CompanionState>) => void }) {
+export function CompanionManager({ companions, states, masterHitPoints, onChange, coralFamiliar }: {
+  companions: CompanionDescriptor[];
+  states: Record<string, CompanionState>;
+  masterHitPoints: number;
+  onChange: (states: Record<string, CompanionState>) => void;
+  coralFamiliar?: { dead: boolean; onDeathChange: (dead: boolean) => void };
+}) {
   if (!companions.length) return null;
   const update = (descriptor: CompanionDescriptor, patch: Partial<CompanionState>) => {
     const current = states[descriptor.id];
@@ -54,6 +61,9 @@ export function CompanionManager({ companions, states, masterHitPoints, onChange
         {eidolon && <div className="companion-stats"><span><b>{eidolon.hitDice}</b> HD</span><span><b>+{eidolon.baseAttackBonus}</b> BAB</span><span><b>+{eidolon.armorBonus}</b> armour</span><span><b>{eidolon.feats}</b> feats</span><span><b>{eidolon.skillRanks + (descriptor.bonusSkillRanks ?? 0)}</b> skill ranks</span><span><b>{eidolon.maxAttacks}</b> max attacks</span>{Boolean(descriptor.bonusHitPoints) && <span><b>+{descriptor.bonusHitPoints}</b> favoured HP</span>}</div>}
         {drake && <div className="companion-stats"><span><b>{drake.hitDice}</b> d12 HD</span><span><b>+{drake.baseAttackBonus}</b> BAB</span><span><b>+{drake.baseSaveBonus}</b> saves</span><span><b>+{drake.naturalArmorBonus}</b> natural armour</span><span><b>{drake.feats}</b> feats</span><span><b>{drake.skillRanks}</b> skill ranks</span><span><b>{drake.drakePowers}</b> drake powers</span></div>}
         {phantom && <><div className="companion-stats"><span><b>{phantom.hitDice}</b> d10 HD</span><span><b>+{phantom.baseAttackBonus}</b> BAB</span><span><b>+{phantom.goodSaveBonus}</b> {phantom.focus?.goodSaves.join("/") ?? "good"} saves</span><span><b>+{phantom.badSaveBonus}</b> other save</span><span><b>+{phantom.armorBonus}</b> armour</span><span><b>2 × {phantom.slamDamage}</b> slams ({phantom.slamCritical})</span><span><b>{phantom.feats}</b> feats</span><span><b>{phantom.skillRanks}</b> free skill ranks</span></div><div className="companion-stats"><span><b>{phantom.abilityScores.strength}</b> Str</span><span><b>{phantom.abilityScores.dexterity}</b> Dex</span><span><b>{phantom.abilityScores.constitution}</b> Con</span><span><b>{phantom.abilityScores.intelligence}</b> Int</span><span><b>{phantom.abilityScores.wisdom}</b> Wis</span><span><b>{phantom.abilityScores.charisma}</b> Cha</span></div>{phantom.focus && <details open><summary>Emotional focus</summary><p><strong>Focus skills:</strong> {phantom.focus.skills.join(" and ")} each gain {phantom.hitDice} ranks.</p><ul>{phantom.focus.traits.map(trait => <li key={trait}>{trait}</li>)}{phantom.focus.abilities.map(ability => <li key={ability.name}><strong>{ability.name} (level {ability.minimumLevel}):</strong> {ability.summary}</li>)}</ul></details>}</>}
+        {descriptor.id === "witch-familiar" && coralFamiliar && suggestedHp !== null && <CoralFamiliarRecovery
+          dead={coralFamiliar.dead} wounded={state?.currentHitPoints != null && state.currentHitPoints < suggestedHp}
+          onDeathChange={coralFamiliar.onDeathChange} onRestore={() => update(descriptor, { currentHitPoints: suggestedHp })} />}
         {descriptor.rules?.length ? <details><summary>Companion rules</summary><ul>{descriptor.rules.map(rule => <li key={rule}>{rule}</li>)}</ul></details> : null}
         <details><summary>Level abilities</summary><ul>{(animal?.specialAbilities ?? familiar?.specialAbilities ?? drake?.specialAbilities ?? phantom?.specialAbilities ?? ["Link", "Share spells"]).map(ability => <li key={ability}>{ability}</li>)}</ul></details>
       </article>;
