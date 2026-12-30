@@ -62,7 +62,7 @@ test("An unused Conduit Surge expires at the next round and a zero boost still c
   await combo("Archetype").selectOption("witch-ley-line-guardian");
   await combo("Human +2").selectOption("dexterity");
   await page.getByLabel("Intelligence base score").fill("14");
-  await page.getByLabel("Charisma base score").fill("10");
+  await page.getByLabel("Charisma base score").fill("8");
   await page.getByLabel("Constitution base score").fill("10");
 
   await tab("Actions");
@@ -71,7 +71,7 @@ test("An unused Conduit Surge expires at the next round and a zero boost still c
   await expect(page.getByLabel("Conduit Surge active")).toContainText("+0 caster level");
   await button("Next round").click();
   await expect(page.getByLabel("Conduit Surge active")).toHaveCount(0);
-  await expect(page.getByLabel("Conduit Surge remaining")).toHaveText("2 of 3 daily uses");
+  await expect(page.getByLabel("Conduit Surge remaining")).toHaveText("1 of 2 daily uses");
 
   await tab("Spells");
   await page.getByLabel("Search spells", { exact: true }).fill("Mage Armor");
@@ -82,5 +82,5 @@ test("An unused Conduit Surge expires at the next round and a zero boost still c
   await button("Cast Mage Armor").click();
   await expect(page.getByLabel("Conduit Surge result")).toHaveText("Mage Armor at caster level 1 (+0). Fortitude 1 (rolled 1) vs. DC 11. Failed. Staggered for 1 minute.");
   await button("Refresh day").click();
-  await expect(page.getByLabel("Conduit Surge remaining")).toHaveText("3 of 3 daily uses");
+  await expect(page.getByLabel("Conduit Surge remaining")).toHaveText("2 of 2 daily uses");
 });

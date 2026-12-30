@@ -7,7 +7,7 @@
   "mechanicalCoverage": "full",
   "resourceAdjustments": [
     { "resourceId": "witchConduitSurge", "label": "Conduit Surge", "unit": "use", "operation": "replace", "minimumLevel": 1,
-      "base": 3, "abilityModifier": "charisma", "minimum": 0, "dedicatedAction": true, "refreshCadence": "day" }
+      "base": 3, "abilityModifier": "charisma", "signedAbilityModifier": true, "minimum": 0, "dedicatedAction": true, "refreshCadence": "day" }
   ],
   "mechanicalNotes": [
     "Sorcerer spells known and daily slots use Intelligence with the Witch’s list and patron grants. Spend a swift action and a daily use for the published caster-level boost, Fortitude save, and staggered backlash."
