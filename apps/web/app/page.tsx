@@ -107,6 +107,7 @@ import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBo
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
 import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
+import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
@@ -1432,12 +1433,15 @@ export default function Home() {
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
   }, [activeEffects, level, shadowboundBlinded, spiritNegativeLevels]);
+  const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
+    intelligence: dimensionalCommuneBacklash ? Math.min(8, abilities.intelligence) : abilities.intelligence,
+    charisma: dimensionalCommuneBacklash ? Math.min(8, abilities.charisma) : abilities.charisma,
     strength: animistConditions.paralyzed ? 1 : Math.max(1, abilities.strength + formStrengthAdjustment + animistConditions.abilityPenalty),
     dexterity: animistConditions.paralyzed ? 1 : Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
     constitution: abilities.constitution + formConstitution,
-  }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty]);
+  }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty, dimensionalCommuneBacklash]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp === null ? combat.averageHitPoints : current.hp - spiritHpPenalty;
@@ -1783,6 +1787,7 @@ export default function Home() {
   const hasProtectingVeil = progression.features.some(({ id }) => id === protectingVeilFeatureId);
   const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
+  const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
   const hasFogOfWar = progression.features.some(({ id }) => id === fogOfWarFeatureId);
   const veilWorn = selectedOptions[veilWornId] !== "no";
   const heldVeilCharge = activeEffects.find(({ id }) => id === veilChargeId);
@@ -4956,6 +4961,7 @@ export default function Home() {
     };
   };
   const formSpellCastRestriction = (entry: CharacterClass) => {
+    if (dimensionalCommuneBacklash && spellcastingTradition(entry) === "arcane") return () => "Commune with Familiar backlash prevents arcane spellcasting for 24 hours.";
     if (specificPatron?.id === "green-whispers" && selectedOptions[specificPatronMetalArmorKey] === "yes")
       return () => "Metal armor prevents Green Whispers spellcasting.";
     if (entry.id === "witch" && witchPatronSuspension) return () => witchPatronSuspension;
@@ -7534,6 +7540,10 @@ export default function Home() {
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hasDimensionalCommune && <DimensionalCommune level={witchClassLevel} effects={activeEffects}
+                familiar={progression.features.some(({ id }) => id === "witch-familiar-1") ? companionDescriptors.find(({ id }) => id === "witch-familiar")?.label : undefined}
+                intelligence={combat.abilityModifiers.intelligence} onEffectsChange={setActiveEffects}
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               {hasGhostwalk && <Ghostwalk casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {hasFogOfWar && <FogOfWar casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
