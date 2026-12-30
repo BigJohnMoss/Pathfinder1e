@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { symbiosisAttackChoice, symbiosisAttackKinds, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
 import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
@@ -7229,6 +7230,7 @@ export default function Home() {
                 energyVulnerabilities={plantPreset?.vulnerability ? [plantPreset.vulnerability] : undefined}
                 weaponDamageReduction={flowerForm?.damageReduction}
                 symbiosisCombatSize={symbiosisAttacks.some(({ naturalRider }) => naturalRider) ? combatManeuverSize(combatSize).effectiveSize : undefined}
+                symbiosisConstrict={witchClassLevel >= 11 && symbiosisFamiliar === "witch-familiar-crab" ? symbiosisAttacks[0] : undefined}
                 plantFormCombat={flowerForm && plantPreset ? {
                   size: flowerForm.size, strength: combat.abilityModifiers.strength,
                   canMove: !immobilizedOrHelpless && landSpeed.speed > 0,
@@ -7721,6 +7723,12 @@ export default function Home() {
                   setSelectedOptions((options) => ({ ...options, [symbiosisFlightMinutesId]: String(symbiosisMinutes + 1) }));
                   addActiveEffect(symbiosisFlight());
                 }} onEnd={() => setActiveEffects((effects) => effects.filter(({ id }) => id !== symbiosisFlightId))} />}
+              {meldedFamiliar && witchClassLevel >= 11 && symbiosisFamiliar === "witch-familiar-octopus" && <SymbiosisJet
+                used={activeEffects.some(({ id }) => id === symbiosisJetId)}
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+                  : grappled || pinned ? "End your grapple before jetting." : animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
+                onJet={(distance) => addActiveEffect({ id: symbiosisJetId, name: "Symbiosis Jet", target: "self",
+                  bonus: distance, roundsRemaining: 1, description: `Jetted ${distance} feet backward underwater this round.` })} />}
               {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
