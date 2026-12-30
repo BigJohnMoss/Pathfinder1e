@@ -5081,6 +5081,8 @@ export default function Home() {
     options: selectedOptions, onOptions: setSelectedOptions,
     restriction: unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction,
   });
+  const familiarDivinationFor = (entry: CharacterClass) => entry.id === "witch" && progression.features.some(({ id }) =>
+    id === "witch-nexian-spellspy-infiltrating-vessel-su-1") ? Boolean(selectedOptions["witch-familiar-1"]) : undefined;
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -5129,6 +5131,7 @@ export default function Home() {
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
       dimensionalAugmentation={dimensionalAugmentationFor(characterClass)}
+      familiarDivination={familiarDivinationFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
@@ -5226,6 +5229,7 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         dimensionalAugmentation={dimensionalAugmentationFor(secondaryCharacterClass)}
+        familiarDivination={familiarDivinationFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
@@ -5301,6 +5305,7 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
         dimensionalAugmentation={dimensionalAugmentationFor(extraActiveClass)}
+        familiarDivination={familiarDivinationFor(extraActiveClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(extraActiveClass.id)}
         frozenCaress={frozenCaressFor(extraActiveClass)}
