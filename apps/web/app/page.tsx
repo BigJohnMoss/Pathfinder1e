@@ -59,7 +59,7 @@ import type { IounSkillTraining, SpindleRecovery, StoredIounSpell } from "../../
 import { spiritAnimalCasterLevelBonus, spiritAnimalCharge, spiritAnimalChargeId, touchSpellDeliveryBonus, type TouchSpellCasting, type TouchSpellDelivery } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
-import { fluidMagicSpellPrefix, grimoireSpellPrefix, occultGrimoireFeatureId, pastPathfinderFocusId, shamanAdditionalPreparedSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
+import { fluidMagicHexId, fluidMagicSpellPrefix, grimoireSpellPrefix, occultGrimoireFeatureId, pastPathfinderFocusId, shamanAdditionalPreparedSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
 import { PathfindersPast, pastPathfinderChoiceIds, pathfindersPastScrolls, pathfindersPastWeaponProficiencies } from "./pathfinders-past";
 import { PathfindersPastCombatFeats, eligiblePastCombatFeat, isPastCombatFeat, pastCombatChoiceId, pastCombatFeatSlots } from "./pathfinders-past-combat-feats";
 import { WanderingRitual, wanderingRitualPrefix } from "./wandering-ritual";
@@ -112,7 +112,7 @@ import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useC
 import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
-import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId } from "./coral-witch";
+import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId, coralWavesFeatureId } from "./coral-witch";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
@@ -1796,7 +1796,7 @@ export default function Home() {
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
   const hasCoralFamiliar = progression.features.some(({ id }) => id === coralFamiliarFeatureId);
-  const hasCoralWavesHexes = progression.features.some(({ id }) => id === "witch-coral-witch-waves-spirit-hex-1");
+  const hasCoralWavesHexes = progression.features.some(({ id }) => id === coralWavesFeatureId);
   const hasCoralImmovability = progression.features.some(({ id }) => id === coralImmovabilityFeatureId);
   const coralImmovability = hasCoralImmovability && activeEffects.some(({ id }) => id === coralImmovabilityEffectId);
   const hasFogOfWar = progression.features.some(({ id }) => id === fogOfWarFeatureId);
@@ -1834,6 +1834,7 @@ export default function Home() {
     [mountainWitchHexes, witchHexSelection, witchClassLevel]);
   const stoneStabilityActive = shamanPassives.stoneStability || guidePassives.stoneStability || mountainPassives.stoneStability;
   const witchCoven = witchHexSelection.includes("hex-coven");
+  const coralFluidMagic = hasCoralWavesHexes && witchHexSelection.includes(fluidMagicHexId);
   const wavesHexSources = [
     { caster: "Shaman", classId: "shaman", ability: "wisdom", level: shamanClassLevel, deep: deepShaman, hexes: [...normalShamanHexIds, activeRitualHexId] },
     { caster: "Oracle", classId: "oracle", ability: "charisma", level: oracleClassLevel, deep: false, hexes: [guideHex] },
@@ -2378,7 +2379,7 @@ export default function Home() {
   const deepEnvironment = selectedOptions["shaman-deep-environment"] ?? "dry";
   const deepSubmerged = deepShaman && deepEnvironment === "submerged";
   const deepImpact = deepSubmerged && shamanClassLevel >= 11;
-  const deepWaveLevelBonus = deepShaman && effectiveSelectedOptionIds.includes("shaman-spirit-hex-crashing-waves")
+  const deepWaveLevelBonus = deepShaman && (normalShamanHexIds.has(crashingWavesHexId) || activeRitualHexId === crashingWavesHexId)
     ? shamanClassLevel >= 8 ? 2 : 1 : 0;
   const greaterSpirits = greaterSpiritPowers({
     shaman: selectedShamanSpirits, shamanLevel: shamanClassLevel, deepShaman, deepSubmerged, deepWaveLevelBonus,
@@ -3139,9 +3140,12 @@ export default function Home() {
           (!source?.uniqueAcrossSelections ||
             option.id === selectedOptions[feature.id] ||
             !Object.values(selectedOptions).includes(option.id)),
-        );
-      })
-      .map((option) => ({ ...option, groupId: feature.optionGroupId!, classIds: [featureClassId] }));
+        ).map((option) => ({
+          ...option, groupId: feature.optionGroupId!, classIds: [featureClassId],
+          minimumLevel: augmentation.sourceGroupId === "shaman-hexes" && feature.optionGroupId === "witch-hexes"
+            && !augmentation.respectOptionMinimumLevel ? feature.level : option.minimumLevel,
+        }));
+      });
     const baseGroup = rawBaseGroup && augmentationOptions.length
       ? {
           ...rawBaseGroup,
@@ -3508,12 +3512,13 @@ export default function Home() {
   const hasSpellcasting = Boolean(preparedCasting || spontaneousCasting);
   const spiritOptions = optionGroups.find(({ id }) => id === "shaman-spirits")?.options ?? [];
   const shamanCastingLevel = effectiveSpellcastingLevelMap.shaman ?? shamanClassLevel;
-  const waitingForShamanSpellRules = !archetypeCatalogueLoaded && allSelectedArchetypes.some(({ classId }) => classId === "shaman");
+  const waitingForShamanSpellRules = !archetypeCatalogueLoaded && allSelectedArchetypes.some(({ classId, id }) =>
+    classId === "shaman" || id === "witch-coral-witch");
   const additionalShamanSpells = useMemo(() => {
     if (!spiritShaman) return [];
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
-    return shamanAdditionalPreparedSpells(spiritShaman, shamanClassLevel, maximum, shamanSpiritOptions, spiritOptions, spells);
-  }, [abilities.wisdom, shamanSpiritOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
+    return shamanAdditionalPreparedSpells(spiritShaman, shamanClassLevel, maximum, shamanSpiritOptions, spiritOptions, spells, coralFluidMagic);
+  }, [abilities.wisdom, coralFluidMagic, shamanSpiritOptions, shamanCastingLevel, shamanClassLevel, spells, spiritOptions, spiritShaman]);
   const shamanSpellsDraftRevision = spellDraftRevision.current;
   useEffect(() => {
     if (waitingForShamanSpellRules || shamanSpellsDraftRevision !== spellDraftRevision.current) return;
@@ -5834,6 +5839,10 @@ export default function Home() {
       spiritGuideSpirits, spiritGuideHexes,
     );
     draft.selectedOptions = restrictOracleMysterySelection(draftProgressionClasses, draft.selectedOptions);
+    const draftWitchLevel = draft.classLevels.find(({ classId }) => classId === "witch")?.level ?? 0;
+    const draftWitchFeatures = draftProgressionClasses.find(({ id }) => id === "witch")?.features.filter(({ level }) => level <= draftWitchLevel) ?? [];
+    const draftCoralFluidMagic = draftWitchFeatures.some(({ id }) => id === coralWavesFeatureId)
+      && draftWitchFeatures.some(({ id, optionGroupId }) => optionGroupId === "witch-hexes" && draft.selectedOptions[id] === fluidMagicHexId);
     const draftOracleCurse = oracleCurseBenefits(
       draftProgressionClasses,
       Object.fromEntries(draft.classLevels.map(({ classId, level }) => [classId, level])),
@@ -5903,7 +5912,7 @@ export default function Home() {
             spells, draftClass.spellListClassId ?? draftClass.id, draftCasting.maximumSpellLevel,
             draftClass.spellListAdditions, draftClass.spellListExclusions,
           ),
-          shamanAdditionalPreparedSpells(draftClass, draftPrimaryLevel, draftCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
+          shamanAdditionalPreparedSpells(draftClass, draftPrimaryLevel, draftCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells, draftCoralFluidMagic),
         )
       : [];
     const draftBardLevel =
@@ -6083,7 +6092,7 @@ export default function Home() {
               spells, draftSecondaryClass.spellListClassId ?? draftSecondaryClass.id, draftSecondaryCasting.maximumSpellLevel,
               draftSecondaryClass.spellListAdditions, draftSecondaryClass.spellListExclusions,
             ),
-            shamanAdditionalPreparedSpells(draftSecondaryClass, draftSecondaryLevel?.level ?? 0, draftSecondaryCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells),
+            shamanAdditionalPreparedSpells(draftSecondaryClass, draftSecondaryLevel?.level ?? 0, draftSecondaryCasting.maximumSpellLevel, draft.selectedOptions, spiritOptions, spells, draftCoralFluidMagic),
           )
         : [];
     const draftSecondaryBloodline = draftSecondaryClass
@@ -6290,7 +6299,8 @@ export default function Home() {
     setSignatureSpellExchangeCredits(
       draftHasSpellSpecialist ? draft.signatureSpellExchangeCredits ?? 0 : 0,
     );
-    const deferShamanSpellNormalization = !archetypeCatalogueLoaded && draftArchetypes("shaman").length > 0;
+    const deferShamanSpellNormalization = !archetypeCatalogueLoaded && (draftArchetypes("shaman").length > 0
+      || draftArchetypes("witch").some(({ id }) => id === "witch-coral-witch"));
     setSelectedSpellIds(deferShamanSpellNormalization && draftClass.id === "shaman" ? draftPrimarySelections : normalizedDraftSpells);
     setSecondarySelectedSpellIds(deferShamanSpellNormalization && draftSecondaryClass?.id === "shaman"
       ? draft.preparedSpellsByClass.shaman ?? [] : normalizedDraftSecondarySpells);
@@ -8051,6 +8061,9 @@ export default function Home() {
                     ...options, [wyrmStudyId]: JSON.stringify(update(readWyrmStudy(options[wyrmStudyId]))),
                   }))} />}
                 {dimensionalWaypoints.panel}
+                {activeSpellClassId === "witch" && coralFluidMagic && <p aria-label="Fluid Magic status">
+                  {additionalShamanSpells.some(({ id }) => id.startsWith(fluidMagicSpellPrefix)) ? "Prepare these Spirit Magic spells in ordinary Shaman slots." : "Fluid Magic requires Spirit Magic spells. This character has none available."}
+                </p>}
                 {crashingWavesFor(activeSpellClassId || characterClass.id) && <CrashingWaves
                   key={`${activeSpellClassId || characterClass.id}-${crashingCasts[activeSpellClassId || characterClass.id]?.sequence ?? 0}`}
                   cast={crashingCasts[activeSpellClassId || characterClass.id]} onAddEffect={addActiveEffect} />}

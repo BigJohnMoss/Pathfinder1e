@@ -5,6 +5,7 @@ export const coralFamiliarFeatureId = "witch-coral-witch-coral-familiar-ex-1";
 export const coralFamiliarDeadId = "witch-coral-familiar-dead";
 export const coralImmovabilityFeatureId = "witch-coral-witch-immovability-ex-8";
 export const coralImmovabilityEffectId = "witch-coral-immovability-active";
+export const coralWavesFeatureId = "witch-coral-witch-waves-spirit-hex-1";
 
 export function CoralFamiliarRecovery({ dead, wounded, onDeathChange, onRestore }: {
   dead: boolean;
