@@ -17,6 +17,7 @@
       "optionChoiceIds": ["patron-ancestors","patron-deception","patron-enchantment","patron-endurance","patron-moon","patron-occult","patron-portents","patron-stars","patron-transformation","patron-trickery","patron-vengeance","patron-water","patron-winter","patron-wisdom"]
     }
   ],
+  "optionGroupAugmentations": [{ "targetGroupId": "witch-hexes", "sourceGroupId": "witch-winter-hexes", "minimumFeatureLevel": 1 }],
   "spellListAdditions": { "ray-of-frost": 0 },
   "spellDescriptorExclusions": ["fire"],
   "spellModifierAdjustments": [
@@ -31,7 +32,7 @@
   ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Choose an eligible familiar and patron. Record Ray of Frost separately before preparing it, omit fire spells, apply Ice Magic save DCs, and track Cold Flesh resistance or immunity. Frostfoot, Frozen Caress, and Improved Familiar exceptions still use table resolution."
+    "Choose an eligible familiar and patron. Record Ray of Frost separately before preparing it, omit fire spells, apply Ice Magic save DCs, and track Cold Flesh resistance or immunity. Frostfoot tracks icy climbs and snow movement, and Frozen Caress adds cold damage to a touch spell. Improved Familiar exceptions still use table resolution."
   ],
   "replacements": [
     {

@@ -22,6 +22,7 @@ import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { useRitualSpellFailure } from "./ritual-hex";
 import { useDeafenedSpellFailure } from "./deafened-spell-failure";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
+import type { FrozenCaressCasting } from "./witch-winter-hexes";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -117,6 +118,7 @@ export function Spellbook({
   spellCastRestriction,
   spiritAnimalCasting,
   conduitSurge,
+  frozenCaress,
 }: {
   spells: Spell[];
   sourceBook?: {
@@ -180,6 +182,7 @@ export function Spellbook({
   spellCastRestriction?: (spell: Spell) => string | undefined;
   spiritAnimalCasting?: SpiritAnimalCasting;
   conduitSurge?: ConduitSpellcasting;
+  frozenCaress?: FrozenCaressCasting;
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
@@ -342,28 +345,33 @@ export function Spellbook({
   };
   const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false) => {
     deafenedFailure.clear();
+    const infused = !unmodified && frozenCaress?.appliesTo(spell);
+    const finish = (succeeds: boolean) => {
+      if (infused) frozenCaress?.resolve(spell, (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0), succeeds);
+      return succeeds;
+    };
     const traitBonus = unmodified ? 0 : spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = unmodified ? undefined : spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
     if (!unmodified) conduitSurge?.cast(spell, level, effectiveCasterLevel(spell, extraCasterLevel));
     if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + (unmodified ? 0 : conduitSurge?.casterLevelBonus ?? 0))) {
       setArcaneSpellFailureResult("");
-      return false;
+      return finish(false);
     }
     if (!ritualFailure.resolve(spell.name) || !deafenedFailure.resolve(spell)) {
       setArcaneSpellFailureResult("");
-      return false;
+      return finish(false);
     }
     if (arcaneSpellFailureChance <= 0 || !spell.components?.some((component) => component.split("/").includes("S"))) {
       setArcaneSpellFailureResult("");
       spiritAnimalCasting?.clearCharge();
-      return true;
+      return finish(true);
     }
     const roll = Math.floor(Math.random() * 100) + 1;
     const succeeds = roll > arcaneSpellFailureChance;
     setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${succeeds ? "spell cast" : "spell lost"}.`);
     if (succeeds) spiritAnimalCasting?.clearCharge();
-    return succeeds;
+    return finish(succeeds);
   };
   const shareSpell = (spell: Spell, level: number) => {
     if (!shareRules || !reservoir || !shareTarget.trim() || !canAttemptCast(spell)) return;
@@ -579,6 +587,8 @@ export function Spellbook({
       {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
       {grapple.controls}
       {conduitSurge?.feedback}
+      {frozenCaress?.panel}
+      {frozenCaress?.feedback}
       {ritualFailure.feedback}
       {deafenedFailure.feedback}
       {spellMastery && (

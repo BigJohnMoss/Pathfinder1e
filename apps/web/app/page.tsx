@@ -95,6 +95,7 @@ import { WitchHutHex } from "./witch-hut";
 import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
+import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
 import { BondedItemAvailability, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
@@ -4917,6 +4918,12 @@ export default function Home() {
     if (!conduitSurge || spellcastingTradition(entry) === "alchemy") return undefined;
     return entry.id === "witch" ? conduitSurge : { ...conduitSurge, panel: undefined };
   };
+  const frozenCaress = useFrozenCaress({
+    effects: activeEffects, onEffects: setActiveEffects, restriction: unconsciousFromNonlethal
+      ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction,
+  });
+  const frozenCaressFor = (entry: CharacterClass) => entry.id === "witch" && witchHexSelection.includes("witch-winter-frozen-caress")
+    ? frozenCaress : undefined;
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -4965,6 +4972,7 @@ export default function Home() {
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
+      frozenCaress={frozenCaressFor(characterClass)}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
       classId={characterClass.spellListClassId ?? characterClass.id}
@@ -5055,6 +5063,7 @@ export default function Home() {
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
+        frozenCaress={frozenCaressFor(secondaryCharacterClass)}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
         classId={secondaryCharacterClass.spellListClassId ?? secondaryCharacterClass.id}
@@ -5122,6 +5131,7 @@ export default function Home() {
         spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
+        frozenCaress={frozenCaressFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
           bondedObject: missingBondedObjectConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level,
             extraActiveClass.spellcasting?.ability ?? null) }}
@@ -7455,6 +7465,10 @@ export default function Home() {
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {activeTab === "actions" && <>{conduitSurge?.panel}{conduitSurge?.feedback}</>}
+              {witchHexSelection.includes("witch-winter-frostfoot") && <Frostfoot casterLevel={spellCasterLevel("witch", witchClassLevel)}
+                landSpeed={landSpeed.speed} effects={activeEffects} restriction={unconsciousFromNonlethal
+                  ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffects={setActiveEffects} />}
               {progression.features.some(({ id }) => id === "witch-rhetorician-debater-ex-1") && <Rhetorician
                 publicSpeakerBonus={Math.max(0, witchClassLevel + combat.abilityModifiers.intelligence)}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? combat.abilityModifiers.charisma}
