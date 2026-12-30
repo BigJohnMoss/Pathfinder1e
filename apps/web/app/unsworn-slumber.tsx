@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 export function SlumberHex({ caster, level, dc, effects, restriction, onEffectsChange }: {
   caster: "Shaman" | "Witch";
@@ -17,7 +17,7 @@ export function SlumberHex({ caster, level, dc, effects, restriction, onEffectsC
   const [immune, setImmune] = useState(false);
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const prefix = caster === "Shaman" ? "unsworn-slumber-" : "witch-slumber-";
   const dailyId = `${prefix}day-${key}`;

@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 type TrapRoll = "reflex" | "attack";
@@ -33,7 +33,7 @@ export function NoPlaceLikeHomeHex({ caster, level, abilityModifier, effects, re
   const [result, setResult] = useState("");
   const [trapResult, setTrapResult] = useState("");
   const name = recipient.trim().replace(/\s+/g, " ");
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const id = prefix(caster) + key;
   const lockId = lockPrefix + key;

@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { rollReincarnationForm } from "../../../packages/engine/src/reincarnation.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 const dailyPrefix = "witch-reincarnation-limit-";
 const recordPrefix = "witch-reincarnation-result-";
@@ -30,7 +30,7 @@ export function ForcedReincarnationHex({ level, intelligenceModifier, effects, r
   const [manualForm, setManualForm] = useState("");
   const [manualStats, setManualStats] = useState({ strength: "0", dexterity: "0", constitution: "0" });
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = scarredHexRange(effects, name, 30);
+  const maxRange = witchHexRange(effects, name, 30);
   const key = name.toLowerCase();
   const limitId = dailyPrefix + key;
   const recordId = recordPrefix + key;

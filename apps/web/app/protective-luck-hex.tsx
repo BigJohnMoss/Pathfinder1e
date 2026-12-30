@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 export const protectiveLuckPrefix = (caster: Caster) => `protective-luck-${caster.toLowerCase()}-`;
@@ -22,7 +22,7 @@ export function ProtectiveLuckHex({ caster, level, characterName, effects, restr
   const [acInput, setAcInput] = useState("10");
   const [result, setResult] = useState("");
   const name = cleanName(recipient);
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const targetKey = name.toLowerCase();
   const id = protectiveLuckPrefix(caster) + targetKey;
   const active = effects.filter(({ id: effectId }) => effectId.startsWith(protectiveLuckPrefix(caster)));

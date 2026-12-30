@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 export const agonyEffectPrefix = "witch-agony-afflicted-";
 
@@ -18,7 +18,7 @@ export function AgonyHex({ level, intelligenceModifier, effects, restriction, on
   const [immune, setImmune] = useState(false);
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = scarredHexRange(effects, name, 60);
+  const maxRange = witchHexRange(effects, name, 60);
   const key = name.toLowerCase();
   const id = agonyEffectPrefix + key;
   const dailyId = "witch-agony-cooldown-" + key;

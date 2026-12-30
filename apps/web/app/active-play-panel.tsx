@@ -18,6 +18,7 @@ import { shadowboundBlindId } from "./witch-specific-patron-panels";
 import { advanceEmpathicTreatment, isEmpathicTreatment } from "./witch-empathic-healing";
 import { isHerbalSuppression } from "./witch-herb-lore";
 import { isFrostfoot } from "./witch-winter-hexes";
+import { ghostwalkEffectId, isAshiftahBattleEffect } from "./witch-ashiftah-battle";
 import { consumeStoneWard, isStoneSpiritEffect, selfStoneWardId, stoneWardDr } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect } from "./witch-jinx-eating";
 import { advanceCovenantEffect, isCovenantEffect } from "./witch-watcher";
@@ -448,6 +449,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [customSides, setCustomSides] = useState(20);
   const [customModifier, setCustomModifier] = useState(0);
   const [baseTargetArmorClass, setTargetArmorClass] = useState(10);
+  const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
+  const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
+  useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
   const [evilEyeTargetKey, setEvilEyeTargetKey] = useState("");
   const eyeTargets = evilEyeArmorTargets(effects);
   const eyeTarget = eyeTargets.find(({ key }) => key === evilEyeTargetKey);
@@ -1511,6 +1515,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const rollAttack = (attack: EquipmentAttack, options: AttackOptions = {}) => {
     const { felineCharge, flurryStrike, defenseReaction } = options;
     if (concealedRewind || conditionActionRestriction || (!felineCharge && outOfMeleeReach(attack))) return;
+    if (ghostwalkActive) onEffectsChange((current) => current.filter(({ id }) => id !== ghostwalkEffectId));
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
       && !elementalFist.spentThisRound && elementalFist.remaining > 0
@@ -1522,7 +1527,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0) + useSpeakerRollBonus("attack");
+    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0)
+      + (ghostwalkActive && !opponentSeesGhostwalk ? 2 : 0) + useSpeakerRollBonus("attack");
     const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
     if (fortuneReady) return resolve(rollFortunateCheck(attackModifier));
     if (!defenseReaction && concealRewindRoll(`${attack.name} attack`, attackModifier, resolve)) return;
@@ -2292,11 +2298,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect))) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect))) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
-          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect)) return [];
+          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect)) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
             || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
@@ -2357,6 +2363,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {!chokehold && <button type="button" className="secondary-button" onClick={() => releaseGrapple()}>Release Joint Lock grapple</button>}
     </fieldset>}
     <section className="combat-attacks" aria-labelledby="combat-attacks-heading">
+      {ghostwalkActive && <div>
+        <label><input type="checkbox" checked={opponentSeesGhostwalk} onChange={(event) => setOpponentSeesGhostwalk(event.target.checked)} /> The opponent can see you during Ghostwalk</label>
+        {!opponentSeesGhostwalk && <small>Ghostwalk adds +2 to the attack. Use the opponent’s AC without Dexterity if it loses that bonus against an invisible attacker.</small>}
+      </div>}
       {eyeTargets.length > 0 && <div>
         <label>Evil Eye target for attacks<select value={eyeTarget?.key ?? ""} onChange={(event) => setEvilEyeTargetKey(event.target.value)}>
           <option value="">No Evil Eye penalty</option>

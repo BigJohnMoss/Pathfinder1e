@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 export const misfortuneEffectPrefix = (caster: Caster) => `misfortune-${caster.toLowerCase()}-`;
@@ -21,7 +21,7 @@ export function MisfortuneHex({ caster, level, abilityModifier, effects, restric
   const [checkModifier, setCheckModifier] = useState("0");
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const id = misfortuneEffectPrefix(caster) + key;
   const cooldown = cooldownPrefix + key;

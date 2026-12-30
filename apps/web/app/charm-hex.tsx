@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 const attitudes = ["Hostile", "Unfriendly", "Indifferent", "Friendly", "Helpful"];
@@ -24,7 +24,7 @@ export function CharmHex({ caster, level, abilityModifier, effects, restriction,
   const [immune, setImmune] = useState(false);
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const key = name.toLowerCase();
   const id = charmEffectPrefix(caster) + key;
   const cooldown = `charm-cooldown-${caster.toLowerCase()}-${key}`;

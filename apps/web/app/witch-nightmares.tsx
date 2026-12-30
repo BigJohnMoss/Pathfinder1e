@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 const prefix = "witch-nightmares-active-";
 const restPrefix = "witch-nightmares-rest-";
@@ -39,7 +39,7 @@ export function NightmaresHex({ level, intelligenceModifier, effects, restrictio
   const [link, setLink] = useState("0");
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = scarredHexRange(effects, name, 60);
+  const maxRange = witchHexRange(effects, name, 60);
   const id = prefix + name.toLowerCase();
   const feet = Number(distance);
   const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
