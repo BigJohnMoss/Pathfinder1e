@@ -56,6 +56,21 @@ test("Herb Witch keeps twelve patron themes and replaces the correct hexes", () 
   assert.deepEqual(spells.map(({ name }) => name), ["Bless"]);
 });
 
+test("Rhetorician keeps prepared familiar casting and replaces all nine patron spell grants", () => {
+  const witch = applyArchetype(characterClass("witch"), archetype("witch-rhetorician"), data.classes, data.spells);
+  const levels = [2, 4, 6, 8, 10, 12, 14, 16, 18];
+  assert.deepEqual(witch.bonusSpellReplacementClassLevels, levels);
+  assert.deepEqual(witch.spellGrants.map(({ spellId }) => spellId), [
+    "confusion-lesser", "detect-thoughts", "glibness", "sculpt-sound", "modify-memory", "symbol-of-persuasion",
+    "song-of-discord", "shout-greater", "weird",
+  ]);
+  assert.deepEqual(witch.spellGrants.map(({ minimumClassLevel }) => minimumClassLevel), levels);
+  assert.ok(witch.spellGrants.every(({ mode, spellLevel, minimumClassLevel }) => mode === "known" && spellLevel * 2 === minimumClassLevel));
+  assert.ok(witch.features.some(({ id }) => id === "witch-familiar-1"));
+  assert.ok(witch.features.some(({ id }) => id === "witch-spellcasting-1"));
+  assert.ok(witch.classSkills.includes("Perform"));
+});
+
 test("incomplete patron tables stay manual instead of hiding unavailable replacement spells", () => {
   for (const id of ["witch-dreamweaver", "witch-sea-witch"]) {
     const selected = archetype(id);

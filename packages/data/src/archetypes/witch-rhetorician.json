@@ -3,16 +3,32 @@
   "name": "Rhetorician",
   "classId": "witch",
   "summary": "Rhetoricians feel driven to engage in debate, learn as much as they can about their potential foes, and seek ways to use information and quick talking to handle problems before resorting to raw violence.",
-  "replacesText": "1st-level Hex; Spells",
-  "mechanicalCoverage": "partial",
+  "replacesText": "1st-level Hex; Patron Spells",
+  "modifiedFeatureIds": ["witch-patron-1"],
+  "featureOverrides": [
+    { "featureId": "witch-patron-1", "summary": "Choose a patron theme. Eldritch Glibness supplies your bonus spells." }
+  ],
+  "classSkillAdditions": ["Perform"],
+  "bonusSpellReplacementClassLevels": [2, 4, 6, 8, 10, 12, 14, 16, 18],
+  "spellGrants": [
+    { "spellId": "confusion-lesser", "spellLevel": 1, "minimumClassLevel": 2, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "detect-thoughts", "spellLevel": 2, "minimumClassLevel": 4, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "glibness", "spellLevel": 3, "minimumClassLevel": 6, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "sculpt-sound", "spellLevel": 4, "minimumClassLevel": 8, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "modify-memory", "spellLevel": 5, "minimumClassLevel": 10, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "symbol-of-persuasion", "spellLevel": 6, "minimumClassLevel": 12, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "song-of-discord", "spellLevel": 7, "minimumClassLevel": 14, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "shout-greater", "spellLevel": 8, "minimumClassLevel": 16, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" },
+    { "spellId": "weird", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-rhetorician-eldritch-glibness-2" }
+  ],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Eldritch Glibness adds the nine spells to the familiar at the published milestones. Debater resolves opposed Diplomacy checks, and Public Speaker calculates the listener’s adjusted Perception DC."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-hex-1",
-        "witch-spellcasting-1"
+        "witch-hex-1"
       ],
       "features": [
         {

@@ -9,6 +9,7 @@ import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
+import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
 import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers, normalizeSpellSlotUses, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
 import { normalizePreparedSpellsWithOpposition } from "../../../packages/engine/src/wizard-opposition-preparation.js";
@@ -155,8 +156,8 @@ export function ClassSpellbook({
   const excludedSpellIds = useMemo(() => new Set(characterClass.spellListExclusions ?? []), [characterClass.spellListExclusions]);
   const baseSpells = useMemo(() => casting ? mergeSpellLists(
     spellsAvailableToClass(spells, spellListClassId, maximumSpellLevel, characterClass.spellListAdditions, characterClass.spellListExclusions),
-    additionalBaseSpells ?? [],
-  ) : [], [additionalBaseSpells, casting, characterClass.spellListAdditions, characterClass.spellListExclusions, maximumSpellLevel, spellListClassId, spells]);
+    [...(additionalBaseSpells ?? []), ...spellsFromArchetypeGrants(spells, characterClass.spellGrants, characterClass.id, earnedClassLevel, maximumSpellLevel, "list")],
+  ) : [], [additionalBaseSpells, casting, characterClass.id, characterClass.spellGrants, characterClass.spellListAdditions, characterClass.spellListExclusions, earnedClassLevel, maximumSpellLevel, spellListClassId, spells]);
   const bloodline = selectedOption(characterClass.id, "sorcerer-bloodlines", "sorcerer-bloodline-1", selectedOptions);
   const mystery = selectedOption(characterClass.id, "oracle-mysteries", "oracle-mystery-1", selectedOptions);
   const wizardSchool = selectedOption(characterClass.id, "wizard-schools", "wizard-arcane-school-1", selectedOptions);
@@ -190,12 +191,14 @@ export function ClassSpellbook({
           : [];
     return [
       ...classGrants.filter((spell) => spell.levelByClass[characterClass.id] <= maximumSpellLevel),
+      ...spellsFromArchetypeGrants(spells, characterClass.spellGrants, characterClass.id, earnedClassLevel, maximumSpellLevel, "known",
+        activeEffects.map(({ name }) => name), Object.values(selectedOptions)),
       ...oracleBondedSpiritSpells(characterClass, earnedClassLevel, maximumSpellLevel, selectedOptions, spiritGuideSpirits, spells),
       ...spellsFromAdjustedChoices(spells, characterClass, earnedClassLevel, maximumSpellLevel, selectedOptions),
       ...hauntedCurseSpells(spells, hauntedSpellAdditions, characterClass.id, maximumSpellLevel),
       ...oracleCureInflictSpells(baseSpells, characterClass, selectedOptions),
     ];
-  }, [baseSpells, bloodline, casting, characterClass, classLevel, earnedClassLevel, hauntedSpellAdditions, maximumSpellLevel, mystery, selectedOptions, spells]);
+  }, [activeEffects, baseSpells, bloodline, casting, characterClass, classLevel, earnedClassLevel, hauntedSpellAdditions, maximumSpellLevel, mystery, selectedOptions, spells]);
   const allowedGrantedSpells = useMemo(() => grantedSpells.filter((spell) => !excludedSpellIds.has(spell.id)), [excludedSpellIds, grantedSpells]);
   const optionSpells = useMemo(() => spellOptions.flatMap((option) => {
     const spell = spells.find((candidate) => candidate.id === option.spellId);
