@@ -19,9 +19,9 @@
       "optionChoiceIds": ["shaman-spirit-hex-crystal-sight", "shaman-spirit-hex-lodestone", "shaman-spirit-hex-metal-curse", "shaman-spirit-hex-stone-stability", "shaman-spirit-hex-ward-of-stone"]
     }
   ],
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Prepared casting and normal hex progression continue with Mountain Beast Empathy at level 2. The familiar learns the nine replacement patron spells, the five Stone spirit hexes are available, and Stone Stability grants its grounded CMD bonus and level-based trip feats. Other Stone hex effects remain descriptive."
+    "Prepared casting and normal hex progression continue with Mountain Beast Empathy at level 2. The familiar learns the nine replacement patron spells. All five Stone spirit hexes have controls for daily Crystal Sight rounds, Lodestone saves and load penalties, Metal Curse weapon-specific AC, Stone Stability trip feats and grounded CMD, and Ward of Stone hit tracking and damage reduction."
   ],
   "replacements": [
     {

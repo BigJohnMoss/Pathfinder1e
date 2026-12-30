@@ -18,6 +18,7 @@ import { shadowboundBlindId } from "./witch-specific-patron-panels";
 import { advanceEmpathicTreatment, isEmpathicTreatment } from "./witch-empathic-healing";
 import { isHerbalSuppression } from "./witch-herb-lore";
 import { isFrostfoot } from "./witch-winter-hexes";
+import { consumeStoneWard, isStoneSpiritEffect, selfStoneWardId, stoneWardDr } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect } from "./witch-jinx-eating";
 import { advanceCovenantEffect, isCovenantEffect } from "./witch-watcher";
 import { conduitSurgeEffect } from "./witch-conduit-surge";
@@ -386,8 +387,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [continuousStabilizationDamage, setContinuousStabilizationDamage] = useState(false);
   const [adjustment, setAdjustment] = useState(1);
   const [damageFromAttack, setDamageFromAttack] = useState(true);
+  const [incomingMelee, setIncomingMelee] = useState(false);
+  const stoneWard = effects.find(({ id }) => id === selfStoneWardId);
   const [incomingDamageType, setIncomingDamageType] = useState<IncomingDamageType>("physical");
-  const hasTypedDamage = Boolean(ironBodyActive || energyResistances || energyImmunities.length || energyVulnerabilities.length || weaponDamageReduction);
+  const hasTypedDamage = Boolean(stoneWard || ironBodyActive || energyResistances || energyImmunities.length || energyVulnerabilities.length || weaponDamageReduction);
   const damageType = hasTypedDamage && (weaponDamageReduction || !isWeaponDamageType(incomingDamageType)) ? incomingDamageType : "physical";
   useEffect(() => {
     setIncomingDamageType((current) => !hasTypedDamage || (!weaponDamageReduction && isWeaponDamageType(current)) ? "physical" : current);
@@ -708,6 +711,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     ...effects.filter((effect) => effect.target === "damageReduction" && effect.id !== bonesOfStoneMagicId && effect.id !== bonesOfStoneChaoticId).map((effect) => effect.bonus));
   const bypassesWeaponDr = isWeaponDamageType(damageType) && weaponDamageReduction?.bypass.includes(damageType);
   const currentDamageReduction = Math.max(ordinaryDamageReduction, bypassesWeaponDr ? 0 : weaponDamageReduction?.value ?? 0);
+  const wardApplies = Boolean(stoneWard && incomingMelee);
+  const wardDamageReduction = wardApplies && !damageReductionBypass.adamantine ? stoneWardDr : 0;
+  const previewDr = Math.max(currentDamageReduction, damageFromAttack ? wardDamageReduction : 0);
   const resetRoundActions = (reserveSwift = false) => {
     setFullAttackTurn(undefined);
     setPreparedElementalFist(undefined);
@@ -893,7 +899,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       : ironBodyActive && (damageType === "fire" || damageType === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
     const vulnerableDamage = trackedEnergy && energyVulnerabilities.includes(trackedEnergy) ? Math.floor(damage * 1.5) : damage;
-    const applicableDr = fromAttack ? currentDamageReduction : ordinaryDamageReduction;
+    const applicableDr = fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction;
+    if (fromAttack && wardApplies) onEffectsChange((current) => consumeStoneWard(current, selfStoneWardId));
     const reducedDamage = Math.max(0, vulnerableDamage - (bypassPhysicalDr || damageBypassesDamageReduction || !physicalDamage ? 0 : applicableDr));
     const absorbed = Math.min(temporaryHitPoints, reducedDamage);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
@@ -924,7 +931,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         total: effect.retaliationDamage ?? 0,
         verdict: "The attack removed the barrier's last temporary hit point, triggering retaliation.",
       }));
-      onEffectsChange(effects.filter((effect) => !expiringEffects.some((expired) => expired.id === effect.id)));
+      onEffectsChange((current) => current.filter((effect) => !expiringEffects.some((expired) => expired.id === effect.id)));
     }
   };
   const heal = () => onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + adjustment), "healing");
@@ -2183,10 +2190,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </>}
       <button type="button" onClick={heal}>Heal {adjustment} HP</button>
       <button type="button" onClick={() => applyMagicalHealing(adjustment)}>Receive magical healing ({adjustment}{magicalHealingBonus ? ` + ${magicalHealingBonus} fate` : ""})</button>
-      <small>Damage reduction and energy resistance apply before temporary HP.{currentDamageReduction > 0 ? ` Current DR: ${currentDamageReduction}.` : ""}
+      <small>Damage reduction and energy resistance apply before temporary HP.{previewDr > 0 ? ` Current DR: ${previewDr}.` : ""}
         {currentRegeneration > 0 && " Regeneration restores HP on eligible rounds; it does not convert damage to nonlethal. Mark qualifying damage below to suppress it next round."}
       </small>
       <label className="attack-damage-toggle"><input aria-label="Damage came from an attack" type="checkbox" checked={damageFromAttack} onChange={event => setDamageFromAttack(event.target.checked)} />Damage came from an attack</label>
+      {stoneWard && damageFromAttack && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={incomingMelee} onChange={(event) => setIncomingMelee(event.target.checked)} /> Incoming attack is melee
+      </label>}
       {hasTypedDamage && <label>Incoming damage type
         <select value={damageType} onChange={(event) => setIncomingDamageType(event.target.value as IncomingDamageType)}>
           <option value="physical">Physical</option>
@@ -2196,8 +2206,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         </select>
       </label>}
       {ironBodyActive && <p className="hint">{ironBodySource} prevents drinking and playing wind instruments. You weigh ten times as much and sink in water. {ironBodySource === "Cabochon Form" ? "You are vulnerable to effects that harm crystalline creatures, including Shatter." : "You are vulnerable to special attacks against iron golems."}</p>}
-      {currentDamageReduction > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses damage reduction" type="checkbox" checked={damageBypassesDamageReduction} onChange={event => setDamageBypassesDamageReduction(event.target.checked)} />Damage bypasses damage reduction</label>}
-      {([["magic", magicBypassDr], ["chaotic", chaoticBypassDr], ["adamantine", adamantineBypassDr]] as const).filter(([, value]) => value > 0)
+      {previewDr > 0 && <label className="attack-damage-toggle"><input aria-label="Damage bypasses damage reduction" type="checkbox" checked={damageBypassesDamageReduction} onChange={event => setDamageBypassesDamageReduction(event.target.checked)} />Damage bypasses damage reduction</label>}
+      {([["magic", magicBypassDr], ["chaotic", chaoticBypassDr], ["adamantine", Math.max(adamantineBypassDr, wardApplies && damageFromAttack ? stoneWardDr : 0)]] as const).filter(([, value]) => value > 0)
         .map(([bypass]) => <label key={bypass} className="attack-damage-toggle"><input type="checkbox" checked={damageReductionBypass[bypass]}
           onChange={(event) => setDamageReductionBypass((current) => ({ ...current, [bypass]: event.target.checked }))} /> Incoming attack is {bypass === "magic" ? "magical" : bypass}</label>)}
       {currentRegeneration > 0 && <label className="attack-damage-toggle"><input type="checkbox" checked={damageBypassesRegeneration} onChange={event => setDamageBypassesRegeneration(event.target.checked)} />
@@ -2282,11 +2292,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect))) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect))) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
-          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect)) return [];
+          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect)) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
             || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
