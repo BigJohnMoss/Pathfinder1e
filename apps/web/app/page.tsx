@@ -97,7 +97,7 @@ import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
 import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
 import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
-import { BondedItemAvailability, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
+import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
 import { Rhetorician } from "./witch-rhetorician";
@@ -4603,6 +4603,7 @@ export default function Home() {
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
+      if (hasWitchBondedItem) setSelectedOptions(repairWitchBondedItem);
       if (hasHerbLore) setSelectedOptions((current) => {
         const { away } = remedyInventory(current, herbalRemedyCapacity);
         return storeRemedyInventory(current, { away, held: herbalRemedyCapacity - away });
@@ -7853,7 +7854,8 @@ export default function Home() {
                   onChange={changeSpeakerContemplationTime} completed={speakerContemplationComplete}
                   onCompletionChange={(completed) => setCompletedSpeakerContemplationTime(completed ? speakerContemplationTime : "")} />}
                 {activeSpellClassId === "shaman" && unswornPreparation}
-                {activeSpellClassId === "witch" && hasWitchBondedItem && <BondedItemAvailability choices={selectedOptions} onChoices={setSelectedOptions} />}
+                {activeSpellClassId === "witch" && hasWitchBondedItem && <BondedItemAvailability choices={selectedOptions}
+                  witchLevel={witchClassLevel} coins={coins} onCoins={setCoins} onChoices={setSelectedOptions} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id

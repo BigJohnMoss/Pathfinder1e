@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+
+test("Bonded Witch repairs the item in preparation and replaces it after the week and ritual payment", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("witch");
+  await combo("Ancestry").selectOption("half-elf");
+  await combo("Archetype").selectOption("witch-bonded-witch");
+  await page.getByLabel("Intelligence base score").fill("14");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("2");
+  await tab("Features");
+  await combo("Bonded Item level 1").selectOption("witch-bonded-ring");
+  await tab("Storage");
+  await page.getByLabel("GP", { exact: true }).fill("600");
+  await tab("Spells");
+  const bond = page.getByRole("region", { name: "Witch Bonded Item", exact: true });
+  await bond.getByText("Damage or loss", { exact: true }).click();
+  await bond.getByLabel("Damage to the bonded item").fill("3");
+  await button("Record bonded item damage").click();
+  await expect(bond.getByLabel("Bonded item damage")).toHaveText("3 damage");
+  await button("Refresh day").click();
+  await expect(bond.getByLabel("Bonded item damage")).toHaveText("0 damage");
+  await button("Mark bonded item lost").click();
+  await expect(button("Refresh day")).toBeDisabled();
+  await expect(bond.getByLabel("Bond replacement wait")).toContainText("7 days");
+  await button("Record a day since bond item loss").click();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Spells");
+  await expect(bond.getByLabel("Bond replacement wait")).toContainText("6 days");
+  for (let day = 0; day < 6; day++) await button("Record a day since bond item loss").click();
+  await bond.getByLabel("Masterwork replacement item cost (gp)").fill("300");
+  await expect(button("Complete replacement (700 gp)")).toBeDisabled();
+  await bond.getByLabel("Masterwork replacement item cost (gp)").fill("100");
+  await button("Complete replacement (500 gp)").click();
+  await expect(bond.getByLabel("The bonded ring is worn")).toBeChecked();
+  await expect(button("Cast Shield from bonded ring")).toBeEnabled();
+  await tab("Storage");
+  await expect(page.getByLabel("GP", { exact: true })).toHaveValue("100");
+});
