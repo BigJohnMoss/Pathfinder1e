@@ -126,6 +126,7 @@ export function Spellbook({
   dimensionalAugmentation,
   onDimensionalTravel,
   crashingWaves,
+  familiarDivination,
   frozenCaress,
   jinxCasting,
 }: {
@@ -195,6 +196,7 @@ export function Spellbook({
   dimensionalAugmentation?: DimensionalAugmentationResource;
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
+  familiarDivination?: boolean;
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
 }) {
@@ -224,6 +226,8 @@ export function Spellbook({
   const deafenedFailure = useDeafenedSpellFailure(deafened && !silentCasting && !["alchemist", "investigator"].includes(classId));
   const [augmentNextSpell, setAugmentNextSpell] = useState(false);
   const [augmentationResult, setAugmentationResult] = useState("");
+  const [sendDivination, setSendDivination] = useState(false);
+  const [familiarDivinationResult, setFamiliarDivinationResult] = useState("");
   const augmentationMaximum = dimensionalAugmentation?.maximum ?? 0;
   const augmentationRemaining = Math.max(0, augmentationMaximum - (dimensionalAugmentation?.used ?? 0));
   const augmentationReady = augmentNextSpell && augmentationRemaining > 0;
@@ -379,9 +383,14 @@ export function Spellbook({
       setAugmentNextSpell(false);
     }
     const infused = !unmodified && frozenCaress?.appliesTo(spell);
+    const routed = !unmodified && familiarDivination && sendDivination && spellHasSchool(spell, "divination");
+    if (routed) setSendDivination(false);
     const finish = (succeeds: boolean) => {
       if (augmented) setAugmentationResult(`${spell.name} ${succeeds ? "cast" : "lost"} at caster level ${effectiveCasterLevel(spell, extraCasterLevel)}. Casting time: ${spell.castingTime}.`);
       if (infused) frozenCaress?.resolve(spell, (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0), succeeds);
+      if (routed) setFamiliarDivinationResult(succeeds
+        ? `${spell.name} originates at your familiar’s location for range and area. You receive its results.`
+        : `${spell.name} was lost before your familiar could serve as its origin.`);
       if (succeeds) {
         const resolvedCasterLevel = unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel);
         onDimensionalTravel?.(spell, resolvedCasterLevel);
@@ -625,6 +634,13 @@ export function Spellbook({
       {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
       {grapple.controls}
       {conduitSurge?.feedback}
+      {familiarDivination !== undefined && <fieldset className="archetype-spell-controls">
+        <legend>Infiltrating Vessel</legend>
+        <label><input type="checkbox" checked={familiarDivination && sendDivination} disabled={!familiarDivination}
+          onChange={(event) => { setSendDivination(event.target.checked); setFamiliarDivinationResult(""); }} /> Cast the next divination through your familiar</label>
+        {!familiarDivination && <p>Select your Witch familiar to use Infiltrating Vessel.</p>}
+        {familiarDivinationResult && <output aria-label="Infiltrating Vessel result" aria-live="polite">{familiarDivinationResult}</output>}
+      </fieldset>}
       {dimensionalAugmentation && <fieldset className="archetype-spell-controls">
         <legend>Dimensional Augmentation</legend>
         <output aria-label="Dimensional Augmentation uses">{augmentationRemaining} of {augmentationMaximum} uses remaining</output>

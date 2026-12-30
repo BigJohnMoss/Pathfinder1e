@@ -101,6 +101,7 @@ export function ClassSpellbook({
   dimensionalAugmentation,
   onDimensionalTravel,
   crashingWaves,
+  familiarDivination,
   frozenCaress,
   jinxCasting,
   touchSpellCasting,
@@ -144,6 +145,7 @@ export function ClassSpellbook({
   dimensionalAugmentation?: ComponentProps<typeof Spellbook>["dimensionalAugmentation"];
   onDimensionalTravel?: ComponentProps<typeof Spellbook>["onDimensionalTravel"];
   crashingWaves?: ComponentProps<typeof Spellbook>["crashingWaves"];
+  familiarDivination?: ComponentProps<typeof Spellbook>["familiarDivination"];
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
   grappleCasting?: { condition: GrappleCondition; bonus: number; bondedObject?: GrappleCastingRules["bondedObject"] };
@@ -327,6 +329,7 @@ export function ClassSpellbook({
     dimensionalAugmentation={dimensionalAugmentation}
     onDimensionalTravel={onDimensionalTravel}
     crashingWaves={crashingWaves}
+    familiarDivination={familiarDivination}
     touchSpellCasting={touchSpellCasting}
     frozenCaress={frozenCaress}
     jinxCasting={jinxCasting}
