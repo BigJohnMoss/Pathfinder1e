@@ -2,9 +2,10 @@
   "id": "mnemonic-enhancer",
   "school": "transmutation",
   "name": "Mnemonic Enhancer",
+  "explicitClassLevels": true,
+  "description": "Choose to prepare three additional spell levels or regain a spell of 3rd level or lower cast in the preceding round. Count each additional cantrip as half a spell level. Extra or retained spells fade after 24 hours if unused.",
   "levelByClass": {
-    "wizard": 4,
-    "arcanist": 4
+    "wizard": 4
   },
   "components": [
     "V",

@@ -3,9 +3,9 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 const expectedCounts = {
-  alchemist: 395, arcanist: 1897, bloodrager: 323, hunter: 767,
-  inquisitor: 615, investigator: 391, magus: 469, medium: 375,
-  mesmerist: 551, occultist: 663, oracle: 1029, psychic: 1093,
+  alchemist: 396, arcanist: 1897, bloodrager: 324, hunter: 769,
+  inquisitor: 616, investigator: 392, magus: 470, medium: 376,
+  mesmerist: 551, occultist: 663, oracle: 1029, psychic: 1094,
   shaman: 645, skald: 821, spiritualist: 402, summoner: 409,
   warpriest: 892, witch: 1159
 };

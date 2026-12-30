@@ -2,6 +2,8 @@
   "id": "arboreal-hammer",
   "school": "transmutation",
   "name": "Arboreal Hammer",
+  "explicitClassLevels": true,
+  "description": "The animated branch makes one slam each round. Its Strength is 10 + your caster level. Its attack uses your caster level, its Strength modifier, and its size modifier. A Huge tree deals 2d6, a Gargantuan tree deals 3d6, and a Colossal tree deals 4d6, plus one and a half times the branch’s Strength modifier. A Gargantuan tree requires caster level 11 and a Colossal tree requires 16.",
   "levelByClass": {
     "druid": 4,
     "hunter": 4

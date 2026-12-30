@@ -70,9 +70,9 @@ const spells=sourceSpells.map(sourceSpell=>{
   // Arcanists prepare directly from the Sorcerer/Wizard spell list.  AoN's
   // class-search export contains only spells tagged separately for Arcanist,
   // so treating that export as the whole list silently drops shared staples.
-  const levelByClass=withClassOverlays.wizard===undefined
-    ? withClassOverlays
-    : {...withClassOverlays,arcanist:withClassOverlays.wizard};
+  const levelByClass=spell.explicitClassLevels ? spell.levelByClass
+    : withClassOverlays.wizard===undefined ? withClassOverlays
+      : {...withClassOverlays,arcanist:withClassOverlays.wizard};
   const mappedSchools=schoolsByName[normalizeName(spell.name)];
   const schools=spell.schools??(Array.isArray(mappedSchools)?mappedSchools:undefined);
   const school=spell.school??(schools?"multiple":typeof mappedSchools==="string"?mappedSchools:undefined);

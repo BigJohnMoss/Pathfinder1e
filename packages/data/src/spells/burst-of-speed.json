@@ -2,9 +2,16 @@
   "id": "burst-of-speed",
   "school": "transmutation",
   "name": "Burst of Speed",
+  "explicitClassLevels": true,
+  "description": "Until the end of the turn, increase speed by 20 feet, or by 10 feet in medium or heavy armor. Your movement does not provoke attacks of opportunity and can pass through larger creatures’ spaces. You must still end your move in an unoccupied space.",
   "levelByClass": {
     "alchemist": 3,
     "antipaladin": 3,
+    "bloodrager": 3,
+    "hunter": 3,
+    "investigator": 3,
+    "medium": 3,
+    "psychic": 3,
     "magus": 3,
     "inquisitor": 3,
     "paladin": 3,
@@ -20,7 +27,7 @@
   "summary": "Increase speed by 20 ft. or 10 ft. in medium or heavy armor. Your movement avoids attacks of opportunity and can pass through larger creatures.",
   "source": {
     "title": "Ultimate Combat",
-    "page": 223,
-    "url": "https://legacy.aonprd.com/ultimateCombat/spells/burstOfSpeed.html"
+    "page": 225,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Burst%20of%20Speed"
   }
 }
