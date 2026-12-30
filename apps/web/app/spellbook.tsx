@@ -167,6 +167,7 @@ export function Spellbook({
     objectName?: string;
     accepts?: (spell: Spell, level: number) => boolean;
     itemSpells?: { spell: Spell; level: number }[];
+    unmodified?: boolean;
   };
   preparationBlockReason?: string;
   refreshDayBlocked?: boolean;
@@ -484,7 +485,7 @@ export function Spellbook({
       || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
     setBondedObjectCastResult("");
     bondedObjectCastResource.onUsedChange(bondedObjectCastResource.used + 1);
-    if (!resolveSpellCasting(spell, level, 0, Boolean(bondedObjectCastResource.itemSpells))) return;
+    if (!resolveSpellCasting(spell, level, 0, Boolean(bondedObjectCastResource.unmodified || bondedObjectCastResource.itemSpells))) return;
     setBondedObjectCastResult(`Cast ${spell.name} from the ${bondedObjectCastResource.objectName ?? "bonded blade"} without preparing it or consuming a spell slot.`);
   };
   const useFastHealing = () => {

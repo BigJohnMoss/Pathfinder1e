@@ -2,10 +2,12 @@ import { seasonWitchFeatureId, seasonWitchHexIds } from "./season-witch.js";
 import { applySpecificPatron, specificPatronForChoices, specificPatronKey, specificPatronAlignmentKey, specificPatronBrokenKey,
   specificPatronMetalArmorKey, infernalPreparationKey, witchMaySelectSpecificPatron } from "./witch-specific-patrons.js";
 
+export const wyrmPatronFeatureId = "witch-wyrm-witch-draconic-patronage-1";
+
 export function witchPatronFromChoices(patrons, choices) {
   const season = choices[seasonWitchFeatureId];
   const seasonal = seasonWitchHexIds(season).length > 0;
-  const patronId = seasonal ? season.replace("witch-season-", "patron-") : choices["witch-patron-1"];
+  const patronId = seasonal ? season.replace("witch-season-", "patron-") : choices[wyrmPatronFeatureId] ?? choices["witch-patron-1"];
   return applySpecificPatron(patrons.find(({ id }) => id === patronId), seasonal ? undefined : specificPatronForChoices(choices));
 }
 
@@ -15,17 +17,21 @@ export function normalizeWitchPatronChoice(witch, choices) {
   const familiar = choices["witch-familiar-1"];
   const allowedFamiliars = witch?.features.find(({ id }) => id === "witch-familiar-1")?.optionChoiceIds;
   const incompatibleFamiliar = Boolean(allowedFamiliars?.length && familiar && !allowedFamiliars.includes(familiar));
-  const incompatibleTheme = Boolean(allowed?.length && patron && !allowed.includes(patron));
+  const hasWyrmPatron = witch?.features.some(({ id }) => id === wyrmPatronFeatureId);
+  const incompatibleTheme = Boolean(patron && (hasWyrmPatron || (allowed?.length && !allowed.includes(patron))));
+  const draconicTheme = choices[wyrmPatronFeatureId];
+  const incompatibleWyrmTheme = Boolean(draconicTheme && (!hasWyrmPatron || !draconicTheme.startsWith("patron-wyrm-")));
   const incompatibleSpecific = Boolean(choices[specificPatronKey] && (incompatibleTheme
     || !witchMaySelectSpecificPatron(witch) || !specificPatronForChoices(choices)));
   const grantedHex = incompatibleSpecific ? undefined : specificPatronForChoices(choices)?.hexId;
   const herbWitchCauldron = witch?.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
   const duplicates = witch?.features.filter(({ id, optionGroupId }) => optionGroupId === "witch-hexes"
     && ((grantedHex && choices[id] === grantedHex) || (herbWitchCauldron && choices[id] === "hex-cauldron"))) ?? [];
-  if (!incompatibleTheme && !incompatibleFamiliar && !incompatibleSpecific && !duplicates.length) return choices;
+  if (!incompatibleTheme && !incompatibleWyrmTheme && !incompatibleFamiliar && !incompatibleSpecific && !duplicates.length) return choices;
   const next = { ...choices };
   for (const { id } of duplicates) delete next[id];
   if (incompatibleTheme) delete next["witch-patron-1"];
+  if (incompatibleWyrmTheme) delete next[wyrmPatronFeatureId];
   if (incompatibleFamiliar) delete next["witch-familiar-1"];
   if (incompatibleSpecific) {
     for (const key of [specificPatronKey, specificPatronAlignmentKey, specificPatronBrokenKey, specificPatronMetalArmorKey, infernalPreparationKey]) delete next[key];
