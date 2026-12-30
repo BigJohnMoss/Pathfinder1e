@@ -7,6 +7,7 @@ import { SpellDetails } from "./spell-details";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { useRitualSpellFailure } from "./ritual-hex";
 import { useDeafenedSpellFailure } from "./deafened-spell-failure";
+import type { ConduitSpellcasting } from "./witch-conduit-surge";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -18,7 +19,7 @@ type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -47,6 +48,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   spellCastRestriction?: (spell: Spell) => string | undefined;
   onAddEffect?: (effect: ActiveEffect) => void;
   spiritAnimalCasting?: SpiritAnimalCasting;
+  conduitSurge?: ConduitSpellcasting;
 }) {
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState(String(maximumSpellLevel));
@@ -88,7 +90,10 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     if (level > 0) onSlotUsesChange({ ...slotUses, [level]: (slotUses[level] ?? 0) + 1 });
     const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = spellArchetypeBonuses[spell.id];
-    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + bonus)) {
+    const casterLevelAdjustment = traitBonus + (archetypeBonus?.casterLevel ?? 0) + bonus + (conduitSurge?.casterLevelBonus ?? 0);
+    const effectiveCasterLevel = (casterLevel ?? 0) + casterLevelAdjustment;
+    conduitSurge?.cast(spell, level, effectiveCasterLevel);
+    if (!grapple.resolve(spell, level, casterLevelAdjustment + (archetypeBonus?.concentration ?? 0))) {
       setArcaneSpellFailureResult("");
       return;
     }
@@ -103,7 +108,6 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     } else setArcaneSpellFailureResult("");
     spiritAnimalCasting?.clearCharge();
     if (chargeSpiritAnimal) {
-      const effectiveCasterLevel = (casterLevel ?? 0) + traitBonus + (archetypeBonus?.casterLevel ?? 0) + bonus;
       spiritAnimalCasting?.holdCharge?.(spell, effectiveCasterLevel, spellDcs[level] + (archetypeBonus?.saveDc ?? 0));
     }
     if (effect) onAddEffect?.(effect);
@@ -117,6 +121,8 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     {arcaneSpellFailureChance > 0 && <p role="status"><strong>Equipped arcane spell failure:</strong> {arcaneSpellFailureChance}% for spells with somatic components.</p>}
     {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
     {grapple.controls}
+    {conduitSurge?.panel}
+    {conduitSurge?.feedback}
     {ritualFailure.feedback}
     {deafenedFailure.feedback}
     {!fixedSpellListTitle && <><p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>
@@ -137,7 +143,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           const full = knownCount(level) >= limitFor(level);
           const canCast = (level === 0 || remainingSlots(level) > 0) && canAttemptCast(spell);
           const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id];
-          const effectiveCasterLevel = (casterLevel ?? 0) + (traitBonus?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0);
+          const effectiveCasterLevel = (casterLevel ?? 0) + (traitBonus?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + (conduitSurge?.casterLevelBonus ?? 0);
           const effect = onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel);
           return <article key={spell.id}>
             <div><strong>{spell.name}</strong><small>level {level} · {spellSavingThrowDcText(spellDcs[level], spellArchetypeBonuses[spell.id])} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
