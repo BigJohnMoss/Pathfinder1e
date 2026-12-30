@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { Symbiosis, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisSenses } from "./witch-synergist";
 import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
 import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
 import { RiverStride, floodWalkerArchetype, riverStrideFeatureId, startRiverStrideTurn } from "./witch-flood-walker";
@@ -1815,6 +1816,14 @@ export default function Home() {
   const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
+  const hasSymbiosis = progression.features.some(({ id }) => id === symbiosisFeatureId);
+  const symbiosisFamiliar = hasSymbiosis && !witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined;
+  const storedSymbiosis = selectedOptions[symbiosisFamiliarKey];
+  const meldedFamiliar = Boolean(symbiosisFamiliar && storedSymbiosis === symbiosisFamiliar);
+  useEffect(() => {
+    if (!storedSymbiosis || meldedFamiliar || (hasSelectedArchetype && !archetypeCatalogueLoaded)) return;
+    setSelectedOptions((options) => ({ ...options, [symbiosisFamiliarKey]: "" }));
+  }, [archetypeCatalogueLoaded, hasSelectedArchetype, meldedFamiliar, storedSymbiosis]);
   const hasRiverStride = progression.features.some(({ id }) => id === riverStrideFeatureId);
   const riverStrideFamiliar = Boolean(selectedOptions["witch-familiar-1"]);
   const hasCityRapport = progression.features.some(({ id }) => id === alleyCityFeatureId);
@@ -6707,6 +6716,7 @@ export default function Home() {
     })) : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
     ...oracleCurse.senses,
+    ...(meldedFamiliar && symbiosisFamiliar ? symbiosisSenses(symbiosisFamiliar) : []),
     ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
     ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
     ...(animistSpiritWorld ? [{ sense: "ethereal-sight", label: "See nearby ethereal creatures", operation: "grant" as const, source: "Contact with the Spirit World" }] : []),
@@ -7661,6 +7671,9 @@ export default function Home() {
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               {progression.features.some(({ id }) => id === gaspingBreathFeatureId) && <GaspingBreathAura
                 level={witchClassLevel} options={selectedOptions} onOptions={setSelectedOptions} />}
+              {hasSymbiosis && <Symbiosis familiarAvailable={Boolean(symbiosisFamiliar)} melded={meldedFamiliar}
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onMeld={(melded) => setSelectedOptions((options) => ({ ...options, [symbiosisFamiliarKey]: melded ? symbiosisFamiliar ?? "" : "" }))} />}
               {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
@@ -8437,6 +8450,7 @@ export default function Home() {
               <CompanionManager
                 companions={companionDescriptors}
                 states={companions}
+                meldedWitchFamiliar={meldedFamiliar}
                 masterHitPoints={combat.averageHitPoints}
                 onChange={setCompanions}
                 coralFamiliar={hasCoralFamiliar ? {

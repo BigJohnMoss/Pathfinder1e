@@ -6,7 +6,7 @@
   "replacesText": "1st, 8th, and 14th-level Hexes",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Meld or unmeld with the selected familiar and gain its darkvision or low-light vision. The familiar’s HP stays unchanged and cannot be adjusted while melded. Higher-level beast shape abilities and natural attacks use table resolution."
   ],
   "replacements": [
     {
