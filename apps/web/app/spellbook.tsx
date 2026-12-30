@@ -27,6 +27,7 @@ import type { JinxCasting } from "./witch-jinx-eating";
 
 import type { TouchSpellCasting } from "./spirit-animal-casting";
 import { augmentDimensionalSpell, type DimensionalAugmentationResource } from "./dimensional-augmentation";
+import type { DimensionalTravel } from "./dimensional-waypoints";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -121,6 +122,7 @@ export function Spellbook({
   touchSpellCasting,
   conduitSurge,
   dimensionalAugmentation,
+  onDimensionalTravel,
   frozenCaress,
   jinxCasting,
 }: {
@@ -188,6 +190,7 @@ export function Spellbook({
   touchSpellCasting?: TouchSpellCasting;
   conduitSurge?: ConduitSpellcasting;
   dimensionalAugmentation?: DimensionalAugmentationResource;
+  onDimensionalTravel?: DimensionalTravel;
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
 }) {
@@ -375,6 +378,7 @@ export function Spellbook({
     const finish = (succeeds: boolean) => {
       if (augmented) setAugmentationResult(`${spell.name} ${succeeds ? "cast" : "lost"} at caster level ${effectiveCasterLevel(spell, extraCasterLevel)}. Casting time: ${spell.castingTime}.`);
       if (infused) frozenCaress?.resolve(spell, (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0), succeeds);
+      if (succeeds) onDimensionalTravel?.(spell, unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel));
       return succeeds;
     };
     const traitBonus = unmodified ? 0 : spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;

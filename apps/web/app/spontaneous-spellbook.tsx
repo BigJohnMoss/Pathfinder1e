@@ -10,6 +10,7 @@ import { useDeafenedSpellFailure } from "./deafened-spell-failure";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
 
 import type { TouchSpellCasting, TouchSpellDelivery } from "./spirit-animal-casting";
+import type { DimensionalTravel } from "./dimensional-waypoints";
 
 type Spell = CharacterSpell;
 type Slot = { level: number; base: number; bonus: number; count: number };
@@ -19,7 +20,7 @@ type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -49,6 +50,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   onAddEffect?: (effect: ActiveEffect) => void;
   touchSpellCasting?: TouchSpellCasting;
   conduitSurge?: ConduitSpellcasting;
+  onDimensionalTravel?: DimensionalTravel;
 }) {
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState(String(maximumSpellLevel));
@@ -109,6 +111,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     touchSpellCasting?.clearCharge();
     delivery?.holdCharge(spell, effectiveCasterLevel, (spellDcs[level] ?? 10) + (archetypeBonus?.saveDc ?? 0));
     if (effect) onAddEffect?.(effect);
+    onDimensionalTravel?.(spell, effectiveCasterLevel);
   };
 
   return <section className="spell-panel" aria-label={fixedSpellListTitle}>

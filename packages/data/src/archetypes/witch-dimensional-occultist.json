@@ -20,9 +20,9 @@
     { "resourceId": "dimensionalAugmentation", "label": "Dimensional Augmentation", "unit": "use", "operation": "replace",
       "base": 0, "minimumLevel": 2, "levelDivisor": 2, "dedicatedAction": true, "refreshCadence": "day" }
   ],
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "The Dimensions patron adds all nine published spells to the familiar. The 2nd-, 8th-, and 12th-level hexes are replaced by Dimensional Augmentation, Commune with Familiar, and Dimensional Waypoints. Dimensional Augmentation spends a daily use, adds components and casting time, and increases caster level. Commune with Familiar resolves the weekly contact check, backlash, and the GM’s answer categories. Dimensional Waypoints use table resolution."
+    "The Dimensions patron adds all nine published spells to the familiar. The 2nd-, 8th-, and 12th-level hexes are replaced by Dimensional Augmentation, Commune with Familiar, and Dimensional Waypoints. Dimensional Augmentation spends a daily use, adds components and casting time, and increases caster level. Commune with Familiar resolves the weekly contact check, backlash, and the GM’s answer categories. Dimensional Waypoints track inscription time, the level-based equation limit, and precise arrival. The player supplies the destination, distance, and whether the route is clear."
   ],
   "replacements": [
     {
