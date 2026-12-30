@@ -105,14 +105,15 @@ export function spiritMagicSpellList(spiritOptions, selectedIds, maximumSpellLev
   return [...spiritSpells.values()];
 }
 
+export const fluidMagicHexId = "shaman-spirit-hex-fluid-magic";
 export const fluidMagicSpellPrefix = "fluid-magic-";
 export const grimoireSpellPrefix = "occult-grimoire-";
 export const occultGrimoireFeatureId = "shaman-true-silvered-throne-occult-grimoire-ex-1";
 
-export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
+export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells, grantedFluidMagic = false) {
   if (shaman?.id !== "shaman") return [];
   const spirits = shamanSpirits(shaman, classLevel, selectedOptions);
-  const fluidMagic = { id: "shaman-spirit-hex-fluid-magic", shamanHexSpiritIds: ["shaman-spirit-waves"] };
+  const fluidMagic = { id: fluidMagicHexId, shamanHexSpiritIds: ["shaman-spirit-waves"] };
   const hasHex = shaman.features.some((feature) =>
     feature.optionGroupId === "shaman-hexes" && feature.level <= classLevel &&
     selectedOptions[feature.id] === fluidMagic.id &&
@@ -120,13 +121,13 @@ export function shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, se
   );
   const minorHex = (spirits.wandering === "shaman-spirit-waves" || spirits.wanderingSecond === "shaman-spirit-waves") &&
     unswornMinorHexSlots(shaman, classLevel).some(({ id }) => selectedOptions[id] === fluidMagic.id);
-  if (!hasHex && !minorHex) return [];
+  if (!grantedFluidMagic && !hasHex && !minorHex) return [];
   return (shamanSpiritMagic(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells)?.spells ?? [])
     .map((spell) => ({ ...spell, id: fluidMagicSpellPrefix + spell.id, name: `${spell.name} (Fluid Magic)` }));
 }
 
-export function shamanAdditionalPreparedSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells) {
-  const fluidMagic = shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells);
+export function shamanAdditionalPreparedSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells, grantedFluidMagic = false) {
+  const fluidMagic = shamanFluidMagicSpells(shaman, classLevel, maximumSpellLevel, selectedOptions, spiritOptions, spells, grantedFluidMagic);
   if (!shaman?.features.some(({ id, level }) => id === occultGrimoireFeatureId && level <= classLevel))
     return fluidMagic;
   const { primary } = shamanSpirits(shaman, classLevel, selectedOptions);

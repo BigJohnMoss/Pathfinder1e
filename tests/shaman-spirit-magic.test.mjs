@@ -46,6 +46,15 @@ test("Verdant Magic replaces only Grasping Vine's primary list", () => {
     ["barkskin", "burning-hands", "entangle", "resist-energy"]);
 });
 
+test("A separate grant of Fluid Magic still requires active Spirit Magic spells", () => {
+  const options = { "shaman-spirit-1": "shaman-spirit-flame" };
+  const expected = shamanFluidMagicSpells(shaman, 1, 1, options, spirits, data.spells, true);
+  assert.deepEqual(expected.map(({ baseSpellId }) => baseSpellId), ["burning-hands"]);
+  assert.deepEqual(shamanFluidMagicSpells(draconic, 1, 1, options, spirits, data.spells, true), []);
+  const witch = data.classes.find(({ id }) => id === "witch");
+  assert.deepEqual(shamanFluidMagicSpells(witch, 1, 1, options, spirits, data.spells, true), []);
+});
+
 test("Fluid Magic prepares active spirit spells at their spirit levels only while the hex is active", () => {
   const choices = {
     "shaman-spirit-1": "shaman-spirit-waves",
