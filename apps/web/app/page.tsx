@@ -45,7 +45,8 @@ import { PlanarTravel, animistAstralProjectionResourceId, animistEtherealnessRes
 import { LuckFortune, LuckMisfortune, TweakTheOdds } from "./serendipity-hex-controls";
 import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
-import { BuoyancyControl, DeepBeckoningChill, DeepHeart } from "./deep-shaman-controls";
+import { BuoyancyControl, BeckoningChill, DeepHeart } from "./deep-shaman-controls";
+import { MistShroud, mistShroudConcealment, selfMistShroudId } from "./waves-mist-shroud";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, spellStoringIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone, type SpellStoringIounStone } from "./ioun-stones";
 import { IounAbsorption } from "./ioun-absorption";
@@ -1791,6 +1792,7 @@ export default function Home() {
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
   const hasCoralFamiliar = progression.features.some(({ id }) => id === coralFamiliarFeatureId);
+  const hasCoralWavesHexes = progression.features.some(({ id }) => id === "witch-coral-witch-waves-spirit-hex-1");
   const hasCoralImmovability = progression.features.some(({ id }) => id === coralImmovabilityFeatureId);
   const coralImmovability = hasCoralImmovability && activeEffects.some(({ id }) => id === coralImmovabilityEffectId);
   const hasFogOfWar = progression.features.some(({ id }) => id === fogOfWarFeatureId);
@@ -1828,6 +1830,11 @@ export default function Home() {
     [mountainWitchHexes, witchHexSelection, witchClassLevel]);
   const stoneStabilityActive = shamanPassives.stoneStability || guidePassives.stoneStability || mountainPassives.stoneStability;
   const witchCoven = witchHexSelection.includes("hex-coven");
+  const wavesHexSources = [
+    { caster: "Shaman", level: shamanClassLevel, deep: deepShaman, hexes: [...normalShamanHexIds, activeRitualHexId] },
+    { caster: "Oracle", level: oracleClassLevel, deep: false, hexes: [guideHex] },
+    { caster: "Witch", level: witchClassLevel, deep: false, hexes: hasCoralWavesHexes ? witchHexSelection : [] },
+  ] as const;
   const shamanCoven = normalShamanHexIds.has("hex-coven");
   const witchCovenBonus = witchCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
   const shamanCovenBonus = shamanCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
@@ -2028,6 +2035,12 @@ export default function Home() {
           && !selectedArchetypeArmorBenefits.handledFeatureIds.includes(sourceFeatureId)
         )),
       ...selectedArchetypeArmorBenefits.defenses,
+      ...activeEffects.filter((effect) => effect.id === selfMistShroudId).map(
+        (effect): ReturnType<typeof archetypeDefenses>[number] => ({
+          kind: "concealment", qualifier: "concealment", value: mistShroudConcealment, base: mistShroudConcealment,
+          label: effect.name, source: effect.name,
+        }),
+      ),
       ...activeEffects.filter((effect) => effect.target === "concealment").map(
         (effect): ReturnType<typeof archetypeDefenses>[number] => ({
           kind: "concealment", qualifier: "concealment", value: effect.bonus, base: effect.bonus,
@@ -7895,8 +7908,12 @@ export default function Home() {
                 onNeutralChange={(neutral) => setSelectedOptions((current) => ({
                   ...current, "shaman-deep-neutral-buoyancy": neutral ? "maintained" : "suspended",
                 }))} />}
-              {deepShaman && effectiveSelectedOptionIds.includes("shaman-spirit-hex-beckoning-chill") && <DeepBeckoningChill
-                effects={activeEffects} onEffectsChange={setActiveEffects} />}
+              {wavesHexSources.map(({ caster, level: hexLevel, deep, hexes }) => <Fragment key={caster}>
+                {hexes.includes("shaman-spirit-hex-beckoning-chill") && <BeckoningChill caster={caster} deep={deep}
+                  effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
+                {hexes.includes("shaman-spirit-hex-mists-shroud") && <MistShroud caster={caster} level={hexLevel}
+                  effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
+              </Fragment>)}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
                 restriction={animistConditions.fullRoundRestriction}
                 level={shamanClassLevel} wisdomModifier={combat.abilityModifiers.wisdom} effects={activeEffects} onEffectsChange={setActiveEffects} />}
