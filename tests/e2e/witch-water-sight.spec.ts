@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+
+test("Coral Witch sees through lit mist and scries with its Intelligence and daily rounds", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.1; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const sight = page.getByRole("region", { name: "Witch Water Sight", exact: true });
+  const rounds = sight.getByLabel("Water Sight rounds");
+  const scry = button("Scry through Water Sight");
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-coral-witch");
+  await combo("Human +2").selectOption("charisma");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByLabel("Wisdom base score").fill("8");
+  await level.fill("6");
+  await tab("Features");
+  await combo("Hex level 1").selectOption("shaman-spirit-hex-water-sight");
+  await tab("Actions");
+  await expect(scry).toHaveCount(0);
+  await page.getByLabel("Target Armor Class").fill("1");
+  await combo("Target concealment").selectOption("total");
+  await button("Roll Unarmed strike attack").click();
+  await expect(page.getByLabel("Unarmed strike attack total", { exact: true }).locator("..")).toContainText("Miss from concealment");
+  await page.getByLabel("Only fog or mist conceals the target and there is enough light to see").check();
+  await button("Roll Unarmed strike attack").click();
+  await expect(page.getByLabel("Unarmed strike attack total", { exact: true }).first().locator("..")).toContainText("Hit against AC 1");
+
+  await level.fill("7");
+  await expect(rounds).toHaveText("7 of 7 viewing rounds available");
+  await sight.getByLabel("Water Sight subject").fill("Scout");
+  await sight.getByLabel("View for rounds").fill("3");
+  await expect(scry).toBeDisabled();
+  await sight.getByLabel("You have a calm pool at least 1 foot across").check();
+  await scry.click();
+  await expect(sight.getByLabel("Water Sight result")).toContainText("Will 3 (rolled 3) vs. DC 17. Sensor established.");
+  await expect(rounds).toHaveText("4 of 7 viewing rounds available");
+  await button("Check spell delivery through the sensor").click();
+  await expect(sight.getByLabel("Water Sight sensor spell")).toContainText("Detect Magic works through the sensor");
+  await button("Next round").click();
+  await button("Dismiss Water Sight sensor").click();
+  await expect(rounds).toHaveText("5 of 7 viewing rounds available");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(rounds).toHaveText("5 of 7 viewing rounds available");
+  await level.fill("15");
+  await expect(sight).toContainText("Greater scrying · standard action · Will DC 21");
+  await sight.getByLabel("Water Sight subject").fill("Warden");
+  await sight.getByLabel("You have a calm pool at least 1 foot across").check();
+  await sight.getByLabel("Subject Will modifier").fill("20");
+  await scry.click();
+  await expect(sight.getByLabel("Water Sight result")).toContainText("Scrying negated.");
+  await expect(scry).toBeDisabled();
+  await button("Advance day for active effects").click();
+  await expect(rounds).toHaveText("15 of 15 viewing rounds available");
+  await expect(scry).toBeEnabled();
+});

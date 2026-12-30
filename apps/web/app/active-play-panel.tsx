@@ -23,6 +23,7 @@ import { isDimensionalContact } from "./dimensional-commune";
 import { coralImmovabilityEffectId } from "./coral-witch";
 import { isBeckoningChill } from "./deep-shaman-controls";
 import { isMistShroud } from "./waves-mist-shroud";
+import { isWaterSightDailyEffect } from "./waves-water-sight";
 import { consumeStoneWard, isStoneSpiritEffect, selfStoneWardId, stoneWardDr } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect } from "./witch-jinx-eating";
 import { advanceCovenantEffect, isCovenantEffect } from "./witch-watcher";
@@ -306,7 +307,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   precisionDamageRules?: PrecisionDamageRule[];
-  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number };
+  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
   craftingOppositionSchools?: CraftingOppositionSchool[];
   onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
@@ -490,6 +491,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const blinded = Boolean(conditionSenses?.blinded);
   const sensoryPerception = selectedSkill === "Perception" && (blinded || conditionSenses?.deafened);
   const [visualConcealment, setVisualConcealment] = useState(false);
+  const [fogConcealment, setFogConcealment] = useState(false);
   const trackConcealment = Boolean(precisionDamageRules.length || attackVision);
   const attackConcealment = (attack: EquipmentAttack) => resolveAttackConcealment(
     blinded ? "total" : trackConcealment ? targetConcealment : "none",
@@ -498,7 +500,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       feats: attackVision?.feats,
       precisionThroughTotal: attackVision?.precisionThroughTotal,
       bypass: Boolean((attackVision?.blindsightRange && targetDistance <= attackVision.blindsightRange)
-        || (!blinded && visualConcealment && attackVision?.trueSeeingRange && targetDistance <= attackVision.trueSeeingRange)),
+        || (!blinded && visualConcealment && attackVision?.trueSeeingRange && targetDistance <= attackVision.trueSeeingRange)
+        || (!blinded && fogConcealment && attackVision?.fogSight)),
     },
   );
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
@@ -2306,7 +2309,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
-          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect)) return [];
+          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect) || isWaterSightDailyEffect(effect)) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
             || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
@@ -2562,6 +2565,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <option value="partial">Concealment (20%)</option>
           <option value="total">Total concealment (50%)</option>
         </select>
+      </label>}
+      {attackVision?.fogSight && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={fogConcealment} onChange={(event) => setFogConcealment(event.target.checked)} />
+        Only fog or mist conceals the target and there is enough light to see
       </label>}
       {attackVision?.trueSeeingRange && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={visualConcealment} onChange={(event) => setVisualConcealment(event.target.checked)} />
