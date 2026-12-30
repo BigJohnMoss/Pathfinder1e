@@ -127,6 +127,7 @@ export function Spellbook({
   onDimensionalTravel,
   crashingWaves,
   familiarDivination,
+  onDivinationCast,
   frozenCaress,
   jinxCasting,
 }: {
@@ -197,6 +198,7 @@ export function Spellbook({
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
   familiarDivination?: boolean;
+  onDivinationCast?: (spell: Spell, level: number) => void;
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
 }) {
@@ -395,6 +397,7 @@ export function Spellbook({
         const resolvedCasterLevel = unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel);
         onDimensionalTravel?.(spell, resolvedCasterLevel);
         if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
+        if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
       }
       return succeeds;
     };
