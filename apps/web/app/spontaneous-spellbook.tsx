@@ -9,7 +9,8 @@ import { useRitualSpellFailure } from "./ritual-hex";
 import { useDeafenedSpellFailure } from "./deafened-spell-failure";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
 
-import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
+import { spiritAnimalCasterLevelBonus, type TouchSpellCasting } from "./spirit-animal-casting";
+import { canDeliverThroughVeil } from "./witch-ashiftah-veil";
 
 type Spell = CharacterSpell;
 type Slot = { level: number; base: number; bonus: number; count: number };
@@ -19,7 +20,7 @@ type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, spiritAnimalCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -47,7 +48,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   unconsciousFromNonlethal?: boolean;
   spellCastRestriction?: (spell: Spell) => string | undefined;
   onAddEffect?: (effect: ActiveEffect) => void;
-  spiritAnimalCasting?: SpiritAnimalCasting;
+  touchSpellCasting?: TouchSpellCasting;
   conduitSurge?: ConduitSpellcasting;
 }) {
   const [query, setQuery] = useState("");
@@ -83,8 +84,8 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   }, {} as Record<number, Spell[]>), [classId, filteredSpells, visibleLimit]);
   useEffect(() => setVisibleLimit(250), [query, levelFilter, classId]);
 
-  const castSpell = (spell: Spell, level: number, effect?: ActiveEffect, chargeSpiritAnimal = false) => {
-    const bonus = chargeSpiritAnimal ? spiritAnimalCasterLevelBonus(spell) : 0;
+  const castSpell = (spell: Spell, level: number, effect?: ActiveEffect, charge?: "companion" | "veil") => {
+    const bonus = charge === "companion" ? spiritAnimalCasterLevelBonus(spell) : 0;
     if (!canAttemptCast(spell) || bonus === undefined) return;
     deafenedFailure.clear();
     if (level > 0) onSlotUsesChange({ ...slotUses, [level]: (slotUses[level] ?? 0) + 1 });
@@ -106,10 +107,9 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
       setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${roll > arcaneSpellFailureChance ? "spell cast" : "spell lost"}.`);
       if (roll <= arcaneSpellFailureChance) return;
     } else setArcaneSpellFailureResult("");
-    spiritAnimalCasting?.clearCharge();
-    if (chargeSpiritAnimal) {
-      spiritAnimalCasting?.holdCharge?.(spell, effectiveCasterLevel, spellDcs[level] + (archetypeBonus?.saveDc ?? 0));
-    }
+    touchSpellCasting?.clearCharge();
+    const holdCharge = charge === "companion" ? touchSpellCasting?.holdSpiritAnimalCharge : charge === "veil" ? touchSpellCasting?.holdVeilCharge : undefined;
+    holdCharge?.(spell, effectiveCasterLevel, (spellDcs[level] ?? 10) + (archetypeBonus?.saveDc ?? 0));
     if (effect) onAddEffect?.(effect);
   };
 
@@ -148,9 +148,12 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           return <article key={spell.id}>
             <div><strong>{spell.name}</strong><small>level {level} · {spellSavingThrowDcText(spellDcs[level], spellArchetypeBonuses[spell.id])} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
             <div className="spell-actions">{onAddEffect && isResistEnergy(spell) ? <ResistEnergyCast fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel}
-              disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}{spiritAnimalCasting?.holdCharge && spiritAnimalCasterLevelBonus(spell) !== undefined && <button type="button"
+              disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}{touchSpellCasting?.holdSpiritAnimalCharge && spiritAnimalCasterLevelBonus(spell) !== undefined && <button type="button"
               aria-label={"Charge " + spell.name + " through spirit animal"} disabled={!known || !canCast}
-              onClick={() => castSpell(spell, level, undefined, true)}>Charge through spirit animal</button>}{!fixedSpellListTitle && <div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div>}</div>
+              onClick={() => castSpell(spell, level, undefined, "companion")}>Charge through spirit animal</button>}
+              {touchSpellCasting?.holdVeilCharge && canDeliverThroughVeil(spell) && <button type="button"
+                aria-label={`Cast ${spell.name} for veil delivery`} disabled={!known || !canCast}
+                onClick={() => castSpell(spell, level, undefined, "veil")}>Cast for veil delivery</button>}{!fixedSpellListTitle && <div className="spell-selection-control"><button type="button" aria-label={`Forget ${spell.name}`} disabled={!learned || isGranted} onClick={() => onKnownSpellIdsChange(knownSpellIds.filter((id) => id !== spell.id))}>Forget</button><output aria-label={`${spell.name} known`}>{isGranted ? spell.bonusSpellSource ?? grantedSpellLabel : learned ? "Known" : "Unknown"}</output><button type="button" aria-label={`Learn ${spell.name}`} disabled={known || full} onClick={() => onKnownSpellIdsChange([...knownSpellIds, spell.id])}>Learn</button></div>}</div>
             {spellCastRestriction?.(spell) && <small>{spellCastRestriction(spell)}</small>}
             <SpellDetails spell={spell} silentCasting={silentCasting} />
           </article>;

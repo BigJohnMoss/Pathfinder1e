@@ -6,7 +6,7 @@
   "replacesText": "Familiar; 2nd, 6th-level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The protecting veil stores spells and must be worn for preparation. Deliver Touch Spells holds the cast spell and resolves a full-round ranged touch attack within 20 feet. Ghostwalk and Fog of War remain descriptive."
   ],
   "replacements": [
     {

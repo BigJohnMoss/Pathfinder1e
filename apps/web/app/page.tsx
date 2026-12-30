@@ -53,7 +53,7 @@ import { IounSkillTrainingControls } from "./ioun-skill-training";
 import { IounSpellStorage } from "./ioun-spell-storage";
 import { emptySpindleRecovery, SpindleRecoveryControls, trackSpindleWound } from "./ioun-spindle-recovery";
 import type { IounSkillTraining, SpindleRecovery, StoredIounSpell } from "../../../packages/types/src/index.js";
-import { spiritAnimalCharge, spiritAnimalChargeId, type SpiritAnimalCasting } from "./spirit-animal-casting";
+import { spiritAnimalCharge, spiritAnimalChargeId, type TouchSpellCasting } from "./spirit-animal-casting";
 import { CommunityGuardianControls } from "./community-guardian";
 import { ShamanLifeSpirit } from "./shaman-life-spirit";
 import { fluidMagicSpellPrefix, grimoireSpellPrefix, occultGrimoireFeatureId, pastPathfinderFocusId, shamanAdditionalPreparedSpells, shamanSpiritMagic } from "../../../packages/engine/src/shaman-spirit-magic.js";
@@ -96,6 +96,7 @@ import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
 import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
+import { ProtectingVeil, protectingVeilFeatureId, veilChargeId, veilDeliveryFeatureId, veilTouchCharge, VeilTouchDelivery, veilWornId } from "./witch-ashiftah-veil";
 import { crystalSightUsedId, StoneSpiritHexes } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
 import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
@@ -1773,6 +1774,10 @@ export default function Home() {
   const witchClassLevel = classLevelMap.witch ?? 0;
   const hasHerbLore = progression.features.some(({ id }) => id === "witch-herb-witch-herb-lore-ex-1");
   const hasWitchBondedItem = progression.features.some(({ id }) => id === witchBondedItemFeature);
+  const hasProtectingVeil = progression.features.some(({ id }) => id === protectingVeilFeatureId);
+  const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
+  const veilWorn = selectedOptions[veilWornId] !== "no";
+  const heldVeilCharge = activeEffects.find(({ id }) => id === veilChargeId);
   const hasWinterWitchCantrips = progression.features.some(({ id }) => id === "witch-winter-witch-cantrips-1");
   const herbalRemedyCapacity = remedyCapacity(Math.floor((combatAbilities.intelligence - 10) / 2));
   useEffect(() => {
@@ -4041,7 +4046,8 @@ export default function Home() {
     return {
       label:
         selectedClassId === "witch" && hasWitchBondedItem ? "Bonded item spellbook"
-          : selectedClassId === "alchemist" || selectedClassId === "investigator" ? "Formula book" : "Familiar spellbook",
+          : selectedClassId === "witch" && hasProtectingVeil ? "Veil spellbook"
+            : selectedClassId === "alchemist" || selectedClassId === "investigator" ? "Formula book" : "Familiar spellbook",
       readOnly: selectedClassId === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions),
       catalogue,
       knownSpellIds,
@@ -4828,9 +4834,13 @@ export default function Home() {
     }
     return wayfinderConcentration(entry, spellcastingLevel);
   };
-  const preparationBlockReasonFor = (entry: CharacterClass) => entry.id === "shaman" ? grimoireBlockReason
-    : entry.id === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)
-      ? "Make the bonded item available to prepare Witch spells." : undefined;
+  const preparationBlockReasonFor = (entry: CharacterClass) => {
+    if (entry.id === "shaman") return grimoireBlockReason;
+    if (entry.id !== "witch") return undefined;
+    if (hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) return "Make the bonded item available to prepare Witch spells.";
+    if (hasProtectingVeil && !veilWorn) return "Wear your veil to prepare Witch spells.";
+    return undefined;
+  };
   const grappleCastingRules = (castingClass: CharacterClass, spellcastingLevel: number, ability: AbilityName | null): GrappleCastingRules => ({
     condition: grappleCastingCondition,
     modifier: spellCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
@@ -4848,13 +4858,16 @@ export default function Home() {
     && spiritMagic.spells.some((spell) => spell.levelByClass.shaman === level)).map(({ level }) => level) ?? [];
   const hasSpiritSurge = progression.features.some(({ id }) => id === "shaman-overseer-spirit-surge-ex-3")
     && progression.features.some(({ id }) => id === "shaman-spirit-animal-1");
-  const clearSpiritAnimalCharge = () => setActiveEffects((current) => current.some(({ id }) => id === spiritAnimalChargeId)
-    ? current.filter(({ id }) => id !== spiritAnimalChargeId) : current);
-  const spiritAnimalCastingFor = (casterClassId: string): SpiritAnimalCasting | undefined =>
-    hasSpiritSurge || activeEffects.some(({ id }) => id === spiritAnimalChargeId)
+  const clearHeldTouchCharges = () => setActiveEffects((current) => current.some(({ id }) => id === spiritAnimalChargeId || id === veilChargeId)
+    ? current.filter(({ id }) => id !== spiritAnimalChargeId && id !== veilChargeId) : current);
+  const touchSpellCastingFor = (casterClassId: string): TouchSpellCasting | undefined =>
+    hasSpiritSurge || hasVeilDelivery || activeEffects.some(({ id }) => id === spiritAnimalChargeId || id === veilChargeId)
       ? {
-        clearCharge: clearSpiritAnimalCharge,
-        holdCharge: hasSpiritSurge && !["alchemist", "investigator"].includes(casterClassId)
+        clearCharge: clearHeldTouchCharges,
+        holdVeilCharge: hasVeilDelivery && veilWorn && !["alchemist", "investigator"].includes(casterClassId)
+          ? (spell, casterLevel, saveDc) => addActiveEffect(veilTouchCharge(spell, casterLevel, saveDc))
+          : undefined,
+        holdSpiritAnimalCharge: hasSpiritSurge && !["alchemist", "investigator"].includes(casterClassId)
           ? (spell, casterLevel, saveDc) => addActiveEffect(spiritAnimalCharge(spell, casterLevel, saveDc))
           : undefined,
       }
@@ -4957,7 +4970,7 @@ export default function Home() {
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       deafened={deafenedCastingFor(characterClass)}
-      spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
+      touchSpellCasting={touchSpellCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
@@ -4993,7 +5006,7 @@ export default function Home() {
       silentCasting={oracleCurse.silentCasting}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       deafened={deafenedCastingFor(characterClass)}
-      spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
+      touchSpellCasting={touchSpellCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
@@ -5047,7 +5060,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         deafened={deafenedCastingFor(secondaryCharacterClass)}
-        spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
+        touchSpellCasting={touchSpellCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
@@ -5085,7 +5098,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         deafened={deafenedCastingFor(secondaryCharacterClass)}
-        spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
+        touchSpellCasting={touchSpellCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
@@ -5157,7 +5170,7 @@ export default function Home() {
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
         deafened={deafenedCastingFor(extraActiveClass)}
-        spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
+        touchSpellCasting={touchSpellCastingFor(extraActiveClass.id)}
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
         frozenCaress={frozenCaressFor(extraActiveClass)}
@@ -7457,6 +7470,11 @@ export default function Home() {
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hasVeilDelivery && <VeilTouchDelivery charge={heldVeilCharge}
+                attackModifier={combat.baseAttackBonus + combat.abilityModifiers.dexterity + combatSizeModifier(combatSize)
+                  + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + shadowboundAttackPenalty}
+                restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
+                onRelease={() => setActiveEffects((effects) => effects.filter(({ id }) => id !== veilChargeId))} />}
               {shamanPassives.misfortune && <MisfortuneHex caster="Shaman" level={shamanClassLevel}
                 abilityModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
@@ -7871,6 +7889,10 @@ export default function Home() {
                 {activeSpellClassId === "shaman" && unswornPreparation}
                 {activeSpellClassId === "witch" && hasWitchBondedItem && <BondedItemAvailability choices={selectedOptions}
                   witchLevel={witchClassLevel} coins={coins} onCoins={setCoins} onChoices={setSelectedOptions} />}
+                {activeSpellClassId === "witch" && hasProtectingVeil && <ProtectingVeil worn={veilWorn} onWornChange={(worn) => {
+                  setSelectedOptions((options) => ({ ...options, [veilWornId]: worn ? "yes" : "no" }));
+                  if (!worn) setActiveEffects((effects) => effects.filter(({ id }) => id !== veilChargeId));
+                }} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id
@@ -7928,13 +7950,13 @@ export default function Home() {
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   ritualSpellFailure={ritualSpellFailure}
-                  spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
+                  touchSpellCasting={touchSpellCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
                 />)}
                 {spiritMagic && progression.features.some(({ id }) => id === "shaman-witch-doctor-counter-curse-su-8") && <WitchDoctorCounterCurse
                   casterLevel={spellCasterLevel("shaman", shamanCastingLevel)} availableSlots={counterCurseSlots}
                   onSpend={(spellLevel) => {
-                    clearSpiritAnimalCharge();
+                    clearHeldTouchCharges();
                     setShamanSpiritMagicUses((current) => ({ ...current, [spellLevel]: (current[spellLevel] ?? 0) + 1 }));
                   }}
                 />}
