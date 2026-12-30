@@ -20,6 +20,7 @@ import { inferArchetypeRemovesSpellcasting, inferArchetypeSpellcastingAbility, i
 import { inferArchetypeSpellAdditions, inferredArchetypeSpellAdditionDetails } from "./archetype-spell-additions.js";
 import { inferArchetypeSpellAccess, inferredArchetypeSpellAccessDetails } from "./archetype-spell-access.js";
 import { archetypeSpellModifiers, inferArchetypeSpellModifiers, inferredArchetypeSpellModifierDetails } from "./archetype-spell-modifiers.js";
+import { spellHasDescriptor } from "./spell-modifiers.js";
 import { archetypeWildEmpathyChecks, inferArchetypeWildEmpathyAdjustments, inferredArchetypeWildEmpathyDetails } from "./archetype-wild-empathy.js";
 import { inferArchetypeReplacementFeatureIds } from "./archetype-replacements.js";
 import { archetypeSkillAbilityOverrides, effectiveArchetypeSkillAbility, inferArchetypeSkillAbilityOverrides } from "./archetype-skill-abilities.js";
@@ -1817,6 +1818,7 @@ export function applyArchetype(characterClass, archetype, referenceClasses = [],
       ...(characterClass.spellListExclusions ?? []),
       ...inferredSpellAccess.spellListExclusions,
       ...(archetype.spellListExclusions ?? []),
+      ...spellCatalog.filter((spell) => archetype.spellDescriptorExclusions?.some((descriptor) => spellHasDescriptor(spell, descriptor))).map(({ id }) => id),
     ])],
     spellModifierAdjustments: mergedSpellModifierAdjustments(
       characterClass.spellModifierAdjustments ?? [],

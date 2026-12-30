@@ -1771,6 +1771,7 @@ export default function Home() {
   const witchClassLevel = classLevelMap.witch ?? 0;
   const hasHerbLore = progression.features.some(({ id }) => id === "witch-herb-witch-herb-lore-ex-1");
   const hasWitchBondedItem = progression.features.some(({ id }) => id === witchBondedItemFeature);
+  const hasWinterWitchCantrips = progression.features.some(({ id }) => id === "witch-winter-witch-cantrips-1");
   const herbalRemedyCapacity = remedyCapacity(Math.floor((combatAbilities.intelligence - 10) / 2));
   useEffect(() => {
     if (hasHerbLore) setSelectedOptions((options) => storeRemedyInventory(options, remedyInventory(options, herbalRemedyCapacity)));
@@ -4020,6 +4021,7 @@ export default function Home() {
       bonusSourceSpells,
     );
     if (capacity === null) return undefined;
+    const learnedCantripIds = selectedClassId === "witch" && hasWinterWitchCantrips ? ["ray-of-frost"] : undefined;
     const knownSpellIds = normalizePreparedSourceSpells(
       knownPreparedSpellsByClass[selectedClassId] ?? [],
       catalogue,
@@ -4027,6 +4029,7 @@ export default function Home() {
       maximumLevel,
       capacity,
       automaticSpellIds,
+      learnedCantripIds,
     );
     return {
       label:
@@ -4036,6 +4039,7 @@ export default function Home() {
       catalogue,
       knownSpellIds,
       automaticSpellIds,
+      learnedCantripIds,
       capacity,
       bonusCapacity: bonusSourceSpells,
       onChange: (ids: string[]) =>
@@ -4048,6 +4052,7 @@ export default function Home() {
             maximumLevel,
             capacity,
             automaticSpellIds,
+            learnedCantripIds,
           ),
         })),
     };
@@ -4074,6 +4079,7 @@ export default function Home() {
         characterClass.id,
         primarySourceBook.knownSpellIds,
         primarySourceBook.automaticSpellIds,
+        primarySourceBook.learnedCantripIds,
       )
     : availableSpells;
   const secondaryPreparedCatalogue =
@@ -4083,6 +4089,7 @@ export default function Home() {
           secondaryCharacterClass.id,
           secondarySourceBook.knownSpellIds,
           secondarySourceBook.automaticSpellIds,
+          secondarySourceBook.learnedCantripIds,
         )
       : secondaryAvailableSpells;
   // Prestige spellcasting advances spells, not the Arcane Reservoir class feature.

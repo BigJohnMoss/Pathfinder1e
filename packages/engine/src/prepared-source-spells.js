@@ -7,17 +7,19 @@ export function preparedSourceSpellCapacity(classId, classLevel, intelligenceMod
   return null;
 }
 
-export function normalizePreparedSourceSpells(spellIds, spells, classId, maximumSpellLevel, capacity, automaticSpellIds = []) {
+export function normalizePreparedSourceSpells(spellIds, spells, classId, maximumSpellLevel, capacity, automaticSpellIds = [], learnedCantripIds = []) {
   if (capacity === null) return [];
   const automatic = new Set(automaticSpellIds);
   const valid = new Set(spells.flatMap((spell) => {
     const level = spell.levelByClass?.[classId];
     return Number.isInteger(level) && level > 0 && level <= maximumSpellLevel && !automatic.has(spell.id) ? [spell.id] : [];
   }));
-  return [...new Set(Array.isArray(spellIds) ? spellIds : [])].filter((id) => valid.has(id)).slice(0, Math.max(0, capacity));
+  const selected = [...new Set(Array.isArray(spellIds) ? spellIds : [])];
+  const cantrips = new Set(spells.filter((spell) => spell.levelByClass?.[classId] === 0 && learnedCantripIds.includes(spell.id)).map(({ id }) => id));
+  return [...selected.filter((id) => valid.has(id)).slice(0, Math.max(0, capacity)), ...selected.filter((id) => cantrips.has(id))];
 }
 
-export function preparedSourceAvailableSpells(spells, classId, knownSpellIds, automaticSpellIds = []) {
+export function preparedSourceAvailableSpells(spells, classId, knownSpellIds, automaticSpellIds = [], learnedCantripIds = []) {
   const allowed = new Set([...knownSpellIds, ...automaticSpellIds]);
-  return spells.filter((spell) => spell.levelByClass?.[classId] === 0 || allowed.has(spell.id));
+  return spells.filter((spell) => (spell.levelByClass?.[classId] === 0 && !learnedCantripIds.includes(spell.id)) || allowed.has(spell.id));
 }
