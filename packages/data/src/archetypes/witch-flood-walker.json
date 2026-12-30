@@ -16,7 +16,7 @@
   ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Altered class skills and replacement hex milestones apply to Flood Walker. Evil characters gain the replacement patron spells and choose the Witch’s and familiar’s water walking separately at the start of each turn. A change to nonevil alignment suspends the archetype’s powers and leaves the replaced hexes unavailable. Gasping Breath Aura and Breath Siphon use table resolution."
+    "Altered class skills and replacement hex milestones apply to Flood Walker. Evil characters gain the replacement patron spells and choose the Witch’s and familiar’s water walking separately at the start of each turn. A change to nonevil alignment suspends the archetype’s powers and leaves the replaced hexes unavailable. Gasping Breath Aura tracks air, exemptions, Constitution checks, and Swim DCs for creatures in range. Breath Siphon uses table resolution."
   ],
   "replacements": [
     {
@@ -50,7 +50,7 @@
         {
           "id": "witch-flood-walker-gasping-breath-aura-su-5",
           "name": "Gasping Breath Aura (Su)",
-          "level": 5,
+          "level": 1,
           "type": "archetype",
           "summary": "A creature attempting to hold its breath within 30 feet of a flood walker is treated as having taken a standard or full-round action when determining how long it can hold its breath, regardless of the number and type of actions it takes in a round. At 5th level, increase the DC of Swim checks attempted within 30 feet of the flood walker by 5, and creatures actively engaged in combat or a similarly strenuous activity use air twice as quickly within the aura. The flood walker can exempt creatures within this aura from these increased penalties. This replaces the hex gained at 1st level."
         },

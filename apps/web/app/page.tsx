@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
 import { RiverStride, floodWalkerArchetype, riverStrideFeatureId, startRiverStrideTurn } from "./witch-flood-walker";
 import { PrepareResults, prepareResultsFeatureId, recentNexianDivination } from "./witch-nexian-results";
 import { SeaKnowDirection, seaKnowDirectionId } from "./witch-sea-direction";
@@ -7640,6 +7641,8 @@ export default function Home() {
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {progression.features.some(({ id }) => id === seaKnowDirectionId) && <SeaKnowDirection
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
+              {progression.features.some(({ id }) => id === gaspingBreathFeatureId) && <GaspingBreathAura
+                level={witchClassLevel} options={selectedOptions} onOptions={setSelectedOptions} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
               {canPrepareDivinationResults && <PrepareResults level={witchClassLevel} modifier={combat.abilityModifiers.intelligence}
