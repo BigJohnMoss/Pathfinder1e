@@ -100,6 +100,7 @@ import { ProtectingVeil, protectingVeilFeatureId, veilChargeId, veilDeliveryFeat
 import { FogOfWar, fogOfWarFeatureId, Ghostwalk, ghostwalkFeatureId } from "./witch-ashiftah-battle";
 import { cardChargeId, cartomancerDeckFeature, cartomancerDeliveryFeature, CartomancerSpellDeck, cartomancerSpellCharge, DeadlyDealer, deadlyDealerFeature, deckCardCount, deckMissingCardsId, inFlightDeckCards } from "./witch-cartomancer";
 import { WyrmHoard, wyrmHoardFeature, wyrmHoardPendingRestId, wyrmHoardPreparedRestId, wyrmHoardSpellUsedId, wyrmHoardValueId } from "./witch-wyrm-hoard";
+import { readWyrmStudy, wyrmStudyId, WyrmSpellbookStudy } from "./witch-wyrm-study";
 import { crystalSightUsedId, StoneSpiritHexes } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
 import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
@@ -1795,6 +1796,9 @@ export default function Home() {
   const wyrmHoardValue = selectedOptions[wyrmHoardValueId] ?? "";
   const wyrmHoardFunded = Number(wyrmHoardValue) >= wyrmHoardRequired;
   const wyrmHoardRested = selectedOptions[wyrmHoardPreparedRestId] === "yes";
+  const storedWyrmStudies = selectedOptions[wyrmStudyId];
+  const wyrmStudies = useMemo(() => hasWyrmHoard ? readWyrmStudy(storedWyrmStudies) : [], [hasWyrmHoard, storedWyrmStudies]);
+  const wyrmCopiedSpellIds = wyrmStudies.filter(({ result }) => result === "copied").map(({ spellId }) => spellId);
   const hasWinterWitchCantrips = progression.features.some(({ id }) => id === "witch-winter-witch-cantrips-1");
   const herbalRemedyCapacity = remedyCapacity(Math.floor((combatAbilities.intelligence - 10) / 2));
   useEffect(() => {
@@ -2941,6 +2945,7 @@ export default function Home() {
         (wieldingBlackBlade && ["Perception", "Sense Motive"].includes(skill.name) ? (effectiveRanks >= 10 ? 4 : 2) : 0),
     };
   });
+  const wyrmStudySkill = hasWyrmHoard ? skillEntries.find(({ name }) => name === "Spellcraft") : undefined;
   const selectedWildEmpathyChecks = archetypeWildEmpathyChecks(
     progressionClasses,
     classLevelMap,
@@ -4051,13 +4056,15 @@ export default function Home() {
     );
     if (capacity === null) return undefined;
     const learnedCantripIds = selectedClassId === "witch" && hasWinterWitchCantrips ? ["ray-of-frost"] : undefined;
+    const grantedSourceSpells = selectedClassId === "witch" && wyrmCopiedSpellIds.length > 0
+      ? [...new Set([...automaticSpellIds, ...wyrmCopiedSpellIds])] : automaticSpellIds;
     const knownSpellIds = normalizePreparedSourceSpells(
       knownPreparedSpellsByClass[selectedClassId] ?? [],
       catalogue,
       selectedClassId,
       maximumLevel,
       capacity,
-      automaticSpellIds,
+      grantedSourceSpells,
       learnedCantripIds,
     );
     return {
@@ -4070,7 +4077,7 @@ export default function Home() {
       readOnly: selectedClassId === "witch" && ((hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) || (hasWyrmHoard && !wyrmHoardFunded)),
       catalogue,
       knownSpellIds,
-      automaticSpellIds,
+      automaticSpellIds: grantedSourceSpells,
       learnedCantripIds,
       capacity,
       bonusCapacity: bonusSourceSpells,
@@ -4083,7 +4090,7 @@ export default function Home() {
             selectedClassId,
             maximumLevel,
             capacity,
-            automaticSpellIds,
+            grantedSourceSpells,
             learnedCantripIds,
           ),
         })),
@@ -7963,6 +7970,12 @@ export default function Home() {
                     ...(Number(value) < wyrmHoardRequired ? { [wyrmHoardPendingRestId]: "no" } : {}),
                   }))}
                   onRestChange={(rested) => setSelectedOptions((options) => ({ ...options, [wyrmHoardPendingRestId]: rested ? "yes" : "no" }))} />}
+                {activeSpellClassId === "witch" && hasWyrmHoard && <WyrmSpellbookStudy funded={wyrmHoardFunded} spells={spells}
+                  knownSpellIds={[...(knownPreparedSpellsByClass.witch ?? []), ...wyrmCopiedSpellIds]}
+                  records={wyrmStudies} spellcraft={wyrmStudySkill?.total ?? 0} trained={(wyrmStudySkill?.effectiveRanks ?? 0) > 0}
+                  onChange={(update) => setSelectedOptions((options) => ({
+                    ...options, [wyrmStudyId]: JSON.stringify(update(readWyrmStudy(options[wyrmStudyId]))),
+                  }))} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id

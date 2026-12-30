@@ -4,9 +4,9 @@
   "classId": "witch",
   "summary": "Some witch covens have learned to use treasure to access other draconic powers.",
   "replacesText": "Patron; Familiar",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Choose one of six draconic patrons and add its nine spells to the hoard. Track the minimum hoard value, preparation after eight hours of rest, concentration without that rest, and the daily unmodified hoard spell. Spellbook study and erasure remain table-managed."
+    "Choose one of six draconic patrons and add its nine spells to the hoard. Track the minimum hoard value, preparation after eight hours of rest, concentration without that rest, and the daily unmodified hoard spell. Study a wizard’s spellbook for the required nights, roll Spellcraft, and erase the book entry after the attempt. Successful copies join the hoard’s repertoire."
   ],
   "replacements": [
     {
