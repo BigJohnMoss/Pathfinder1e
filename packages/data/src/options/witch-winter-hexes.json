@@ -1,0 +1,32 @@
+{
+  "id": "witch-winter-hexes",
+  "name": "Winter Witch Hexes",
+  "classIds": [
+    "witch"
+  ],
+  "optionDefaults": {
+    "groupId": "witch-winter-hexes",
+    "classIds": [
+      "witch"
+    ],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Inner Sea Magic",
+      "page": 43,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Winter%20Witch"
+    }
+  },
+  "options": [
+    {
+      "id": "witch-winter-frostfoot",
+      "name": "Frostfoot",
+      "benefit": "Climb icy surfaces as Spider Climb and move over ice and snow more easily."
+    },
+    {
+      "id": "witch-winter-frozen-caress",
+      "name": "Frozen Caress",
+      "benefit": "Infuse a touch spell with the cold descriptor and 1d4 additional cold damage as a swift action."
+    }
+  ]
+}
