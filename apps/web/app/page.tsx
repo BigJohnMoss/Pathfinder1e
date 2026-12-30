@@ -114,7 +114,8 @@ import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFea
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
 import { SymbiosisPoison, hasSymbiosisPoison, symbiosisPoisonProfile } from "./witch-familiar-poison";
-import { VenomSiphoner, poisonousFamiliarFeatureId, replaceSiphonerFamiliar } from "./witch-venom-siphoner";
+import { VenomSiphoner, poisonousFamiliarFeatureId, replaceSiphonerFamiliar, siphonerFamiliarPoison } from "./witch-venom-siphoner";
+import { toxicBloodFeatureId, toxicBloodUsesKey, useToxicBlood } from "./witch-toxic-blood";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -1822,6 +1823,7 @@ export default function Home() {
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
   const hasSymbiosis = progression.features.some(({ id }) => id === symbiosisFeatureId);
   const poisonousFamiliar = progression.features.some(({ id }) => id === poisonousFamiliarFeatureId);
+  const toxicBlood = progression.features.some(({ id }) => id === toxicBloodFeatureId) && !witchPatronSuspension;
   const symbiosisFamiliar = hasSymbiosis && !witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined;
   const storedSymbiosis = selectedOptions[symbiosisFamiliarKey];
   const meldedFamiliar = Boolean(symbiosisFamiliar && storedSymbiosis === symbiosisFamiliar);
@@ -4741,7 +4743,7 @@ export default function Home() {
       setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
-        id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+        id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== toxicBloodUsesKey && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
       if (hasWitchBondedItem) setSelectedOptions(repairWitchBondedItem);
       if (hasWyrmHoard) setSelectedOptions((options) => ({
@@ -5106,6 +5108,17 @@ export default function Home() {
   });
   const frozenCaressFor = (entry: CharacterClass) => entry.id === "witch" && witchHexSelection.includes("witch-winter-frozen-caress")
     ? frozenCaress : undefined;
+  const toxicBloodCasting = useToxicBlood({
+    poison: toxicBlood ? siphonerFamiliarPoison(selectedOptions["witch-familiar-1"] ?? "", witchClassLevel, combat.abilityModifiers.intelligence, selectedOptions) : undefined,
+    maximum: Math.max(0, 3 + combat.abilityModifiers.intelligence),
+    options: selectedOptions, onOptions: setSelectedOptions,
+    restriction: unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+      : animistConditions.actionRestriction ?? possessionAttackRestriction,
+  });
+  const toxicBloodFor = (entry: CharacterClass) => {
+    if (!toxicBlood || spellcastingTradition(entry) === "alchemy") return undefined;
+    return entry.id === "witch" ? toxicBloodCasting : { onCast: toxicBloodCasting.onCast };
+  };
   const jinxWitch = witchClassLevel >= 10 ? progressionClasses.find((entry) => entry.id === "witch"
     && entry.features.some(({ id }) => id === "witch-jinx-witch-jinx-feast-su-10")) : undefined;
   const jinxCastingLevel = effectiveSpellcastingLevelMap.witch ?? witchClassLevel;
@@ -5154,6 +5167,7 @@ export default function Home() {
       conduitSurge={conduitCastingFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
+      toxicBlood={toxicBloodFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
@@ -5195,6 +5209,7 @@ export default function Home() {
       familiarDivination={familiarDivinationFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
+      toxicBlood={toxicBloodFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
@@ -5252,6 +5267,7 @@ export default function Home() {
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
+        toxicBlood={toxicBloodFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
@@ -5295,6 +5311,7 @@ export default function Home() {
         familiarDivination={familiarDivinationFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
+        toxicBlood={toxicBloodFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
@@ -5372,6 +5389,7 @@ export default function Home() {
         familiarDivination={familiarDivinationFor(extraActiveClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(extraActiveClass.id)}
+        toxicBlood={toxicBloodFor(extraActiveClass)}
         onDivinationCast={recordDivination}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
@@ -7743,7 +7761,8 @@ export default function Home() {
                 familiar={poisonFamiliar} options={selectedOptions} onOptions={setSelectedOptions} />}
               {poisonousFamiliar && <VenomSiphoner key={selectedOptions["witch-familiar-1"]}
                 familiar={!witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined}
-                level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence} options={selectedOptions} onOptions={setSelectedOptions} />}
+                level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence} options={selectedOptions}
+                onOptions={setSelectedOptions} effects={activeEffects} onEffects={setActiveEffects} toxicBlood={toxicBlood} />}
               {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
@@ -8242,6 +8261,7 @@ export default function Home() {
                   spellCastRestriction={formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
+                  toxicBlood={toxicBloodFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
@@ -8282,6 +8302,7 @@ export default function Home() {
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
+                  toxicBlood={toxicBloodFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   touchSpellCasting={touchSpellCastingFor("shaman")}

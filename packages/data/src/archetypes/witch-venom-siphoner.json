@@ -4,9 +4,9 @@
   "classId": "witch",
   "summary": "Witches are no strangers to poisons, using them alongside their various brews, curses, spells, and other tools of the trade.",
   "replacesText": "1st, 2nd, 6th-level Hex; Alertness",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Poisonous Familiar replaces Alertness and binds a bite, claws, spit, or an enhanced familiar venom to the current familiar. The Actions panel resolves exposures, repeated saves, and cures. Venom Expert and Toxic Blood remain descriptive."
+    "Poisonous Familiar replaces Alertness and binds a bite, claws, spit, or an enhanced familiar venom to the current familiar. Venom Expert tracks safe collection, dose expiry, and the familiar’s recovery. Toxic Blood delivers the bound poison after a qualifying bleed attack or a failed save against a qualifying spell, with daily spell uses refreshed by Witch preparation. The Actions panel resolves exposure, repeated saves, and cures."
   ],
   "replacements": [
     {

@@ -30,6 +30,7 @@ import { augmentDimensionalSpell, type DimensionalAugmentationResource } from ".
 import type { DimensionalTravel } from "./dimensional-waypoints";
 
 import type { CrashingWavesCasting } from "./waves-crashing";
+import type { ToxicBloodCasting } from "./witch-toxic-blood";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -126,6 +127,7 @@ export function Spellbook({
   dimensionalAugmentation,
   onDimensionalTravel,
   crashingWaves,
+  toxicBlood,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -197,6 +199,7 @@ export function Spellbook({
   dimensionalAugmentation?: DimensionalAugmentationResource;
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
+  toxicBlood?: ToxicBloodCasting;
   familiarDivination?: boolean;
   onDivinationCast?: (spell: Spell, level: number) => void;
   frozenCaress?: FrozenCaressCasting;
@@ -397,6 +400,7 @@ export function Spellbook({
         const resolvedCasterLevel = unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel);
         onDimensionalTravel?.(spell, resolvedCasterLevel);
         if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
+        if (!unmodified) toxicBlood?.onCast(spell);
         if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
       }
       return succeeds;
@@ -653,6 +657,7 @@ export function Spellbook({
         {augmentationResult && <output aria-label="Dimensional Augmentation result">{augmentationResult}</output>}
       </fieldset>}
       {frozenCaress?.panel}
+      {toxicBlood?.panel}
       {frozenCaress?.feedback}
       {jinxCasting?.feedback}
       {ritualFailure.feedback}

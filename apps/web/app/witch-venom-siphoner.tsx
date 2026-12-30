@@ -1,6 +1,9 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
+import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import { familiarAttackKinds } from "./witch-symbiosis-attacks";
 import { FamiliarPoison, siphonerPoison, siphonerPoisonId, symbiosisPoisonProfile } from "./witch-familiar-poison";
+import { harvestConKey, harvestedVenom, restedSiphonerFamiliar, siphonerHarvestAttempts, VenomHarvest, type EffectSetter } from "./witch-venom-harvest";
+import { clearToxicBloodSpellDose, toxicBloodSpellDoses } from "./witch-toxic-blood";
 
 export const poisonousFamiliarFeatureId = "witch-venom-siphoner-poisonous-familiar-ex-1";
 const modeKey = "witch-venom-siphoner-delivery";
@@ -10,8 +13,9 @@ type Mode = keyof typeof labels;
 const isDelivery = (kind: string): kind is "bite" | "claw" => kind === "bite" || kind === "claw";
 
 export function replaceSiphonerFamiliar(options: Record<string, string>) {
-  const updated = { ...options };
+  const updated = restedSiphonerFamiliar(options);
   delete updated[modeKey];
+  delete updated[harvestConKey];
   return updated;
 }
 
@@ -40,18 +44,41 @@ function poisonFor(familiar: string, mode: Mode, level: number, intelligence: nu
   };
 }
 
-export function VenomSiphoner({ familiar = "", level, intelligence, options, onOptions }: {
+export function siphonerFamiliarPoison(familiar: string, level: number, intelligence: number, options: Record<string, string>) {
+  const mode = modeFor(familiar, options);
+  return mode ? poisonFor(familiar, mode, level, intelligence) : undefined;
+}
+
+export function VenomSiphoner({ familiar = "", level, intelligence, options, onOptions, effects, onEffects, toxicBlood }: {
   familiar?: string;
   level: number;
   intelligence: number;
   options: Record<string, string>;
   onOptions: Dispatch<SetStateAction<Record<string, string>>>;
+  effects: ActiveEffect[];
+  onEffects: EffectSetter;
+  toxicBlood: boolean;
 }) {
   const [selection, setSelection] = useState("");
   const [confirmReplacement, setConfirmReplacement] = useState(false);
+  const [sourceId, setSourceId] = useState("");
   const mode = modeFor(familiar, options);
   const modes = familiar ? availableModes(familiar) : [];
   const poison = mode ? poisonFor(familiar, mode, level, intelligence) : undefined;
+  const limit = Math.max(1, Number(options[harvestConKey]) || 0);
+  const exhausted = siphonerHarvestAttempts(options) >= limit;
+  const vials = harvestedVenom(effects);
+  const vial = vials.find(({ effect }) => effect.id === sourceId);
+  const spellDoses = toxicBloodSpellDoses(options);
+  const spellDose = spellDoses.find(({ id }) => id === sourceId);
+  const bleed = toxicBlood && sourceId === "bleed";
+  const activePoison = vial?.poison ?? spellDose?.poison ?? (bleed && poison
+    ? { ...poison, delivery: "Toxic Blood exposure" } : exhausted ? undefined : poison);
+  const resolveSpellDose = () => {
+    if (!spellDose) return;
+    clearToxicBloodSpellDose(spellDose.id, onOptions);
+    setSourceId("");
+  };
   const choose = () => {
     const chosen = modes.find((value) => value === selection);
     if (!chosen) return;
@@ -71,7 +98,7 @@ export function VenomSiphoner({ familiar = "", level, intelligence, options, onO
             </select></label>
             <button type="button" disabled={!modes.includes(selection as Mode)} onClick={choose}>Bind familiar poison</button>
           </>}
-        {Boolean(mode && modes.length > 1) && <>
+        {Boolean(mode) && <>
           <label><input type="checkbox" checked={confirmReplacement} onChange={(event) => setConfirmReplacement(event.target.checked)} />
             The familiar has been replaced with another of the same kind</label>
           <button type="button" disabled={!confirmReplacement} onClick={() => {
@@ -82,9 +109,26 @@ export function VenomSiphoner({ familiar = "", level, intelligence, options, onO
         </>}
       </article>
     </section>
-    <FamiliarPoison title="Familiar poison" poisonKey={poisonKey} active={poison} editableDc={mode === "empower"}
+    {level >= 2 && familiar && <VenomHarvest poison={poison} options={options} onOptions={onOptions} onEffects={onEffects} limit={limit}
+      onLimitChange={(value) => onOptions((current) => ({ ...current, [harvestConKey]: String(value) }))} />}
+    {(vials.length > 0 || toxicBlood || spellDoses.length > 0) && <label>Poison source
+      <select value={vial?.effect.id ?? spellDose?.id ?? (bleed ? "bleed" : "")} onChange={(event) => setSourceId(event.target.value)}>
+      <option value="">Familiar attack</option>
+      {toxicBlood && poison && <option value="bleed">Toxic Blood retaliation</option>}
+      {vials.map(({ effect, poison: dose }, index) => <option key={effect.id} value={effect.id}>{effect.name} {index + 1} (DC {dose.profile.dc})</option>)}
+      {spellDoses.map((dose, index) => <option key={dose.id} value={dose.id}>Toxic Blood spell {index + 1} · {dose.spell}</option>)}
+    </select></label>}
+    {spellDose && <button type="button" onClick={resolveSpellDose}>The target succeeded on the spell’s save</button>}
+    <FamiliarPoison title="Familiar poison" poisonKey={poisonKey} active={activePoison} editableDc={!vial && !spellDose && mode === "empower"}
+      sourceKey={sourceId}
       injuryLabel="Exposed creature"
-      confirmation={mode === "spit" ? "The ranged touch attack hit this creature" : "The poison attack injured this creature"}
-      options={options} onOptions={onOptions} />
+      confirmation={vial ? "A weapon carrying this dose injured the creature"
+        : spellDose ? "The target failed the spell’s Fortitude save"
+        : bleed ? "This creature dealt bleed damage to me with a natural, light, or one-handed weapon"
+        : mode === "spit" ? "The ranged touch attack hit this creature" : "The poison attack injured this creature"}
+      options={options} onOptions={onOptions} onExposure={vial ? () => {
+        onEffects((current) => current.filter(({ id }) => id !== vial.effect.id));
+        setSourceId("");
+      } : spellDose ? resolveSpellDose : undefined} />
   </>;
 }

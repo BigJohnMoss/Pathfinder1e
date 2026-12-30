@@ -3,6 +3,7 @@ import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 
 const poisonOptionsKey = "witch-symbiosis-poison-doses";
 export type FamiliarPoisonProfile = { name: string; dc: number; rounds: number; effect: "constitution" | "dexterity" | "strength" | "dazed" | "sickened" };
+export type FamiliarPoisonDelivery = { id: string; profile: FamiliarPoisonProfile; delivery: string };
 const profiles: Record<string, FamiliarPoisonProfile & { attack: "bite" | "sting" }> = {
   "wizard-familiar-viper": { name: "Viper venom", attack: "bite", dc: 9, rounds: 6, effect: "constitution" },
   "witch-familiar-centipede": { name: "House centipede venom", attack: "bite", dc: 10, rounds: 2, effect: "dazed" },
@@ -17,7 +18,7 @@ export function symbiosisPoisonProfile(familiar?: string) {
   return familiar && Object.hasOwn(profiles, familiar) ? profiles[familiar] : undefined;
 }
 
-function poisonProfile(id: string) {
+export function poisonProfile(id: string) {
   if (id === siphonerPoisonId) return siphonerPoison;
   return symbiosisPoisonProfile(id);
 }
@@ -48,24 +49,28 @@ function poisonEffect(profile: FamiliarPoisonProfile) {
   }
 }
 
-export function FamiliarPoison({ title, poisonKey, active, editableDc = false, injuryLabel, confirmation, options, onOptions }: {
+export function FamiliarPoison({ title, poisonKey, active, editableDc = false, injuryLabel, confirmation, sourceKey, options, onOptions, onExposure }: {
   title: string;
   poisonKey: string;
-  active?: { id: string; profile: FamiliarPoisonProfile; delivery: string };
+  active?: FamiliarPoisonDelivery;
   editableDc?: boolean;
   injuryLabel: string;
   confirmation: string;
+  sourceKey?: string;
   options: Record<string, string>;
   onOptions: Dispatch<SetStateAction<Record<string, string>>>;
+  onExposure?: () => void;
 }) {
   const [target, setTarget] = useState("");
   const [fortitude, setFortitude] = useState("0");
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmedSource, setConfirmedSource] = useState("");
   const [result, setResult] = useState("");
   const currentProfile = active?.profile;
   const name = target.trim().replace(/\s+/g, " ");
-  const selectedDc = active ? Number(overrides[active.id] || active.profile.dc) : 0;
+  const selectedDc = active ? Number((editableDc && overrides[active.id]) || active.profile.dc) : 0;
+  const deliveryKey = active ? [sourceKey, active.id, active.delivery].join("|") : "";
+  const confirmed = Boolean(deliveryKey && confirmedSource === deliveryKey);
   const id = (active?.id ?? "") + "|" + selectedDc + "|" + name.toLowerCase();
   const doses = readDoses(options[poisonKey]);
   const existing = doses.find((dose) => dose.id === id);
@@ -90,7 +95,8 @@ export function FamiliarPoison({ title, poisonKey, active, editableDc = false, i
     const { profile, id: familiar } = active;
     const dc = existing ? existing.dc + 2 : selectedDc;
     const save = savingThrow(Number(fortitude), dc);
-    setConfirmed(false);
+    onExposure?.();
+    setConfirmedSource("");
     if (save.passed) {
       setResult(`${name} · ${save.detail} Resisted the new dose.`);
       return;
@@ -120,13 +126,13 @@ export function FamiliarPoison({ title, poisonKey, active, editableDc = false, i
         <p>{active.profile.name} · {active.delivery} · one save per round · one successful save cures it.</p>
         <label>{injuryLabel} <input maxLength={70} value={target} onChange={(event) => {
           setTarget(event.target.value);
-          setConfirmed(false);
+          setConfirmedSource("");
         }} /></label>
         <label>Initial Fortitude modifier <input type="number" step={1} value={fortitude} onChange={(event) => setFortitude(event.target.value)} /></label>
         {editableDc ? <label>Poison DC <input type="number" step={1} min={1} value={overrides[active.id] ?? ""} placeholder={String(active.profile.dc)}
           onChange={(event) => setOverrides((current) => ({ ...current, [active.id]: event.target.value }))} /></label>
           : <p>Fortitude DC {active.profile.dc} · up to {active.profile.rounds} rounds.</p>}
-        <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> {confirmation}</label>
+        <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmedSource(event.target.checked ? deliveryKey : "")} /> {confirmation}</label>
         <button type="button" disabled={!enabled} onClick={expose}>Resolve poison exposure</button>
       </>}
       {doses.map((dose) => <fieldset key={dose.id}>

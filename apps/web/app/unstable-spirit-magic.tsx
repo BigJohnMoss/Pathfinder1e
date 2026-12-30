@@ -28,9 +28,10 @@ function readPending(value?: string): PendingSpell | undefined {
 }
 
 import type { CrashingWavesCasting } from "./waves-crashing";
+import type { ToxicBloodCasting } from "./witch-toxic-blood";
 
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, onDivinationCast,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, toxicBlood, onDivinationCast,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -45,6 +46,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   spellCastRestriction?: (spell: CharacterSpell) => string | undefined;
   conduitSurge?: ConduitSpellcasting;
   crashingWaves?: CrashingWavesCasting;
+  toxicBlood?: ToxicBloodCasting;
   onDivinationCast?: (spell: CharacterSpell, level: number) => void;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
@@ -84,6 +86,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     const haste = includeSelf ? hasteSelfCastEffect(spell, resolvedCasterLevel) : undefined;
     if (haste) onAddEffect(haste);
     crashingWaves?.onCast(spell, resolvedCasterLevel);
+    toxicBlood?.onCast(spell);
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, resolvedLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };
