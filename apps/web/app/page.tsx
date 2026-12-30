@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { RiverStride, floodWalkerArchetype, riverStrideFeatureId, startRiverStrideTurn } from "./witch-flood-walker";
 import { PrepareResults, prepareResultsFeatureId, recentNexianDivination } from "./witch-nexian-results";
 import { SeaKnowDirection, seaKnowDirectionId } from "./witch-sea-direction";
 import { AlleyCity, alleyCityBonus, alleyCityFeatureId, alleyCitySkills } from "./witch-alley-city";
@@ -858,8 +859,8 @@ export default function Home() {
     .filter(Boolean)
     .join("; ");
   const characterClass = useMemo(
-    () => applyArchetypes(baseCharacterClass, selectedArchetypes, classes, spells),
-    [baseCharacterClass, selectedArchetypes, classes, spells],
+    () => applyArchetypes(baseCharacterClass, selectedArchetypes.map((entry) => floodWalkerArchetype(entry, alignment)), classes, spells),
+    [alignment, baseCharacterClass, selectedArchetypes, classes, spells],
   );
   const additionalCharacterClasses = useMemo(
     () =>
@@ -878,11 +879,11 @@ export default function Home() {
               ) ?? [],
           );
           return baseClass
-            ? applyArchetypes(baseClass, selectedAdditionalArchetypes, classes, spells)
+            ? applyArchetypes(baseClass, selectedAdditionalArchetypes.map((entry) => floodWalkerArchetype(entry, alignment)), classes, spells)
             : undefined;
         })
         .filter((item): item is (typeof classes)[number] => Boolean(item)),
-    [additionalArchetypeIds, additionalClassLevels, archetypeStacksByClass, archetypes, classes, spells],
+    [additionalArchetypeIds, additionalClassLevels, alignment, archetypeStacksByClass, archetypes, classes, spells],
   );
   const allSelectedArchetypes = useMemo(() => {
     const selectedIds = new Set([
@@ -1803,6 +1804,8 @@ export default function Home() {
   const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
+  const hasRiverStride = progression.features.some(({ id }) => id === riverStrideFeatureId);
+  const riverStrideFamiliar = Boolean(selectedOptions["witch-familiar-1"]);
   const hasCityRapport = progression.features.some(({ id }) => id === alleyCityFeatureId);
   const cityBonus = hasCityRapport ? alleyCityBonus(witchClassLevel, selectedOptions) : 0;
   const hasCoralFamiliar = progression.features.some(({ id }) => id === coralFamiliarFeatureId);
@@ -5824,11 +5827,12 @@ export default function Home() {
             (item) => item.id === id && item.classId === selectedClassId,
           ) ?? [],
       );
+    const alignedDraftArchetypes = (id: string) => draftArchetypes(id).map((entry) => floodWalkerArchetype(entry, draft.alignment));
     const draftBaseClass =
       classes.find((item) => item.id === draft.classId) ?? classes[0];
     const draftClass = applyArchetypes(
       draftBaseClass,
-      draftArchetypes(draft.classId),
+      alignedDraftArchetypes(draft.classId),
       classes,
       spells,
     );
@@ -5840,7 +5844,7 @@ export default function Home() {
     const draftSecondaryClass = draftSecondaryBaseClass
       ? applyArchetypes(
           draftSecondaryBaseClass,
-          draftArchetypes(draftSecondaryBaseClass.id),
+          alignedDraftArchetypes(draftSecondaryBaseClass.id),
           classes,
           spells,
         )
@@ -5848,7 +5852,7 @@ export default function Home() {
     const draftProgressionClasses = draft.classLevels.flatMap((entry) => {
       const baseClass = classes.find((item) => item.id === entry.classId);
       return baseClass
-        ? [applyArchetypes(baseClass, draftArchetypes(entry.classId), classes, spells)]
+        ? [applyArchetypes(baseClass, alignedDraftArchetypes(entry.classId), classes, spells)]
         : [];
     });
     draft.selectedOptions = normalizeSableCompanyMarineChoices(
@@ -7324,6 +7328,7 @@ export default function Home() {
                 } : undefined}
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
+                  if (hasRiverStride) setSelectedOptions((options) => startRiverStrideTurn(options, riverStrideFamiliar));
                   advanceSpindleRecovery(1);
                   if (greenWhispersContact) {
                     const damage = rollDice(1, 3, 0).total;
@@ -7635,6 +7640,8 @@ export default function Home() {
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {progression.features.some(({ id }) => id === seaKnowDirectionId) && <SeaKnowDirection
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
+              {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
+                onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
               {canPrepareDivinationResults && <PrepareResults level={witchClassLevel} modifier={combat.abilityModifiers.intelligence}
                 maximum={divinationResultsCapacity} effects={activeEffects} options={selectedOptions} onOptions={setSelectedOptions}
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
