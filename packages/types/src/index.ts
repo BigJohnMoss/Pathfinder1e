@@ -179,6 +179,7 @@ export interface ActiveEffect {
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
   covenantHealthHp?: number;
   covenantResumeRounds?: number;
+  witchJinx?: { school: string; spellLevel: number };
   witchPolymorph?: {
     form: string;
     size: "tiny" | "small" | "medium" | "large";
@@ -971,6 +972,7 @@ export interface CharacterArchetype {
     bonusByLevel?: Array<{ level: number; bonus: number }>;
     condition?: string;
     checkLabel?: string;
+    trainedOnly?: boolean;
     sharedCheck?: { label: string; recipient: string };
   }>;
   skillAbilityOverrides?: Array<{

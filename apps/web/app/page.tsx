@@ -96,6 +96,7 @@ import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
 import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
+import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
 import { BondedItemAvailability, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
@@ -4597,7 +4598,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect))
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
@@ -4924,6 +4925,23 @@ export default function Home() {
   });
   const frozenCaressFor = (entry: CharacterClass) => entry.id === "witch" && witchHexSelection.includes("witch-winter-frozen-caress")
     ? frozenCaress : undefined;
+  const jinxWitch = witchClassLevel >= 10 ? progressionClasses.find((entry) => entry.id === "witch"
+    && entry.features.some(({ id }) => id === "witch-jinx-witch-jinx-feast-su-10")) : undefined;
+  const jinxCastingLevel = effectiveSpellcastingLevelMap.witch ?? witchClassLevel;
+  const jinxMaximumSpellLevel = jinxWitch ? spellcastingProgression(jinxWitch, jinxCastingLevel, { abilityScore: combatAbilities.intelligence })?.maximumSpellLevel ?? 0 : 0;
+  const jinxEating = useJinxEating({
+    level: witchClassLevel, effects: activeEffects, onEffects: setActiveEffects,
+    resource: apgDailyResources.find(({ classId, id }) => classId === "witch" && id === jinxEatingResourceId),
+    feast: jinxWitch ? { spells, maximumSpellLevel: jinxMaximumSpellLevel,
+      witchSpells: characterClass.id === "witch" ? availableSpells : secondaryCharacterClass?.id === "witch" ? secondaryAvailableSpells
+        : spellsAvailableToClass(spells, "witch", jinxMaximumSpellLevel, jinxWitch.spellListAdditions, jinxWitch.spellListExclusions),
+      intelligence: combat.abilityModifiers.intelligence, concentration: witchClassLevel + combat.abilityModifiers.intelligence
+        + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+      longRestriction: animistConditions.fullRoundRestriction } : undefined,
+    restriction: unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+      : animistConditions.actionRestriction ?? possessionAttackRestriction,
+  });
+  const jinxCastingFor = (entry: CharacterClass) => spellcastingTradition(entry) === "alchemy" ? undefined : jinxEating;
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -4973,6 +4991,7 @@ export default function Home() {
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
       frozenCaress={frozenCaressFor(characterClass)}
+      jinxCasting={jinxCastingFor(characterClass)}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
       spellArchetypeBonuses={primaryArchetypeSpellBonuses}
       classId={characterClass.spellListClassId ?? characterClass.id}
@@ -5064,6 +5083,7 @@ export default function Home() {
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
         frozenCaress={frozenCaressFor(secondaryCharacterClass)}
+        jinxCasting={jinxCastingFor(secondaryCharacterClass)}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
         spellArchetypeBonuses={secondaryArchetypeSpellBonuses}
         classId={secondaryCharacterClass.spellListClassId ?? secondaryCharacterClass.id}
@@ -5132,6 +5152,7 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
         frozenCaress={frozenCaressFor(extraActiveClass)}
+        jinxCasting={jinxCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
           bondedObject: missingBondedObjectConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level,
             extraActiveClass.spellcasting?.ability ?? null) }}
@@ -7464,7 +7485,7 @@ export default function Home() {
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <SummersHeatHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
-              {activeTab === "actions" && <>{conduitSurge?.panel}{conduitSurge?.feedback}</>}
+              {activeTab === "actions" && <>{conduitSurge?.panel}{conduitSurge?.feedback}{jinxEating?.panel}</>}
               {witchHexSelection.includes("witch-winter-frostfoot") && <Frostfoot casterLevel={spellCasterLevel("witch", witchClassLevel)}
                 landSpeed={landSpeed.speed} effects={activeEffects} restriction={unconsciousFromNonlethal
                   ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction}

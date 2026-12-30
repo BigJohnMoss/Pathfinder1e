@@ -12,6 +12,7 @@ import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
 import type { FrozenCaressCasting } from "./witch-winter-hexes";
+import type { JinxCasting } from "./witch-jinx-eating";
 import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers, normalizeSpellSlotUses, preparedSourceAvailableSpells, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
 import { normalizePreparedSpellsWithOpposition } from "../../../packages/engine/src/wizard-opposition-preparation.js";
 import { normalizeKnownSpells, spontaneousSpellcastingProgression } from "../../../packages/engine/src/spontaneous-spellcasting.js";
@@ -98,6 +99,7 @@ export function ClassSpellbook({
   spellCastRestriction,
   conduitSurge,
   frozenCaress,
+  jinxCasting,
   spiritAnimalCasting,
   arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
     spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
@@ -137,6 +139,7 @@ export function ClassSpellbook({
   spellCastRestriction?: ComponentProps<typeof Spellbook>["spellCastRestriction"];
   conduitSurge?: ConduitSpellcasting;
   frozenCaress?: FrozenCaressCasting;
+  jinxCasting?: JinxCasting;
   grappleCasting?: { condition: GrappleCondition; bonus: number; bondedObject?: GrappleCastingRules["bondedObject"] };
   unconsciousFromNonlethal?: boolean;
   spiritAnimalCasting?: SpiritAnimalCasting;
@@ -315,5 +318,6 @@ export function ClassSpellbook({
     conduitSurge={conduitSurge}
     spiritAnimalCasting={spiritAnimalCasting}
     frozenCaress={frozenCaress}
+    jinxCasting={jinxCasting}
   />;
 }
