@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Alignment, CharacterArchetype, CharacterClass } from "../../../packages/types/src/index.js";
+import { floodWalkerId } from "./witch-flood-walker";
 import { archetypeConflictReasons, archetypeEligibilityIssues, compatibleArchetypes } from "../../../packages/engine/src/index.js";
 
 export function ArchetypePicker({ className, characterClass, archetypes, selectedIds, ancestryId, alignment, startingClassId, classLevels, racialTraitNames = [], selectedFeatIds = [], selectedFeatChoices = {}, onChange, label = "Archetype" }: {
@@ -38,7 +39,7 @@ export function ArchetypePicker({ className, characterClass, archetypes, selecte
   useEffect(() => {
     const legalIds = selectedIds.filter(id => {
       const archetype = archetypes.find(item => item.id === id);
-      return archetype && requirementIssues(archetype).length === 0;
+      return archetype && (archetype.id === floodWalkerId || requirementIssues(archetype).length === 0);
     });
     if (legalIds.length !== selectedIds.length) onChange(legalIds);
   }, [alignment, ancestryId, startingClassId, classLevels, archetypes, racialTraitNames.join("|"), selectedIds.join("|"), selectedFeatIds.join("|"), selectedFeatChoices["racial-heritage"], selectedFeatChoices["planar-heritage"]]);
