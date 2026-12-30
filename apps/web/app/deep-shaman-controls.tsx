@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
+import { witchHexRange } from "./witch-scar-range";
 
 type EffectDispatch = Dispatch<SetStateAction<ActiveEffect[]>>;
 
@@ -51,32 +52,40 @@ const chillPrefix = "deep-beckoning-chill-";
 const chillWardPrefix = "deep-chill-ward-";
 const entanglePrefix = "deep-chill-entangled-";
 const chillNameLimit = 80 - chillPrefix.length - "wet-".length;
+export const isBeckoningChill = ({ id }: ActiveEffect) => id.startsWith(chillPrefix) || id.startsWith(entanglePrefix);
 
-export function DeepBeckoningChill({ effects, onEffectsChange }: {
+export function BeckoningChill({ caster, deep = false, effects, restriction, onEffectsChange }: {
+  caster: "Shaman" | "Witch" | "Oracle";
+  deep?: boolean;
   effects: ActiveEffect[];
+  restriction?: string;
   onEffectsChange: EffectDispatch;
 }) {
   const [nameInput, setNameInput] = useState("");
   const [inWater, setInWater] = useState(false);
+  const [distance, setDistance] = useState("30");
   const [chosenTarget, setChosenTarget] = useState("");
   const [damage, setDamage] = useState("cold");
-  const name = nameInput.trim();
+  const name = nameInput.trim().replace(/\s+/g, " ");
   const key = name.toLowerCase();
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const ward = chillWardPrefix + key;
   const affected = effects.filter(({ id }) => id.startsWith(chillPrefix));
   const active = affected.find(({ id }) => id === chosenTarget);
   const immune = effects.some(({ id }) => id === ward);
   const wet = active?.id.startsWith(chillPrefix + "wet-") ?? false;
   const qualifyingDamage = damage === "cold" || wet;
+  const canAfflict = name && !restriction && !immune && distance.trim() && Number(distance) >= 0 && Number(distance) <= maxRange;
 
   const afflict = () => {
-    if (!name || immune) return;
-    const id = chillPrefix + (inWater ? "wet-" : "dry-") + key;
+    if (!canAfflict) return;
+    const waterBonus = deep && inWater;
+    const id = chillPrefix + (waterBonus ? "wet-" : "dry-") + key;
     setChosenTarget(id);
     setDamage("cold");
     onEffectsChange((current) => current.some((effect) => effect.id === ward) ? current : [...current, {
       id, name: `Beckoning Chill (${name})`, target: "enemy", bonus: 0, roundsRemaining: 10,
-      description: inWater ? "Fatigued by hypothermia. Cold damage, your spirit abilities, and water effects can entangle it."
+      description: waterBonus ? "Fatigued by hypothermia. Cold damage, your spirit abilities, and water effects can entangle it."
         : "Cold damage can entangle this creature.",
     }, {
       id: ward, name: `Beckoning Chill cooldown (${name})`, target: "enemy", bonus: 0,
@@ -97,15 +106,17 @@ export function DeepBeckoningChill({ effects, onEffectsChange }: {
     });
   };
 
-  return <section className="class-options" aria-label="Deep Shaman Beckoning Chill">
+  return <section className="class-options" aria-label={`${deep ? "Deep Shaman" : caster} Beckoning Chill`}>
     <article>
       <h3>Beckoning Chill</h3>
-      <p>Standard action · one creature within 30 feet · one minute</p>
+      <p>Standard action · one creature within {maxRange} feet · one minute</p>
       <label>Beckoning Chill target<input value={nameInput} maxLength={chillNameLimit}
         onChange={(event) => setNameInput(event.target.value)} /></label>
-      <label><input type="checkbox" checked={inWater} onChange={(event) => setInWater(event.target.checked)} />
-        Target is in the water</label>
-      <button type="button" disabled={!name || immune} onClick={afflict}>Apply Beckoning Chill</button>
+      <label>Beckoning Chill distance in feet<input type="number" min={0} max={maxRange} value={distance}
+        onChange={(event) => setDistance(event.target.value)} /></label>
+      {deep && <label><input type="checkbox" checked={inWater} onChange={(event) => setInWater(event.target.checked)} />
+        Target is in the water</label>}
+      <button type="button" disabled={!canAfflict} title={restriction} onClick={afflict}>Apply Beckoning Chill</button>
       {immune && <p>This creature can receive Beckoning Chill again after 24 hours.</p>}
       {affected.length > 0 && <label>Chilled creature<select value={active?.id ?? ""} onChange={(event) => {
         setChosenTarget(event.target.value);
@@ -118,8 +129,8 @@ export function DeepBeckoningChill({ effects, onEffectsChange }: {
         <p>{active.description}</p>
         <label>Chilled creature took damage from<select value={damage} onChange={(event) => setDamage(event.target.value)}>
           <option value="cold">Cold damage</option>
-          <option value="spirit">Your spirit ability</option>
-          <option value="water">Water spell or ability</option>
+          {deep && <><option value="spirit">Your spirit ability</option>
+            <option value="water">Water spell or ability</option></>}
         </select></label>
         <button type="button" disabled={!qualifyingDamage} onClick={entangle}>Record damage and entangle</button>
       </>}
