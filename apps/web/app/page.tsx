@@ -112,6 +112,7 @@ import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useC
 import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
+import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
 import { AlleyCity, alleyCityBonus, alleyCityFeatureId, alleyCitySkills } from "./witch-alley-city";
 import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId, coralWavesFeatureId } from "./coral-witch";
 import { Rhetorician } from "./witch-rhetorician";
@@ -1184,8 +1185,12 @@ export default function Home() {
       setActiveEffects((current) => current.filter(({ id }) => !id.startsWith(brineDragonPrefix)));
     }
   }, [activeEffects, archetypeCatalogueLoaded, brineDragonActive, hasSelectedArchetype]);
+  const hasHexTrade = progressionClasses.some((entry) => entry.id === "witch"
+    && entry.features.some(({ id, level }) => id === alleyHexTraderId && level <= (classLevelMap.witch ?? 0)));
+  const sealedHexes = useMemo(() => hasHexTrade ? tradedWitchHexIds(selectedOptions) : [], [hasHexTrade, selectedOptions]);
   const selectedClassOptionIds = useMemo(() => Object.entries(selectedOptions)
-    .filter(([id]) => !pastPathfinderChoiceIds.includes(id)).map(([, option]) => option), [selectedOptions]);
+    .filter(([id, option]) => !pastPathfinderChoiceIds.includes(id) && !(id.startsWith("witch-") && sealedHexes.includes(option)))
+    .map(([, option]) => option), [sealedHexes, selectedOptions]);
   const effectiveSelectedOptionIds = useMemo(
     () => [...new Set([
       ...selectedClassOptionIds,
@@ -1826,12 +1831,13 @@ export default function Home() {
   }, [hasHerbLore, herbalRemedyCapacity]);
   const herbWitchCauldron = witchClassLevel >= 2 &&
     progression.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
-  const witchHexSelection = useMemo(() => witchPatronSuspension ? [] : [
+  const knownWitchHexes = useMemo(() => witchPatronSuspension ? [] : [
     ...progression.features.filter(({ id, optionGroupId }) => id.startsWith("witch-") && optionGroupId === "witch-hexes")
       .map(({ id }) => selectedOptions[id]),
     ...(specificPatron ? [specificPatron.hexId] : []),
     ...(herbWitchCauldron ? ["hex-cauldron"] : []),
   ], [herbWitchCauldron, progression.features, selectedOptions, specificPatron, witchPatronSuspension]);
+  const witchHexSelection = useMemo(() => knownWitchHexes.filter((id) => !sealedHexes.includes(id)), [knownWitchHexes, sealedHexes]);
   const mountainWitchHexes = progression.features.some(({ id }) => id === "witch-mountain-witch-stone-spirit-hex-1");
   const mountainPassives = useMemo(() => spiritHexPassives(mountainWitchHexes ? witchHexSelection : [], witchClassLevel),
     [mountainWitchHexes, witchHexSelection, witchClassLevel]);
@@ -4687,7 +4693,7 @@ export default function Home() {
       setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
-        id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+        id !== dailyHexTradeId && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
       if (hasWitchBondedItem) setSelectedOptions(repairWitchBondedItem);
       if (hasWyrmHoard) setSelectedOptions((options) => ({
@@ -7603,6 +7609,9 @@ export default function Home() {
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {hasCityRapport && <AlleyCity options={selectedOptions} onOptionsChange={setSelectedOptions} />}
+              {hasHexTrade && <HexTrader level={witchClassLevel} options={selectedOptions} onOptionsChange={setSelectedOptions}
+                hexes={witchHexes.filter(({ id }) => knownWitchHexes.includes(id))}
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
               {hasCoralImmovability && <CoralImmovability level={witchClassLevel} active={coralImmovability}
                 onEffectsChange={setActiveEffects}
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}

@@ -21,7 +21,7 @@
   ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "The Witch retains her familiar, learns the nine Crowd Patron spells at their published levels, and uses the altered class skills. Speak to the City tracks her current city, applies the four skill bonuses and initiative, and requires a 30-day stay to form a new bond. Hex Trader uses table resolution."
+    "The Witch retains her familiar, learns the nine Crowd Patron spells at their published levels, and uses the altered class skills. Speak to the City tracks her current city, applies the four skill bonuses and initiative, and requires a 30-day stay to form a new bond. Hex Trader records the daily binding, disables sealed hexes, and re-enables them when another creature activates a token or the Witch recovers it. The table resolves borrowed hex effects."
   ],
   "replacements": [
     {
