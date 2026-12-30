@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
 import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
 import { RiverStride, floodWalkerArchetype, riverStrideFeatureId, startRiverStrideTurn } from "./witch-flood-walker";
 import { PrepareResults, prepareResultsFeatureId, recentNexianDivination } from "./witch-nexian-results";
@@ -1258,7 +1259,15 @@ export default function Home() {
     effectiveSpellcastingLevelMap[characterClass.id] ?? primaryClassLevel;
   const secondarySpellcastingLevel =
     effectiveSpellcastingLevelMap[secondaryClassId] ?? secondaryClassLevel;
-  const casterLevelBonus = iounBonuses.casterLevel - spiritNegativeLevels;
+  const hasBreathSiphon = (classLevelMap.witch ?? 0) >= 10 && progressionClasses.some((entry) =>
+    entry.features.some(({ id }) => id === breathSiphonFeatureId));
+  const siphonStrength = hasBreathSiphon ? breathSiphonStrength(activeEffects) : 0;
+  const siphonHp = hasBreathSiphon ? activeEffects.find(({ id }) => id === siphonTemporaryHpId)?.bonus ?? 0 : 0;
+  useEffect(() => {
+    if (hasBreathSiphon || (hasSelectedArchetype && !archetypeCatalogueLoaded) || !activeEffects.some(isBreathSiphonEffect)) return;
+    setActiveEffects((current) => current.filter((effect) => !isBreathSiphonEffect(effect)));
+  }, [activeEffects, archetypeCatalogueLoaded, hasBreathSiphon, hasSelectedArchetype]);
+  const casterLevelBonus = iounBonuses.casterLevel - spiritNegativeLevels + Number(siphonStrength > 0);
   const eldritchSurgeCasterLevelBonus = activeEffects.filter((effect) => effect.target === "casterLevel").reduce((total, effect) => total + effect.bonus, 0);
   const effectiveAlternateRacialTraits = useMemo(() => {
     const selectedIds = normalizeSelectedAlternateRacialTraits(selectedAlternateRacialTraitIds, ancestry.alternateTraits ?? []);
@@ -1418,13 +1427,14 @@ export default function Home() {
             selectedArchetypeAbilityScoreBonuses[ability as keyof typeof selectedArchetypeAbilityScoreBonuses] +
             Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0,
               ironBodyActive && ability === "strength" ? 6 : 0,
+              ability === "strength" ? siphonStrength : 0,
               spiritWarrior && ["strength", "dexterity", "constitution"].includes(ability) ? 4 : 0) +
             activeEffects.filter((effect) => effect.target === ability).reduce((total, effect) => total + effect.bonus, 0),
         ]),
       ) as typeof baseAbilities;
       return ironBodyActive ? { ...scores, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
     },
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, selectedArchetypeAbilityScoreBonuses, spiritWarrior],
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
   );
   const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
@@ -7136,6 +7146,14 @@ export default function Home() {
                     ? { ...current, stable: true } : current),
                 }}
                 temporaryHitPoints={temporaryHitPoints}
+                sourcedTemporaryHp={siphonHp > 0 ? {
+                  name: "Breath Siphon temporary HP", points: siphonHp,
+                  spend: (points) => setActiveEffects((effects) => effects.flatMap((effect) => {
+                    if (effect.id !== siphonTemporaryHpId) return [effect];
+                    const bonus = effect.bonus - points;
+                    return bonus > 0 ? [{ ...effect, bonus }] : [];
+                  })),
+                } : undefined}
                 nonlethalDamage={nonlethalDamage}
                 conditionActionRestriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 conditionFullRoundRestriction={animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
@@ -7643,6 +7661,7 @@ export default function Home() {
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               {progression.features.some(({ id }) => id === gaspingBreathFeatureId) && <GaspingBreathAura
                 level={witchClassLevel} options={selectedOptions} onOptions={setSelectedOptions} />}
+              {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
               {canPrepareDivinationResults && <PrepareResults level={witchClassLevel} modifier={combat.abilityModifiers.intelligence}

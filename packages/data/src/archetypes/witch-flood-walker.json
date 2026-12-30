@@ -14,9 +14,9 @@
     { "spellId": "seamantle", "spellLevel": 8, "minimumClassLevel": 16, "mode": "known", "sourceFeatureId": "witch-flood-walker-patron-spells-1" },
     { "spellId": "suffocation-mass", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-flood-walker-patron-spells-1" }
   ],
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Altered class skills and replacement hex milestones apply to Flood Walker. Evil characters gain the replacement patron spells and choose the Witch’s and familiar’s water walking separately at the start of each turn. A change to nonevil alignment suspends the archetype’s powers and leaves the replaced hexes unavailable. Gasping Breath Aura tracks air, exemptions, Constitution checks, and Swim DCs for creatures in range. Breath Siphon uses table resolution."
+    "Altered class skills and replacement hex milestones apply to Flood Walker. Evil characters gain the replacement patron spells and choose the Witch’s and familiar’s water walking separately at the start of each turn. A change to nonevil alignment suspends the archetype’s powers and leaves the replaced hexes unavailable. Gasping Breath Aura tracks air, exemptions, Constitution checks, and Swim DCs for creatures in range. Breath Siphon tracks the reported trigger, changes Strength and effective caster level, and keeps its timed temporary HP separate."
   ],
   "replacements": [
     {
