@@ -599,6 +599,7 @@ for (const [index, url] of archetypeUrls.entries()) {
     for (const adjustment of archetype.wildEmpathyAdjustments ?? []) {
       if (!adjustment || typeof adjustment.label !== "string" || (adjustment.bonus !== undefined && (!Number.isInteger(adjustment.bonus) || Math.abs(adjustment.bonus) > 20))) errors.push(`${file}: wild empathy adjustment has invalid identity or bonus fields`);
       if (adjustment.ability !== undefined && !["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].includes(adjustment.ability)) errors.push(`${file}: wild empathy adjustment has invalid ability ${adjustment.ability}`);
+      if (adjustment.stackWildEmpathyLevels !== undefined && (typeof adjustment.stackWildEmpathyLevels !== "boolean" || adjustment.skill)) errors.push(`${file}: only a level-based wild empathy check can stack class levels`);
     }
   }
   if (archetype.abilityScoreAdjustments !== undefined && (!Array.isArray(archetype.abilityScoreAdjustments) || archetype.abilityScoreAdjustments.length === 0)) errors.push(`${file}: abilityScoreAdjustments must be a non-empty array`);

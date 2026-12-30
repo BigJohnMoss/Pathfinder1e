@@ -1079,6 +1079,7 @@ export interface ArchetypeSpellModifierAdjustment {
   requiredOptionId?: string;
 }
 export interface ArchetypeWildEmpathyAdjustment {
+  stackWildEmpathyLevels?: boolean;
   sourceFeatureId?: string;
   label: string;
   classId?: string;

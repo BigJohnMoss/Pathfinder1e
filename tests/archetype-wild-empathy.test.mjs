@@ -45,6 +45,21 @@ test("archetype-granted Wild Empathy uses the granting class level", () => {
   ]);
 });
 
+test("Sea Creature Empathy adds active Wild Empathy levels only to aquatic and coastal checks", () => {
+  const sea = applyArchetype(characterClass("witch"), archetype("witch-sea-witch"), data.classes, data.spells);
+  const minstrel = applyArchetype(characterClass("bard"), archetype("bard-first-world-minstrel"), data.classes, data.spells);
+  const deathDruid = applyArchetype(characterClass("druid"), archetype("druid-death-druid"), data.classes, data.spells);
+  const checks = (second, levels) => archetypeWildEmpathyChecks([sea, second], { witch: 4, ...levels }, { charisma: 2 })
+    .map(({ name, modifier }) => [name, modifier]);
+  assert.deepEqual(checks(characterClass("druid"), { druid: 2 }), [
+    ["Sea Creature Empathy - aquatic and coastal animals", 8], ["Wild Empathy - animals", 4],
+  ]);
+  assert.deepEqual(checks(minstrel, { bard: 3 }), [
+    ["Sea Creature Empathy - aquatic and coastal animals", 9], ["Wild Empathy - animals", 5],
+  ]);
+  assert.deepEqual(checks(deathDruid, { druid: 2 }), [["Sea Creature Empathy - aquatic and coastal animals", 6]]);
+});
+
 test("rules-text replacement inference removes omitted base features conservatively", () => {
   const deathDruid = archetype("druid-death-druid");
   assert.deepEqual(inferArchetypeReplacementFeatureIds(characterClass("druid"), deathDruid).sort(), [
