@@ -96,6 +96,7 @@ import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
+import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
@@ -4051,7 +4052,7 @@ export default function Home() {
     primaryClassLevel,
     maximumSpellLevel,
     availableSpells,
-    patronSpells.map((spell) => spell.id),
+    grantedSpellIds,
   );
   const secondarySourceBook = secondaryCharacterClass
     ? sourceBookFor(
@@ -4059,7 +4060,7 @@ export default function Home() {
         secondaryClassLevel,
         secondaryMaximumSpellLevel,
         secondaryAvailableSpells,
-        secondaryPatronSpells.map((spell) => spell.id),
+        secondaryGrantedSpellIds,
       )
     : undefined;
   const primaryPreparedCatalogue = primarySourceBook
@@ -7414,6 +7415,12 @@ export default function Home() {
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {activeTab === "actions" && <>{conduitSurge?.panel}{conduitSurge?.feedback}</>}
+              {progression.features.some(({ id }) => id === "witch-rhetorician-debater-ex-1") && <Rhetorician
+                publicSpeakerBonus={Math.max(0, witchClassLevel + combat.abilityModifiers.intelligence)}
+                diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? combat.abilityModifiers.charisma}
+                effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+                  : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onEffects={setActiveEffects} />}
               {hasHerbLore && <HerbLore level={witchClassLevel} capacity={herbalRemedyCapacity} characterName={name}
                 options={selectedOptions} practice={skillEntries.find(({ name }) => name === herbalistSkill)}
                 effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
