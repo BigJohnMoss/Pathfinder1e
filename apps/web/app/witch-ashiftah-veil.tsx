@@ -7,8 +7,6 @@ export const veilDeliveryFeatureId = "witch-ashiftah-deliver-touch-spells-su-3";
 export const veilWornId = "witch-ashiftah-veil-worn";
 export const veilChargeId = "witch-ashiftah-touch-charge";
 
-export const canDeliverThroughVeil = (spell: CharacterSpell) => spell.range?.trim().toLowerCase() === "touch";
-
 export function veilTouchCharge(spell: CharacterSpell, casterLevel: number, saveDc: number): ActiveEffect {
   const hasSave = spell.savingThrow && !/^none\b/i.test(spell.savingThrow);
   return {

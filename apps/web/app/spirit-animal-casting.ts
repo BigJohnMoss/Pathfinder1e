@@ -2,11 +2,19 @@ import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/i
 
 export const spiritAnimalChargeId = "overseer-spirit-animal-charge";
 
+export type TouchSpellDelivery = {
+  label: string;
+  accessibleLabel: (spell: CharacterSpell) => string;
+  casterLevelBonus: (spell: CharacterSpell) => number | undefined;
+  holdCharge: (spell: CharacterSpell, casterLevel: number, saveDc: number) => void;
+};
+
 export type TouchSpellCasting = {
   clearCharge: () => void;
-  holdSpiritAnimalCharge?: (spell: CharacterSpell, casterLevel: number, saveDc: number) => void;
-  holdVeilCharge?: (spell: CharacterSpell, casterLevel: number, saveDc: number) => void;
+  deliveries: TouchSpellDelivery[];
 };
+
+export const touchSpellDeliveryBonus = (spell: CharacterSpell) => spell.range?.trim().toLowerCase() === "touch" ? 0 : undefined;
 
 export function spiritAnimalCasterLevelBonus(spell: CharacterSpell) {
   const target = spell.target?.trim().toLowerCase() ?? "";
