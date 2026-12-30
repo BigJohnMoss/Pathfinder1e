@@ -1,0 +1,25 @@
+{
+  "id": "mnemonic-enhancer",
+  "school": "transmutation",
+  "name": "Mnemonic Enhancer",
+  "levelByClass": {
+    "wizard": 4,
+    "arcanist": 4
+  },
+  "components": [
+    "V",
+    "S",
+    "M",
+    "F (ivory plaque worth 50 gp)"
+  ],
+  "castingTime": "10 minutes",
+  "range": "personal",
+  "target": "you",
+  "duration": "instantaneous",
+  "summary": "Prepare up to three extra spell levels or recover one recently cast spell of 3rd level or lower. These spells expire after 24 hours.",
+  "source": {
+    "title": "Core Rulebook",
+    "page": null,
+    "url": "https://legacy.aonprd.com/coreRuleBook/spells/mnemonicEnhancer.html"
+  }
+}

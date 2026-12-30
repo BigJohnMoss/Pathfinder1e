@@ -1,0 +1,26 @@
+{
+  "id": "burst-of-speed",
+  "school": "transmutation",
+  "name": "Burst of Speed",
+  "levelByClass": {
+    "alchemist": 3,
+    "antipaladin": 3,
+    "magus": 3,
+    "inquisitor": 3,
+    "paladin": 3,
+    "ranger": 3
+  },
+  "components": [
+    "V"
+  ],
+  "castingTime": "1 swift action",
+  "range": "personal",
+  "target": "you",
+  "duration": "until end of turn",
+  "summary": "Increase speed by 20 ft. or 10 ft. in medium or heavy armor. Your movement avoids attacks of opportunity and can pass through larger creatures.",
+  "source": {
+    "title": "Ultimate Combat",
+    "page": 223,
+    "url": "https://legacy.aonprd.com/ultimateCombat/spells/burstOfSpeed.html"
+  }
+}

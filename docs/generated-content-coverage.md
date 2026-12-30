@@ -9,10 +9,10 @@ This report is generated from the application's source data by `npm run coverage
 | Classes | 46 |
 | Archetypes | 1195 |
 | Ancestries | 27 |
-| Option groups | 196 |
+| Option groups | 197 |
 | Feats | 3447 |
 | Traits | 42 |
-| Spells | 2864 |
+| Spells | 2867 |
 | Equipment | 106 |
 
 ## Feat prerequisites
@@ -37,7 +37,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Reusable subsystem | Archetypes |
 |---|---:|
-| Resources and limited uses | 142 |
+| Resources and limited uses | 143 |
 | Companions and effective levels | 43 |
 | Spell lists, slots, and casting | 61 |
 | Class skills and skill-rank progressions | 68 |
@@ -52,10 +52,10 @@ These rule-text signals are multi-label: one archetype can contribute to several
 
 | Candidate subsystem | Partial archetypes |
 |---|---:|
-| Resources and limited uses | 515 |
+| Resources and limited uses | 516 |
 | Companions, mounts, familiars, and eidolons | 180 |
 | Spell lists, slots, and casting | 494 |
-| Selectable progressions and dependent choices | 612 |
+| Selectable progressions and dependent choices | 613 |
 | Combat statistics and proficiencies | 708 |
 | Skills | 517 |
 | Feats | 406 |
@@ -66,8 +66,8 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Coverage | Count |
 |---|---:|
 | Full rules descriptions | 2864 |
-| Rules source links | 2864 |
-| Core casting statistics | 2864 |
+| Rules source links | 2867 |
+| Core casting statistics | 2867 |
 
 ## Class progression
 

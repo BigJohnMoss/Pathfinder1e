@@ -1,0 +1,47 @@
+{
+  "id": "witch-bonded-items",
+  "name": "Witch Bonded Items",
+  "classIds": [
+    "witch"
+  ],
+  "optionDefaults": {
+    "groupId": "witch-bonded-items",
+    "classIds": [
+      "witch"
+    ],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Advanced Race Guide",
+      "page": 43,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Bonded%20Witch"
+    }
+  },
+  "options": [
+    {
+      "id": "witch-bonded-amulet",
+      "name": "Amulet",
+      "benefit": "Store your Witch spells and gain access to this item’s daily spell list."
+    },
+    {
+      "id": "witch-bonded-ring",
+      "name": "Ring",
+      "benefit": "Store your Witch spells and gain access to this item’s daily spell list."
+    },
+    {
+      "id": "witch-bonded-staff",
+      "name": "Staff",
+      "benefit": "Store your Witch spells and gain access to this item’s daily spell list."
+    },
+    {
+      "id": "witch-bonded-wand",
+      "name": "Wand",
+      "benefit": "Store your Witch spells and gain access to this item’s daily spell list."
+    },
+    {
+      "id": "witch-bonded-weapon",
+      "name": "Weapon",
+      "benefit": "Store your Witch spells and gain access to this item’s daily spell list."
+    }
+  ]
+}

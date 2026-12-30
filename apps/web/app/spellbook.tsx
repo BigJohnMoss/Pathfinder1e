@@ -126,6 +126,7 @@ export function Spellbook({
     automaticSpellIds: string[];
     capacity: number;
     bonusCapacity?: number;
+    readOnly?: boolean;
     onChange: (ids: string[]) => void;
   };
   spellTraitBonuses?: SpellTraitBonuses;
@@ -160,6 +161,7 @@ export function Spellbook({
     onUsedChange: (used: number) => void;
     objectName?: string;
     accepts?: (spell: Spell, level: number) => boolean;
+    itemSpells?: { spell: Spell; level: number }[];
   };
   preparationBlockReason?: string;
   refreshDayBlocked?: boolean;
@@ -337,13 +339,13 @@ export function Spellbook({
         [level]: (slotUses[level] ?? 0) + 1,
       });
   };
-  const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0) => {
+  const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false) => {
     deafenedFailure.clear();
-    const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
-    const archetypeBonus = spellArchetypeBonuses[spell.id];
+    const traitBonus = unmodified ? 0 : spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
+    const archetypeBonus = unmodified ? undefined : spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
-    conduitSurge?.cast(spell, level, effectiveCasterLevel(spell, extraCasterLevel));
-    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + (conduitSurge?.casterLevelBonus ?? 0))) {
+    if (!unmodified) conduitSurge?.cast(spell, level, effectiveCasterLevel(spell, extraCasterLevel));
+    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + (unmodified ? 0 : conduitSurge?.casterLevelBonus ?? 0))) {
       setArcaneSpellFailureResult("");
       return false;
     }
@@ -467,7 +469,7 @@ export function Spellbook({
       || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
     setBondedObjectCastResult("");
     bondedObjectCastResource.onUsedChange(bondedObjectCastResource.used + 1);
-    if (!resolveSpellCasting(spell, level)) return;
+    if (!resolveSpellCasting(spell, level, 0, Boolean(bondedObjectCastResource.itemSpells))) return;
     setBondedObjectCastResult(`Cast ${spell.name} from the ${bondedObjectCastResource.objectName ?? "bonded blade"} without preparing it or consuming a spell slot.`);
   };
   const useFastHealing = () => {
@@ -715,6 +717,19 @@ export function Spellbook({
         onConsumeSlot={useSpellSlot}
         onReservoirChange={onReservoirChange}
       />}
+      {Boolean(bondedObjectCastResource?.itemSpells?.length) && <section className="archetype-spell-controls" aria-label="Bonded Item spells">
+        <h3>Bonded Item spells</h3>
+        <p>Choose one spell each day without spending a normal slot.</p>
+        <ul>{bondedObjectCastResource?.itemSpells?.map(({ spell, level }) => <li key={spell.id}>
+          <div><strong>{spell.name}</strong> · spell level {level} · {spell.summary}</div>
+          <SpellDetails spell={spell} silentCasting={silentCasting} />
+          <button type="button" disabled={!canAttemptCast(spell)
+            || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)}
+            title={spellCastRestriction?.(spell)} onClick={() => useBondedObjectCast(spell, level)}>
+            Cast {spell.name} from {bondedObjectCastResource.objectName}
+          </button>
+        </li>)}</ul>
+      </section>}
       {sourceBook && (
         <details className="prepared-source-book" open>
           <summary>
@@ -726,13 +741,13 @@ export function Spellbook({
           </summary>
           <p className="hint">
             Learn or copy spells here before preparing them.
-            Cantrips and patron spells are included automatically.
+            Cantrips and granted spells are included automatically.
           </p>
           <div className="prepared-source-filters">
             <label>Search {sourceBook.label}<input type="search" aria-label={`Search ${sourceBook.label}`} value={sourceQuery} placeholder="Spell name or effect" onChange={event => setSourceQuery(event.target.value)} /></label>
             <label>Spell level<select aria-label={`${sourceBook.label} spell level`} value={sourceLevel} onChange={event => setSourceLevel(event.target.value)}><option value="all">All levels</option>{Array.from({ length: maximumSpellLevel }, (_, index) => index + 1).map(level => <option key={level} value={level}>{levelLabel(level)}</option>)}</select></label>
           </div>
-          {sourceBook.knownSpellIds.length > 0 && <div className="recorded-spells" aria-label={`${sourceBook.label} recorded spells`}><strong>Recorded spells</strong><div>{sourceBook.knownSpellIds.map(id => sourceBook.catalogue.find(spell => spell.id === id)).filter((spell): spell is Spell => Boolean(spell)).map(spell => <button type="button" key={spell.id} onClick={() => sourceBook.onChange(sourceBook.knownSpellIds.filter(id => id !== spell.id))} aria-label={`Remove ${spell.name} from ${sourceBook.label}`}>{spell.name} ×</button>)}</div></div>}
+          {sourceBook.knownSpellIds.length > 0 && <div className="recorded-spells" aria-label={`${sourceBook.label} recorded spells`}><strong>Recorded spells</strong><div>{sourceBook.knownSpellIds.map(id => sourceBook.catalogue.find(spell => spell.id === id)).filter((spell): spell is Spell => Boolean(spell)).map(spell => <button type="button" key={spell.id} disabled={sourceBook.readOnly} onClick={() => sourceBook.onChange(sourceBook.knownSpellIds.filter(id => id !== spell.id))} aria-label={`Remove ${spell.name} from ${sourceBook.label}`}>{spell.name} ×</button>)}</div></div>}
           <div className="prepared-source-list">
             {sourceBook.catalogue
               .filter((spell) => (spell.levelByClass[classId] ?? 0) > 0)
@@ -750,7 +765,7 @@ export function Spellbook({
                       type="checkbox"
                       checked={known || automatic}
                       disabled={
-                        automatic ||
+                        sourceBook.readOnly || automatic ||
                         (!known &&
                           sourceBook.knownSpellIds.length >=
                             sourceBook.capacity)
