@@ -113,8 +113,9 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { SymbiosisPoison, hasSymbiosisPoison, symbiosisPoisonProfile } from "./witch-symbiosis-poison";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
-import { symbiosisAttackChoice, symbiosisAttackKinds, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
+import { symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisAttackKinds, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
 import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
 import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
@@ -5659,6 +5660,9 @@ export default function Home() {
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   });
+  const poisonProfile = witchClassLevel >= 11 && meldedFamiliar ? symbiosisPoisonProfile(symbiosisFamiliar) : undefined;
+  const poisonFamiliar = poisonProfile && symbiosisAttacks.some(({ id }) => id.startsWith(symbiosisAttackPrefix + poisonProfile.attack + "-"))
+    ? symbiosisFamiliar : undefined;
   const spiritAttacks: EquipmentAttack[] = [...symbiosisAttacks, ...ancestralAttacks, ...wingAttacks, ...hagClawAttacks, ...nailAttacks, ...hairAttack, ...equippedWeaponAttacks(
     effectiveInventory,
     combat.baseAttackBonus,
@@ -7729,6 +7733,8 @@ export default function Home() {
                   : grappled || pinned ? "End your grapple before jetting." : animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 onJet={(distance) => addActiveEffect({ id: symbiosisJetId, name: "Symbiosis Jet", target: "self",
                   bonus: distance, roundsRemaining: 1, description: `Jetted ${distance} feet backward underwater this round.` })} />}
+              {hasSymbiosis && (witchClassLevel >= 11 || hasSymbiosisPoison(selectedOptions)) && <SymbiosisPoison
+                familiar={poisonFamiliar} options={selectedOptions} onOptions={setSelectedOptions} />}
               {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
