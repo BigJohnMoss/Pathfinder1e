@@ -3,18 +3,29 @@
   "name": "Coral Witch",
   "classId": "witch",
   "summary": "Coral witches use their magic to fashion familiars from living coral and emulate the unyielding tenacity of these durable marine organisms.",
-  "replacesText": "Patron; Familiar; 8th-level Hex",
+  "replacesText": "Alters Patron, Familiar, and Hexes. Replaces the 8th-level Hex.",
+  "modifiedFeatureIds": [
+    "witch-patron-1", "witch-familiar-1", "witch-hex-1", "witch-hex-2", "witch-hex-4", "witch-hex-6",
+    "witch-major-hex-10", "witch-major-hex-12", "witch-major-hex-14", "witch-major-hex-16",
+    "witch-grand-hex-18", "witch-grand-hex-20"
+  ],
+  "featureOverrides": [{
+    "featureId": "witch-patron-1",
+    "summary": "Choose a non-fire patron. Endurance, Healing, and Water are customary.",
+    "optionChoiceIds": ["patron-agility", "patron-ancestors", "patron-animals", "patron-aurora", "patron-autumn", "patron-boundaries", "patron-conspiracies", "patron-death", "patron-decadence", "patron-deception", "patron-devotion", "patron-enchantment", "patron-endurance", "patron-entropy", "patron-ethereal", "patron-fate", "patron-healing", "patron-insanity", "patron-jynx", "patron-light", "patron-mercy", "patron-mind", "patron-moon", "patron-mountain", "patron-nightmares", "patron-occult", "patron-peace", "patron-plague", "patron-plant", "patron-portents", "patron-protection", "patron-recovery", "patron-revenge", "patron-rot", "patron-shadow", "patron-space", "patron-spirits", "patron-spring", "patron-stars", "patron-storms", "patron-strength", "patron-thorns", "patron-time", "patron-transformation", "patron-trickery", "patron-vengeance", "patron-water", "patron-water-curse-water", "patron-winter", "patron-wisdom", "patron-woodlands"]
+  }],
+  "optionGroupAugmentations": [{
+    "targetGroupId": "witch-hexes",
+    "sourceGroupId": "shaman-hexes",
+    "optionChoiceIds": ["shaman-spirit-hex-beckoning-chill", "shaman-spirit-hex-crashing-waves", "shaman-spirit-hex-fluid-magic", "shaman-spirit-hex-mists-shroud", "shaman-spirit-hex-water-sight"]
+  }],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Retain a patron, a living coral familiar, and the ordinary hex choices except at level 8. The builder excludes Elements and Summer as fire-associated themes and offers the five Waves spirit hexes. Reef recovery restores the familiar after eight hours, and Immovability applies a temporary bonus against forced movement. Active Waves hex effects use table resolution."
   ],
   "replacements": [
     {
-      "featureIds": [
-        "witch-patron-1",
-        "witch-familiar-1",
-        "witch-hex-8"
-      ],
+      "featureIds": ["witch-hex-8"],
       "features": [
         {
           "id": "witch-coral-witch-patron-1",

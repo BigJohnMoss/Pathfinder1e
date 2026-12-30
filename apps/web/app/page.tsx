@@ -109,6 +109,7 @@ import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useC
 import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
+import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId } from "./coral-witch";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
@@ -1789,6 +1790,9 @@ export default function Home() {
   const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
+  const hasCoralFamiliar = progression.features.some(({ id }) => id === coralFamiliarFeatureId);
+  const hasCoralImmovability = progression.features.some(({ id }) => id === coralImmovabilityFeatureId);
+  const coralImmovability = hasCoralImmovability && activeEffects.some(({ id }) => id === coralImmovabilityEffectId);
   const hasFogOfWar = progression.features.some(({ id }) => id === fogOfWarFeatureId);
   const veilWorn = selectedOptions[veilWornId] !== "no";
   const heldVeilCharge = activeEffects.find(({ id }) => id === veilChargeId);
@@ -7289,6 +7293,7 @@ export default function Home() {
                   maneuverTraining,
                   strengthOfStone: groundedStone,
                   stoneStability: stoneStabilityActive,
+                  coralImmovability: coralImmovability ? witchClassLevel : undefined,
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
@@ -7551,6 +7556,9 @@ export default function Home() {
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hasCoralImmovability && <CoralImmovability level={witchClassLevel} active={coralImmovability}
+                onEffectsChange={setActiveEffects}
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               {hasDimensionalCommune && <DimensionalCommune level={witchClassLevel} effects={activeEffects}
                 familiar={progression.features.some(({ id }) => id === "witch-familiar-1") ? companionDescriptors.find(({ id }) => id === "witch-familiar")?.label : undefined}
                 intelligence={combat.abilityModifiers.intelligence} onEffectsChange={setActiveEffects}
@@ -8299,6 +8307,10 @@ export default function Home() {
                 states={companions}
                 masterHitPoints={combat.averageHitPoints}
                 onChange={setCompanions}
+                coralFamiliar={hasCoralFamiliar ? {
+                  dead: selectedOptions[coralFamiliarDeadId] === "yes",
+                  onDeathChange: (dead) => setSelectedOptions((options) => ({ ...options, [coralFamiliarDeadId]: dead ? "yes" : "no" })),
+                } : undefined}
               />
             </div>
           )}

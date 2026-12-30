@@ -20,6 +20,7 @@ import { isHerbalSuppression } from "./witch-herb-lore";
 import { isFrostfoot } from "./witch-winter-hexes";
 import { ghostwalkEffectId, isAshiftahBattleEffect } from "./witch-ashiftah-battle";
 import { isDimensionalContact } from "./dimensional-commune";
+import { coralImmovabilityEffectId } from "./coral-witch";
 import { consumeStoneWard, isStoneSpiritEffect, selfStoneWardId, stoneWardDr } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect } from "./witch-jinx-eating";
 import { advanceCovenantEffect, isCovenantEffect } from "./witch-watcher";
@@ -2303,7 +2304,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
-          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect)) return [];
+          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
             || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
