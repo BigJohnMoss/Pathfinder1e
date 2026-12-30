@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import printedSpellIds from "../../../packages/data/src/primal-warden-spells.json";
-import { spellSaveDC } from "../../../packages/engine/src/index.js";
+import { spellHasSchool, spellSaveDC } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/index.js";
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { hasteSelfCastEffect } from "./haste-effect";
@@ -30,7 +30,7 @@ function readPending(value?: string): PendingSpell | undefined {
 import type { CrashingWavesCasting } from "./waves-crashing";
 
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, onDivinationCast,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -45,6 +45,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   spellCastRestriction?: (spell: CharacterSpell) => string | undefined;
   conduitSurge?: ConduitSpellcasting;
   crashingWaves?: CrashingWavesCasting;
+  onDivinationCast?: (spell: CharacterSpell, level: number) => void;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
   onAddEffect: (effect: ActiveEffect) => void;
@@ -83,6 +84,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     const haste = includeSelf ? hasteSelfCastEffect(spell, resolvedCasterLevel) : undefined;
     if (haste) onAddEffect(haste);
     crashingWaves?.onCast(spell, resolvedCasterLevel);
+    if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, resolvedLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };
   return <section className="spell-panel" aria-label="Spirit Magic">

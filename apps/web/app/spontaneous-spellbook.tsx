@@ -1,6 +1,7 @@
 import { isResistEnergy, ResistEnergyCast, resistEnergySelfEffect } from "./resist-energy-cast";
 import { hasteSelfCastEffect } from "./haste-effect";
 import { useEffect, useMemo, useState } from "react";
+import { spellHasSchool } from "../../../packages/engine/src/index.js";
 import { spellSavingThrowDcText } from "./spell-saving-throw-dc";
 import type { ActiveEffect, CharacterSpell, SpellModifierSummary } from "../../../packages/types/src/index.js";
 import { SpellDetails } from "./spell-details";
@@ -22,7 +23,7 @@ type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel, crashingWaves }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel, crashingWaves, onDivinationCast }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -54,6 +55,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   conduitSurge?: ConduitSpellcasting;
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
+  onDivinationCast?: (spell: Spell, level: number) => void;
 }) {
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState(String(maximumSpellLevel));
@@ -116,6 +118,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     if (effect) onAddEffect?.(effect);
     onDimensionalTravel?.(spell, effectiveCasterLevel);
     crashingWaves?.onCast(spell, effectiveCasterLevel);
+    if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
   };
 
   return <section className="spell-panel" aria-label={fixedSpellListTitle}>

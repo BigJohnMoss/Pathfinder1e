@@ -6,9 +6,9 @@
   "replacesText": "Alters the familiar’s touch spell delivery and replaces the 4th-level hex.",
   "modifiedFeatureIds": ["witch-familiar-1"],
   "spellListAdditions": { "nondetection": 4 },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Nondetection enters the Witch spell list at level 4. Infiltrating Vessel uses the familiar’s position for divination range and area starting at Witch level 3. Prepare Results uses table resolution."
+    "Nondetection enters the Witch spell list at level 4. Infiltrating Vessel uses the familiar’s position for divination range and area starting at Witch level 3. Prepare Results records recent spellbook divinations, stores their player-entered findings, and substitutes a matching result after checking the rival’s Will save."
   ],
   "replacements": [
     {

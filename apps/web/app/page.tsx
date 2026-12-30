@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { PrepareResults, prepareResultsFeatureId, recentNexianDivination } from "./witch-nexian-results";
 import { SeaKnowDirection, seaKnowDirectionId } from "./witch-sea-direction";
 import { AlleyCity, alleyCityBonus, alleyCityFeatureId, alleyCitySkills } from "./witch-alley-city";
 import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId, coralWavesFeatureId } from "./coral-witch";
@@ -5083,6 +5084,19 @@ export default function Home() {
   });
   const familiarDivinationFor = (entry: CharacterClass) => entry.id === "witch" && progression.features.some(({ id }) =>
     id === "witch-nexian-spellspy-infiltrating-vessel-su-1") ? Boolean(selectedOptions["witch-familiar-1"]) : undefined;
+  const canPrepareDivinationResults = progression.features.some(({ id }) => id === prepareResultsFeatureId)
+    && Boolean(selectedOptions["witch-familiar-1"]);
+  const recordDivination = canPrepareDivinationResults ? (spell: CharacterSpell, slotLevel: number) =>
+    addActiveEffect(recentNexianDivination(spell, slotLevel)) : undefined;
+  const divinationResultsCapacity = canPrepareDivinationResults ? progressionClasses.reduce((highest, entry) => {
+    const castingLevel = effectiveSpellcastingLevelMap[entry.id] ?? 0;
+    if (!castingLevel || !entry.spellcasting) return highest;
+    const abilityScore = combatAbilities[entry.spellcasting.ability];
+    const progression = entry.spellcasting.castingType === "spontaneous"
+      ? spontaneousSpellcastingProgression(entry, castingLevel, { abilityScore })
+      : spellcastingProgression(entry, castingLevel, { abilityScore });
+    return Math.max(highest, Math.min(progression?.maximumSpellLevel ?? 0, abilityScore - 10));
+  }, 0) : 0;
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -5094,6 +5108,7 @@ export default function Home() {
       conduitSurge={conduitCastingFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
+      onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -5134,6 +5149,7 @@ export default function Home() {
       familiarDivination={familiarDivinationFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
+      onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -5190,6 +5206,7 @@ export default function Home() {
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
+        onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -5232,6 +5249,7 @@ export default function Home() {
         familiarDivination={familiarDivinationFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
+        onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -5308,6 +5326,7 @@ export default function Home() {
         familiarDivination={familiarDivinationFor(extraActiveClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(extraActiveClass.id)}
+        onDivinationCast={recordDivination}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
@@ -7616,6 +7635,9 @@ export default function Home() {
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {progression.features.some(({ id }) => id === seaKnowDirectionId) && <SeaKnowDirection
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
+              {canPrepareDivinationResults && <PrepareResults level={witchClassLevel} modifier={combat.abilityModifiers.intelligence}
+                maximum={divinationResultsCapacity} effects={activeEffects} options={selectedOptions} onOptions={setSelectedOptions}
+                restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               {hasCityRapport && <AlleyCity options={selectedOptions} onOptionsChange={setSelectedOptions} />}
               {hasHexTrade && <HexTrader level={witchClassLevel} options={selectedOptions} onOptionsChange={setSelectedOptions}
                 hexes={witchHexes.filter(({ id }) => knownWitchHexes.includes(id))}
@@ -8108,6 +8130,7 @@ export default function Home() {
                   spellCastRestriction={formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
+                  onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
                   blockedReason={grimoireBlockReason}
@@ -8147,6 +8170,7 @@ export default function Home() {
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
+                  onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   touchSpellCasting={touchSpellCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
