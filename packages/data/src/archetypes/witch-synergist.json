@@ -4,9 +4,9 @@
   "classId": "witch",
   "summary": "Synergists gain the ability to combine their forms with their familiars’ in order to create something more powerful than either alone.",
   "replacesText": "1st, 8th, and 14th-level Hexes",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Meld or unmeld with the selected familiar and gain its darkvision or low-light vision. The familiar’s HP stays unchanged and cannot be adjusted while melded. Gain eligible Beast Shape movement and senses at the archetype’s milestones. Flight uses one-minute increments at levels 8–10 and is unlimited from level 11. Natural attacks grant one eligible attack at level 8 and all attacks at level 14. Grab and Constrict resolve through the combat panel. An octopus familiar grants the level-11 underwater Jet action. Familiar poison uses table resolution."
+    "Meld or unmeld with the selected familiar and gain its darkvision or low-light vision. The familiar’s HP stays unchanged and cannot be adjusted while melded. Gain eligible Beast Shape movement and senses at the archetype’s milestones. Flight uses one-minute increments at levels 8–10 and is unlimited from level 11. Natural attacks grant one eligible attack at level 8 and all attacks at level 14. Grab and Constrict resolve through the combat panel. An octopus familiar grants the level-11 underwater Jet action. Familiar poison uses confirmed injury and the editable listed Fortitude DC, with repeat saves, stacked doses, effects, and curing."
   ],
   "replacements": [
     {
