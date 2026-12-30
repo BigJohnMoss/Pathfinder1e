@@ -113,7 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
-import { Symbiosis, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisSenses } from "./witch-synergist";
+import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
 import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
 import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
 import { RiverStride, floodWalkerArchetype, riverStrideFeatureId, startRiverStrideTurn } from "./witch-flood-walker";
@@ -1824,6 +1824,14 @@ export default function Home() {
     if (!storedSymbiosis || meldedFamiliar || (hasSelectedArchetype && !archetypeCatalogueLoaded)) return;
     setSelectedOptions((options) => ({ ...options, [symbiosisFamiliarKey]: "" }));
   }, [archetypeCatalogueLoaded, hasSelectedArchetype, meldedFamiliar, storedSymbiosis]);
+  const meldedMovement = symbiosisMovement(meldedFamiliar ? symbiosisFamiliar ?? "" : "", witchClassLevel);
+  const activeSymbiosisFlight = activeEffects.find(({ id }) => id === symbiosisFlightId);
+  const symbiosisMinutes = recordedDailyUses(selectedOptions[symbiosisFlightMinutesId]);
+  useEffect(() => {
+    if (!activeSymbiosisFlight || (meldedFamiliar && meldedMovement.fly !== undefined && witchClassLevel < 11)
+      || (hasSelectedArchetype && !archetypeCatalogueLoaded)) return;
+    setActiveEffects((effects) => effects.filter(({ id }) => id !== symbiosisFlightId));
+  }, [activeSymbiosisFlight, archetypeCatalogueLoaded, hasSelectedArchetype, meldedFamiliar, meldedMovement.fly, witchClassLevel]);
   const hasRiverStride = progression.features.some(({ id }) => id === riverStrideFeatureId);
   const riverStrideFamiliar = Boolean(selectedOptions["witch-familiar-1"]);
   const hasCityRapport = progression.features.some(({ id }) => id === alleyCityFeatureId);
@@ -2458,13 +2466,15 @@ export default function Home() {
   const etherealSpeed = (speed: number) => etherealTravel ? Math.floor(speed / 2) : speed;
   const conditionAdjustedSpeed = (speed: number) => animistConditions.movementBlocked ? 0
     : etherealSpeed(animistConditions.exhausted ? Math.floor(speed / 2) : speed);
-  const climbSpeed = normalClimbSpeed === undefined ? undefined
-    : conditionAdjustedSpeed(normalClimbSpeed + (hasteActive ? hasteMovementBonus(normalClimbSpeed) : 0));
+  const bestClimbSpeed = meldedMovement.climb === undefined ? normalClimbSpeed : Math.max(meldedMovement.climb, normalClimbSpeed ?? 0);
+  const climbSpeed = bestClimbSpeed === undefined ? undefined
+    : conditionAdjustedSpeed(bestClimbSpeed + (hasteActive ? hasteMovementBonus(bestClimbSpeed) : 0));
   const normalSwimSpeed = greaterSpirits.grantsSwim
     ? Math.max(gearMelded ? 0 : (humanoidShape ? humanoidShape.swim : ancestry.swimSpeed) ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
     : gearMelded ? undefined : humanoidShape ? humanoidShape.swim : ancestry.swimSpeed;
   const deepHeart = deepShaman && effectiveSelectedOptionIds.includes("shaman-deep-hex-deep-heart");
-  const baseSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
+  const formSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
+  const baseSwimSpeed = meldedMovement.swim === undefined ? formSwimSpeed : Math.max(meldedMovement.swim, formSwimSpeed ?? 0);
   const swimSpeed = baseSwimSpeed === undefined ? undefined
     : conditionAdjustedSpeed(baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0));
   const activeFlightHexes = activeEffects.filter(({ id }) =>
@@ -2480,7 +2490,11 @@ export default function Home() {
   const shapeshiftFlySpeed = beastShape?.fly === undefined ? undefined
     : grappled || pinned || equipmentLoad === "overloaded" ? 0
       : conditionAdjustedSpeed(beastShape.fly + (hasteActive ? hasteMovementBonus(beastShape.fly) : 0));
-  const availableFlySpeeds = [flightHexSpeed, wingFlySpeed, shapeshiftFlySpeed].filter((speed): speed is number => speed !== undefined);
+  const meldedFly = meldedMovement.fly !== undefined && (witchClassLevel >= 11 || activeSymbiosisFlight)
+    ? grappled || pinned || equipmentLoad === "overloaded" ? 0
+      : conditionAdjustedSpeed(meldedMovement.fly + (hasteActive ? hasteMovementBonus(meldedMovement.fly) : 0))
+    : undefined;
+  const availableFlySpeeds = [flightHexSpeed, wingFlySpeed, shapeshiftFlySpeed, meldedFly].filter((speed): speed is number => speed !== undefined);
   const flySpeed = availableFlySpeeds.length ? Math.max(...availableFlySpeeds) : undefined;
   const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const landSpeed = useMemo(() => {
@@ -4716,9 +4730,9 @@ export default function Home() {
     }
     if (resourceClassId === "witch") {
       setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
-        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
+        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
-        id !== dailyHexTradeId && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+        id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
       if (hasWitchBondedItem) setSelectedOptions(repairWitchBondedItem);
       if (hasWyrmHoard) setSelectedOptions((options) => ({
@@ -6716,7 +6730,7 @@ export default function Home() {
     })) : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
     ...oracleCurse.senses,
-    ...(meldedFamiliar && symbiosisFamiliar ? symbiosisSenses(symbiosisFamiliar) : []),
+    ...(meldedFamiliar && symbiosisFamiliar ? symbiosisSenses(symbiosisFamiliar, witchClassLevel) : []),
     ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
     ...(spiritSenseActive ? [{ sense: "spiritsense", label: "Spiritsense", range: 30, operation: "grant" as const, source: "Spirit Sense" }] : []),
     ...(animistSpiritWorld ? [{ sense: "ethereal-sight", label: "See nearby ethereal creatures", operation: "grant" as const, source: "Contact with the Spirit World" }] : []),
@@ -7449,8 +7463,10 @@ export default function Home() {
                 abilityChecks={animistConditions.checkPenalty || iounCompetence ? { abilityModifiers: combat.abilityModifiers,
                   modifier: animistConditions.checkPenalty + tenetPenalty + iounCompetence } : undefined}
                 skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
-                onAdvanceDailyUses={hasHerbLore && Object.keys(selectedOptions).some((id) => id.startsWith(remedyRecipientPrefix))
-                  ? () => setSelectedOptions(advanceRemedyDay) : undefined}
+                onAdvanceDailyUses={symbiosisMinutes > 0 || (hasHerbLore && Object.keys(selectedOptions).some((id) => id.startsWith(remedyRecipientPrefix)))
+                  ? () => setSelectedOptions((options) => ({
+                    ...(hasHerbLore ? advanceRemedyDay(options) : options), [symbiosisFlightMinutesId]: "",
+                  })) : undefined}
                 knowledgeOfAges={speakerKnowledge ? { resource: speakerKnowledge, insight: Math.max(0, combat.abilityModifiers.wisdom) } : undefined}
                 rewindTime={spiritWalkActive ? undefined : speakerRewind}
                 movementAcrobatics={{
@@ -7674,6 +7690,12 @@ export default function Home() {
               {hasSymbiosis && <Symbiosis familiarAvailable={Boolean(symbiosisFamiliar)} melded={meldedFamiliar}
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onMeld={(melded) => setSelectedOptions((options) => ({ ...options, [symbiosisFamiliarKey]: melded ? symbiosisFamiliar ?? "" : "" }))} />}
+              {meldedMovement.fly !== undefined && <SymbiosisFlight level={witchClassLevel} active={activeSymbiosisFlight}
+                remaining={Math.max(0, witchClassLevel - symbiosisMinutes)} onStart={() => {
+                  if (witchClassLevel >= 11 || symbiosisMinutes >= witchClassLevel || activeSymbiosisFlight) return;
+                  setSelectedOptions((options) => ({ ...options, [symbiosisFlightMinutesId]: String(symbiosisMinutes + 1) }));
+                  addActiveEffect(symbiosisFlight());
+                }} onEnd={() => setActiveEffects((effects) => effects.filter(({ id }) => id !== symbiosisFlightId))} />}
               {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}
