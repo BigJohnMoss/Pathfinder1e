@@ -95,6 +95,7 @@ import { WitchHutHex } from "./witch-hut";
 import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
+import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
 import { DeathCurseHex } from "./death-curse-hex";
@@ -1410,7 +1411,9 @@ export default function Home() {
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const animistConditions = useMemo(() => {
-    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions: empathicConditions(activeEffects) });
+    const otherConditions = empathicConditions(activeEffects);
+    if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
@@ -4579,7 +4582,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect))
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect))
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
@@ -4865,6 +4868,17 @@ export default function Home() {
     };
   };
   const deafenedCastingFor = (entry: CharacterClass) => animistConditions.deafened && spellcastingTradition(entry) !== "psychic";
+  const conduitSurge = useConduitSurge({
+    level: witchClassLevel, effects: activeEffects, fortitude: combat.saves.fortitude,
+    resource: apgDailyResources.find(({ classId, id }) => classId === "witch" && id === conduitSurgeResourceId),
+    restriction: unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+      : animistConditions.actionRestriction ?? possessionAttackRestriction,
+    onEffects: setActiveEffects,
+  });
+  const conduitCastingFor = (entry: CharacterClass) => {
+    if (!conduitSurge || spellcastingTradition(entry) === "alchemy") return undefined;
+    return entry.id === "witch" ? conduitSurge : { ...conduitSurge, panel: undefined };
+  };
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -4873,6 +4887,7 @@ export default function Home() {
       deafened={deafenedCastingFor(characterClass)}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
+      conduitSurge={conduitCastingFor(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4908,6 +4923,7 @@ export default function Home() {
       deafened={deafenedCastingFor(characterClass)}
       spiritAnimalCasting={spiritAnimalCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
+      conduitSurge={conduitCastingFor(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -4959,6 +4975,7 @@ export default function Home() {
         deafened={deafenedCastingFor(secondaryCharacterClass)}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
+        conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -4996,6 +5013,7 @@ export default function Home() {
         deafened={deafenedCastingFor(secondaryCharacterClass)}
         spiritAnimalCasting={spiritAnimalCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
+        conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -5063,6 +5081,7 @@ export default function Home() {
         deafened={deafenedCastingFor(extraActiveClass)}
         spiritAnimalCasting={spiritAnimalCastingFor(extraActiveClass.id)}
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
+        conduitSurge={conduitCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
           bondedObject: wayfinderConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level) }}
         classLevel={
@@ -7394,6 +7413,7 @@ export default function Home() {
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <SummersHeatHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {activeTab === "actions" && <>{conduitSurge?.panel}{conduitSurge?.feedback}</>}
               {hasHerbLore && <HerbLore level={witchClassLevel} capacity={herbalRemedyCapacity} characterName={name}
                 options={selectedOptions} practice={skillEntries.find(({ name }) => name === herbalistSkill)}
                 effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
@@ -7763,6 +7783,7 @@ export default function Home() {
                   grappleCasting={grappleCastingRules(spiritShaman, shamanCastingLevel, "wisdom")}
                   unconscious={unconsciousFromNonlethal}
                   spellCastRestriction={formSpellCastRestriction(spiritShaman)}
+                  conduitSurge={conduitCastingFor(spiritShaman)}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
                   blockedReason={grimoireBlockReason}
@@ -7800,6 +7821,7 @@ export default function Home() {
                   unconsciousFromNonlethal={unconsciousFromNonlethal}
                   deafened={deafenedCastingFor(spiritShaman)}
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
+                  conduitSurge={conduitCastingFor(spiritShaman)}
                   ritualSpellFailure={ritualSpellFailure}
                   spiritAnimalCasting={spiritAnimalCastingFor("shaman")}
                   onAddEffect={addActiveEffect}

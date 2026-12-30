@@ -21,6 +21,7 @@ import { VisionaryDivination, type VisionaryDivinationCast } from "./visionary-d
 import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { useRitualSpellFailure } from "./ritual-hex";
 import { useDeafenedSpellFailure } from "./deafened-spell-failure";
+import type { ConduitSpellcasting } from "./witch-conduit-surge";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -115,6 +116,7 @@ export function Spellbook({
   unconsciousFromNonlethal = false,
   spellCastRestriction,
   spiritAnimalCasting,
+  conduitSurge,
 }: {
   spells: Spell[];
   sourceBook?: {
@@ -174,6 +176,7 @@ export function Spellbook({
   unconsciousFromNonlethal?: boolean;
   spellCastRestriction?: (spell: Spell) => string | undefined;
   spiritAnimalCasting?: SpiritAnimalCasting;
+  conduitSurge?: ConduitSpellcasting;
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
@@ -339,7 +342,8 @@ export function Spellbook({
     const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
-    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel)) {
+    conduitSurge?.cast(spell, level, effectiveCasterLevel(spell, extraCasterLevel));
+    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + (conduitSurge?.casterLevelBonus ?? 0))) {
       setArcaneSpellFailureResult("");
       return false;
     }
@@ -370,7 +374,7 @@ export function Spellbook({
   // Extract delivery (including the Infusion discovery) is not a spell cast.
   const canTrackResistEnergy = (spell: Spell) => onAddEffect && classId !== "alchemist" && classId !== "investigator" && isResistEnergy(spell);
   const effectiveCasterLevel = (spell: Spell, extraCasterLevel = 0) =>
-    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel;
+    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel + (conduitSurge?.casterLevelBonus ?? 0);
   const recordImprovedDivination = (spell: Spell, extraCasterLevel: number) => {
     const kind = spell.baseSpellId ?? spell.id;
     if (!spellAutomation?.improvedDivination || (kind !== "augury" && kind !== "divination" && kind !== "scrying")) return;
@@ -571,6 +575,7 @@ export function Spellbook({
       {arcaneSpellFailureChance > 0 && <p role="status"><strong>Equipped arcane spell failure:</strong> {arcaneSpellFailureChance}% for spells with somatic components.</p>}
       {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
       {grapple.controls}
+      {conduitSurge?.feedback}
       {ritualFailure.feedback}
       {deafenedFailure.feedback}
       {spellMastery && (

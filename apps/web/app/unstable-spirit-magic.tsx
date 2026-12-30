@@ -6,6 +6,7 @@ import { useGrappleCasting, type GrappleCastingRules } from "./grapple-casting";
 import { hasteSelfCastEffect } from "./haste-effect";
 import { useRitualSpellFailure } from "./ritual-hex";
 import { SpellDetails } from "./spell-details";
+import type { ConduitSpellcasting } from "./witch-conduit-surge";
 
 export const unstableCastingFeatureId = "shaman-primal-warden-unstable-spirit-magic-1";
 export const unstablePendingOptionId = "shaman-primal-warden-pending-spell";
@@ -27,7 +28,7 @@ function readPending(value?: string): PendingSpell | undefined {
 }
 
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -40,6 +41,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   grappleCasting?: GrappleCastingRules;
   unconscious: boolean;
   spellCastRestriction?: (spell: CharacterSpell) => string | undefined;
+  conduitSurge?: ConduitSpellcasting;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
   onAddEffect: (effect: ActiveEffect) => void;
@@ -53,7 +55,8 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   const pending = requested && slots.some(({ level }) => level === requested.slot) ? requested : undefined;
   const spell = pending ? spellsById.get(pending.spellId) : undefined;
   const resolvedLevel = pending ? spellLevelFor(pending.slot) : 0;
-  const resolvedCasterLevel = casterLevel + (pending?.slot === 9 ? 2 : 0);
+  const casterLevelBoost = (pending?.slot === 9 ? 2 : 0) + (conduitSurge?.casterLevelBonus ?? 0);
+  const resolvedCasterLevel = casterLevel + casterLevelBoost;
   const spellBlockReason = spell && spellCastRestriction?.(spell);
   const canReroll = Boolean(rerolls && rerolls.remaining > 0 && !rerolls.usedThisRound && pending && !pending.rerolled);
   const remainder = ({ level, count }: SpiritSlot) => Math.max(0, count - (slotUses[level] ?? 0));
@@ -69,7 +72,8 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   const resolve = (includeSelf = false) => {
     if (!spell || unconscious || blockedReason || spellBlockReason || !grapple.canAttempt(spell)) return;
     onPendingChange("");
-    if (!grapple.resolve(spell, resolvedLevel, pending?.slot === 9 ? 2 : 0) || !ritualFailure.resolve(spell.name)) {
+    conduitSurge?.cast(spell, resolvedLevel, resolvedCasterLevel);
+    if (!grapple.resolve(spell, resolvedLevel, casterLevelBoost) || !ritualFailure.resolve(spell.name)) {
       setResult(`${spell.name} was lost. The Spirit Magic slot was spent.`);
       return;
     }
