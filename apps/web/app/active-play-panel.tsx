@@ -1,3 +1,4 @@
+import { isBreathSiphonEffect } from "./witch-flood-siphon";
 import { evilEyeArmorTargets } from "./evil-eye";
 import { rollFortune, selfFortune, spendFortune } from "./fortune-hex";
 import { isUnconsciousFromNonlethal } from "./hp-conditions";
@@ -203,11 +204,12 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
   temporaryHitPoints: number;
+  sourcedTemporaryHp?: { name: string; points: number; spend: (points: number) => void };
   nonlethalDamage?: number;
   conditionActionRestriction?: string;
   conditionFullRoundRestriction?: string;
@@ -913,13 +915,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const applicableDr = fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction;
     if (fromAttack && wardApplies) onEffectsChange((current) => consumeStoneWard(current, selfStoneWardId));
     const reducedDamage = Math.max(0, vulnerableDamage - (bypassPhysicalDr || damageBypassesDamageReduction || !physicalDamage ? 0 : applicableDr));
-    const absorbed = Math.min(temporaryHitPoints, reducedDamage);
+    const sourcedAbsorption = Math.min(sourcedTemporaryHp?.points ?? 0, reducedDamage);
+    if (sourcedAbsorption > 0) sourcedTemporaryHp?.spend(sourcedAbsorption);
+    const absorbed = Math.min(temporaryHitPoints, reducedDamage - sourcedAbsorption);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
     const expiringEffects = losesLastTemporaryHitPoint
       ? effects.filter((effect) => effect.expiresWhenTemporaryHitPointsLost)
       : [];
     onTemporaryHitPointsChange(temporaryHitPoints - absorbed);
-    const remainingDamage = reducedDamage - absorbed;
+    const remainingDamage = reducedDamage - sourcedAbsorption - absorbed;
     // Regeneration heals HP on the next eligible round; it does not convert the hit.
     if (currentRegeneration > 0 && damageBypassesRegeneration && reducedDamage > 0) {
       onRegenerationSuppressionChange?.((current) => ({ ...current, nextRound: true }));
@@ -2157,9 +2161,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           }
         }} /></label>
       <p>of <strong>{maximumHitPoints}</strong> maximum</p>
+      {sourcedTemporaryHp && <p>{sourcedTemporaryHp.name} <output aria-label={sourcedTemporaryHp.name}>{sourcedTemporaryHp.points}</output></p>}
       <label>Temporary HP<input aria-label="Temporary HP" type="number" min="0" max="9999" value={temporaryHitPoints} onChange={event => onTemporaryHitPointsChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)))} /></label>
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)), "damage")} /></label>
-      <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); onNonlethalDamageChange(0); }}>Heal to full</button>
+      <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); if (sourcedTemporaryHp) sourcedTemporaryHp.spend(sourcedTemporaryHp.points); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
     {currentHitPoints < 0 && (regenerationWorking
       ? <p className="hint" role="status">Below 0 HP. Unconscious under the normal rules; active regeneration prevents death.</p>
@@ -2305,11 +2310,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect))) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect))) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
-          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect) || isWaterSightDailyEffect(effect)) return [];
+          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect) || isWaterSightDailyEffect(effect) || isBreathSiphonEffect(effect)) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
             || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
