@@ -47,6 +47,7 @@ import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { BuoyancyControl, BeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { MistShroud, mistShroudConcealment, selfMistShroudId } from "./waves-mist-shroud";
+import { WaterSight, waterSightDailyId, waterSightHexId, waterSightSensorId } from "./waves-water-sight";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, spellStoringIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone, type SpellStoringIounStone } from "./ioun-stones";
 import { IounAbsorption } from "./ioun-absorption";
@@ -1835,6 +1836,7 @@ export default function Home() {
     { caster: "Oracle", level: oracleClassLevel, deep: false, hexes: [guideHex] },
     { caster: "Witch", level: witchClassLevel, deep: false, hexes: hasCoralWavesHexes ? witchHexSelection : [] },
   ] as const;
+  const wavesWaterSight = wavesHexSources.some(({ hexes }) => hexes.includes(waterSightHexId));
   const shamanCoven = normalShamanHexIds.has("hex-coven");
   const witchCovenBonus = witchCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
   const shamanCovenBonus = shamanCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
@@ -4620,7 +4622,8 @@ export default function Home() {
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
-      setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)));
+      setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
+        && id !== waterSightDailyId(resourceClassId) && id !== waterSightSensorId(resourceClassId)));
     }
     if (resourceClassId === "witch" || resourceClassId === "shaman") setActiveEffects((current) => current.filter((effect) => !isCovenAid(effect)));
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
@@ -7404,11 +7407,12 @@ export default function Home() {
                   }] : []),
                 ]}
                 precisionDamageRules={precisionDamageRules}
-                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 || trueSeeingActive ? {
+                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 || trueSeeingActive || wavesWaterSight ? {
                   feats: attackVisionFeats,
                   precisionThroughTotal: darkLurkerLevel >= 6,
                   blindsightRange: darkLurkerLevel >= 20 ? 30 : undefined,
                   trueSeeingRange: trueSeeingActive ? 120 : undefined,
+                  fogSight: wavesWaterSight,
                 } : undefined}
                 elementalExecution={progression.features.some(({ id }) => id === "rogue-planar-sneak-elemental-execution-su-4")
                   ? { allowsImmuneOutsiders: (classLevelMap.rogue ?? 0) >= 8 } : undefined}
@@ -7912,6 +7916,9 @@ export default function Home() {
                 {hexes.includes("shaman-spirit-hex-beckoning-chill") && <BeckoningChill caster={caster} deep={deep}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
                 {hexes.includes("shaman-spirit-hex-mists-shroud") && <MistShroud caster={caster} level={hexLevel}
+                  effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
+                {hexes.includes(waterSightHexId) && <WaterSight caster={caster} level={hexLevel}
+                  modifier={combat.abilityModifiers[caster === "Witch" ? "intelligence" : caster === "Oracle" ? "charisma" : "wisdom"]}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               </Fragment>)}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
