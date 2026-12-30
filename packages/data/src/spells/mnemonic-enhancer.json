@@ -1,0 +1,26 @@
+{
+  "id": "mnemonic-enhancer",
+  "school": "transmutation",
+  "name": "Mnemonic Enhancer",
+  "explicitClassLevels": true,
+  "description": "Choose to prepare three additional spell levels or regain a spell of 3rd level or lower cast in the preceding round. Count each additional cantrip as half a spell level. Extra or retained spells fade after 24 hours if unused.",
+  "levelByClass": {
+    "wizard": 4
+  },
+  "components": [
+    "V",
+    "S",
+    "M",
+    "F (ivory plaque worth 50 gp)"
+  ],
+  "castingTime": "10 minutes",
+  "range": "personal",
+  "target": "you",
+  "duration": "instantaneous",
+  "summary": "Prepare up to three extra spell levels or recover one recently cast spell of 3rd level or lower. These spells expire after 24 hours.",
+  "source": {
+    "title": "Core Rulebook",
+    "page": null,
+    "url": "https://legacy.aonprd.com/coreRuleBook/spells/mnemonicEnhancer.html"
+  }
+}

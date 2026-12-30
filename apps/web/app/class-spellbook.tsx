@@ -11,7 +11,7 @@ import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
 import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
-import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers, normalizeSpellSlotUses, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
+import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers, normalizeSpellSlotUses, preparedSourceAvailableSpells, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
 import { normalizePreparedSpellsWithOpposition } from "../../../packages/engine/src/wizard-opposition-preparation.js";
 import { normalizeKnownSpells, spontaneousSpellcastingProgression } from "../../../packages/engine/src/spontaneous-spellcasting.js";
 import { bloodlineBonusSpells } from "../../../packages/engine/src/sorcerer-bloodlines.js";
@@ -68,6 +68,7 @@ export function ClassSpellbook({
   earnedClassLevel = classLevel,
   casterLevelBonus = 0,
   additionalBaseSpells,
+  preparedSourceBookFor,
   hauntedSpellAdditions,
   silentCasting = false,
   abilities,
@@ -107,6 +108,7 @@ export function ClassSpellbook({
   earnedClassLevel?: number;
   casterLevelBonus?: number;
   additionalBaseSpells?: CharacterSpell[];
+  preparedSourceBookFor?: (catalogue: CharacterSpell[], maximumSpellLevel: number, automaticSpellIds: string[]) => ComponentProps<typeof Spellbook>["sourceBook"];
   hauntedSpellAdditions?: Record<string, number>;
   silentCasting?: boolean;
   abilities: AbilityScores;
@@ -244,14 +246,16 @@ export function ClassSpellbook({
   const slots = casting?.slots ?? [];
   const spellDcs = casting ? Object.fromEntries(Array.from({ length: Math.max(maximumSpellLevel, ...spellOptions.map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [spellLevel, spellSaveDC(abilityScore, spellLevel)])) : {};
   const requiredSchool = characterClass.features.some((feature) => feature.id === "arcanist-twilight-sage-necromantic-focus-ex-1") ? "necromancy" : undefined;
+  const sourceBook = spontaneous ? undefined : preparedSourceBookFor?.(availableSpells, maximumSpellLevel, grantedSpellIds);
+  const preparedCatalogue = sourceBook ? preparedSourceAvailableSpells(availableSpells, spellListClassId, sourceBook.knownSpellIds, sourceBook.automaticSpellIds) : availableSpells;
   const normalizeSelections = (spellIds: string[]) => spontaneous
     ? normalizeKnownSpells(spellIds, availableSpells, spellListClassId, limits, grantedSpellIds)
-    : normalizePreparedSpellsWithOpposition(spellIds.filter((id) => !onDemandSpellCosts[id]), availableSpells, spellListClassId, limits, oppositionSchoolIds, oppositionSpellIds, restrictedBonus, requiredSchool);
+    : normalizePreparedSpellsWithOpposition(spellIds.filter((id) => !onDemandSpellCosts[id]), preparedCatalogue, spellListClassId, limits, oppositionSchoolIds, oppositionSpellIds, restrictedBonus, requiredSchool);
 
   useEffect(() => {
     const next = normalizeSelections(selectedSpellIds);
     if (next.length !== selectedSpellIds.length || next.some((id, index) => id !== selectedSpellIds[index])) onSelectedSpellIdsChange(next);
-  }, [availableSpells, characterClass.id, grantedSpellIds, limits, oppositionSchoolIds, oppositionSpellIds, selectedSpellIds, spontaneous]);
+  }, [availableSpells, characterClass.id, grantedSpellIds, limits, oppositionSchoolIds, oppositionSpellIds, preparedCatalogue, selectedSpellIds, spontaneous]);
   useEffect(() => {
     const next = normalizeSpellSlotUses(slotUses, slots);
     if (Object.keys(next).length !== Object.keys(slotUses).length || Object.entries(next).some(([level, used]) => slotUses[Number(level)] !== used)) onSlotUsesChange(next);
@@ -284,7 +288,7 @@ export function ClassSpellbook({
     spiritAnimalCasting={spiritAnimalCasting}
   />;
   return <Spellbook
-    key={characterClass.id} spells={availableSpells} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
+    key={characterClass.id} spells={preparedCatalogue} sourceBook={sourceBook} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
     classId={spellListClassId} className={characterClass.name} casterLevel={casterLevel} castingAbilityName={abilityLabels[castingAbility]}
     slots={preparedCasting?.slots ?? []} preparedLimits={preparedLimits} spellDcs={spellDcs} maximumSpellLevel={maximumSpellLevel}
     preparedSpellIds={selectedSpellIds} onPreparedSpellIdsChange={(spellIds) => onSelectedSpellIdsChange(normalizeSelections(spellIds))}

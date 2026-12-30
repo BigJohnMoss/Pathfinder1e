@@ -1,0 +1,28 @@
+{
+  "id": "arboreal-hammer",
+  "school": "transmutation",
+  "name": "Arboreal Hammer",
+  "explicitClassLevels": true,
+  "description": "The animated branch makes one slam each round. Its Strength is 10 + your caster level. Its attack uses your caster level, its Strength modifier, and its size modifier. A Huge tree deals 2d6, a Gargantuan tree deals 3d6, and a Colossal tree deals 4d6, plus one and a half times the branch’s Strength modifier. A Gargantuan tree requires caster level 11 and a Colossal tree requires 16.",
+  "levelByClass": {
+    "druid": 4,
+    "hunter": 4
+  },
+  "components": [
+    "V",
+    "S",
+    "DF"
+  ],
+  "castingTime": "1 standard action",
+  "range": "medium (100 ft. + 10 ft./level)",
+  "target": "one Huge or larger tree",
+  "duration": "1 round/level (D)",
+  "savingThrow": "none",
+  "spellResistance": "no",
+  "summary": "Animate a branch to make a slam each round. The maximum tree size increases to Gargantuan at caster level 11 and Colossal at 16.",
+  "source": {
+    "title": "Ultimate Magic",
+    "page": 206,
+    "url": "https://www.aonprd.com/SpellDisplay.aspx?ItemName=Arboreal%20Hammer"
+  }
+}

@@ -95,6 +95,7 @@ import { WitchHutHex } from "./witch-hut";
 import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
+import { BondedItemAvailability, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
 import { Rhetorician } from "./witch-rhetorician";
@@ -1769,6 +1770,7 @@ export default function Home() {
   }
   const witchClassLevel = classLevelMap.witch ?? 0;
   const hasHerbLore = progression.features.some(({ id }) => id === "witch-herb-witch-herb-lore-ex-1");
+  const hasWitchBondedItem = progression.features.some(({ id }) => id === witchBondedItemFeature);
   const herbalRemedyCapacity = remedyCapacity(Math.floor((combatAbilities.intelligence - 10) / 2));
   useEffect(() => {
     if (hasHerbLore) setSelectedOptions((options) => storeRemedyInventory(options, remedyInventory(options, herbalRemedyCapacity)));
@@ -4028,7 +4030,9 @@ export default function Home() {
     );
     return {
       label:
-        selectedClassId === "alchemist" || selectedClassId === "investigator" ? "Formula book" : "Familiar spellbook",
+        selectedClassId === "witch" && hasWitchBondedItem ? "Bonded item spellbook"
+          : selectedClassId === "alchemist" || selectedClassId === "investigator" ? "Formula book" : "Familiar spellbook",
+      readOnly: selectedClassId === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions),
       catalogue,
       knownSpellIds,
       automaticSpellIds,
@@ -4796,11 +4800,24 @@ export default function Home() {
         modifier: spellCasterLevel(entry.id, spellcastingLevel) + combat.abilityModifiers.wisdom
           + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
       } : undefined;
+  const missingBondedObjectConcentration = (entry: CharacterClass, spellcastingLevel: number, ability: AbilityName | null) => {
+    if (entry.id === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) {
+      return {
+        name: "Witch Bonded Item",
+        modifier: spellCasterLevel(entry.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0)
+          + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+      };
+    }
+    return wayfinderConcentration(entry, spellcastingLevel);
+  };
+  const preparationBlockReasonFor = (entry: CharacterClass) => entry.id === "shaman" ? grimoireBlockReason
+    : entry.id === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)
+      ? "Make the bonded item available to prepare Witch spells." : undefined;
   const grappleCastingRules = (castingClass: CharacterClass, spellcastingLevel: number, ability: AbilityName | null): GrappleCastingRules => ({
     condition: grappleCastingCondition,
     modifier: spellCasterLevel(castingClass.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0) + concentrationBonus,
     divine: spellcastingTradition(castingClass) === "divine",
-    bondedObject: wayfinderConcentration(castingClass, spellcastingLevel),
+    bondedObject: missingBondedObjectConcentration(castingClass, spellcastingLevel, ability),
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
   const spiritMagic = useMemo(() => {
@@ -4827,6 +4844,16 @@ export default function Home() {
   const nativeShamanSpellLevels = useMemo(() => new Map(spells.filter((spell) => spell.levelByClass.shaman !== undefined)
     .map((spell) => [spell.id, spell.levelByClass.shaman])), [spells]);
   const bondedObjectCastFor = (entry: CharacterClass) => {
+    if (entry.id === "witch" && hasWitchBondedItem && witchBondedItemAvailable(selectedOptions)) {
+      const resource = apgDailyResources.find(({ classId, id }) => classId === "witch" && id === witchBondedItemResource);
+      const item = witchBondedItem(selectedOptions);
+      return resource && item ? {
+        ...resource,
+        objectName: `bonded ${item}`,
+        itemSpells: witchBondedSpells(selectedOptions[witchBondedItemFeature], witchClassLevel, combatAbilities.intelligence, spells),
+        accepts: (spell: CharacterSpell) => spell.id.startsWith("bonded-item-"),
+      } : undefined;
+    }
     if (entry.features.some(({ id }) => id === "arcanist-blade-adept-sword-bond-su-1")) {
       return apgDailyResources.find(({ classId, id }) => classId === entry.id && id === "bladeAdeptSwordBondSpell");
     }
@@ -4959,7 +4986,7 @@ export default function Home() {
       spellAutomation={classSpellAutomation(characterClass, primaryClassLevel, effectiveSelectedOptionIds)}
       criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
       bondedObjectCastResource={bondedObjectCastFor(characterClass)}
-      preparationBlockReason={characterClass.id === "shaman" ? grimoireBlockReason : undefined}
+      preparationBlockReason={preparationBlockReasonFor(characterClass)}
       refreshDayBlocked={Boolean(requiresSpeakerContemplation(characterClass.id))}
       abilityModifiers={combat.abilityModifiers}
       spellMastery={characterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
@@ -5051,7 +5078,7 @@ export default function Home() {
         spellAutomation={classSpellAutomation(secondaryCharacterClass, secondaryClassLevel, effectiveSelectedOptionIds)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={bondedObjectCastFor(secondaryCharacterClass)}
-        preparationBlockReason={secondaryCharacterClass.id === "shaman" ? grimoireBlockReason : undefined}
+        preparationBlockReason={preparationBlockReasonFor(secondaryCharacterClass)}
         refreshDayBlocked={Boolean(requiresSpeakerContemplation(secondaryCharacterClass.id))}
         abilityModifiers={combat.abilityModifiers}
         spellMastery={secondaryCharacterClass.id === "arcanist" && spellMasteryCount > 0 ? { limit: spellMasteryLimit, selectedIds: spellMasterySpellIds, catalogue: spellMasteryCatalogue, onChange: updateSpellMasterySpellIds } : undefined}
@@ -5079,6 +5106,8 @@ export default function Home() {
         earnedClassLevel={extraActiveClassLevel.level}
         casterLevelBonus={casterLevelBonus + (extraActiveClass.id === "witch" ? witchCovenBonus : extraActiveClass.id === "shaman" ? shamanCovenBonus : 0)}
         additionalBaseSpells={extraActiveClass.id === "shaman" ? additionalShamanSpells : undefined}
+        preparedSourceBookFor={extraActiveClass.id === "witch" ? (catalogue, maximum, automatic) =>
+          sourceBookFor(extraActiveClass.id, extraActiveClassLevel.level, maximum, catalogue, automatic) : undefined}
         hauntedSpellAdditions={oracleCurse.hauntedSpellAdditions}
         silentCasting={oracleCurse.silentCasting}
         unconsciousFromNonlethal={unconsciousFromNonlethal}
@@ -5087,7 +5116,8 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
-          bondedObject: wayfinderConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level) }}
+          bondedObject: missingBondedObjectConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level,
+            extraActiveClass.spellcasting?.ability ?? null) }}
         classLevel={
           effectiveSpellcastingLevelMap[extraActiveClass.id] ??
           extraActiveClassLevel.level
@@ -5114,7 +5144,7 @@ export default function Home() {
         consumeSpells={consumeSpellsFor(extraActiveClass)}
         criticalStrikeResource={classDailyResources.find((resource) => resource.id === "bladeAdeptCriticalStrike")}
         bondedObjectCastResource={bondedObjectCastFor(extraActiveClass)}
-        preparationBlockReason={extraActiveClass.id === "shaman" ? grimoireBlockReason : undefined}
+        preparationBlockReason={preparationBlockReasonFor(extraActiveClass)}
         refreshDayBlocked={Boolean(requiresSpeakerContemplation(extraActiveClass.id))}
         onRefreshClassResources={() => {
           refreshTrackedClassResources(extraActiveClass.id);
@@ -7781,6 +7811,7 @@ export default function Home() {
                   onChange={changeSpeakerContemplationTime} completed={speakerContemplationComplete}
                   onCompletionChange={(completed) => setCompletedSpeakerContemplationTime(completed ? speakerContemplationTime : "")} />}
                 {activeSpellClassId === "shaman" && unswornPreparation}
+                {activeSpellClassId === "witch" && hasWitchBondedItem && <BondedItemAvailability choices={selectedOptions} onChoices={setSelectedOptions} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id

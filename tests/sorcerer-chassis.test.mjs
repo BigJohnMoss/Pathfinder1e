@@ -45,10 +45,10 @@ test("Sorcerer progression calculates spontaneous slots and spells known", () =>
 
 test("Sorcerer receives the complete shared Sorcerer/Wizard spell list", () => {
   assert.ok(sorcererSpells.length > 1000, `expected broad Sorcerer spell coverage, found ${sorcererSpells.length}`);
-  assert.equal(sorcererSpells.length, wizardSpells.length);
+  assert.equal(wizardSpells.length, sorcererSpells.length + 1);
   const sorcererLevels = new Map(sorcererSpells.map((spell) => [spell.id, spell.levelByClass.sorcerer]));
   const mismatches = wizardSpells.filter((spell) => sorcererLevels.get(spell.id) !== spell.levelByClass.wizard).map((spell) => spell.id);
-  assert.deepEqual(mismatches, []);
+  assert.deepEqual(mismatches, ["mnemonic-enhancer"]);
 });
 
 test("Core Sorcerer bloodline selection exposes ten identities", () => {
