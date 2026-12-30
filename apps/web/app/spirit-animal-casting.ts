@@ -2,9 +2,10 @@ import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/i
 
 export const spiritAnimalChargeId = "overseer-spirit-animal-charge";
 
-export type SpiritAnimalCasting = {
+export type TouchSpellCasting = {
   clearCharge: () => void;
-  holdCharge?: (spell: CharacterSpell, casterLevel: number, saveDc: number) => void;
+  holdSpiritAnimalCharge?: (spell: CharacterSpell, casterLevel: number, saveDc: number) => void;
+  holdVeilCharge?: (spell: CharacterSpell, casterLevel: number, saveDc: number) => void;
 };
 
 export function spiritAnimalCasterLevelBonus(spell: CharacterSpell) {

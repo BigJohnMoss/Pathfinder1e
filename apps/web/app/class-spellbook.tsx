@@ -4,7 +4,7 @@ import { useEffect, useMemo, type ComponentProps } from "react";
 import { oracleBondedSpiritSpells } from "../../../packages/engine/src/oracle-spirit-guide.js";
 import { optionGroups } from "./character-catalogue";
 import { Spellbook } from "./spellbook";
-import type { SpiritAnimalCasting } from "./spirit-animal-casting";
+import type { TouchSpellCasting } from "./spirit-animal-casting";
 import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
@@ -100,7 +100,7 @@ export function ClassSpellbook({
   conduitSurge,
   frozenCaress,
   jinxCasting,
-  spiritAnimalCasting,
+  touchSpellCasting,
   arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
     spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
     classLevel,
@@ -142,7 +142,7 @@ export function ClassSpellbook({
   jinxCasting?: JinxCasting;
   grappleCasting?: { condition: GrappleCondition; bonus: number; bondedObject?: GrappleCastingRules["bondedObject"] };
   unconsciousFromNonlethal?: boolean;
-  spiritAnimalCasting?: SpiritAnimalCasting;
+  touchSpellCasting?: TouchSpellCasting;
   arcaneSpellFailureChance?: number;
 }) {
   const spellcasting = characterClass.spellcasting;
@@ -291,7 +291,7 @@ export function ClassSpellbook({
     unconsciousFromNonlethal={unconsciousFromNonlethal}
     spellCastRestriction={spellCastRestriction}
     conduitSurge={conduitSurge}
-    spiritAnimalCasting={spiritAnimalCasting}
+    touchSpellCasting={touchSpellCasting}
   />;
   return <Spellbook
     key={characterClass.id} spells={preparedCatalogue} sourceBook={sourceBook} spellTraitBonuses={spellTraitBonuses} spellArchetypeBonuses={spellArchetypeBonuses}
@@ -316,7 +316,7 @@ export function ClassSpellbook({
     unconsciousFromNonlethal={unconsciousFromNonlethal}
     spellCastRestriction={spellCastRestriction}
     conduitSurge={conduitSurge}
-    spiritAnimalCasting={spiritAnimalCasting}
+    touchSpellCasting={touchSpellCasting}
     frozenCaress={frozenCaress}
     jinxCasting={jinxCasting}
   />;

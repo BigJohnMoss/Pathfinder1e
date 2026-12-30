@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+test("Ashiftah prepares from a worn veil and holds touch spells for a 20-foot delivery", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const veil = page.getByLabel("You are wearing your protecting veil");
+  const search = page.getByLabel("Search spells", { exact: true });
+  const sourceSearch = page.getByLabel("Search Veil spellbook", { exact: true });
+  const charge = page.getByLabel("Veil charge", { exact: true });
+  const delivery = page.getByRole("region", { name: "Ashiftah touch delivery", exact: true });
+  const castThroughVeil = button("Cast Cure Light Wounds for veil delivery").first();
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-ashiftah");
+  await combo("Human +2").selectOption("charisma");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByLabel("Dexterity base score").fill("14");
+  await level.fill("2");
+  await tab("Features");
+  await expect(combo("Witch's Familiar level 1")).toHaveCount(0);
+  await expect(combo("Hex level 2")).toHaveCount(0);
+  await tab("Actions");
+  await expect(delivery).toHaveCount(0);
+
+  await level.fill("3");
+  await tab("Spells");
+  await search.fill("Cure Light Wounds");
+  await expect(button("Add Cure Light Wounds")).toHaveCount(0);
+  await sourceSearch.fill("Cure Light Wounds");
+  await page.getByRole("checkbox", { name: "Cure Light Wounds level 1", exact: true }).check();
+  await veil.uncheck();
+  await expect(button("Refresh day")).toBeDisabled();
+  await expect(button("Add Cure Light Wounds")).toBeDisabled();
+  await veil.check();
+  await button("Add Cure Light Wounds").click();
+  await castThroughVeil.click();
+  await expect(page.getByText(/Witch \(Ashiftah\) slots:/)).toContainText("2/3 1st-level");
+  await tab("Actions");
+  await expect(charge).toContainText("Cure Light Wounds · Held for veil delivery · Caster level 3");
+  await button("Next round").click();
+  await expect(charge).toBeVisible();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(charge).toBeVisible();
+  await delivery.getByLabel("Veil delivery target").fill("Scout");
+  await delivery.getByLabel("Veil target touch AC").fill("12");
+  await delivery.getByLabel("Veil target distance in feet").fill("21");
+  await expect(button("Deliver spell through veil")).toBeDisabled();
+  await delivery.getByLabel("Veil target distance in feet").fill("20");
+  await button("Deliver spell through veil").click();
+  await expect(delivery.getByLabel("Veil delivery result")).toContainText("Scout · ranged touch 14 (rolled 11) vs. touch AC 12. Cure Light Wounds hits.");
+  await expect(charge).toHaveCount(0);
+
+  await tab("Spells");
+  await button("Refresh day").click();
+  await search.fill("Touch of Fatigue");
+  await button("Add Touch of Fatigue").click();
+  await button("Cast Touch of Fatigue for veil delivery").first().click();
+  await tab("Actions");
+  await expect(charge).toContainText("Touch of Fatigue");
+  await tab("Spells");
+  await search.fill("Cure Light Wounds");
+  await button("Quick cast Cure Light Wounds").click();
+  await tab("Actions");
+  await expect(charge).toHaveCount(0);
+});

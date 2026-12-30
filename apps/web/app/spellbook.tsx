@@ -25,7 +25,8 @@ import type { ConduitSpellcasting } from "./witch-conduit-surge";
 import type { FrozenCaressCasting } from "./witch-winter-hexes";
 import type { JinxCasting } from "./witch-jinx-eating";
 
-import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
+import { spiritAnimalCasterLevelBonus, type TouchSpellCasting } from "./spirit-animal-casting";
+import { canDeliverThroughVeil } from "./witch-ashiftah-veil";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -117,7 +118,7 @@ export function Spellbook({
   grappleCasting,
   unconsciousFromNonlethal = false,
   spellCastRestriction,
-  spiritAnimalCasting,
+  touchSpellCasting,
   conduitSurge,
   frozenCaress,
   jinxCasting,
@@ -182,7 +183,7 @@ export function Spellbook({
   grappleCasting?: GrappleCastingRules;
   unconsciousFromNonlethal?: boolean;
   spellCastRestriction?: (spell: Spell) => string | undefined;
-  spiritAnimalCasting?: SpiritAnimalCasting;
+  touchSpellCasting?: TouchSpellCasting;
   conduitSurge?: ConduitSpellcasting;
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
@@ -372,13 +373,13 @@ export function Spellbook({
     }
     if (arcaneSpellFailureChance <= 0 || !spell.components?.some((component) => component.split("/").includes("S"))) {
       setArcaneSpellFailureResult("");
-      spiritAnimalCasting?.clearCharge();
+      touchSpellCasting?.clearCharge();
       return finish(true);
     }
     const roll = Math.floor(Math.random() * 100) + 1;
     const succeeds = roll > arcaneSpellFailureChance;
     setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${succeeds ? "spell cast" : "spell lost"}.`);
-    if (succeeds) spiritAnimalCasting?.clearCharge();
+    if (succeeds) touchSpellCasting?.clearCharge();
     return finish(succeeds);
   };
   const shareSpell = (spell: Spell, level: number) => {
@@ -440,7 +441,7 @@ export function Spellbook({
     if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
   };
   const spiritAnimalCastButton = (spell: Spell, level: number, canCast: boolean) => {
-    const holdCharge = spiritAnimalCasting?.holdCharge;
+    const holdCharge = touchSpellCasting?.holdSpiritAnimalCharge;
     const bonus = spiritAnimalCasterLevelBonus(spell);
     if (!holdCharge || bonus === undefined) return null;
     return <button type="button" aria-label={"Charge " + spell.name + " through spirit animal"} disabled={!canCast}
@@ -450,6 +451,17 @@ export function Spellbook({
         if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
         holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
       }}>Charge through spirit animal</button>;
+  };
+  const veilCastButton = (spell: Spell, level: number, canCast: boolean) => {
+    const holdCharge = touchSpellCasting?.holdVeilCharge;
+    if (!holdCharge || !canDeliverThroughVeil(spell)) return null;
+    return <button type="button" aria-label={`Cast ${spell.name} for veil delivery`} disabled={!canCast}
+      onClick={() => {
+        if (!canCast || !spendDeathRelease(spell, level)) return;
+        const extraCasterLevel = usePreparedSpellSlot(spell, level);
+        if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+        holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
+      }}>Cast for veil delivery</button>;
   };
   const spellstrikeEligible = (spell: Spell) => Boolean(
     spellAutomation?.spellstrike && (
@@ -890,6 +902,7 @@ export function Spellbook({
                               disabled={!canCast} onClick={() => castPreparedSpell(spell, level, true)}>Cast (include self)</button>}
                             </>}
                             {spiritAnimalCastButton(spell, level, canCast)}
+                            {veilCastButton(spell, level, canCast)}
                             {casterLevelBoostChoice(spell, "quick", canCast)}
                             {shareable && (
                               <button
@@ -1215,6 +1228,7 @@ export function Spellbook({
                             }}>Dismiss</button>}
                             {lineSpell && <button type="button" aria-label={`Cast ${spell.name} with Spell Bender`} disabled={!canUseSignatureTechnique} onClick={() => castSpell(`${spell.name}'s line bends up to 90 degrees at one chosen point. 1 arcane reservoir point spent.`)}>Bend line</button>}
                             {spiritAnimalCastButton(spell, level, prepared > 0 && canCast)}
+                            {veilCastButton(spell, level, prepared > 0 && canCast)}
                             {spellstrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Spellstrike`} disabled={!canCast} onClick={() => useSpellstrike(spell, level)}>Spellstrike</button>}
                             {criticalStrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Critical Strike`} disabled={!canCast || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum)} onClick={() => useCriticalStrike(spell, level)}>Critical Strike</button>}
                             {bondedObjectCastResource && bondedObjectCastEligible(spell, level) && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!castingAllowed || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
