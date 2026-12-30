@@ -6,7 +6,7 @@
   "replacesText": "1st, 2nd, 6th-level Hex; Alertness",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Poisonous Familiar replaces Alertness and binds a bite, claws, spit, or an enhanced familiar venom to the current familiar. The Actions panel resolves exposures, repeated saves, and cures. Venom Expert and Toxic Blood remain descriptive."
   ],
   "replacements": [
     {

@@ -113,9 +113,10 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
-import { SymbiosisPoison, hasSymbiosisPoison, symbiosisPoisonProfile } from "./witch-symbiosis-poison";
+import { SymbiosisPoison, hasSymbiosisPoison, symbiosisPoisonProfile } from "./witch-familiar-poison";
+import { VenomSiphoner, poisonousFamiliarFeatureId, replaceSiphonerFamiliar } from "./witch-venom-siphoner";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
-import { symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisAttackKinds, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
+import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
 import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
 import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
@@ -1820,6 +1821,7 @@ export default function Home() {
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
   const hasSymbiosis = progression.features.some(({ id }) => id === symbiosisFeatureId);
+  const poisonousFamiliar = progression.features.some(({ id }) => id === poisonousFamiliarFeatureId);
   const symbiosisFamiliar = hasSymbiosis && !witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined;
   const storedSymbiosis = selectedOptions[symbiosisFamiliarKey];
   const meldedFamiliar = Boolean(symbiosisFamiliar && storedSymbiosis === symbiosisFamiliar);
@@ -3460,6 +3462,8 @@ export default function Home() {
     }
     setSelectedOptions((current) => {
       const updated = { ...current, [featureId]: optionId };
+      if (featureId === "witch-familiar-1" && optionId !== current[featureId])
+        return replaceSiphonerFamiliar(updated);
       if (featureId === seasonWitchFeatureId || featureId === seasonWitchHexFeatureId)
         return normalizeSeasonWitchChoices(progressionClasses.find(({ id }) => id === "witch"), updated);
       if (featureId === bondedSpiritFeatureId)
@@ -4269,13 +4273,15 @@ export default function Home() {
       const definition = alternateFavoredClassRewards.find(item => item.id === id);
       return definition ? alternateRewardValue(definition, favoredClassAlternateBonuses[id] ?? 0) : 0;
     };
-    const add = (id: string, kind: CompanionDescriptor["kind"], optionId: string, fallback: string, effectiveLevel: number, bonuses: Pick<CompanionDescriptor, "bonusHitPoints" | "bonusSkillRanks" | "bonusNaturalArmor" | "rules"> = {}) => {
+    const add = (id: string, kind: CompanionDescriptor["kind"], optionId: string, fallback: string, effectiveLevel: number, bonuses: Pick<CompanionDescriptor, "bonusHitPoints" | "bonusSkillRanks" | "bonusNaturalArmor" | "losesAlertness" | "rules"> = {}) => {
       const adjustedEffectiveLevel = effectiveLevel + (optionDefinition(optionId)?.companionEffectiveLevelAdjustment ?? 0);
       if (optionId && adjustedEffectiveLevel > 0) descriptors.push({ id, kind, optionId, label: optionLabel(optionId, fallback), effectiveLevel: adjustedEffectiveLevel, ...bonuses });
     };
     add("eidolon", "eidolon", eidolonBaseFormId, "Eidolon", summonerClassLevel, { bonusHitPoints: reward("gnome-summoner-eidolon-hp"), bonusSkillRanks: reward("halfling-summoner-eidolon-skill") });
     if (selectedOptions[specificPatronBrokenKey] !== "yes")
-      add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, { bonusSkillRanks: reward("half-orc-witch-familiar") });
+      add("witch-familiar", "familiar", selectedValue("witch-familiar-"), "Witch familiar", classLevelMap.witch ?? 0, {
+        bonusSkillRanks: reward("half-orc-witch-familiar"), losesAlertness: poisonousFamiliar,
+      });
     const spiritAnimal = spiritShaman?.features.find(({ optionGroupId }) => optionGroupId === "shaman-spirit-animals");
     if (spiritAnimal) {
       const animalSpirit = primalWardenAnimal ? undefined : optionDefinition(animalSpiritId ?? "");
@@ -4350,7 +4356,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, animalSpiritId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, animalSpiritId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -5645,7 +5651,7 @@ export default function Home() {
     ? [naturalHexAttack("hex-prehensile-hair-attack", "Prehensile Hair", "hair",
       activeShamanHair ? combat.abilityModifiers.wisdom : combat.abilityModifiers.intelligence, 10)] : [];
   const naturalSymbiosis = symbiosisNaturalAttacks(meldedFamiliar ? symbiosisFamiliar ?? "" : "", witchClassLevel, selectedOptions[symbiosisAttackChoice], combatManeuverSize(combatSize).effectiveSize);
-  const symbiosisKinds = meldedFamiliar && witchClassLevel >= 8 && witchClassLevel < 14 ? symbiosisAttackKinds(symbiosisFamiliar ?? "") : [];
+  const symbiosisKinds = meldedFamiliar && witchClassLevel >= 8 && witchClassLevel < 14 ? familiarAttackKinds(symbiosisFamiliar ?? "") : [];
   const symbiosisAttacks: EquipmentAttack[] = naturalSymbiosis.map((natural) => {
     const strength = combat.abilityModifiers.strength;
     const bonus = equipmentWeaponBonuses[natural.kind] ?? { attack: 0, damage: 0 };
@@ -7735,6 +7741,9 @@ export default function Home() {
                   bonus: distance, roundsRemaining: 1, description: `Jetted ${distance} feet backward underwater this round.` })} />}
               {hasSymbiosis && (witchClassLevel >= 11 || hasSymbiosisPoison(selectedOptions)) && <SymbiosisPoison
                 familiar={poisonFamiliar} options={selectedOptions} onOptions={setSelectedOptions} />}
+              {poisonousFamiliar && <VenomSiphoner key={selectedOptions["witch-familiar-1"]}
+                familiar={!witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined}
+                level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence} options={selectedOptions} onOptions={setSelectedOptions} />}
               {hasBreathSiphon && <BreathSiphon effects={activeEffects} onEffects={setActiveEffects} />}
               {hasRiverStride && <RiverStride options={selectedOptions} hasFamiliar={riverStrideFamiliar}
                 onChoice={(key, value) => setSelectedOptions((options) => ({ ...options, [key]: value }))} />}

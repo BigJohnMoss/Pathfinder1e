@@ -4,7 +4,7 @@ import type { CharacterDraftV1 } from "../../../packages/types/src/index.js";
 import { CoralFamiliarRecovery } from "./coral-witch";
 
 type CompanionState = NonNullable<CharacterDraftV1["companions"]>[string];
-export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
+export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; losesAlertness?: boolean; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
 
 export function CompanionManager({ companions, states, masterHitPoints, onChange, coralFamiliar, meldedWitchFamiliar = false }: {
   companions: CompanionDescriptor[];
@@ -68,7 +68,9 @@ export function CompanionManager({ companions, states, masterHitPoints, onChange
           dead={coralFamiliar.dead} wounded={state?.currentHitPoints != null && state.currentHitPoints < suggestedHp}
           onDeathChange={coralFamiliar.onDeathChange} onRestore={() => update(descriptor, { currentHitPoints: suggestedHp })} />}
         {descriptor.rules?.length ? <details><summary>Companion rules</summary><ul>{descriptor.rules.map(rule => <li key={rule}>{rule}</li>)}</ul></details> : null}
-        <details><summary>Level abilities</summary><ul>{(animal?.specialAbilities ?? familiar?.specialAbilities ?? drake?.specialAbilities ?? phantom?.specialAbilities ?? ["Link", "Share spells"]).map(ability => <li key={ability}>{ability}</li>)}</ul></details>
+        <details><summary>Level abilities</summary><ul>{(animal?.specialAbilities ?? familiar?.specialAbilities ?? drake?.specialAbilities ?? phantom?.specialAbilities ?? ["Link", "Share spells"])
+          .filter((ability) => !descriptor.losesAlertness || ability !== "Alertness")
+          .map(ability => <li key={ability}>{ability}</li>)}</ul></details>
       </article>;
     })}</div>
   </section>;

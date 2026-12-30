@@ -2,8 +2,8 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 
 const poisonOptionsKey = "witch-symbiosis-poison-doses";
-type Profile = { name: string; attack: "bite" | "sting"; dc: number; rounds: number; effect: "constitution" | "strength" | "dazed" | "sickened" };
-const profiles: Record<string, Profile> = {
+export type FamiliarPoisonProfile = { name: string; dc: number; rounds: number; effect: "constitution" | "dexterity" | "strength" | "dazed" | "sickened" };
+const profiles: Record<string, FamiliarPoisonProfile & { attack: "bite" | "sting" }> = {
   "wizard-familiar-viper": { name: "Viper venom", attack: "bite", dc: 9, rounds: 6, effect: "constitution" },
   "witch-familiar-centipede": { name: "House centipede venom", attack: "bite", dc: 10, rounds: 2, effect: "dazed" },
   "witch-familiar-octopus": { name: "Octopus venom", attack: "bite", dc: 13, rounds: 6, effect: "strength" },
@@ -11,15 +11,22 @@ const profiles: Record<string, Profile> = {
   "witch-familiar-spider": { name: "Scarlet spider venom", attack: "bite", dc: 10, rounds: 4, effect: "strength" },
 };
 type Dose = { id: string; name: string; familiar: string; baseDc: number; dc: number; remaining: number; fortitude: number };
+export const siphonerPoisonId = "siphoner-poison";
+export const siphonerPoison: FamiliarPoisonProfile = { name: "Siphoner Poison", dc: 10, rounds: 6, effect: "dexterity" };
 export function symbiosisPoisonProfile(familiar?: string) {
   return familiar && Object.hasOwn(profiles, familiar) ? profiles[familiar] : undefined;
+}
+
+function poisonProfile(id: string) {
+  if (id === siphonerPoisonId) return siphonerPoison;
+  return symbiosisPoisonProfile(id);
 }
 
 function readDoses(raw?: string): Dose[] {
   try {
     const doses = JSON.parse(raw ?? "[]");
     if (Array.isArray(doses)) return doses.filter((dose): dose is Dose => dose && typeof dose.id === "string"
-      && typeof dose.name === "string" && symbiosisPoisonProfile(dose.familiar) && Number.isInteger(dose.dc)
+      && typeof dose.name === "string" && poisonProfile(dose.familiar) && Number.isInteger(dose.dc)
       && Number.isInteger(dose.baseDc) && Number.isInteger(dose.fortitude) && Number.isInteger(dose.remaining) && dose.remaining > 0);
   } catch { return []; }
   return [];
@@ -27,11 +34,13 @@ function readDoses(raw?: string): Dose[] {
 
 export const hasSymbiosisPoison = (options: Record<string, string>) => readDoses(options[poisonOptionsKey]).length > 0;
 
-function poisonEffect(profile: Profile) {
+function poisonEffect(profile: FamiliarPoisonProfile) {
   switch (profile.effect) {
-    case "constitution": {
+    case "constitution":
+    case "dexterity": {
       const amount = rollDice(1, 2).total;
-      return `Takes ${amount} ${amount === 1 ? "point" : "points"} of Constitution damage.`;
+      const ability = profile.effect === "constitution" ? "Constitution" : "Dexterity";
+      return `Takes ${amount} ${amount === 1 ? "point" : "points"} of ${ability} damage.`;
     }
     case "strength": return "Takes 1 point of Strength damage.";
     case "dazed": return "Dazed for 1 round.";
@@ -39,8 +48,13 @@ function poisonEffect(profile: Profile) {
   }
 }
 
-export function SymbiosisPoison({ familiar, options, onOptions }: {
-  familiar?: string;
+export function FamiliarPoison({ title, poisonKey, active, editableDc = false, injuryLabel, confirmation, options, onOptions }: {
+  title: string;
+  poisonKey: string;
+  active?: { id: string; profile: FamiliarPoisonProfile; delivery: string };
+  editableDc?: boolean;
+  injuryLabel: string;
+  confirmation: string;
   options: Record<string, string>;
   onOptions: Dispatch<SetStateAction<Record<string, string>>>;
 }) {
@@ -49,18 +63,18 @@ export function SymbiosisPoison({ familiar, options, onOptions }: {
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState("");
-  const currentProfile = symbiosisPoisonProfile(familiar);
+  const currentProfile = active?.profile;
   const name = target.trim().replace(/\s+/g, " ");
-  const selectedDc = currentProfile && familiar ? Number(overrides[familiar] || currentProfile.dc) : 0;
-  const id = (familiar ?? "") + "|" + selectedDc + "|" + name.toLowerCase();
-  const doses = readDoses(options[poisonOptionsKey]);
+  const selectedDc = active ? Number(overrides[active.id] || active.profile.dc) : 0;
+  const id = (active?.id ?? "") + "|" + selectedDc + "|" + name.toLowerCase();
+  const doses = readDoses(options[poisonKey]);
   const existing = doses.find((dose) => dose.id === id);
   const replace = (previousId: string, next?: Dose) => onOptions((choices) => {
-    const current = readDoses(choices[poisonOptionsKey]);
+    const current = readDoses(choices[poisonKey]);
     const existing = current.some((dose) => dose.id === previousId);
     const updated = current.flatMap((dose) => dose.id === previousId ? next ?? [] : [dose]);
     if (!existing && next) updated.push(next);
-    return { ...choices, [poisonOptionsKey]: JSON.stringify(updated) };
+    return { ...choices, [poisonKey]: JSON.stringify(updated) };
   });
   const savingThrow = (modifier: number, dc: number) => {
     const roll = rollD20Check(modifier);
@@ -72,7 +86,8 @@ export function SymbiosisPoison({ familiar, options, onOptions }: {
   const enabled = confirmed && name && fortitude.trim() && Number.isInteger(Number(fortitude))
     && Number.isInteger(selectedDc) && selectedDc > 0;
   const expose = () => {
-    if (!enabled || !familiar || !currentProfile) return;
+    if (!enabled || !active) return;
+    const { profile, id: familiar } = active;
     const dc = existing ? existing.dc + 2 : selectedDc;
     const save = savingThrow(Number(fortitude), dc);
     setConfirmed(false);
@@ -82,14 +97,14 @@ export function SymbiosisPoison({ familiar, options, onOptions }: {
     }
     const next = {
       id, name, familiar, baseDc: selectedDc, dc, fortitude: Number(fortitude),
-      remaining: existing ? existing.remaining + Math.floor(currentProfile.rounds / 2) : currentProfile.rounds,
+      remaining: existing ? existing.remaining + Math.floor(profile.rounds / 2) : profile.rounds,
     };
     replace(id, next);
     const extension = existing ? ` Another dose extends the duration at DC ${next.dc}.` : "";
-    setResult(`${name} · ${save.detail} ${poisonEffect(currentProfile)}${extension}`);
+    setResult(`${name} · ${save.detail} ${poisonEffect(profile)}${extension}`);
   };
   const tick = (dose: Dose) => {
-    const profile = symbiosisPoisonProfile(dose.familiar);
+    const profile = poisonProfile(dose.familiar);
     if (!profile) return;
     const save = savingThrow(dose.fortitude, dose.dc);
     replace(dose.id, !save.passed && dose.remaining > 1 ? { ...dose, remaining: dose.remaining - 1 } : undefined);
@@ -98,23 +113,24 @@ export function SymbiosisPoison({ familiar, options, onOptions }: {
   };
 
   if (!currentProfile && !doses.length && !result) return null;
-  return <section className="class-options" aria-label="Symbiosis poison">
+  return <section className="class-options" aria-label={title}>
     <article>
-      <h3>Symbiosis poison</h3>
-      {currentProfile && familiar && <>
-        <p>{currentProfile.name} · injury · one save per round · one successful save cures it.</p>
-        <label>Injured creature <input maxLength={70} value={target} onChange={(event) => {
+      <h3>{title}</h3>
+      {active && <>
+        <p>{active.profile.name} · {active.delivery} · one save per round · one successful save cures it.</p>
+        <label>{injuryLabel} <input maxLength={70} value={target} onChange={(event) => {
           setTarget(event.target.value);
           setConfirmed(false);
         }} /></label>
         <label>Initial Fortitude modifier <input type="number" step={1} value={fortitude} onChange={(event) => setFortitude(event.target.value)} /></label>
-        <label>Poison DC <input type="number" step={1} min={1} value={overrides[familiar] ?? ""} placeholder={String(currentProfile.dc)}
-          onChange={(event) => setOverrides((current) => ({ ...current, [familiar]: event.target.value }))} /></label>
-        <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> The poison attack injured this creature</label>
+        {editableDc ? <label>Poison DC <input type="number" step={1} min={1} value={overrides[active.id] ?? ""} placeholder={String(active.profile.dc)}
+          onChange={(event) => setOverrides((current) => ({ ...current, [active.id]: event.target.value }))} /></label>
+          : <p>Fortitude DC {active.profile.dc} · up to {active.profile.rounds} rounds.</p>}
+        <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> {confirmation}</label>
         <button type="button" disabled={!enabled} onClick={expose}>Resolve poison exposure</button>
       </>}
       {doses.map((dose) => <fieldset key={dose.id}>
-        <legend>{dose.name} · {symbiosisPoisonProfile(dose.familiar)?.name} (base DC {dose.baseDc})</legend>
+        <legend>{dose.name} · {poisonProfile(dose.familiar)?.name} (base DC {dose.baseDc})</legend>
         <output aria-label={`Poison status for ${dose.name}`}>{dose.remaining} {dose.remaining === 1 ? "save" : "saves"} remaining · DC {dose.dc}</output>
         <label>Fortitude modifier for {dose.name} <input type="number" step={1} value={dose.fortitude} onChange={(event) => {
           const value = Number(event.target.value);
@@ -123,7 +139,18 @@ export function SymbiosisPoison({ familiar, options, onOptions }: {
         <button type="button" onClick={() => tick(dose)}>Resolve {dose.name}’s next poison save</button>
         <button type="button" onClick={() => replace(dose.id)}>Clear poison from {dose.name}</button>
       </fieldset>)}
-      {result && <output aria-label="Symbiosis poison result" aria-live="polite">{result}</output>}
+      {result && <output aria-label={`${title} result`} aria-live="polite">{result}</output>}
     </article>
   </section>;
+}
+
+export function SymbiosisPoison({ familiar, options, onOptions }: {
+  familiar?: string;
+  options: Record<string, string>;
+  onOptions: Dispatch<SetStateAction<Record<string, string>>>;
+}) {
+  const profile = symbiosisPoisonProfile(familiar);
+  return <FamiliarPoison title="Symbiosis poison" poisonKey={poisonOptionsKey}
+    active={familiar && profile ? { id: familiar, profile, delivery: "injury" } : undefined}
+    injuryLabel="Injured creature" confirmation="The poison attack injured this creature" editableDc options={options} onOptions={onOptions} />;
 }
