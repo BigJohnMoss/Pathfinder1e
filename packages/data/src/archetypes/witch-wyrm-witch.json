@@ -6,7 +6,7 @@
   "replacesText": "Patron; Familiar",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Choose one of six draconic patrons and add its nine spells to the hoard. Track the minimum hoard value, preparation after eight hours of rest, concentration without that rest, and the daily unmodified hoard spell. Spellbook study and erasure remain table-managed."
   ],
   "replacements": [
     {
@@ -20,6 +20,8 @@
           "name": "Draconic Patronage",
           "level": 1,
           "type": "archetype",
+          "choiceRequired": true,
+          "optionGroupId": "wyrm-witch-patrons",
           "summary": "A wyrmwitch must select one of the following patrons when he gains this archetype. Only witches with the wyrmwitch archetype can select these patrons Chromatic : 2nd - cause fear , 4th - hold person , 6th - suggestion , 8th - aura of doomUM , 10th - dominate person , 12th - geas/quest , 14th - mass hold person , 16th - frightful aspectUC , 18th - overwhelming presence Esoteric : 2nd - memory lapseAPG , 4th - psychic readingOA , 6th - nondetection , 8th - hypercognitionOA , 10th - mind probeOA , 12th - telepathy , 14th - insanity , 16th - screen , 18th - bilocationOA Imperial : 2nd - endure elements , 4th - gust of wind , 6th - hyraulic torrentAPG , 8th - obsidian flowUC , 10th - fickle windsUM , 12th - move earth , 14th - reverse gravity , 16th - wall of laveAPG , 18th - world waveAPG Metallic : 2nd - protection from evil , 4th - weapon of aweAPG , 6th - heroism , 8th - dispel evil , 10th - commune , 12th - greater herosim , 14th - limited wish , 16th - holy aura , 18th - miracle Outer : 2nd - deja vuOA , 4th - darkness , 6th - blink , 8th - black tentacles , 10th - mindwipeOA , 12th - shadow walk , 14th - lunar veilUM , 16th - orb of the voidUM , 18th - weird Primal : 2nd - burning hands , 4th - elemental touchAPG , 6th - elemental auraAPG , 8th - planar adaptationAPG , 10th - elemental body II , 12th - chain lightning , 14th - vortexAPG , 16th - polar ray , 18th - fiery bodyAPG"
         },
         {

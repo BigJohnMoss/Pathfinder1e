@@ -99,6 +99,7 @@ import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
 import { ProtectingVeil, protectingVeilFeatureId, veilChargeId, veilDeliveryFeatureId, veilTouchCharge, VeilTouchDelivery, veilWornId } from "./witch-ashiftah-veil";
 import { FogOfWar, fogOfWarFeatureId, Ghostwalk, ghostwalkFeatureId } from "./witch-ashiftah-battle";
 import { cardChargeId, cartomancerDeckFeature, cartomancerDeliveryFeature, CartomancerSpellDeck, cartomancerSpellCharge, DeadlyDealer, deadlyDealerFeature, deckCardCount, deckMissingCardsId, inFlightDeckCards } from "./witch-cartomancer";
+import { WyrmHoard, wyrmHoardFeature, wyrmHoardPendingRestId, wyrmHoardPreparedRestId, wyrmHoardSpellUsedId, wyrmHoardValueId } from "./witch-wyrm-hoard";
 import { crystalSightUsedId, StoneSpiritHexes } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
 import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
@@ -515,12 +516,13 @@ const pathfinderMysteries = optionGroups.find(({ id }) => id === "oracle-mysteri
   .filter(({ source }) => source?.title === "Advanced Player's Guide") ?? [];
 const speakerRevelationOptions = optionGroups.find(({ id }) => id === speakerRevelationGroupId)?.options ?? [];
 const witchHexes = optionGroups.find(({ id }) => id === "witch-hexes")?.options ?? [];
+const witchPatrons = optionGroups.filter(({ id }) => id === "witch-patrons" || id === "wyrm-witch-patrons").flatMap(({ options }) => options);
 const witchPatronFromOptions = (
   selectedClassId: string,
   options: Record<string, string>,
 ) =>
   selectedClassId === "witch"
-    ? witchPatronFromChoices(optionGroups.find((group) => group.id === "witch-patrons")?.options ?? [], options)
+    ? witchPatronFromChoices(witchPatrons, options)
     : undefined;
 
 function mergeSpellLists<T extends { id: string }>(
@@ -1788,6 +1790,11 @@ export default function Home() {
   const missingDeckCards = Math.max(0, Math.min(deckCardCount, Math.trunc(Number(selectedOptions[deckMissingCardsId]) || 0)));
   const returningDeckCards = inFlightDeckCards(activeEffects);
   const heldCardCharge = activeEffects.find(({ id }) => id === cardChargeId);
+  const hasWyrmHoard = progression.features.some(({ id }) => id === wyrmHoardFeature);
+  const wyrmHoardRequired = 50 + 100 * Math.max(0, level - 1);
+  const wyrmHoardValue = selectedOptions[wyrmHoardValueId] ?? "";
+  const wyrmHoardFunded = Number(wyrmHoardValue) >= wyrmHoardRequired;
+  const wyrmHoardRested = selectedOptions[wyrmHoardPreparedRestId] === "yes";
   const hasWinterWitchCantrips = progression.features.some(({ id }) => id === "witch-winter-witch-cantrips-1");
   const herbalRemedyCapacity = remedyCapacity(Math.floor((combatAbilities.intelligence - 10) / 2));
   useEffect(() => {
@@ -4056,10 +4063,11 @@ export default function Home() {
     return {
       label:
         selectedClassId === "witch" && hasWitchBondedItem ? "Bonded item spellbook"
+          : selectedClassId === "witch" && hasWyrmHoard ? "Hoard spellbook"
           : selectedClassId === "witch" && hasCartomancerDeck ? "Harrow spell deck"
           : selectedClassId === "witch" && hasProtectingVeil ? "Veil spellbook"
             : selectedClassId === "alchemist" || selectedClassId === "investigator" ? "Formula book" : "Familiar spellbook",
-      readOnly: selectedClassId === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions),
+      readOnly: selectedClassId === "witch" && ((hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) || (hasWyrmHoard && !wyrmHoardFunded)),
       catalogue,
       knownSpellIds,
       automaticSpellIds,
@@ -4629,6 +4637,12 @@ export default function Home() {
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
       if (hasWitchBondedItem) setSelectedOptions(repairWitchBondedItem);
+      if (hasWyrmHoard) setSelectedOptions((options) => ({
+        ...options,
+        [wyrmHoardPreparedRestId]: wyrmHoardFunded && options[wyrmHoardPendingRestId] === "yes" ? "yes" : "no",
+        [wyrmHoardPendingRestId]: "no",
+        [wyrmHoardSpellUsedId]: "no",
+      }));
       if (hasHerbLore) setSelectedOptions((current) => {
         const { away } = remedyInventory(current, herbalRemedyCapacity);
         return storeRemedyInventory(current, { away, held: herbalRemedyCapacity - away });
@@ -4836,6 +4850,13 @@ export default function Home() {
           + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
       } : undefined;
   const missingBondedObjectConcentration = (entry: CharacterClass, spellcastingLevel: number, ability: AbilityName | null) => {
+    if (entry.id === "witch" && hasWyrmHoard && !wyrmHoardRested) {
+      return {
+        name: "Wyrmwitch hoard", reason: "Preparing without eight hours of rest on the hoard requires a concentration check against DC 20 + spell level.",
+        modifier: spellCasterLevel(entry.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0)
+          + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+      };
+    }
     if (entry.id === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) {
       return {
         name: "Witch Bonded Item",
@@ -4896,6 +4917,13 @@ export default function Home() {
   const nativeShamanSpellLevels = useMemo(() => new Map(spells.filter((spell) => spell.levelByClass.shaman !== undefined)
     .map((spell) => [spell.id, spell.levelByClass.shaman])), [spells]);
   const bondedObjectCastFor = (entry: CharacterClass) => {
+    if (entry.id === "witch" && hasWyrmHoard && wyrmHoardRested) return {
+      label: "Hoard spell", objectName: "hoard", maximum: 1,
+      used: selectedOptions[wyrmHoardSpellUsedId] === "yes" ? 1 : 0,
+      onUsedChange: (used: number) => setSelectedOptions((options) => ({ ...options, [wyrmHoardSpellUsedId]: used ? "yes" : "no" })),
+      unmodified: true,
+      accepts: (spell: CharacterSpell, spellLevel: number) => !spell.baseSpellId && combatAbilities.intelligence >= 10 + spellLevel,
+    };
     if (entry.id === "witch" && hasWitchBondedItem && witchBondedItemAvailable(selectedOptions)) {
       const resource = apgDailyResources.find(({ classId, id }) => classId === "witch" && id === witchBondedItemResource);
       const item = witchBondedItem(selectedOptions);
@@ -7929,6 +7957,12 @@ export default function Home() {
                 }} />}
                 {activeSpellClassId === "witch" && hasCartomancerDeck && <CartomancerSpellDeck missing={missingDeckCards} inFlight={returningDeckCards}
                   onMissingChange={(missing) => setSelectedOptions((options) => ({ ...options, [deckMissingCardsId]: String(missing) }))} />}
+                {activeSpellClassId === "witch" && hasWyrmHoard && <WyrmHoard required={wyrmHoardRequired} value={wyrmHoardValue}
+                  pendingRest={selectedOptions[wyrmHoardPendingRestId] === "yes"} rested={wyrmHoardRested}
+                  onValueChange={(value) => setSelectedOptions((options) => ({ ...options, [wyrmHoardValueId]: value,
+                    ...(Number(value) < wyrmHoardRequired ? { [wyrmHoardPendingRestId]: "no" } : {}),
+                  }))}
+                  onRestChange={(rested) => setSelectedOptions((options) => ({ ...options, [wyrmHoardPendingRestId]: rested ? "yes" : "no" }))} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id

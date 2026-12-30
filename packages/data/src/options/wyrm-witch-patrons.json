@@ -1,0 +1,114 @@
+{
+  "id": "wyrm-witch-patrons",
+  "name": "Draconic Witch Patrons",
+  "classIds": [
+    "witch"
+  ],
+  "optionDefaults": {
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Legacy of Dragons",
+      "page": 15,
+      "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Wyrm%20Witch"
+    }
+  },
+  "options": [
+    {
+      "id": "patron-wyrm-chromatic",
+      "name": "Chromatic",
+      "benefit": "Adds its listed spells to the hoard at even Witch levels.",
+      "patronSpells": [
+        "Cause Fear",
+        "Hold Person",
+        "Suggestion",
+        "Aura of Doom",
+        "Dominate Person",
+        "Geas/Quest",
+        "Hold Person, Mass",
+        "Frightful Aspect",
+        "Overwhelming Presence"
+      ]
+    },
+    {
+      "id": "patron-wyrm-esoteric",
+      "name": "Esoteric",
+      "benefit": "Adds its listed spells to the hoard at even Witch levels.",
+      "patronSpells": [
+        "Memory Lapse",
+        "Psychic Reading",
+        "Nondetection",
+        "Hypercognition",
+        "Mind Probe",
+        "Telepathy",
+        "Insanity",
+        "Screen",
+        "Bilocation"
+      ]
+    },
+    {
+      "id": "patron-wyrm-imperial",
+      "name": "Imperial",
+      "benefit": "Adds its listed spells to the hoard at even Witch levels.",
+      "patronSpells": [
+        "Endure Elements",
+        "Gust of Wind",
+        "Hydraulic Torrent",
+        "Obsidian Flow",
+        "Fickle Winds",
+        "Move Earth",
+        "Reverse Gravity",
+        "Wall of Lava",
+        "World Wave"
+      ]
+    },
+    {
+      "id": "patron-wyrm-metallic",
+      "name": "Metallic",
+      "benefit": "Adds its listed spells to the hoard at even Witch levels.",
+      "patronSpells": [
+        "Protection from Evil",
+        "Weapon of Awe",
+        "Heroism",
+        "Dispel Evil",
+        "Commune",
+        "Heroism, Greater",
+        "Limited Wish",
+        "Holy Aura",
+        "Miracle"
+      ]
+    },
+    {
+      "id": "patron-wyrm-outer",
+      "name": "Outer",
+      "benefit": "Adds its listed spells to the hoard at even Witch levels.",
+      "patronSpells": [
+        "Déjà Vu",
+        "Darkness",
+        "Blink",
+        "Black Tentacles",
+        "Mindwipe",
+        "Shadow Walk",
+        "Lunar Veil",
+        "Orb of the Void",
+        "Weird"
+      ]
+    },
+    {
+      "id": "patron-wyrm-primal",
+      "name": "Primal",
+      "benefit": "Adds its listed spells to the hoard at even Witch levels.",
+      "patronSpells": [
+        "Burning Hands",
+        "Elemental Touch",
+        "Elemental Aura",
+        "Planar Adaptation",
+        "Elemental Body II",
+        "Chain Lightning",
+        "Vortex",
+        "Polar Ray",
+        "Fiery Body"
+      ]
+    }
+  ]
+}

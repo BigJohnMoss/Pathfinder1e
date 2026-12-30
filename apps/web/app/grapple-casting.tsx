@@ -6,7 +6,7 @@ export type GrappleCastingRules = {
   condition: GrappleCondition;
   modifier: number;
   divine?: boolean;
-  bondedObject?: { name: string; modifier: number };
+  bondedObject?: { name: string; modifier: number; reason?: string };
 };
 
 export function concentrationCasterLevel(classId: string, spellcastingLevel: number) {
@@ -59,7 +59,7 @@ export function useGrappleCasting(rules?: GrappleCastingRules) {
   </fieldset>}
   {rules?.bondedObject && <fieldset className="archetype-spell-controls">
     <legend>{rules.bondedObject.name} concentration</legend>
-    <p className="hint">With the bonded object unavailable, casting requires a concentration check against DC 20 + spell level.</p>
+    <p className="hint">{rules.bondedObject.reason ?? "With the bonded object unavailable, casting requires a concentration check against DC 20 + spell level."}</p>
     {bondedObjectResult && <output aria-label={`${rules.bondedObject.name} concentration result`} aria-live="polite">{bondedObjectResult}</output>}
   </fieldset>}</>;
   return { canAttempt, resolve, controls };

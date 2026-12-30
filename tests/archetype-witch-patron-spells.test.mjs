@@ -85,6 +85,20 @@ test("Winter Witch retains eligible familiar and patron choices and removes fire
   assert.ok(!witch.features.some(({ id }) => id === "witch-hex-4"));
 });
 
+test("Wyrm Witch draconic patrons grant all 54 spells at their published ranks", () => {
+  const wyrm = applyArchetype(characterClass("witch"), archetype("witch-wyrm-witch"), data.classes, data.spells);
+  const feature = wyrm.features.find(({ id }) => id === "witch-wyrm-witch-draconic-patronage-1");
+  const patrons = data.optionGroups.find(({ id }) => id === feature.optionGroupId).options;
+  assert.equal(patrons.length, 6);
+  for (const patron of patrons) {
+    assert.deepEqual(normalizeWitchPatronChoice(wyrm, { [feature.id]: patron.id }), { [feature.id]: patron.id });
+    assert.deepEqual(normalizeWitchPatronChoice(characterClass("witch"), { [feature.id]: patron.id }), {});
+    assert.deepEqual(witchPatronSpells(data.spells, patron, 2).map(({ name }) => name), [patron.patronSpells[0]]);
+    assert.deepEqual(witchPatronSpells(data.spells, patron, 20).map(({ name, levelByClass }) => [name, levelByClass.witch]),
+      patron.patronSpells.map((name, index) => [name, index + 1]));
+  }
+});
+
 test("incomplete patron tables stay manual instead of hiding unavailable replacement spells", () => {
   for (const id of ["witch-dreamweaver", "witch-sea-witch"]) {
     const selected = archetype(id);
