@@ -31,7 +31,7 @@ const damageTypes: Record<NaturalKind, string> = {
   bite: "bludgeoning, piercing, and slashing", claw: "bludgeoning and slashing", talon: "slashing", sting: "piercing", tentacle: "bludgeoning",
 };
 
-export const symbiosisAttackKinds = (familiar: string) => familiarAttacks[familiar]?.map(({ kind }) => kind) ?? [];
+export const familiarAttackKinds = (familiar: string) => familiarAttacks[familiar]?.map(({ kind }) => kind) ?? [];
 export function symbiosisNaturalAttacks(familiar: string, level: number, kind: string | undefined, size: CreatureSize) {
   const available = familiarAttacks[familiar] ?? [];
   if (level < 8 || !available.length) return [];
