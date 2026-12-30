@@ -100,6 +100,7 @@ export function ClassSpellbook({
   conduitSurge,
   dimensionalAugmentation,
   onDimensionalTravel,
+  crashingWaves,
   frozenCaress,
   jinxCasting,
   touchSpellCasting,
@@ -142,6 +143,7 @@ export function ClassSpellbook({
   conduitSurge?: ConduitSpellcasting;
   dimensionalAugmentation?: ComponentProps<typeof Spellbook>["dimensionalAugmentation"];
   onDimensionalTravel?: ComponentProps<typeof Spellbook>["onDimensionalTravel"];
+  crashingWaves?: ComponentProps<typeof Spellbook>["crashingWaves"];
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
   grappleCasting?: { condition: GrappleCondition; bonus: number; bondedObject?: GrappleCastingRules["bondedObject"] };
@@ -296,6 +298,7 @@ export function ClassSpellbook({
     spellCastRestriction={spellCastRestriction}
     conduitSurge={conduitSurge}
     onDimensionalTravel={onDimensionalTravel}
+    crashingWaves={crashingWaves}
     touchSpellCasting={touchSpellCasting}
   />;
   return <Spellbook
@@ -323,6 +326,7 @@ export function ClassSpellbook({
     conduitSurge={conduitSurge}
     dimensionalAugmentation={dimensionalAugmentation}
     onDimensionalTravel={onDimensionalTravel}
+    crashingWaves={crashingWaves}
     touchSpellCasting={touchSpellCasting}
     frozenCaress={frozenCaress}
     jinxCasting={jinxCasting}

@@ -47,6 +47,7 @@ import { ChannelLuck } from "./serendipity-channel";
 import { benefactorBoonPrefix, BenefactorCurseDevice, BoonReservoir, SuppressCurse } from "./benefactor-hex-controls";
 import { BuoyancyControl, BeckoningChill, DeepHeart } from "./deep-shaman-controls";
 import { MistShroud, mistShroudConcealment, selfMistShroudId } from "./waves-mist-shroud";
+import { CrashingWaves, crashingWavesCasting, crashingWavesHexId, type CrashingWavesCast } from "./waves-crashing";
 import { WaterSight, waterSightDailyId, waterSightHexId, waterSightSensorId } from "./waves-water-sight";
 import { crystalAnimalDistanceId, InvokeLatentFacets, ReciprocalResonance, scionOfTheStonesFeatureId, spiritAnimalWithin } from "./crystal-tender-controls";
 import { absorbingIounStones, animalWornIounStones, crystalAnimalUnavailableId, crystalIounStonesId, invokeLatentFacetsFeatureId, iounStoneBonuses, readCompanionIounStones, skillIounStones, spellStoringIounStones, wornIounStones, type AbsorbingIounStone, type SkillIounStone, type SpellStoringIounStone } from "./ioun-stones";
@@ -705,6 +706,7 @@ export default function Home() {
     Record<string, Record<number, number>>
   >({});
   const [activeSpellClassId, setActiveSpellClassId] = useState("");
+  const [crashingCasts, setCrashingCasts] = useState<Record<string, CrashingWavesCast>>({});
   const [reservoirPoints, setReservoirPoints] = useState(3);
   const [bardicPerformanceUsed, setBardicPerformanceUsed] = useState(0);
   const [wildShapeUsed, setWildShapeUsed] = useState(0);
@@ -774,6 +776,7 @@ export default function Home() {
     if (activeTab === "actions") setActionsVisited(true);
   }, [activeTab, actionsSession]);
   const resetActionsSession = () => {
+    setCrashingCasts({});
     setActionsVisited(false);
     setActionsSession((session) => session + 1);
   };
@@ -1832,11 +1835,18 @@ export default function Home() {
   const stoneStabilityActive = shamanPassives.stoneStability || guidePassives.stoneStability || mountainPassives.stoneStability;
   const witchCoven = witchHexSelection.includes("hex-coven");
   const wavesHexSources = [
-    { caster: "Shaman", level: shamanClassLevel, deep: deepShaman, hexes: [...normalShamanHexIds, activeRitualHexId] },
-    { caster: "Oracle", level: oracleClassLevel, deep: false, hexes: [guideHex] },
-    { caster: "Witch", level: witchClassLevel, deep: false, hexes: hasCoralWavesHexes ? witchHexSelection : [] },
+    { caster: "Shaman", classId: "shaman", ability: "wisdom", level: shamanClassLevel, deep: deepShaman, hexes: [...normalShamanHexIds, activeRitualHexId] },
+    { caster: "Oracle", classId: "oracle", ability: "charisma", level: oracleClassLevel, deep: false, hexes: [guideHex] },
+    { caster: "Witch", classId: "witch", ability: "intelligence", level: witchClassLevel, deep: false, hexes: hasCoralWavesHexes ? witchHexSelection : [] },
   ] as const;
   const wavesWaterSight = wavesHexSources.some(({ hexes }) => hexes.includes(waterSightHexId));
+  const crashingWavesFor = (classId: string) => {
+    const source = wavesHexSources.find((entry) => entry.classId === classId && entry.level > 0 && entry.hexes.includes(crashingWavesHexId));
+    if (!source) return undefined;
+    return crashingWavesCasting(source.level, combat.abilityModifiers[source.ability], (cast) => setCrashingCasts((current) => ({
+      ...current, [classId]: { ...cast, sequence: (current[classId]?.sequence ?? 0) + 1 },
+    })));
+  };
   const shamanCoven = normalShamanHexIds.has("hex-coven");
   const witchCovenBonus = witchCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
   const shamanCovenBonus = shamanCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Shaman") : 0;
@@ -5065,6 +5075,7 @@ export default function Home() {
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
+      crashingWaves={crashingWavesFor(characterClass.id)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -5103,6 +5114,7 @@ export default function Home() {
       conduitSurge={conduitCastingFor(characterClass)}
       dimensionalAugmentation={dimensionalAugmentationFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
+      crashingWaves={crashingWavesFor(characterClass.id)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -5158,6 +5170,7 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
+        crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -5198,6 +5211,7 @@ export default function Home() {
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         dimensionalAugmentation={dimensionalAugmentationFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
+        crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -5272,6 +5286,7 @@ export default function Home() {
         conduitSurge={conduitCastingFor(extraActiveClass)}
         dimensionalAugmentation={dimensionalAugmentationFor(extraActiveClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
+        crashingWaves={crashingWavesFor(extraActiveClass.id)}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
@@ -7912,13 +7927,13 @@ export default function Home() {
                 onNeutralChange={(neutral) => setSelectedOptions((current) => ({
                   ...current, "shaman-deep-neutral-buoyancy": neutral ? "maintained" : "suspended",
                 }))} />}
-              {wavesHexSources.map(({ caster, level: hexLevel, deep, hexes }) => <Fragment key={caster}>
+              {wavesHexSources.map(({ caster, level: hexLevel, deep, hexes, ability }) => <Fragment key={caster}>
                 {hexes.includes("shaman-spirit-hex-beckoning-chill") && <BeckoningChill caster={caster} deep={deep}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
                 {hexes.includes("shaman-spirit-hex-mists-shroud") && <MistShroud caster={caster} level={hexLevel}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
                 {hexes.includes(waterSightHexId) && <WaterSight caster={caster} level={hexLevel}
-                  modifier={combat.abilityModifiers[caster === "Witch" ? "intelligence" : caster === "Oracle" ? "charisma" : "wisdom"]}
+                  modifier={combat.abilityModifiers[ability]}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               </Fragment>)}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism
@@ -8036,6 +8051,9 @@ export default function Home() {
                     ...options, [wyrmStudyId]: JSON.stringify(update(readWyrmStudy(options[wyrmStudyId]))),
                   }))} />}
                 {dimensionalWaypoints.panel}
+                {crashingWavesFor(activeSpellClassId || characterClass.id) && <CrashingWaves
+                  key={`${activeSpellClassId || characterClass.id}-${crashingCasts[activeSpellClassId || characterClass.id]?.sequence ?? 0}`}
+                  cast={crashingCasts[activeSpellClassId || characterClass.id]} onAddEffect={addActiveEffect} />}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id
@@ -8054,6 +8072,7 @@ export default function Home() {
                   unconscious={unconsciousFromNonlethal}
                   spellCastRestriction={formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
+                  crashingWaves={crashingWavesFor("shaman")}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
                   blockedReason={grimoireBlockReason}
@@ -8092,6 +8111,7 @@ export default function Home() {
                   deafened={deafenedCastingFor(spiritShaman)}
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
+                  crashingWaves={crashingWavesFor("shaman")}
                   ritualSpellFailure={ritualSpellFailure}
                   touchSpellCasting={touchSpellCastingFor("shaman")}
                   onAddEffect={addActiveEffect}
