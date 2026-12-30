@@ -96,6 +96,7 @@ import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
 import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
+import { crystalSightUsedId, StoneSpiritHexes } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
 import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
@@ -4562,6 +4563,9 @@ export default function Home() {
       onChange={setUnswornPreparationChoice} />
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
+    if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
+      setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)));
+    }
     if (resourceClassId === "witch" || resourceClassId === "shaman") setActiveEffects((current) => current.filter((effect) => !isCovenAid(effect)));
     if (resourceClassId === "oracle" || resourceClassId === "shaman") {
       setSelectedOptions((current) => Object.fromEntries(
@@ -7446,6 +7450,13 @@ export default function Home() {
               {witchHexSelection.includes("hex-charm") && <CharmHex caster="Witch" level={classLevelMap.witch ?? 0}
                 abilityModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {([
+                { caster: "Shaman", level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom, hexes: [...normalShamanHexIds, activeRitualHexId] },
+                { caster: "Oracle", level: oracleClassLevel, modifier: combat.abilityModifiers.charisma, hexes: [guideHex] },
+                { caster: "Witch", level: witchClassLevel, modifier: combat.abilityModifiers.intelligence, hexes: mountainWitchHexes ? witchHexSelection : [] },
+              ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
+                <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
+                  effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {shamanPassives.misfortune && <MisfortuneHex caster="Shaman" level={shamanClassLevel}
                 abilityModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
