@@ -113,6 +113,7 @@ import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from "./witch-alley-hex-trader";
+import { symbiosisAttackChoice, symbiosisAttackKinds, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
 import { BreathSiphon, breathSiphonFeatureId, breathSiphonStrength, isBreathSiphonEffect, siphonTemporaryHpId } from "./witch-flood-siphon";
 import { GaspingBreathAura, gaspingBreathFeatureId } from "./witch-flood-aura";
@@ -5641,7 +5642,23 @@ export default function Home() {
   const hairAttack = activeShamanHair || activeWitchHair
     ? [naturalHexAttack("hex-prehensile-hair-attack", "Prehensile Hair", "hair",
       activeShamanHair ? combat.abilityModifiers.wisdom : combat.abilityModifiers.intelligence, 10)] : [];
-  const spiritAttacks: EquipmentAttack[] = [...ancestralAttacks, ...wingAttacks, ...hagClawAttacks, ...nailAttacks, ...hairAttack, ...equippedWeaponAttacks(
+  const naturalSymbiosis = symbiosisNaturalAttacks(meldedFamiliar ? symbiosisFamiliar ?? "" : "", witchClassLevel, selectedOptions[symbiosisAttackChoice], combatManeuverSize(combatSize).effectiveSize);
+  const symbiosisKinds = meldedFamiliar && witchClassLevel >= 8 && witchClassLevel < 14 ? symbiosisAttackKinds(symbiosisFamiliar ?? "") : [];
+  const symbiosisAttacks: EquipmentAttack[] = naturalSymbiosis.map((natural) => {
+    const strength = combat.abilityModifiers.strength;
+    const bonus = equipmentWeaponBonuses[natural.kind] ?? { attack: 0, damage: 0 };
+    const penalty = natural.secondary ? (maneuverFeatIds.has("multiattack") ? 2 : 5) : 0;
+    const multiplier = natural.secondary ? 0.5 : naturalSymbiosis.length === 1 ? 1.5 : 1;
+    return {
+      id: natural.id, name: natural.name, damage: natural.damage, critical: "×2", cannotBeDisarmed: true,
+      physicalDamageType: natural.damageType, naturalReach: natural.reach, naturalRider: natural.grab ? "grab" : undefined,
+      attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
+        - penalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+      damageBonus: (strength > 0 ? Math.floor(strength * multiplier) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
+      maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
+    };
+  });
+  const spiritAttacks: EquipmentAttack[] = [...symbiosisAttacks, ...ancestralAttacks, ...wingAttacks, ...hagClawAttacks, ...nailAttacks, ...hairAttack, ...equippedWeaponAttacks(
     effectiveInventory,
     combat.baseAttackBonus,
     combat.abilityModifiers.strength,
@@ -7211,6 +7228,7 @@ export default function Home() {
                 energyResistances={Object.keys(incomingEnergyResistances).length ? incomingEnergyResistances : undefined}
                 energyVulnerabilities={plantPreset?.vulnerability ? [plantPreset.vulnerability] : undefined}
                 weaponDamageReduction={flowerForm?.damageReduction}
+                symbiosisCombatSize={symbiosisAttacks.some(({ naturalRider }) => naturalRider) ? combatManeuverSize(combatSize).effectiveSize : undefined}
                 plantFormCombat={flowerForm && plantPreset ? {
                   size: flowerForm.size, strength: combat.abilityModifiers.strength,
                   canMove: !immobilizedOrHelpless && landSpeed.speed > 0,
@@ -7690,6 +7708,13 @@ export default function Home() {
               {hasSymbiosis && <Symbiosis familiarAvailable={Boolean(symbiosisFamiliar)} melded={meldedFamiliar}
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onMeld={(melded) => setSelectedOptions((options) => ({ ...options, [symbiosisFamiliarKey]: melded ? symbiosisFamiliar ?? "" : "" }))} />}
+              {symbiosisKinds.length > 1 && <label>Symbiosis natural attack
+                <select value={symbiosisKinds.find((kind) => kind === selectedOptions[symbiosisAttackChoice]) ?? symbiosisKinds[0]}
+                  onChange={(event) => {
+                    const kind = event.target.value;
+                    setSelectedOptions((options) => ({ ...options, [symbiosisAttackChoice]: kind }));
+                  }}>{symbiosisKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select>
+              </label>}
               {meldedMovement.fly !== undefined && <SymbiosisFlight level={witchClassLevel} active={activeSymbiosisFlight}
                 remaining={Math.max(0, witchClassLevel - symbiosisMinutes)} onStart={() => {
                   if (witchClassLevel >= 11 || symbiosisMinutes >= witchClassLevel || activeSymbiosisFlight) return;
