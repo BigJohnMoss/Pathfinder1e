@@ -108,6 +108,7 @@ import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watch
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
 import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
+import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
@@ -5029,6 +5030,11 @@ export default function Home() {
       : animistConditions.actionRestriction ?? possessionAttackRestriction,
   });
   const jinxCastingFor = (entry: CharacterClass) => spellcastingTradition(entry) === "alchemy" ? undefined : jinxEating;
+  const dimensionalWaypoints = useDimensionalWaypoints({
+    level: progression.features.some(({ id }) => id === dimensionalWaypointFeatureId) ? witchClassLevel : 0,
+    options: selectedOptions, onOptions: setSelectedOptions,
+    restriction: unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction,
+  });
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
       key={characterClass.id}
@@ -5038,6 +5044,7 @@ export default function Home() {
       touchSpellCasting={touchSpellCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
+      onDimensionalTravel={dimensionalWaypoints.onSpell}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
       spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -5075,6 +5082,7 @@ export default function Home() {
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
       dimensionalAugmentation={dimensionalAugmentationFor(characterClass)}
+      onDimensionalTravel={dimensionalWaypoints.onSpell}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -5129,6 +5137,7 @@ export default function Home() {
         touchSpellCasting={touchSpellCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
+        onDimensionalTravel={dimensionalWaypoints.onSpell}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
         spellTraitBonuses={selectedTraitBonuses.spellBonuses}
@@ -5168,6 +5177,7 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         dimensionalAugmentation={dimensionalAugmentationFor(secondaryCharacterClass)}
+        onDimensionalTravel={dimensionalWaypoints.onSpell}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -5241,6 +5251,7 @@ export default function Home() {
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
         dimensionalAugmentation={dimensionalAugmentationFor(extraActiveClass)}
+        onDimensionalTravel={dimensionalWaypoints.onSpell}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
@@ -7992,6 +8003,7 @@ export default function Home() {
                   onChange={(update) => setSelectedOptions((options) => ({
                     ...options, [wyrmStudyId]: JSON.stringify(update(readWyrmStudy(options[wyrmStudyId]))),
                   }))} />}
+                {dimensionalWaypoints.panel}
                 {activeSpellClassId === characterClass.id
                   ? primarySpellbook
                   : activeSpellClassId === secondaryCharacterClass?.id

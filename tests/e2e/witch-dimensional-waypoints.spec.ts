@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+
+test("Dimensional Occultist inscribes persistent waypoints and records exact arrivals", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const panel = page.getByRole("region", { name: "Dimensional Waypoints", exact: true });
+  const capacity = panel.getByLabel("Dimensional waypoint capacity");
+  const place = panel.getByLabel("Waypoint location");
+  const plane = panel.getByLabel("Waypoint plane");
+  const destination = combo("Destination for the next dimensional spell");
+  const result = panel.getByLabel("Dimensional waypoint arrival");
+  const search = page.getByLabel("Search spells", { exact: true });
+  const sourceSearch = page.getByLabel("Search Familiar spellbook", { exact: true });
+  const reachable = panel.getByRole("checkbox", { name: "The destination is clear and the travel effect can reach it", exact: true });
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-dimensional-occultist");
+  await combo("Human +2").selectOption("intelligence");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await level.fill("11");
+  await tab("Spells");
+  await expect(panel).toHaveCount(0);
+  await level.fill("12");
+  await expect(capacity).toHaveText("0 of 1 waypoints set");
+  await place.fill("Vault");
+  await plane.fill("Material Plane");
+  await button("Begin waypoint inscription (2d4 minutes)").click();
+  await expect(panel.getByLabel("Waypoint inscription time")).toHaveText("Equation 1 at Vault takes 4 minutes to inscribe.");
+  await expect(destination).toHaveCount(0);
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Spells");
+  await button("Complete waypoint inscription").click();
+  await expect(capacity).toHaveText("1 of 1 waypoints set");
+
+  await sourceSearch.fill("Dimension Door");
+  await page.getByRole("checkbox", { name: "Dimension Door level 4", exact: true }).check();
+  await search.fill("Dimension Door");
+  await button("Add Dimension Door").click();
+  await destination.selectOption("1");
+  await panel.getByLabel("Distance to the waypoint for ranged travel").fill("881");
+  await reachable.check();
+  await button("Quick cast Dimension Door").click();
+  await expect(result).toContainText("Enter a waypoint distance within 880 ft.");
+  await panel.getByLabel("Distance to the waypoint for ranged travel").fill("800");
+  await button("Quick cast Dimension Door").click();
+  await expect(result).toHaveText("Dimension Door reaches Vault on Material Plane precisely. No mishap roll.");
+
+  await level.fill("14");
+  await expect(capacity).toHaveText("1 of 2 waypoints set");
+  await combo("Waypoint equation").selectOption("2");
+  await place.fill("Lighthouse");
+  await plane.fill("The Abyss");
+  await button("Begin waypoint inscription (2d4 minutes)").click();
+  await expect(capacity).toHaveText("1 of 2 waypoints set");
+  await button("Complete waypoint inscription").click();
+  await expect(capacity).toHaveText("2 of 2 waypoints set");
+
+  await sourceSearch.fill("Plane Shift");
+  await page.getByRole("checkbox", { name: "Plane Shift level 7", exact: true }).check();
+  await search.fill("Plane Shift");
+  await button("Add Plane Shift").click();
+  await destination.selectOption("2");
+  await panel.getByRole("checkbox", { name: "The waypoint is on your current plane", exact: true }).uncheck();
+  await reachable.check();
+  await button("Quick cast Plane Shift").click();
+  await expect(result).toHaveText("Plane Shift reaches Lighthouse on The Abyss precisely. No mishap roll.");
+
+  await combo("Waypoint equation").selectOption("1");
+  await place.fill("Observatory");
+  await plane.fill("Material Plane");
+  await button("Begin waypoint inscription (2d4 minutes)").click();
+  await expect(destination.locator("option[value='1']")).toHaveText("Vault · Material Plane");
+  await button("Complete waypoint inscription").click();
+  await expect(destination.locator("option[value='1']")).toHaveText("Observatory · Material Plane");
+  await expect(capacity).toHaveText("2 of 2 waypoints set");
+});
