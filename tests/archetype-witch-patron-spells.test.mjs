@@ -109,11 +109,23 @@ test("Dimensional Occultist retains its familiar and gains the nine Dimensions s
   assert.deepEqual(witch.spellGrants.map(({ minimumClassLevel }) => minimumClassLevel), [2, 4, 6, 8, 10, 12, 14, 16, 18]);
 });
 
+test("Sea Witch keeps its patron choice and gains all nine replacement spells", () => {
+  const selected = archetype("witch-sea-witch");
+  const witch = applyArchetype(characterClass("witch"), selected, data.classes, data.spells);
+  const levels = [2, 4, 6, 8, 10, 12, 14, 16, 18];
+  assert.ok(witch.features.some(({ id }) => id === "witch-patron-1"));
+  assert.deepEqual(witch.bonusSpellReplacementClassLevels, levels);
+  assert.deepEqual(witch.spellGrants.map(({ minimumClassLevel }) => minimumClassLevel), levels);
+  assert.deepEqual(witch.spellGrants.map(({ spellId }) => spellId), [
+    "touch-of-the-sea", "gust-of-wind", "water-breathing", "control-water", "cloudkill",
+    "control-winds", "control-weather", "vortex", "tsunami",
+  ]);
+  assert.equal(archetypeAutomationSummary(selected, data.feats, data.spells).manual.includes("Spells (level 1)"), false);
+});
+
 test("incomplete patron tables stay manual instead of hiding unavailable replacement spells", () => {
-  for (const id of ["witch-dreamweaver", "witch-sea-witch"]) {
-    const selected = archetype(id);
-    const inferred = inferArchetypeSpellAdditions(selected, data.spells);
-    assert.deepEqual(inferred.bonusSpellReplacementClassLevels, [], id);
-    assert.equal(archetypeAutomationSummary(selected, data.feats, data.spells).manual.includes("Spells (level 1)"), true, id);
-  }
+  const selected = archetype("witch-dreamweaver");
+  const inferred = inferArchetypeSpellAdditions(selected, data.spells);
+  assert.deepEqual(inferred.bonusSpellReplacementClassLevels, []);
+  assert.equal(archetypeAutomationSummary(selected, data.feats, data.spells).manual.includes("Spells (level 1)"), true);
 });
