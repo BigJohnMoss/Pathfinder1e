@@ -23,6 +23,7 @@ import { useRitualSpellFailure } from "./ritual-hex";
 import { useDeafenedSpellFailure } from "./deafened-spell-failure";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
 import type { FrozenCaressCasting } from "./witch-winter-hexes";
+import type { JinxCasting } from "./witch-jinx-eating";
 
 import { spiritAnimalCasterLevelBonus, type SpiritAnimalCasting } from "./spirit-animal-casting";
 
@@ -119,6 +120,7 @@ export function Spellbook({
   spiritAnimalCasting,
   conduitSurge,
   frozenCaress,
+  jinxCasting,
 }: {
   spells: Spell[];
   sourceBook?: {
@@ -183,6 +185,7 @@ export function Spellbook({
   spiritAnimalCasting?: SpiritAnimalCasting;
   conduitSurge?: ConduitSpellcasting;
   frozenCaress?: FrozenCaressCasting;
+  jinxCasting?: JinxCasting;
 }) {
   const [castBoost, setCastBoost] = useState<{ spellId: string; source: CastSource }>();
   const [query, setQuery] = useState("");
@@ -343,6 +346,11 @@ export function Spellbook({
         [level]: (slotUses[level] ?? 0) + 1,
       });
   };
+  const usePreparedSpellSlot = (spell: Spell, level: number) => {
+    const jinx = jinxCasting?.consume(spell, level);
+    if (!jinx?.preserveSlot) useSpellSlot(level);
+    return jinx?.bonus ?? 0;
+  };
   const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false) => {
     deafenedFailure.clear();
     const infused = !unmodified && frozenCaress?.appliesTo(spell);
@@ -376,8 +384,8 @@ export function Spellbook({
   const shareSpell = (spell: Spell, level: number) => {
     if (!shareRules || !reservoir || !shareTarget.trim() || !canAttemptCast(spell)) return;
     onReservoirChange(reservoir.current - shareRules.reservoirCost);
-    useSpellSlot(level);
-    if (!resolveSpellCasting(spell, level)) return;
+    const jinxBonus = usePreparedSpellSlot(spell, level);
+    if (!resolveSpellCasting(spell, level, jinxBonus)) return;
     setShareResult(
       `Shared ${spell.name} with ${shareTarget.trim()} ${shareRules.range === "touch" ? "by touch" : `within ${shareRules.range}`}.`,
     );
@@ -424,8 +432,7 @@ export function Spellbook({
   };
   const castPreparedSpell = (spell: Spell, level: number, includeSelf = false, selfEnergy?: EnergyType) => {
     if (!canAttemptCast(spell) || !spendDeathRelease(spell, level)) return;
-    const extraCasterLevel = spendCasterLevelBoost(spell, "quick", true);
-    useSpellSlot(level);
+    const extraCasterLevel = spendCasterLevelBoost(spell, "quick", true) + usePreparedSpellSlot(spell, level);
     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
     recordImprovedDivination(spell, extraCasterLevel);
     const effect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
@@ -439,9 +446,9 @@ export function Spellbook({
     return <button type="button" aria-label={"Charge " + spell.name + " through spirit animal"} disabled={!canCast}
       onClick={() => {
         if (!canCast || !spendDeathRelease(spell, level)) return;
-        useSpellSlot(level);
-        if (!resolveSpellCasting(spell, level, bonus)) return;
-        holdCharge(spell, effectiveCasterLevel(spell, bonus), spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
+        const extraCasterLevel = bonus + usePreparedSpellSlot(spell, level);
+        if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+        holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
       }}>Charge through spirit animal</button>;
   };
   const spellstrikeEligible = (spell: Spell) => Boolean(
@@ -452,8 +459,8 @@ export function Spellbook({
   );
   const useSpellstrike = (spell: Spell, level: number) => {
     if (!spellstrikeEligible(spell) || !canAttemptCast(spell) || (level > 0 && remainingSlots(level) <= 0)) return;
-    useSpellSlot(level);
-    if (!resolveSpellCasting(spell, level)) return;
+    const jinxBonus = usePreparedSpellSlot(spell, level);
+    if (!resolveSpellCasting(spell, level, jinxBonus)) return;
     const closeRange = spell.range?.toLowerCase() !== "touch";
     const description = closeRange
       ? `${spell.name} is converted from a ray to a single melee touch effect and delivered with the bonded weapon; additional rays are lost.`
@@ -464,9 +471,9 @@ export function Spellbook({
   const criticalStrikeEligible = (spell: Spell) => Boolean(spellAutomation?.criticalStrike && spell.range?.toLowerCase() === "touch");
   const useCriticalStrike = (spell: Spell, level: number) => {
     if (!criticalStrikeEligible(spell) || !canAttemptCast(spell) || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum) || (level > 0 && remainingSlots(level) <= 0)) return;
-    useSpellSlot(level);
+    const jinxBonus = usePreparedSpellSlot(spell, level);
     criticalStrikeResource.onUsedChange(criticalStrikeResource.used + 1);
-    if (!resolveSpellCasting(spell, level)) return;
+    if (!resolveSpellCasting(spell, level, jinxBonus)) return;
     const description = `${spell.name} is cast as a swift action after a melee critical hit and delivered against that target with a free touch attack.`;
     onAddEffect?.({ id: `critical-strike-${Date.now()}-${Math.random()}`, name: `${spellAutomation!.criticalStrike!.label}: ${spell.name}`, target: "self", bonus: 0, description, roundsRemaining: 1 });
     setSpellstrikeResult(description);
@@ -509,8 +516,8 @@ export function Spellbook({
     const descriptor = qualifyingDescriptor(spell);
     if (!descriptor) return;
     onReservoirChange(reservoir.current - descriptorBoostRules.reservoirCost);
-    useSpellSlot(level);
-    if (!resolveSpellCasting(spell, level, mode === "casterLevel" ? descriptorBoostRules.casterLevelBonus : 0)) return;
+    const jinxBonus = usePreparedSpellSlot(spell, level);
+    if (!resolveSpellCasting(spell, level, jinxBonus + (mode === "casterLevel" ? descriptorBoostRules.casterLevelBonus : 0))) return;
     const bonus = mode === "casterLevel"
       ? descriptorBoostRules.casterLevelBonus
       : descriptorBoostRules.saveDcBonus;
@@ -589,6 +596,7 @@ export function Spellbook({
       {conduitSurge?.feedback}
       {frozenCaress?.panel}
       {frozenCaress?.feedback}
+      {jinxCasting?.feedback}
       {ritualFailure.feedback}
       {deafenedFailure.feedback}
       {spellMastery && (
@@ -866,7 +874,7 @@ export function Spellbook({
                             </small>
                           </span>
                           <div>
-                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "quick", canCast))}
+                            {canTrackResistEnergy(spell) ? <ResistEnergyCast quick fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "quick", canCast) + (jinxCasting?.inspect(spell, level).bonus ?? 0))}
                               disabled={!canCast} title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                               onCast={(energy) => castPreparedSpell(spell, level, false, energy)} /> : <>
                             <button
@@ -1069,16 +1077,13 @@ export function Spellbook({
                   };
                   const castSpell = (signatureTechnique?: string, includeSelf = false, selfEnergy?: EnergyType) => {
                     if (!castingAllowed || !spendDeathRelease(spell, level)) return;
-                    const extraCasterLevel = spendCasterLevelBoost(spell, "catalogue", prepared > 0 && !signatureTechnique);
+                    const slotBoost = prepared > 0 ? usePreparedSpellSlot(spell, level) : 0;
+                    const extraCasterLevel = spendCasterLevelBoost(spell, "catalogue", prepared > 0 && !signatureTechnique) + slotBoost;
                     if (signatureTechnique && reservoir)
                       onReservoirChange(reservoir.current - 1);
                     else if (prepared === 0 && onDemandCost?.resourceId && reservoir)
                       onReservoirChange(reservoir.current - onDemandCost.cost);
-                    if (level > 0 && (prepared > 0 || consumesSpellSlot))
-                      onSlotUsesChange({
-                        ...slotUses,
-                        [level]: (slotUses[level] ?? 0) + 1,
-                      });
+                    if (prepared === 0 && consumesSpellSlot) useSpellSlot(level);
                     if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
                     if (prepared > 0) recordImprovedDivination(spell, extraCasterLevel);
                     const selfEffect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
@@ -1183,7 +1188,7 @@ export function Spellbook({
                         </small>
                       </div>
                       <div className="spell-actions">
-                        {canTrackResistEnergy(spell) ? <ResistEnergyCast fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast))}
+                        {canTrackResistEnergy(spell) ? <ResistEnergyCast fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel(spell, selectedCasterLevelBoost(spell, "catalogue", prepared > 0 && canCast) + (prepared > 0 ? jinxCasting?.inspect(spell, level).bonus ?? 0 : 0))}
                           disabled={!castingAllowed || (prepared === 0 && !canCastOnDemand) || (consumesSpellSlot && !canCast)}
                           title={spellCastRestriction?.(spell) ?? deathReleaseBlockReason(spell, level)} extended={Boolean(automaticDuration)}
                           onCast={(energy) => castSpell(undefined, false, energy)} /> : <>

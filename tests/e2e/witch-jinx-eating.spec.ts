@@ -1,0 +1,105 @@
+import { expect, test } from "@playwright/test";
+
+test("Jinx Witch stores hostile magic, preserves a matching prepared slot, and keeps normal costs for other schools", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("witch");
+  await combo("Ancestry").selectOption("tengu");
+  await combo("Archetype").selectOption("witch-jinx-witch");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("6");
+
+  await tab("Features");
+  await combo("Patron level 1").selectOption("patron-agility");
+  await expect(combo("Hex level 2")).toHaveCount(0);
+  await expect(combo("Hex level 6")).toHaveCount(0);
+  await tab("Spells");
+  await page.getByLabel("Search spells", { exact: true }).fill("Haste");
+  await button("Add Haste").click();
+
+  await tab("Actions");
+  const panel = page.getByRole("region", { name: "Witch Jinx-Eating", exact: true });
+  const eaten = panel.getByLabel("Eaten spell");
+  const eat = button("Eat hostile spell (immediate action)");
+  await panel.getByLabel("Hostile spell name").fill("Slow");
+  await combo("Hostile spell school").selectOption("transmutation");
+  await panel.getByLabel("Hostile spell level").fill("3");
+  await expect(eat).toBeDisabled();
+  await panel.getByLabel("Your successful Fortitude or Will save negated this hostile spell").check();
+  await panel.getByLabel("Area or multiple targets (2 uses)").check();
+  await eat.click();
+  await expect(panel.getByLabel("Jinx-Eating remaining")).toHaveText("5 of 7 daily uses");
+  await expect(panel.getByLabel("Jinx-Eating result")).toContainText("+2 on their saving throws");
+  await expect(eaten).toContainText("600 rounds remaining");
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await button("Next round").click();
+  await expect(eaten).toContainText("599 rounds remaining");
+  await tab("Spells");
+  const slots = page.getByText(/^Witch .*slots:/);
+  const remaining = async () => Number((await slots.textContent())?.match(/(\d+)\/\d+ 3rd-level/)?.[1]);
+  const start = await remaining();
+  expect(start).toBeGreaterThan(0);
+  await button("Quick cast Haste including self").click();
+  expect(await remaining()).toBe(start);
+  await expect(page.getByLabel("Jinx-Eating result")).toHaveText("Haste gains +2 caster level and preserves the prepared slot.");
+  await tab("Actions");
+  const haste = page.locator(".active-effect-list li").filter({ has: page.getByText("Haste", { exact: true }) });
+  await expect(haste).toContainText("8 rounds");
+  await expect(eaten).toHaveCount(0);
+
+  await panel.getByLabel("Hostile spell name").fill("Fear");
+  await combo("Hostile spell school").selectOption("necromancy");
+  await panel.getByLabel("Hostile spell level").fill("4");
+  await panel.getByLabel("Your successful Fortitude or Will save negated this hostile spell").check();
+  await eat.click();
+  await tab("Spells");
+  await button("Quick cast Haste including self").click();
+  expect(await remaining()).toBe(start - 1);
+  await expect(page.getByLabel("Jinx-Eating result")).toHaveText("Haste gains +1 caster level.");
+});
+
+test("Jinx-Feast loses an off-list spell on failed concentration and casts an on-list spell as an ability", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.25; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("witch");
+  await combo("Ancestry").selectOption("tengu");
+  await combo("Archetype").selectOption("witch-jinx-witch");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("10");
+  await tab("Features");
+  await combo("Patron level 1").selectOption("patron-agility");
+  await tab("Actions");
+  const panel = page.getByRole("region", { name: "Witch Jinx-Eating", exact: true });
+  const eat = button("Eat hostile spell (immediate action)");
+  const cast = button("Cast the eaten spell with Jinx-Feast");
+  const result = panel.getByLabel("Jinx-Eating result");
+  await panel.getByLabel("Hostile spell name").fill("Color Spray");
+  await combo("Hostile spell school").selectOption("illusion");
+  await panel.getByLabel("Hostile spell level").fill("1");
+  await panel.getByLabel("Your successful Fortitude or Will save negated this hostile spell").check();
+  await eat.click();
+  await cast.click();
+  await expect(result).toHaveText("Concentration 20 (rolled 6) vs. DC 21. Color Spray was lost.");
+  await expect(cast).toHaveCount(0);
+
+  await panel.getByLabel("Hostile spell name").fill("Hold Person");
+  await combo("Hostile spell school").selectOption("enchantment");
+  await panel.getByLabel("Hostile spell level").fill("2");
+  await panel.getByLabel("Your successful Fortitude or Will save negated this hostile spell").check();
+  await expect(eat).toBeDisabled();
+  await button("Next round").click();
+  await eat.click();
+  await expect(panel.getByLabel("Jinx-Feast circumstance modifier")).toHaveCount(0);
+  await cast.click();
+  await expect(result).toHaveText("Cast Hold Person as a spell-like ability at caster level 10 and save DC 16.");
+  await expect(cast).toHaveCount(0);
+});

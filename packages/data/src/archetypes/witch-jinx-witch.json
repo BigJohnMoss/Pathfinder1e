@@ -4,9 +4,20 @@
   "classId": "witch",
   "summary": "Jinx witches specialize in calling down subtle misfortunes and deceiving enemies and allies alike. While they lack any ability to truly eliminate bad luck, they are uniquely gifted at making others believe otherwise.",
   "replacesText": "Class Skills; 2nd, 6th, 10th-level Hex",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
+  "requirements": [{ "type": "ancestry", "id": "tengu" }],
+  "classSkillAdditions": ["Bluff", "Disguise", "Sense Motive"],
+  "skillBonusAdjustments": [
+    { "sourceFeatureId": "witch-jinx-witch-spell-awareness-ex-1", "skill": "Spellcraft", "minimumLevel": 1,
+      "base": 0, "levelDivisor": 2, "condition": "identifying a spell that targets you",
+      "checkLabel": "Identify a hostile spell (Spell Awareness)", "trainedOnly": true }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "witchJinxEating", "label": "Jinx-Eating", "unit": "use", "operation": "replace", "minimumLevel": 2,
+      "base": 3, "abilityModifier": "intelligence", "signedAbilityModifier": true, "minimum": 0, "dedicatedAction": true, "refreshCadence": "day" }
+  ],
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Choose a Tengu and use Spell Awareness for hostile spell identification. Jinx-Eating tracks saved hostile spells, the one-hour timer, and caster-level boosts. Jinx-Gorging preserves eligible prepared slots. Jinx-Feast rolls concentration when required and calculates the spell-like ability’s caster level and DC."
   ],
   "replacements": [
     {

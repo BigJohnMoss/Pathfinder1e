@@ -640,6 +640,7 @@ export function archetypeSkillBonuses(archetypes = [], classLevels = {}, ability
             id: `${archetype.id}:${adjustment.sourceFeatureId}:${adjustment.skill}`,
             skill: adjustment.skill,
             label: adjustment.checkLabel,
+            ...(adjustment.trainedOnly ? { trainedOnly: true } : {}),
           },
         } : {}),
         ...(adjustment.sharedCheck ? {
@@ -1503,6 +1504,10 @@ export function normalizeCharacterDraft(
             ...(effect.target === "allies" && effect.id.startsWith("witch-watcher-ward-solace-")
               && Number.isInteger(effect.covenantResumeRounds) && effect.covenantResumeRounds >= 0 && effect.covenantResumeRounds <= 99999
               ? { covenantResumeRounds: effect.covenantResumeRounds } : {}),
+            ...(effect.target === "self" && effect.id === "witch-jinx-eaten-spell" && effect.roundsRemaining <= 600
+              && ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation", "universal"].includes(effect.witchJinx?.school)
+              && Number.isInteger(effect.witchJinx.spellLevel) && effect.witchJinx.spellLevel >= 0 && effect.witchJinx.spellLevel <= 9
+              ? { witchJinx: effect.witchJinx } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")
