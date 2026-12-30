@@ -16,9 +16,13 @@
     { "spellId": "planar-binding-greater", "spellLevel": 8, "minimumClassLevel": 16, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" },
     { "spellId": "gate", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-dimensional-occultist-patron-1" }
   ],
+  "resourceAdjustments": [
+    { "resourceId": "dimensionalAugmentation", "label": "Dimensional Augmentation", "unit": "use", "operation": "replace",
+      "base": 0, "minimumLevel": 2, "levelDivisor": 2, "dedicatedAction": true, "refreshCadence": "day" }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "The Dimensions patron adds all nine published spells to the familiar. The 2nd-, 8th-, and 12th-level hexes are replaced by Dimensional Augmentation, Commune with Familiar, and Dimensional Waypoints. Effects of those three abilities use table resolution."
+    "The Dimensions patron adds all nine published spells to the familiar. The 2nd-, 8th-, and 12th-level hexes are replaced by Dimensional Augmentation, Commune with Familiar, and Dimensional Waypoints. Dimensional Augmentation spends a daily use, adds components and casting time, and increases caster level. Commune with Familiar and Dimensional Waypoints use table resolution."
   ],
   "replacements": [
     {

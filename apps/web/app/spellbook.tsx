@@ -26,6 +26,7 @@ import type { FrozenCaressCasting } from "./witch-winter-hexes";
 import type { JinxCasting } from "./witch-jinx-eating";
 
 import type { TouchSpellCasting } from "./spirit-animal-casting";
+import { augmentDimensionalSpell, type DimensionalAugmentationResource } from "./dimensional-augmentation";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -119,6 +120,7 @@ export function Spellbook({
   spellCastRestriction,
   touchSpellCasting,
   conduitSurge,
+  dimensionalAugmentation,
   frozenCaress,
   jinxCasting,
 }: {
@@ -185,6 +187,7 @@ export function Spellbook({
   spellCastRestriction?: (spell: Spell) => string | undefined;
   touchSpellCasting?: TouchSpellCasting;
   conduitSurge?: ConduitSpellcasting;
+  dimensionalAugmentation?: DimensionalAugmentationResource;
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
 }) {
@@ -212,7 +215,15 @@ export function Spellbook({
   const grapple = useGrappleCasting(grappleCasting);
   const ritualFailure = useRitualSpellFailure(ritualSpellFailure);
   const deafenedFailure = useDeafenedSpellFailure(deafened && !silentCasting && !["alchemist", "investigator"].includes(classId));
-  const canAttemptCast = (spell: Spell) => !unconsciousFromNonlethal && grapple.canAttempt(spell) && !spellCastRestriction?.(spell);
+  const [augmentNextSpell, setAugmentNextSpell] = useState(false);
+  const [augmentationResult, setAugmentationResult] = useState("");
+  const augmentationMaximum = dimensionalAugmentation?.maximum ?? 0;
+  const augmentationRemaining = Math.max(0, augmentationMaximum - (dimensionalAugmentation?.used ?? 0));
+  const augmentationReady = augmentNextSpell && augmentationRemaining > 0;
+  const canAttemptCast = (spell: Spell, unmodified = false) => {
+    const cast = augmentationReady && !unmodified ? augmentDimensionalSpell(spell, spell.levelByClass[classId] ?? 0) : spell;
+    return !unconsciousFromNonlethal && grapple.canAttempt(cast) && !spellCastRestriction?.(cast);
+  };
   useEffect(
     () => setLevelFilter(String(maximumSpellLevel)),
     [maximumSpellLevel],
@@ -354,8 +365,15 @@ export function Spellbook({
   };
   const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false) => {
     deafenedFailure.clear();
+    const augmented = dimensionalAugmentation && augmentationReady && !unmodified;
+    if (augmented) {
+      spell = augmentDimensionalSpell(spell, level);
+      dimensionalAugmentation.onUsedChange(dimensionalAugmentation.used + 1);
+      setAugmentNextSpell(false);
+    }
     const infused = !unmodified && frozenCaress?.appliesTo(spell);
     const finish = (succeeds: boolean) => {
+      if (augmented) setAugmentationResult(`${spell.name} ${succeeds ? "cast" : "lost"} at caster level ${effectiveCasterLevel(spell, extraCasterLevel)}. Casting time: ${spell.castingTime}.`);
       if (infused) frozenCaress?.resolve(spell, (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0), succeeds);
       return succeeds;
     };
@@ -363,7 +381,7 @@ export function Spellbook({
     const archetypeBonus = unmodified ? undefined : spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
     if (!unmodified) conduitSurge?.cast(spell, level, effectiveCasterLevel(spell, extraCasterLevel));
-    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + (unmodified ? 0 : conduitSurge?.casterLevelBonus ?? 0))) {
+    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + Number(Boolean(augmented)) + (unmodified ? 0 : conduitSurge?.casterLevelBonus ?? 0))) {
       setArcaneSpellFailureResult("");
       return finish(false);
     }
@@ -394,7 +412,7 @@ export function Spellbook({
   // Extract delivery (including the Infusion discovery) is not a spell cast.
   const canTrackResistEnergy = (spell: Spell) => onAddEffect && classId !== "alchemist" && classId !== "investigator" && isResistEnergy(spell);
   const effectiveCasterLevel = (spell: Spell, extraCasterLevel = 0) =>
-    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel + (conduitSurge?.casterLevelBonus ?? 0);
+    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel + Number(augmentationReady) + (conduitSurge?.casterLevelBonus ?? 0);
   const recordImprovedDivination = (spell: Spell, extraCasterLevel: number) => {
     const kind = spell.baseSpellId ?? spell.id;
     if (!spellAutomation?.improvedDivination || (kind !== "augury" && kind !== "divination" && kind !== "scrying")) return;
@@ -480,12 +498,13 @@ export function Spellbook({
   };
   const bondedObjectCastEligible = (spell: Spell, level: number) =>
     Boolean(bondedObjectCastResource && (bondedObjectCastResource.accepts?.(spell, level) ?? true));
+  const noBondedSpellAugmentation = Boolean(bondedObjectCastResource?.unmodified || bondedObjectCastResource?.itemSpells);
   const useBondedObjectCast = (spell: Spell, level: number) => {
-    if (!canAttemptCast(spell) || !bondedObjectCastResource || !bondedObjectCastEligible(spell, level)
+    if (!canAttemptCast(spell, noBondedSpellAugmentation) || !bondedObjectCastResource || !bondedObjectCastEligible(spell, level)
       || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)) return;
     setBondedObjectCastResult("");
     bondedObjectCastResource.onUsedChange(bondedObjectCastResource.used + 1);
-    if (!resolveSpellCasting(spell, level, 0, Boolean(bondedObjectCastResource.unmodified || bondedObjectCastResource.itemSpells))) return;
+    if (!resolveSpellCasting(spell, level, 0, noBondedSpellAugmentation)) return;
     setBondedObjectCastResult(`Cast ${spell.name} from the ${bondedObjectCastResource.objectName ?? "bonded blade"} without preparing it or consuming a spell slot.`);
   };
   const useFastHealing = () => {
@@ -594,6 +613,14 @@ export function Spellbook({
       {arcaneSpellFailureResult && <output aria-label="Arcane spell failure result">{arcaneSpellFailureResult}</output>}
       {grapple.controls}
       {conduitSurge?.feedback}
+      {dimensionalAugmentation && <fieldset className="archetype-spell-controls">
+        <legend>Dimensional Augmentation</legend>
+        <output aria-label="Dimensional Augmentation uses">{augmentationRemaining} of {augmentationMaximum} uses remaining</output>
+        <label><input type="checkbox" checked={augmentationReady} disabled={augmentationRemaining === 0}
+          onChange={(event) => { setAugmentNextSpell(event.target.checked); setAugmentationResult(""); }} /> Augment the next Witch spell</label>
+        <p>Prepare a writing surface and medium for the added somatic and material components. Gain +1 caster level. Allow one round per spell level, with a minimum of one round. Casting times of at least one minute keep their original length.</p>
+        {augmentationResult && <output aria-label="Dimensional Augmentation result">{augmentationResult}</output>}
+      </fieldset>}
       {frozenCaress?.panel}
       {frozenCaress?.feedback}
       {jinxCasting?.feedback}
@@ -701,7 +728,7 @@ export function Spellbook({
       {spellAutomation?.improvedDivination && divinationCast && <VisionaryDivination key={divinationCast.sequence} cast={divinationCast} />}
       {preparationBlockReason && <p className="hint" role="status">{preparationBlockReason}</p>}
       <div className="spell-day-controls">
-        <button type="button" onClick={onRefreshDay} disabled={refreshDayBlocked || Boolean(preparationBlockReason)}>
+        <button type="button" onClick={() => { setAugmentNextSpell(false); setAugmentationResult(""); onRefreshDay(); }} disabled={refreshDayBlocked || Boolean(preparationBlockReason)}>
           Refresh day
         </button>
         {reservoir && (
@@ -742,7 +769,7 @@ export function Spellbook({
         <ul>{bondedObjectCastResource?.itemSpells?.map(({ spell, level }) => <li key={spell.id}>
           <div><strong>{spell.name}</strong> · spell level {level} · {spell.summary}</div>
           <SpellDetails spell={spell} silentCasting={silentCasting} />
-          <button type="button" disabled={!canAttemptCast(spell)
+          <button type="button" disabled={!canAttemptCast(spell, noBondedSpellAugmentation)
             || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)}
             title={spellCastRestriction?.(spell)} onClick={() => useBondedObjectCast(spell, level)}>
             Cast {spell.name} from {bondedObjectCastResource.objectName}
@@ -1217,7 +1244,7 @@ export function Spellbook({
                             {touchSpellCastButtons(spell, level, prepared > 0 && canCast)}
                             {spellstrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Spellstrike`} disabled={!canCast} onClick={() => useSpellstrike(spell, level)}>Spellstrike</button>}
                             {criticalStrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Critical Strike`} disabled={!canCast || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum)} onClick={() => useCriticalStrike(spell, level)}>Critical Strike</button>}
-                            {bondedObjectCastResource && bondedObjectCastEligible(spell, level) && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!castingAllowed || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
+                            {bondedObjectCastResource && bondedObjectCastEligible(spell, level) && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!canAttemptCast(spell, noBondedSpellAugmentation) || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
                             {conversionEligible && <button type="button" aria-label={`Cast ${spell.name} with ${preparedConversion!.label}`} title={conversionBlocked ? `Blocked while ${preparedConversion!.blockedByActiveEffectName} is active.` : preparedConversion!.restriction} disabled={!castingAllowed || conversionSourceLevel === undefined || conversionBlocked} onClick={castPreparedConversion}>{preparedConversion!.label}</button>}
                             {armamentRules && <div className="signature-techniques">
                               {maximumEnhancementBonus > baseEnhancementBonus && <label>Enhancement<select aria-label={`${spell.name} enhancement bonus`} value={armamentEnhancementBonus} onChange={(event) => setArmamentEnhancementBonuses((current) => ({ ...current, [spell.id]: Number(event.target.value) }))}>{Array.from({ length: maximumEnhancementBonus - baseEnhancementBonus + 1 }, (_, index) => baseEnhancementBonus + index).map((bonus) => <option key={bonus} value={bonus}>+{bonus}</option>)}</select></label>}

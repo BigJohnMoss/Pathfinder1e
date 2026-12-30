@@ -106,6 +106,7 @@ import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./wit
 import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
 import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
+import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
 import { EternalSlumberHex, eternalSlumberDoseId } from "./witch-eternal-slumber-hex";
@@ -4997,6 +4998,8 @@ export default function Home() {
     if (!conduitSurge || spellcastingTradition(entry) === "alchemy") return undefined;
     return entry.id === "witch" ? conduitSurge : { ...conduitSurge, panel: undefined };
   };
+  const dimensionalAugmentationFor = (entry: CharacterClass) => entry.id === "witch" ? apgDailyResources.find(({ classId, id }) =>
+    classId === "witch" && id === dimensionalAugmentationResourceId) : undefined;
   const frozenCaress = useFrozenCaress({
     effects: activeEffects, onEffects: setActiveEffects, restriction: unconsciousFromNonlethal
       ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction,
@@ -5065,6 +5068,7 @@ export default function Home() {
       touchSpellCasting={touchSpellCastingFor(characterClass.id)}
       spellCastRestriction={formSpellCastRestriction(characterClass)}
       conduitSurge={conduitCastingFor(characterClass)}
+      dimensionalAugmentation={dimensionalAugmentationFor(characterClass)}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
       sourceBook={primarySourceBook}
@@ -5157,6 +5161,7 @@ export default function Home() {
         touchSpellCasting={touchSpellCastingFor(secondaryCharacterClass.id)}
         spellCastRestriction={formSpellCastRestriction(secondaryCharacterClass)}
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
+        dimensionalAugmentation={dimensionalAugmentationFor(secondaryCharacterClass)}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
         sourceBook={secondarySourceBook}
@@ -5229,6 +5234,7 @@ export default function Home() {
         touchSpellCasting={touchSpellCastingFor(extraActiveClass.id)}
         spellCastRestriction={formSpellCastRestriction(extraActiveClass)}
         conduitSurge={conduitCastingFor(extraActiveClass)}
+        dimensionalAugmentation={dimensionalAugmentationFor(extraActiveClass)}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
