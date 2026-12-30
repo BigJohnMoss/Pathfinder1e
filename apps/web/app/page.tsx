@@ -97,6 +97,7 @@ import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
 import { Frostfoot, useFrozenCaress } from "./witch-winter-hexes";
 import { ProtectingVeil, protectingVeilFeatureId, veilChargeId, veilDeliveryFeatureId, veilTouchCharge, VeilTouchDelivery, veilWornId } from "./witch-ashiftah-veil";
+import { FogOfWar, fogOfWarFeatureId, Ghostwalk, ghostwalkFeatureId } from "./witch-ashiftah-battle";
 import { crystalSightUsedId, StoneSpiritHexes } from "./stone-spirit-hexes";
 import { isJinxTrackingEffect, jinxEatingResourceId, useJinxEating } from "./witch-jinx-eating";
 import { BondedItemAvailability, repairWitchBondedItem, witchBondedItem, witchBondedItemAvailable, witchBondedItemFeature, witchBondedItemResource, witchBondedSpells } from "./witch-bonded-item";
@@ -1776,6 +1777,8 @@ export default function Home() {
   const hasWitchBondedItem = progression.features.some(({ id }) => id === witchBondedItemFeature);
   const hasProtectingVeil = progression.features.some(({ id }) => id === protectingVeilFeatureId);
   const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
+  const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
+  const hasFogOfWar = progression.features.some(({ id }) => id === fogOfWarFeatureId);
   const veilWorn = selectedOptions[veilWornId] !== "no";
   const heldVeilCharge = activeEffects.find(({ id }) => id === veilChargeId);
   const hasWinterWitchCantrips = progression.features.some(({ id }) => id === "witch-winter-witch-cantrips-1");
@@ -7470,6 +7473,10 @@ export default function Home() {
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hasGhostwalk && <Ghostwalk casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
+              {hasFogOfWar && <FogOfWar casterLevel={spellCasterLevel("witch", witchClassLevel)} effects={activeEffects}
+                restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {hasVeilDelivery && <VeilTouchDelivery charge={heldVeilCharge}
                 attackModifier={combat.baseAttackBonus + combat.abilityModifiers.dexterity + combatSizeModifier(combatSize)
                   + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + shadowboundAttackPenalty}

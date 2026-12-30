@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 const prefix = "witch-lay-to-rest-";
 const valid = (input: string, minimum: number, maximum: number) =>
@@ -24,7 +24,7 @@ export function LayToRestHex({ level, casterLevel, intelligenceModifier, effects
   const name = target.trim().replace(/\s+/g, " ");
   const id = prefix + name.toLowerCase();
   const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
-  const maxRange = scarredHexRange(effects, name, 100 + casterLevel * 10);
+  const maxRange = witchHexRange(effects, name, 100 + casterLevel * 10);
   const budgetDice = Math.min(20, casterLevel);
   const spent = effects.find((effect) => effect.id === id);
   const canUse = !spent && !restriction && name && undead && valid(distance, 0, maxRange) && valid(hitDice, 1, 8)

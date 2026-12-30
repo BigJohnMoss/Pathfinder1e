@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 type Caster = "Shaman" | "Witch";
 export const fortuneEffectPrefix = (caster: Caster) => `fortune-hex-${caster.toLowerCase()}-`;
@@ -32,7 +32,7 @@ export function FortuneHex({ caster, level, effects, restriction, onEffectsChang
   const [modifierInput, setModifierInput] = useState("0");
   const [result, setResult] = useState("");
   const name = self ? "Your character" : target.trim().replace(/\s+/g, " ");
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const key = self ? "self" : "ally-" + name.toLowerCase();
   const id = fortuneEffectPrefix(caster) + key;
   const cooldown = cooldownPrefix + key;

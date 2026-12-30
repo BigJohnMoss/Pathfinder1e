@@ -4,9 +4,9 @@
   "classId": "witch",
   "summary": "Known in Taldane as a “battle witch,” an ashiftah drifts like a phantom among the enemy armies, calling down disaster upon their heads and weakening their resolve.",
   "replacesText": "Familiar; 2nd, 6th-level Hex",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "The protecting veil stores spells and must be worn for preparation. Deliver Touch Spells holds the cast spell and resolves a full-round ranged touch attack within 20 feet. Ghostwalk and Fog of War remain descriptive."
+    "The veil stores spells and must be worn for preparation. Deliver Touch Spells holds the cast spell and resolves a full-round ranged touch attack within 20 feet. Ghostwalk tracks invisibility and its optional 5-foot step. Fog of War tracks duration, wind dispersal, and hex range to named targets in the fog. Record at the table when a creature enters or leaves the fog."
   ],
   "replacements": [
     {

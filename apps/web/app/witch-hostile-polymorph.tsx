@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 type Mode = "abominate" | "animal-servant";
 type Form = NonNullable<ActiveEffect["witchPolymorph"]>;
@@ -63,7 +63,7 @@ export function HostilePolymorphHex({ mode, level, casterLevel, intelligenceModi
   const form = formName.trim().replace(/\s+/g, " ");
   const label = labels[mode];
   const animal = mode === "animal-servant";
-  const maxRange = scarredHexRange(effects, name, 30);
+  const maxRange = witchHexRange(effects, name, 30);
   const prefix = `witch-${mode}-active-`;
   const limitPrefix = `witch-${mode}-limit-`;
   const id = prefix + name.toLowerCase();

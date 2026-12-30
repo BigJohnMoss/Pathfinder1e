@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 const cursePrefix = "witch-death-curse-active-";
 const lockPrefix = "witch-death-curse-cooldown-";
@@ -36,7 +36,7 @@ export function DeathCurseHex({ level, intelligenceModifier, effects, restrictio
   const [selectedId, setSelectedId] = useState("");
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = scarredHexRange(effects, name, 30);
+  const maxRange = witchHexRange(effects, name, 30);
   const key = name.toLowerCase();
   const id = cursePrefix + key;
   const lockId = lockPrefix + key;

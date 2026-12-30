@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { characterLandSpeed, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 const prefix = "stone-spirit-";
 const cooldownPrefix = prefix + "cooldown-";
@@ -91,7 +91,7 @@ function TargetedStoneHex({ hex, caster, level, abilityModifier, effects, restri
   const id = prefix + hex + "-" + key;
   const locked = effects.some((effect) => effect.id === cooldown);
   const active = effects.find((effect) => effect.id === id);
-  const range = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const range = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const dc = 10 + Math.floor(level / 2) + abilityModifier;
   const tier = 1 + Number(level >= 8) + Number(level >= 16);
   const rounds = lodestone ? level : tier + 1;

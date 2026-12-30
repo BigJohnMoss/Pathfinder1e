@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 
 const prefix = "witch-retribution-active-";
 const label = "Retribution · ";
@@ -25,7 +25,7 @@ export function RetributionHex({ level, intelligenceModifier, effects, restricti
   const [saveResult, setSaveResult] = useState("");
   const [damageResult, setDamageResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = scarredHexRange(effects, name, 60);
+  const maxRange = witchHexRange(effects, name, 60);
   const id = prefix + name.toLowerCase();
   const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
   const duration = Math.max(0, intelligenceModifier);

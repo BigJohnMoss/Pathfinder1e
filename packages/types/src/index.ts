@@ -194,6 +194,7 @@ export interface ActiveEffect {
     order?: string;
   };
   spiritPact?: { remainingRounds: number; task: string; payment: string };
+  ashiftahFog?: { nearEdge: number; targets: string };
   nonviolenceExceptions?: string[];
   witchHut?: { size: "tiny" | "small" | "medium" | "large" | "huge"; mode: "idle" | "guard" | "hide" | "move"; hardness: number; hp: number; maximumHp: number; dc: number };
   waxenImage?: { dc: number; uses: number };

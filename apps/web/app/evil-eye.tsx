@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
-import { scarredHexRange } from "./witch-scar-range";
+import { witchHexRange } from "./witch-scar-range";
 import { agonyEffectPrefix } from "./agony-hex";
 import { misfortuneEffectPrefix } from "./misfortune-hex";
 import { fortuneEffectPrefix } from "./fortune-hex";
@@ -49,7 +49,7 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
   const [nearby, setNearby] = useState(new Set<string>());
   const [result, setResult] = useState("");
   const name = target.trim().replace(/\s+/g, " ");
-  const maxRange = caster === "Witch" ? scarredHexRange(effects, name, 30) : 30;
+  const maxRange = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
   const casterPrefix = prefix(caster);
   const sustainId = `${casterPrefix}sustain-spent`;
   const active = effects.filter(({ id }) => id.startsWith(casterPrefix) && id !== sustainId);
