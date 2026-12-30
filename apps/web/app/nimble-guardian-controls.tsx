@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { creatureSizes, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { EquipmentAttack } from "./equipment-panel";
 import { felineFormsAtLevel, type ActiveGuardianFeline } from "./guardian-feline";
@@ -131,6 +131,7 @@ export function FormCombatControls({ title, form, landSpeed = 0, canCharge, canR
   onRake?: () => void;
   onRider: (attack: EquipmentAttack, targetSize: CreatureSize, cmd: number, oneLimb: boolean) => void;
 }) {
+  const headingId = useId();
   const [chargeDistance, setChargeDistance] = useState("10");
   const [clearPath, setClearPath] = useState(false);
   const [targetSize, setTargetSize] = useState<CreatureSize>("medium");
@@ -142,8 +143,8 @@ export function FormCombatControls({ title, form, landSpeed = 0, canCharge, canR
   const sizeDifference = creatureSizes.indexOf(targetSize) - creatureSizes.indexOf(form.size);
   if (!form.pounce && !form.rake && !riders.length) return null;
 
-  return <section className="combat-roller" aria-labelledby="form-maneuver-heading">
-    <div><h4 id="form-maneuver-heading">{title} combat</h4></div>
+  return <section className="combat-roller" aria-labelledby={headingId}>
+    <div><h4 id={headingId}>{title} combat</h4></div>
     {form.pounce && <div className="quick-hp-controls">
       <label>Pounce movement in feet<input type="number" min={10} max={landSpeed * 2} value={chargeDistance}
         onChange={(event) => setChargeDistance(event.target.value)} /></label>

@@ -1,3 +1,4 @@
+import { symbiosisAttackPrefix } from "./witch-symbiosis-attacks";
 import { symbiosisFlightId } from "./witch-synergist";
 import { isBreathSiphonEffect } from "./witch-flood-siphon";
 import { evilEyeArmorTargets } from "./evil-eye";
@@ -205,12 +206,13 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
   temporaryHitPoints: number;
   sourcedTemporaryHp?: { name: string; points: number; spend: (points: number) => void };
+  symbiosisCombatSize?: CreatureSize;
   nonlethalDamage?: number;
   conditionActionRestriction?: string;
   conditionFullRoundRestriction?: string;
@@ -1637,7 +1639,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       });
     }
     if (hit) {
-      if ((guardianFeline?.form || plantGrabActive) && attack.naturalRider) setNaturalRiderHits((current) =>
+      if ((guardianFeline?.form || plantGrabActive || (symbiosisCombatSize && attack.id.startsWith(symbiosisAttackPrefix))) && attack.naturalRider) setNaturalRiderHits((current) =>
         current.includes(attack.id) ? current : [...current, attack.id]);
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       const strikeDamage = softstrikeDamage || attack.physicalDamageType
@@ -1671,7 +1673,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const maneuverForm = guardianFeline?.form && !guardianFeline.cannotTransform
     ? { size: guardianFeline.form.size, title: "Feline" }
     : plantFormCombat?.constrict && currentHitPoints > nonlethalDamage ? { size: plantFormCombat.size, title: "Plant" } : undefined;
-  const formRiders = maneuverForm ? activeAttacks.filter(({ id, naturalRider }) => naturalRiderHits.includes(id)
+  const formRiders = maneuverForm || symbiosisCombatSize ? activeAttacks.filter(({ id, naturalRider }) => naturalRiderHits.includes(id)
     && (naturalRider === "trip" || (naturalRider === "grab" && grappleCondition === "none" && !grabHold))) : [];
   const canFelineMoveAttack = Boolean(guardianFeline?.form && !guardianFeline.cannotTransform && !conditionActionRestriction
     && !felineStandardUsed && !grabHold && grappleCondition === "none" && (maneuvers?.landSpeed ?? 0) > 0);
@@ -1698,9 +1700,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     for (const attack of activeAttacks.filter(({ rake }) => rake)) rollAttack(attack);
   };
   const resolveFormRider = (weapon: EquipmentAttack, size: CreatureSize, cmd: number, oneLimb: boolean) => {
-    if (!maneuverForm || !maneuvers || conditionActionRestriction || !formRiders.some(({ id }) => id === weapon.id)) return;
+    const form = weapon.id.startsWith(symbiosisAttackPrefix) && symbiosisCombatSize
+      ? { size: symbiosisCombatSize, title: "Symbiosis" } : maneuverForm;
+    if (!form || !maneuvers || conditionActionRestriction || !formRiders.some(({ id }) => id === weapon.id)) return;
     const grab = weapon.naturalRider === "grab";
-    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(maneuverForm.size) > (grab ? 0 : 1)) return;
+    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(form.size) > (grab ? 0 : 1)) return;
     const maneuver = grab ? "grapple" : "trip";
     const singleLimb = grab && oneLimb;
     const modifier = maneuvers.bonus + (weapon.maneuverModifier ?? maneuvers.attackModifier) + meleeManeuverBonus
@@ -1714,12 +1718,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       onGrabHoldChange?.(singleLimb ? "one-limb" : "normal");
       onGrappleConditionChange?.(singleLimb ? "none" : "grappled");
     }
-    recordRoll({ label: `${maneuverForm.title} ${grab ? "grab" : "trip"}`, formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. CMD ${cmd}`,
+    recordRoll({ label: `${form.title} ${grab ? "grab" : "trip"}`, formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. CMD ${cmd}`,
       rolls: roll.rolls, total: roll.total, outcome: roll.outcome,
       verdict: success ? (grab ? "The opponent is grappled." : "The opponent falls prone.")
         : grab ? "Grab fails." : "Trip fails. You remain standing.",
     });
-    if (success && grab && maneuverForm.title === "Plant") recordPlantConstrict();
+    if (success && grab && form.title === "Plant") recordPlantConstrict();
   };
   const resolveTrample = (targets: TrampleTarget[], dc: number, profile: { size: CreatureSize; strength: number; damage: string }, onSpend: () => void) => {
     if (targets.some(({ size }) => creatureSizes.indexOf(size) >= creatureSizes.indexOf(profile.size))) return;
@@ -2390,9 +2394,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={baseTargetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
       {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
-        riders={formRiders} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
+        riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
       {plantFormCombat?.constrict && maneuvers && <FormCombatControls title="Plant" form={plantFormCombat}
-        riders={formRiders} onRider={resolveFormRider} />}
+        riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onRider={resolveFormRider} />}
+      {symbiosisCombatSize && maneuvers && <FormCombatControls title="Symbiosis" form={{ size: symbiosisCombatSize }}
+        riders={formRiders.filter(({ id }) => id.startsWith(symbiosisAttackPrefix))} onRider={resolveFormRider} />}
       {guardianFeline?.form?.trample && <TrampleControls title="Feline trample" size={guardianFeline.form.size}
         dc={guardianFeline.trampleDc} blocked={!canFelineMoveAttack || Boolean(conditionFullRoundRestriction)} onTrample={(targets, dc) => {
           const form = guardianFeline.form;
