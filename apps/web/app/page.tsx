@@ -95,6 +95,7 @@ import { WitchHutHex } from "./witch-hut";
 import { spiritPactNegativeLevels, SummonSpiritHex } from "./witch-summon-spirit";
 import { EmpathicHealing, empathicConditions } from "./witch-empathic-healing";
 import { HerbLore } from "./witch-herb-lore";
+import { CovenantAlly, covenantResourceId, prepareCovenant } from "./witch-watcher";
 import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useConduitSurge } from "./witch-conduit-surge";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
@@ -4425,6 +4426,7 @@ export default function Home() {
       ? { ...resource, hidden: true }
       : resource),
   ];
+  const witchCovenant = apgDailyResources.find(({ classId, id }) => classId === "witch" && id === covenantResourceId);
   const sleeperHoldResource = stranglerLevel >= 4 ? apgDailyResources.find(({ classId, id }) => classId === "brawler" && id === "knockout") : undefined;
   const stranglerSaveDc = 10 + Math.floor(stranglerLevel / 2) + Math.max(combat.abilityModifiers.strength, combat.abilityModifiers.dexterity);
   const sleeperHold = sleeperHoldResource && sleeperHoldResource.maximum !== null ? {
@@ -4587,6 +4589,7 @@ export default function Home() {
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix)));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
+      if (witchCovenant) setSelectedOptions(prepareCovenant);
       if (hasHerbLore) setSelectedOptions((current) => {
         const { away } = remedyInventory(current, herbalRemedyCapacity);
         return storeRemedyInventory(current, { away, held: herbalRemedyCapacity - away });
@@ -7421,6 +7424,11 @@ export default function Home() {
                 effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
                   : animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onEffects={setActiveEffects} />}
+              {witchCovenant && <CovenantAlly level={witchClassLevel} casterLevel={spellCasterLevel("witch", witchClassLevel)}
+                intelligence={combat.abilityModifiers.intelligence} resource={witchCovenant}
+                choices={selectedOptions} effects={activeEffects} restriction={unconsciousFromNonlethal
+                  ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction}
+                onChoices={setSelectedOptions} onEffects={setActiveEffects} />}
               {hasHerbLore && <HerbLore level={witchClassLevel} capacity={herbalRemedyCapacity} characterName={name}
                 options={selectedOptions} practice={skillEntries.find(({ name }) => name === herbalistSkill)}
                 effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."

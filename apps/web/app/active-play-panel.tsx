@@ -17,6 +17,7 @@ import { feralSpeechId, isUnnervedBeasts } from "./witch-patron-hexes";
 import { shadowboundBlindId } from "./witch-specific-patron-panels";
 import { advanceEmpathicTreatment, isEmpathicTreatment } from "./witch-empathic-healing";
 import { isHerbalSuppression } from "./witch-herb-lore";
+import { advanceCovenantEffect, isCovenantEffect } from "./witch-watcher";
 import { conduitSurgeEffect } from "./witch-conduit-surge";
 import { spiritAnimalChargeId } from "./spirit-animal-casting";
 import { ritualHexFatiguePrefix } from "./ritual-hex";
@@ -774,6 +775,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (effect.weatherControl) return advanceWeatherControl(effect, 1);
       if (effect.naturalDisaster) return advanceNaturalDisaster(effect);
       if (isSpiritPact(effect)) return advanceSpiritPact(effect, 1);
+      if (isCovenantEffect(effect)) return advanceCovenantEffect(effect, 1);
       if (isEmpathicTreatment(effect)) return [advanceEmpathicTreatment(effect, 1)];
       if (effect.untilEnded || effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
@@ -2278,7 +2280,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect))) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect))) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
@@ -2288,6 +2290,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];
           if (effect.weatherControl) return advanceWeatherControl(effect, 14400);
           if (isSpiritPact(effect)) return advanceSpiritPact(effect, 14400);
+          if (isCovenantEffect(effect)) return advanceCovenantEffect(effect, 14400);
           if (effect.blight) return [{ ...effect, blight: { ...effect.blight, days: Math.min(99999, effect.blight.days + 1) } }];
           if (!effect.daysRemaining) return [effect];
           return effect.daysRemaining > 1 ? [{ ...effect, daysRemaining: effect.daysRemaining - 1 }] : [];

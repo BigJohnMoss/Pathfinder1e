@@ -1496,6 +1496,12 @@ export function normalizeCharacterDraft(
               && effect.empathicTreatment.careRemaining >= 0 && effect.empathicTreatment.careRemaining <= 600
               ? { empathicTreatment: { kind: effect.empathicTreatment.kind, affliction: effect.empathicTreatment.affliction.trim().slice(0, 95),
                 careRemaining: effect.empathicTreatment.careRemaining } } : {}),
+            ...(effect.target === "allies" && effect.id.startsWith("witch-watcher-ward-health-")
+              && Number.isInteger(effect.covenantHealthHp) && effect.covenantHealthHp > 0 && effect.covenantHealthHp <= 999
+              ? { covenantHealthHp: effect.covenantHealthHp } : {}),
+            ...(effect.target === "allies" && effect.id.startsWith("witch-watcher-ward-solace-")
+              && Number.isInteger(effect.covenantResumeRounds) && effect.covenantResumeRounds >= 0 && effect.covenantResumeRounds <= 99999
+              ? { covenantResumeRounds: effect.covenantResumeRounds } : {}),
             ...(effect.target === "enemy" && effect.id.startsWith("witch-agony-afflicted-")
               && Number.isInteger(effect.agonyDc) && effect.agonyDc > 0 && effect.agonyDc <= 999 ? { agonyDc: effect.agonyDc } : {}),
             ...(effect.untilEnded && effect.target === "enemy" && effect.id.startsWith("witch-hoarfrost-afflicted-")

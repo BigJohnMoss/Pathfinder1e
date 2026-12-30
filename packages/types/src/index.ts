@@ -177,6 +177,8 @@ export interface ActiveEffect {
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
+  covenantHealthHp?: number;
+  covenantResumeRounds?: number;
   witchPolymorph?: {
     form: string;
     size: "tiny" | "small" | "medium" | "large";
