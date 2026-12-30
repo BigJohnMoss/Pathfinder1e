@@ -520,7 +520,7 @@
     {
       "id": "shaman-spirit-hex-stone-stability",
       "name": "Stone Stability",
-      "benefit": "Gain +4 CMD against bull rush and trip while grounded. Gain Improved Trip at Shaman 5 and Greater Trip at Shaman 10.",
+      "benefit": "Gain +4 CMD against bull rush and trip while grounded. Gain Improved Trip at class level 5 and Greater Trip at class level 10.",
       "shamanHexSpiritIds": [
         "shaman-spirit-stone"
       ]

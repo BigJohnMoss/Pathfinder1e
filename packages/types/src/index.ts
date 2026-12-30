@@ -1094,6 +1094,7 @@ export interface ArchetypeWildEmpathyAdjustment {
 export interface OptionGroupAugmentation {
   targetGroupId: string;
   sourceGroupId: string;
+  optionChoiceIds?: string[];
   minimumFeatureLevel?: number;
   matchOptionLevel?: boolean;
   respectOptionMinimumLevel?: boolean;

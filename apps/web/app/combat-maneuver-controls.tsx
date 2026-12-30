@@ -86,7 +86,7 @@ export type ManeuverStats = {
   trainingByWeapon: ReadonlyMap<string, { defense: number }>;
   maneuverTraining: ReadonlyMap<string, number>;
   strengthOfStone?: boolean;
-  shamanStoneStability?: boolean;
+  stoneStability?: boolean;
   grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
@@ -282,7 +282,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const deepWarrior = stats.ancestryTraitIds.has("dwarf-deep-warrior");
   const againstAberration = deepWarrior && opponentType === "aberration";
   const opponentDodgeBonus = defensiveTraining && opponentType === "giant" ? 4 : againstAberration ? 2 : 0;
-  const shamanStability = stats.shamanStoneStability && ["bull-rush", "trip"].includes(maneuver.id);
+  const shamanStability = stats.stoneStability && ["bull-rush", "trip"].includes(maneuver.id);
   const stabilityBonus = grounded ? 4 * (Number(stability) + Number(Boolean(shamanStability))) : 0;
   const racialCheckBonus = (relentless && grounded ? 2 : 0) + (grappling && !escaping && againstAberration ? 2 : 0);
   const flatFootedDefense = flatFooted ? stats.flatFootedDefense : undefined;
