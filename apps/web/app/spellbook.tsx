@@ -25,8 +25,7 @@ import type { ConduitSpellcasting } from "./witch-conduit-surge";
 import type { FrozenCaressCasting } from "./witch-winter-hexes";
 import type { JinxCasting } from "./witch-jinx-eating";
 
-import { spiritAnimalCasterLevelBonus, type TouchSpellCasting } from "./spirit-animal-casting";
-import { canDeliverThroughVeil } from "./witch-ashiftah-veil";
+import type { TouchSpellCasting } from "./spirit-animal-casting";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -440,29 +439,17 @@ export function Spellbook({
     if (effect) onAddEffect?.(effect);
     if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
   };
-  const spiritAnimalCastButton = (spell: Spell, level: number, canCast: boolean) => {
-    const holdCharge = touchSpellCasting?.holdSpiritAnimalCharge;
-    const bonus = spiritAnimalCasterLevelBonus(spell);
-    if (!holdCharge || bonus === undefined) return null;
-    return <button type="button" aria-label={"Charge " + spell.name + " through spirit animal"} disabled={!canCast}
+  const touchSpellCastButtons = (spell: Spell, level: number, canCast: boolean) => touchSpellCasting?.deliveries.map((delivery) => {
+    const bonus = delivery.casterLevelBonus(spell);
+    if (bonus === undefined) return null;
+    return <button key={delivery.label} type="button" aria-label={delivery.accessibleLabel(spell)} disabled={!canCast}
       onClick={() => {
         if (!canCast || !spendDeathRelease(spell, level)) return;
         const extraCasterLevel = bonus + usePreparedSpellSlot(spell, level);
         if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
-        holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), spellDcs[level] + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
-      }}>Charge through spirit animal</button>;
-  };
-  const veilCastButton = (spell: Spell, level: number, canCast: boolean) => {
-    const holdCharge = touchSpellCasting?.holdVeilCharge;
-    if (!holdCharge || !canDeliverThroughVeil(spell)) return null;
-    return <button type="button" aria-label={`Cast ${spell.name} for veil delivery`} disabled={!canCast}
-      onClick={() => {
-        if (!canCast || !spendDeathRelease(spell, level)) return;
-        const extraCasterLevel = usePreparedSpellSlot(spell, level);
-        if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
-        holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
-      }}>Cast for veil delivery</button>;
-  };
+        delivery.holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
+      }}>{delivery.label}</button>;
+  });
   const spellstrikeEligible = (spell: Spell) => Boolean(
     spellAutomation?.spellstrike && (
       spell.range?.toLowerCase() === "touch" ||
@@ -901,8 +888,7 @@ export function Spellbook({
                             {selfHasteEffect(spell) && <button type="button" aria-label="Quick cast Haste including self"
                               disabled={!canCast} onClick={() => castPreparedSpell(spell, level, true)}>Cast (include self)</button>}
                             </>}
-                            {spiritAnimalCastButton(spell, level, canCast)}
-                            {veilCastButton(spell, level, canCast)}
+                            {touchSpellCastButtons(spell, level, canCast)}
                             {casterLevelBoostChoice(spell, "quick", canCast)}
                             {shareable && (
                               <button
@@ -1227,8 +1213,7 @@ export function Spellbook({
                               setSignatureTechniqueResults((current) => ({ ...current, [spell.id]: `${spell.name} dismissed as a swift action. 1 arcane reservoir point spent.` }));
                             }}>Dismiss</button>}
                             {lineSpell && <button type="button" aria-label={`Cast ${spell.name} with Spell Bender`} disabled={!canUseSignatureTechnique} onClick={() => castSpell(`${spell.name}'s line bends up to 90 degrees at one chosen point. 1 arcane reservoir point spent.`)}>Bend line</button>}
-                            {spiritAnimalCastButton(spell, level, prepared > 0 && canCast)}
-                            {veilCastButton(spell, level, prepared > 0 && canCast)}
+                            {touchSpellCastButtons(spell, level, prepared > 0 && canCast)}
                             {spellstrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Spellstrike`} disabled={!canCast} onClick={() => useSpellstrike(spell, level)}>Spellstrike</button>}
                             {criticalStrikeEligible(spell) && <button type="button" aria-label={`Cast ${spell.name} with Critical Strike`} disabled={!canCast || !criticalStrikeResource || (criticalStrikeResource.maximum !== null && criticalStrikeResource.used >= criticalStrikeResource.maximum)} onClick={() => useCriticalStrike(spell, level)}>Critical Strike</button>}
                             {bondedObjectCastResource && bondedObjectCastEligible(spell, level) && <button type="button" aria-label={`Cast ${spell.name} with ${bondedObjectCastResource.label}`} disabled={!castingAllowed || (bondedObjectCastResource.maximum !== null && bondedObjectCastResource.used >= bondedObjectCastResource.maximum)} onClick={() => useBondedObjectCast(spell, level)}>{bondedObjectCastResource.label}</button>}
