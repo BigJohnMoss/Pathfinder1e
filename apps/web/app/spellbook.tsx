@@ -29,6 +29,8 @@ import type { TouchSpellCasting } from "./spirit-animal-casting";
 import { augmentDimensionalSpell, type DimensionalAugmentationResource } from "./dimensional-augmentation";
 import type { DimensionalTravel } from "./dimensional-waypoints";
 
+import type { CrashingWavesCasting } from "./waves-crashing";
+
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
 type Slot = { level: number; base: number; bonus: number; count: number };
@@ -123,6 +125,7 @@ export function Spellbook({
   conduitSurge,
   dimensionalAugmentation,
   onDimensionalTravel,
+  crashingWaves,
   frozenCaress,
   jinxCasting,
 }: {
@@ -191,6 +194,7 @@ export function Spellbook({
   conduitSurge?: ConduitSpellcasting;
   dimensionalAugmentation?: DimensionalAugmentationResource;
   onDimensionalTravel?: DimensionalTravel;
+  crashingWaves?: CrashingWavesCasting;
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
 }) {
@@ -378,14 +382,18 @@ export function Spellbook({
     const finish = (succeeds: boolean) => {
       if (augmented) setAugmentationResult(`${spell.name} ${succeeds ? "cast" : "lost"} at caster level ${effectiveCasterLevel(spell, extraCasterLevel)}. Casting time: ${spell.castingTime}.`);
       if (infused) frozenCaress?.resolve(spell, (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0), succeeds);
-      if (succeeds) onDimensionalTravel?.(spell, unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel));
+      if (succeeds) {
+        const resolvedCasterLevel = unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel);
+        onDimensionalTravel?.(spell, resolvedCasterLevel);
+        if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
+      }
       return succeeds;
     };
     const traitBonus = unmodified ? 0 : spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = unmodified ? undefined : spellArchetypeBonuses[spell.id];
     const concentrationBonus = onDemandSpellCosts[spell.id]?.concentrationBonus ?? 0;
     if (!unmodified) conduitSurge?.cast(spell, level, effectiveCasterLevel(spell, extraCasterLevel));
-    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + Number(Boolean(augmented)) + (unmodified ? 0 : conduitSurge?.casterLevelBonus ?? 0))) {
+    if (!grapple.resolve(spell, level, traitBonus + (archetypeBonus?.casterLevel ?? 0) + (archetypeBonus?.concentration ?? 0) + concentrationBonus + extraCasterLevel + Number(Boolean(augmented)) + (unmodified ? 0 : (conduitSurge?.casterLevelBonus ?? 0) + (crashingWaves?.bonus(spell) ?? 0)))) {
       setArcaneSpellFailureResult("");
       return finish(false);
     }
@@ -416,7 +424,7 @@ export function Spellbook({
   // Extract delivery (including the Infusion discovery) is not a spell cast.
   const canTrackResistEnergy = (spell: Spell) => onAddEffect && classId !== "alchemist" && classId !== "investigator" && isResistEnergy(spell);
   const effectiveCasterLevel = (spell: Spell, extraCasterLevel = 0) =>
-    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel + Number(augmentationReady) + (conduitSurge?.casterLevelBonus ?? 0);
+    (casterLevel ?? 0) + (spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + extraCasterLevel + Number(augmentationReady) + (conduitSurge?.casterLevelBonus ?? 0) + (crashingWaves?.bonus(spell) ?? 0);
   const recordImprovedDivination = (spell: Spell, extraCasterLevel: number) => {
     const kind = spell.baseSpellId ?? spell.id;
     if (!spellAutomation?.improvedDivination || (kind !== "augury" && kind !== "divination" && kind !== "scrying")) return;

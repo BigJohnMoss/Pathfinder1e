@@ -27,8 +27,10 @@ function readPending(value?: string): PendingSpell | undefined {
   return { slot, spellId, rerolled: rerolled === "1" };
 }
 
+import type { CrashingWavesCasting } from "./waves-crashing";
+
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -42,6 +44,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   unconscious: boolean;
   spellCastRestriction?: (spell: CharacterSpell) => string | undefined;
   conduitSurge?: ConduitSpellcasting;
+  crashingWaves?: CrashingWavesCasting;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
   onAddEffect: (effect: ActiveEffect) => void;
@@ -55,7 +58,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   const pending = requested && slots.some(({ level }) => level === requested.slot) ? requested : undefined;
   const spell = pending ? spellsById.get(pending.spellId) : undefined;
   const resolvedLevel = pending ? spellLevelFor(pending.slot) : 0;
-  const casterLevelBoost = (pending?.slot === 9 ? 2 : 0) + (conduitSurge?.casterLevelBonus ?? 0);
+  const casterLevelBoost = (pending?.slot === 9 ? 2 : 0) + (conduitSurge?.casterLevelBonus ?? 0) + (spell ? crashingWaves?.bonus(spell) ?? 0 : 0);
   const resolvedCasterLevel = casterLevel + casterLevelBoost;
   const spellBlockReason = spell && spellCastRestriction?.(spell);
   const canReroll = Boolean(rerolls && rerolls.remaining > 0 && !rerolls.usedThisRound && pending && !pending.rerolled);
@@ -79,6 +82,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     }
     const haste = includeSelf ? hasteSelfCastEffect(spell, resolvedCasterLevel) : undefined;
     if (haste) onAddEffect(haste);
+    crashingWaves?.onCast(spell, resolvedCasterLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };
   return <section className="spell-panel" aria-label="Spirit Magic">

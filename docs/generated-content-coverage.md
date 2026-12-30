@@ -54,9 +54,9 @@ These rule-text signals are multi-label: one archetype can contribute to several
 |---|---:|
 | Resources and limited uses | 513 |
 | Companions, mounts, familiars, and eidolons | 176 |
-| Spell lists, slots, and casting | 489 |
+| Spell lists, slots, and casting | 490 |
 | Selectable progressions and dependent choices | 607 |
-| Combat statistics and proficiencies | 704 |
+| Combat statistics and proficiencies | 705 |
 | Skills | 515 |
 | Feats | 404 |
 | Narrative or uncategorized effects | 2 |
