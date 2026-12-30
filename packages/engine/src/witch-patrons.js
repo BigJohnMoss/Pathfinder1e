@@ -12,6 +12,9 @@ export function witchPatronFromChoices(patrons, choices) {
 export function normalizeWitchPatronChoice(witch, choices) {
   const allowed = witch?.features.find(({ id }) => id === "witch-patron-1")?.optionChoiceIds;
   const patron = choices["witch-patron-1"];
+  const familiar = choices["witch-familiar-1"];
+  const allowedFamiliars = witch?.features.find(({ id }) => id === "witch-familiar-1")?.optionChoiceIds;
+  const incompatibleFamiliar = Boolean(allowedFamiliars?.length && familiar && !allowedFamiliars.includes(familiar));
   const incompatibleTheme = Boolean(allowed?.length && patron && !allowed.includes(patron));
   const incompatibleSpecific = Boolean(choices[specificPatronKey] && (incompatibleTheme
     || !witchMaySelectSpecificPatron(witch) || !specificPatronForChoices(choices)));
@@ -19,10 +22,11 @@ export function normalizeWitchPatronChoice(witch, choices) {
   const herbWitchCauldron = witch?.features.some(({ id }) => id === "witch-herb-witch-hexes-2");
   const duplicates = witch?.features.filter(({ id, optionGroupId }) => optionGroupId === "witch-hexes"
     && ((grantedHex && choices[id] === grantedHex) || (herbWitchCauldron && choices[id] === "hex-cauldron"))) ?? [];
-  if (!incompatibleTheme && !incompatibleSpecific && !duplicates.length) return choices;
+  if (!incompatibleTheme && !incompatibleFamiliar && !incompatibleSpecific && !duplicates.length) return choices;
   const next = { ...choices };
   for (const { id } of duplicates) delete next[id];
   if (incompatibleTheme) delete next["witch-patron-1"];
+  if (incompatibleFamiliar) delete next["witch-familiar-1"];
   if (incompatibleSpecific) {
     for (const key of [specificPatronKey, specificPatronAlignmentKey, specificPatronBrokenKey, specificPatronMetalArmorKey, infernalPreparationKey]) delete next[key];
   }

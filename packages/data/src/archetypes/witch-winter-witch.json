@@ -3,39 +3,48 @@
   "name": "Winter Witch",
   "classId": "witch",
   "summary": "The descendents of Baba Yaga rule the frozen realm of Irrisen, and possess a unique power stemming from their otherworldly origin and their ties to cold magic.",
-  "replacesText": "Familiar; Patron; 4th-level Hex",
+  "replacesText": "Alters Familiar and Patron; 4th-level Hex",
+  "modifiedFeatureIds": ["witch-familiar-1", "witch-patron-1"],
+  "featureOverrides": [
+    {
+      "featureId": "witch-familiar-1",
+      "summary": "Choose a familiar native to the frozen north.",
+      "optionChoiceIds": ["wizard-familiar-bat","wizard-familiar-cat","wizard-familiar-hawk","wizard-familiar-owl","wizard-familiar-rat","wizard-familiar-raven","wizard-familiar-weasel","witch-familiar-fox"]
+    },
+    {
+      "featureId": "witch-patron-1",
+      "summary": "Choose a patron theme available to Winter Witches.",
+      "optionChoiceIds": ["patron-ancestors","patron-deception","patron-enchantment","patron-endurance","patron-moon","patron-occult","patron-portents","patron-stars","patron-transformation","patron-trickery","patron-vengeance","patron-water","patron-winter","patron-wisdom"]
+    }
+  ],
+  "spellListAdditions": { "ray-of-frost": 0 },
+  "spellDescriptorExclusions": ["fire"],
+  "spellModifierAdjustments": [
+    { "sourceFeatureId": "witch-winter-witch-ice-magic-1", "label": "Ice Magic", "target": "saveDc",
+      "minimumLevel": 1, "base": 1, "descriptors": ["cold"] }
+  ],
+  "defenseAdjustments": [
+    { "sourceFeatureId": "witch-winter-witch-cold-flesh-ex-1", "label": "Cold Flesh", "kind": "energyResistance",
+      "qualifier": "cold", "base": 5, "minimumLevel": 4, "maximumLevel": 13, "bonusByLevel": [{ "level": 9, "bonus": 10 }] },
+    { "sourceFeatureId": "witch-winter-witch-cold-flesh-ex-1", "label": "Cold Flesh", "kind": "immunity",
+      "qualifier": "cold", "base": 0, "minimumLevel": 14 }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Choose an eligible familiar and patron. Record Ray of Frost separately before preparing it, omit fire spells, apply Ice Magic save DCs, and track Cold Flesh resistance or immunity. Frostfoot, Frozen Caress, and Improved Familiar exceptions still use table resolution."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-familiar-1",
-        "witch-patron-1",
         "witch-hex-4"
       ],
       "features": [
-        {
-          "id": "witch-winter-witch-familiar-1",
-          "name": "Familiar",
-          "level": 1,
-          "type": "archetype",
-          "summary": "Winter witches must choose a familiar that is native to the frozen north, even if they themselves operate in other regions. Traditionally, this limits winter witch familiar choices to bat, cat, fox, hawk, owl, rat, raven, or weasel. A winter witch who gains the Improved Familiar feat can select any familiar she desires, save for familiars with the fire subtype."
-        },
         {
           "id": "witch-winter-witch-cantrips-1",
           "name": "Cantrips",
           "level": 1,
           "type": "archetype",
           "summary": "A winter witch adds ray of frost to her spell list, but does not automatically learn this cantrip."
-        },
-        {
-          "id": "witch-winter-witch-patron-1",
-          "name": "Patron",
-          "level": 1,
-          "type": "archetype",
-          "summary": "A winter witch must choose her patron from one of the following patron themes: ancestors*, deception, enchantment*, endurance, moon*, occult*, portents*, stars*, transformation, trickery, vengeance*, water, winter*, or wisdom. An asterisk (*) indicates that the patron theme is detailed in Ultimate Magic ."
         },
         {
           "id": "witch-winter-witch-ice-magic-1",

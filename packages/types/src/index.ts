@@ -825,6 +825,7 @@ export interface CharacterArchetype {
   optionClassSkillExclusions?: string[];
   spellListAdditions?: Record<string, number>;
   spellListExclusions?: string[];
+  spellDescriptorExclusions?: SpellDescriptor[];
   spellListClassId?: string;
   bonusSpellAdditions?: Record<string, number>;
   spellGrants?: ArchetypeSpellGrant[];

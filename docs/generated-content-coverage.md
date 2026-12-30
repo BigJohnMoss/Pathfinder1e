@@ -39,7 +39,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 |---|---:|
 | Resources and limited uses | 143 |
 | Companions and effective levels | 43 |
-| Spell lists, slots, and casting | 61 |
+| Spell lists, slots, and casting | 62 |
 | Class skills and skill-rank progressions | 68 |
 | Combat statistics and proficiencies | 140 |
 | Deterministic Take 10 and Take 20 skill checks | 17 |
@@ -58,7 +58,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Selectable progressions and dependent choices | 613 |
 | Combat statistics and proficiencies | 708 |
 | Skills | 517 |
-| Feats | 406 |
+| Feats | 405 |
 | Narrative or uncategorized effects | 2 |
 
 ## Spell details

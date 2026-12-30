@@ -71,6 +71,20 @@ test("Rhetorician keeps prepared familiar casting and replaces all nine patron s
   assert.ok(witch.classSkills.includes("Perform"));
 });
 
+test("Winter Witch retains eligible familiar and patron choices and removes fire descriptors", () => {
+  const witch = applyArchetype(characterClass("witch"), archetype("witch-winter-witch"), data.classes, data.spells);
+  const familiar = witch.features.find(({ id }) => id === "witch-familiar-1");
+  const patron = witch.features.find(({ id }) => id === "witch-patron-1");
+  assert.equal(familiar.optionChoiceIds.length, 8);
+  assert.equal(patron.optionChoiceIds.length, 14);
+  assert.deepEqual(normalizeWitchPatronChoice(witch, { "witch-familiar-1": "wizard-familiar-lizard", "witch-patron-1": "patron-agility" }), {});
+  assert.equal(witch.spellListAdditions["ray-of-frost"], 0);
+  assert.ok(witch.spellListExclusions.includes("burning-hands"));
+  assert.ok(witch.spellListExclusions.includes("spark"));
+  assert.ok(!witch.spellListExclusions.includes("ray-of-frost"));
+  assert.ok(!witch.features.some(({ id }) => id === "witch-hex-4"));
+});
+
 test("incomplete patron tables stay manual instead of hiding unavailable replacement spells", () => {
   for (const id of ["witch-dreamweaver", "witch-sea-witch"]) {
     const selected = archetype(id);

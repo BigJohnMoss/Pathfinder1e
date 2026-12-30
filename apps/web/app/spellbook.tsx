@@ -127,6 +127,7 @@ export function Spellbook({
     capacity: number;
     bonusCapacity?: number;
     readOnly?: boolean;
+    learnedCantripIds?: readonly string[];
     onChange: (ids: string[]) => void;
   };
   spellTraitBonuses?: SpellTraitBonuses;
@@ -735,22 +736,22 @@ export function Spellbook({
           <summary>
             <strong>{sourceBook.label}</strong>{" "}
             <span>
-              {sourceBook.knownSpellIds.length}/{sourceBook.capacity} chosen
+              {sourceBook.knownSpellIds.filter((id) => !sourceBook.learnedCantripIds?.includes(id)).length}/{sourceBook.capacity} chosen
               {sourceBook.bonusCapacity ? ` · ${sourceBook.bonusCapacity} favoured-class` : ""}
             </span>
           </summary>
           <p className="hint">
             Learn or copy spells here before preparing them.
-            Cantrips and granted spells are included automatically.
+            Most cantrips and granted spells are included automatically.
           </p>
           <div className="prepared-source-filters">
             <label>Search {sourceBook.label}<input type="search" aria-label={`Search ${sourceBook.label}`} value={sourceQuery} placeholder="Spell name or effect" onChange={event => setSourceQuery(event.target.value)} /></label>
-            <label>Spell level<select aria-label={`${sourceBook.label} spell level`} value={sourceLevel} onChange={event => setSourceLevel(event.target.value)}><option value="all">All levels</option>{Array.from({ length: maximumSpellLevel }, (_, index) => index + 1).map(level => <option key={level} value={level}>{levelLabel(level)}</option>)}</select></label>
+            <label>Spell level<select aria-label={`${sourceBook.label} spell level`} value={sourceLevel} onChange={event => setSourceLevel(event.target.value)}><option value="all">All levels</option>{Boolean(sourceBook.learnedCantripIds?.length) && <option value="0">Cantrips</option>}{Array.from({ length: maximumSpellLevel }, (_, index) => index + 1).map(level => <option key={level} value={level}>{levelLabel(level)}</option>)}</select></label>
           </div>
           {sourceBook.knownSpellIds.length > 0 && <div className="recorded-spells" aria-label={`${sourceBook.label} recorded spells`}><strong>Recorded spells</strong><div>{sourceBook.knownSpellIds.map(id => sourceBook.catalogue.find(spell => spell.id === id)).filter((spell): spell is Spell => Boolean(spell)).map(spell => <button type="button" key={spell.id} disabled={sourceBook.readOnly} onClick={() => sourceBook.onChange(sourceBook.knownSpellIds.filter(id => id !== spell.id))} aria-label={`Remove ${spell.name} from ${sourceBook.label}`}>{spell.name} ×</button>)}</div></div>}
           <div className="prepared-source-list">
             {sourceBook.catalogue
-              .filter((spell) => (spell.levelByClass[classId] ?? 0) > 0)
+              .filter((spell) => (spell.levelByClass[classId] ?? 0) > 0 || sourceBook.learnedCantripIds?.includes(spell.id))
               .filter((spell) => sourceLevel === "all" || spell.levelByClass[classId] === Number(sourceLevel))
               .filter((spell) => !sourceQuery.trim() || `${spell.name} ${spell.summary}`.toLowerCase().includes(sourceQuery.trim().toLowerCase()))
               .slice(0, 500)
@@ -766,9 +767,8 @@ export function Spellbook({
                       checked={known || automatic}
                       disabled={
                         sourceBook.readOnly || automatic ||
-                        (!known &&
-                          sourceBook.knownSpellIds.length >=
-                            sourceBook.capacity)
+                        (!known && !sourceBook.learnedCantripIds?.includes(spell.id) &&
+                          sourceBook.knownSpellIds.filter((id) => !sourceBook.learnedCantripIds?.includes(id)).length >= sourceBook.capacity)
                       }
                       onChange={() =>
                         sourceBook.onChange(

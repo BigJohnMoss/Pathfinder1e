@@ -562,6 +562,13 @@ for (const [index, url] of archetypeUrls.entries()) {
     if (modifier?.maximum !== undefined && !Number.isInteger(modifier.maximum)) errors.push(`${prefix} maximum must be an integer`);
     if (modifier?.bonusByLevel !== undefined && (!Array.isArray(modifier.bonusByLevel) || modifier.bonusByLevel.length === 0 || modifier.bonusByLevel.some((step, index) => !Number.isInteger(step?.level) || step.level < 1 || step.level > 20 || !Number.isInteger(step?.bonus) || (index > 0 && step.level <= modifier.bonusByLevel[index - 1].level)))) errors.push(`${prefix} has invalid bonusByLevel`);
   }
+  if (archetype.spellDescriptorExclusions !== undefined) {
+    const descriptors = archetype.spellDescriptorExclusions;
+    if (!Array.isArray(descriptors) || !descriptors.length || new Set(descriptors).size !== descriptors.length
+      || descriptors.some((descriptor) => !spellDescriptors.has(descriptor))) {
+      errors.push(`${file}: spellDescriptorExclusions contains an invalid spell descriptor`);
+    }
+  }
   if (archetype.spellListExclusions !== undefined) {
     if (!Array.isArray(archetype.spellListExclusions) || archetype.spellListExclusions.length === 0) errors.push(`${file}: spellListExclusions must be a non-empty array`);
     else {

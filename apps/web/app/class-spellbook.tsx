@@ -247,7 +247,7 @@ export function ClassSpellbook({
   const spellDcs = casting ? Object.fromEntries(Array.from({ length: Math.max(maximumSpellLevel, ...spellOptions.map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [spellLevel, spellSaveDC(abilityScore, spellLevel)])) : {};
   const requiredSchool = characterClass.features.some((feature) => feature.id === "arcanist-twilight-sage-necromantic-focus-ex-1") ? "necromancy" : undefined;
   const sourceBook = spontaneous ? undefined : preparedSourceBookFor?.(availableSpells, maximumSpellLevel, grantedSpellIds);
-  const preparedCatalogue = sourceBook ? preparedSourceAvailableSpells(availableSpells, spellListClassId, sourceBook.knownSpellIds, sourceBook.automaticSpellIds) : availableSpells;
+  const preparedCatalogue = sourceBook ? preparedSourceAvailableSpells(availableSpells, spellListClassId, sourceBook.knownSpellIds, sourceBook.automaticSpellIds, sourceBook.learnedCantripIds) : availableSpells;
   const normalizeSelections = (spellIds: string[]) => spontaneous
     ? normalizeKnownSpells(spellIds, availableSpells, spellListClassId, limits, grantedSpellIds)
     : normalizePreparedSpellsWithOpposition(spellIds.filter((id) => !onDemandSpellCosts[id]), preparedCatalogue, spellListClassId, limits, oppositionSchoolIds, oppositionSpellIds, restrictedBonus, requiredSchool);
