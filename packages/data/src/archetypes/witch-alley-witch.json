@@ -3,15 +3,30 @@
   "name": "Alley Witch",
   "classId": "witch",
   "summary": "Some witches find their spark of magic in the long, dark shadows and forgotten places within the city.",
-  "replacesText": "Familiar; 1st and 6th-level Hexes",
+  "replacesText": "Patron selection, 1st- and 6th-level hexes. Alters familiar and class skills.",
+  "modifiedFeatureIds": ["witch-familiar-1"],
+  "classSkillAdditions": ["Bluff", "Knowledge (local)"],
+  "classSkillRemovals": ["Knowledge (nature)", "Knowledge (planes)"],
+  "bonusSpellReplacementClassLevels": [2, 4, 6, 8, 10, 12, 14, 16, 18],
+  "spellGrants": [
+    { "spellId": "ears-of-the-city", "spellLevel": 1, "minimumClassLevel": 2, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "alter-self", "spellLevel": 2, "minimumClassLevel": 4, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "later-spell-witness", "spellLevel": 3, "minimumClassLevel": 6, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "shadow-step", "spellLevel": 4, "minimumClassLevel": 8, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "mages-private-sanctum", "spellLevel": 5, "minimumClassLevel": 10, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "heroes-feast", "spellLevel": 6, "minimumClassLevel": 12, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "limited-wish", "spellLevel": 7, "minimumClassLevel": 14, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "create-demiplane", "spellLevel": 8, "minimumClassLevel": 16, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" },
+    { "spellId": "shades", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-alley-witch-crowd-patron-1" }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The Witch retains her familiar, learns the nine Crowd Patron spells at their published levels, and uses the altered class skills. Speak to the City tracks her current city, applies the four skill bonuses and initiative, and requires a 30-day stay to form a new bond. Hex Trader uses table resolution."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-familiar-1",
+        "witch-patron-1",
         "witch-hex-1",
         "witch-hex-6"
       ],
