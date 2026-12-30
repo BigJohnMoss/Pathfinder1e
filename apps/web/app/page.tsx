@@ -112,6 +112,7 @@ import { conduitSurgeEffect, conduitSurgeResourceId, conduitSurgeStaggered, useC
 import { dimensionalAugmentationResourceId } from "./dimensional-augmentation";
 import { DimensionalCommune, dimensionalCommuneBacklashId, dimensionalCommuneFeatureId } from "./dimensional-commune";
 import { dimensionalWaypointFeatureId, useDimensionalWaypoints } from "./dimensional-waypoints";
+import { AlleyCity, alleyCityBonus, alleyCityFeatureId, alleyCitySkills } from "./witch-alley-city";
 import { CoralImmovability, coralFamiliarDeadId, coralFamiliarFeatureId, coralImmovabilityEffectId, coralImmovabilityFeatureId, coralWavesFeatureId } from "./coral-witch";
 import { Rhetorician } from "./witch-rhetorician";
 import { advanceRemedyDay, herbalistSkill, remedyCapacity, remedyInventory, remedyRecipientPrefix, storeRemedyInventory } from "../../../packages/engine/src/witch-herb-lore.js";
@@ -1795,6 +1796,8 @@ export default function Home() {
   const hasVeilDelivery = progression.features.some(({ id }) => id === veilDeliveryFeatureId);
   const hasGhostwalk = progression.features.some(({ id }) => id === ghostwalkFeatureId);
   const hasDimensionalCommune = progression.features.some(({ id }) => id === dimensionalCommuneFeatureId);
+  const hasCityRapport = progression.features.some(({ id }) => id === alleyCityFeatureId);
+  const cityBonus = hasCityRapport ? alleyCityBonus(witchClassLevel, selectedOptions) : 0;
   const hasCoralFamiliar = progression.features.some(({ id }) => id === coralFamiliarFeatureId);
   const hasCoralWavesHexes = progression.features.some(({ id }) => id === coralWavesFeatureId);
   const hasCoralImmovability = progression.features.some(({ id }) => id === coralImmovabilityFeatureId);
@@ -2232,7 +2235,7 @@ export default function Home() {
         baseCombat.initiative +
         selectedTraitBonuses.initiative +
         selectedFeatBonuses.initiative +
-        selectedArchetypeInitiativeBonus +
+        selectedArchetypeInitiativeBonus + cityBonus +
         (iaijutsu ? kensaiIntelligenceBonus : 0) +
         oracleCurse.initiative +
         activeBonus("initiative") + tenetPenalty + animistConditions.initiativePenalty + iounCompetence,
@@ -2327,6 +2330,7 @@ export default function Home() {
     monkManeuverTraining,
     oracleCurse.initiative,
     selectedArchetypeInitiativeBonus,
+    cityBonus,
     selectedArchetypeArmorBenefits.armorClass,
     selectedArchetypeCombatBonuses,
     selectedArchetypeSavingThrowBonuses,
@@ -2975,7 +2979,7 @@ export default function Home() {
         racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + wingFlyPenalty + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
-        (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) +
+        (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) + (alleyCitySkills.includes(skill.name) ? cityBonus : 0) +
         (specificPatron?.id === "celestial-agenda" && ["Bluff", "Intimidate", "Sleight of Hand"].includes(skill.name) ? -2 : 0) +
         (skill.name === "Heal" ? Math.max(lifeSpirit?.healBonus ?? 0, guideLifeSpirit?.healBonus ?? 0) : 0) +
         (ability === "charisma" && skill.name !== "Intimidate" ? oracleCurse.charismaSkillPenalty : 0) +
@@ -7598,6 +7602,7 @@ export default function Home() {
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
+              {hasCityRapport && <AlleyCity options={selectedOptions} onOptionsChange={setSelectedOptions} />}
               {hasCoralImmovability && <CoralImmovability level={witchClassLevel} active={coralImmovability}
                 onEffectsChange={setActiveEffects}
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage." : animistConditions.actionRestriction ?? possessionAttackRestriction} />}
