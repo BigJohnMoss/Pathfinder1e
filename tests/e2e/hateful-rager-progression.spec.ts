@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+
+test("Hateful Rager retains its base Rage pool and advances by one round per level", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const option = combo("Archetype").locator("option[value='barbarian-hateful-rager']");
+  await combo("Class").selectOption("barbarian");
+  await combo("Ancestry").selectOption("orc");
+  await expect(option).toHaveAttribute("disabled", "");
+  await combo("Ancestry").selectOption("half-orc");
+  await combo("Archetype").selectOption("barbarian-hateful-rager");
+  await page.getByLabel("Constitution base score", { exact: true }).fill("10");
+  await tab("Features");
+  const remaining = page.getByLabel("Barbarian Rage remaining", { exact: true });
+  await expect(remaining).toHaveText("4/4 round remaining");
+  await level.fill("8");
+  await expect(remaining).toHaveText("11/11 round remaining");
+  await expect(combo("Rage Power level 4")).toBeVisible();
+  await expect(combo("Rage Power level 6")).toBeVisible();
+  await expect(combo("Rage Power level 8")).toHaveCount(0);
+  await expect(combo("Favored Enemy 2 level 8")).toBeVisible();
+  await tab("Basic info");
+  await page.getByLabel("Rage favored class allocation", { exact: true }).fill("2");
+  await tab("Features");
+  await expect(remaining).toHaveText("13/13 round remaining");
+  await page.locator(".daily-resource").filter({ has: remaining }).getByRole("button", { name: "Spend 1 round" }).click();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(remaining).toHaveText("12/13 round remaining");
+});
