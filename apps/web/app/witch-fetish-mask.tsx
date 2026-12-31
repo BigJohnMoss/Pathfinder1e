@@ -5,6 +5,7 @@ import type { CoinPurse } from "./equipment-panel";
 
 export const fetishMaskFeatureId = "witch-scarred-witch-doctor-fetish-mask-su-1";
 export const fetishMaskStatusKey = "scarred-witch-fetish-mask-status";
+export const maskPowersKey = "scarred-witch-fetish-mask-powers";
 type MaskStatus = "stowed" | "worn" | "destroyed" | "ritual-ready";
 
 export function fetishMaskStatus(choices: Record<string, string>): MaskStatus {

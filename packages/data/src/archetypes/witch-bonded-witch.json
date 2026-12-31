@@ -4,13 +4,13 @@
   "classId": "witch",
   "summary": "(Half-Elf Only) While all witches commune with the unknown, the blend of human ingenuity and adept learning mixed with elven blood gives some half-elves a unique conduit to channel the powers of the arcane.",
   "replacesText": "Familiar",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "resourceAdjustments": [
     { "resourceId": "witchBondedItemSpell", "label": "Bonded Item", "unit": "spell", "operation": "replace", "minimumLevel": 2,
       "base": 1, "maximum": 1, "dedicatedAction": true, "refreshCadence": "day" }
   ],
   "mechanicalNotes": [
-    "Choose an item, prepare spells stored in it, and track its daily spell and missing-item concentration. Track damage, repair on preparation, and the wait and payment for replacing a lost or destroyed item. Item crafting and enchantments still use table resolution."
+    "Choose an item, prepare spells stored in it, and track its daily spell and missing-item concentration. Track damage, repair on preparation, and the wait and payment for replacement. Crafting applies the bonded object’s feat level, spends supplies, and records the resulting powers and any charges for use at the table."
   ],
   "replacements": [
     {

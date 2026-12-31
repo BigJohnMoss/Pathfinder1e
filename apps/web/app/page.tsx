@@ -126,8 +126,8 @@ import { useCurdleThoughts } from "./witch-curdle-thoughts";
 import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { InvokePatron, invokePatronActionId, invokePatronArchetypeId, invokePatronResourceId, isPatronInvocation, patronInvocationBonuses } from "./witch-invoke-patron";
 import { Scarshield, scarshieldEffectId, scarshieldEnhancement, scarshieldFeatureId, scarshieldResourceId } from "./witch-scarshield";
-import { FetishMask, fetishMaskFeatureId, fetishMaskStatus, fetishMaskStatusKey } from "./witch-fetish-mask";
-import { MaskCrafting, maskPowersKey, readMaskPowers } from "./witch-mask-crafting";
+import { FetishMask, fetishMaskFeatureId, fetishMaskStatus, fetishMaskStatusKey, maskPowersKey } from "./witch-fetish-mask";
+import { EnchantmentCrafting, readCraftedPowers } from "./enchantment-crafting";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -7954,12 +7954,13 @@ export default function Home() {
                   : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
               {hasFetishMask && <FetishMask key={actionsSession} level={witchClassLevel} status={maskStatus} coins={coins} spells={replacementMaskSpells}
                 onStatusChange={(status) => setSelectedOptions((options) => ({ ...options, [fetishMaskStatusKey]: status }))}
-                crafting={witchClassLevel >= 5 && <MaskCrafting coins={coins} powers={readMaskPowers(selectedOptions[maskPowersKey])}
+                crafting={witchClassLevel >= 5 && <EnchantmentCrafting itemName="fetish mask" resultLabel="Mask crafting result"
+                  coins={coins} powers={readCraftedPowers(selectedOptions[maskPowersKey])}
                   spellcraft={skillEntries.find(({ name, effectiveRanks }) => name === "Spellcraft" && effectiveRanks > 0)?.total}
                   onCraft={(payment, power) => {
                     setCoins(payment);
                     if (power) setSelectedOptions((options) => ({ ...options,
-                      [maskPowersKey]: JSON.stringify([...readMaskPowers(options[maskPowersKey]), power]),
+                      [maskPowersKey]: JSON.stringify([...readCraftedPowers(options[maskPowersKey]), power]),
                     }));
                   }} />}
                 onReplacement={(payment, spellIds) => {
@@ -8441,7 +8442,9 @@ export default function Home() {
                   onCompletionChange={(completed) => setCompletedSpeakerContemplationTime(completed ? speakerContemplationTime : "")} />}
                 {activeSpellClassId === "shaman" && unswornPreparation}
                 {activeSpellClassId === "witch" && hasWitchBondedItem && <BondedItemAvailability choices={selectedOptions}
-                  witchLevel={witchClassLevel} coins={coins} onCoins={setCoins} onChoices={setSelectedOptions} />}
+                  witchLevel={witchClassLevel} casterLevel={effectiveSpellcastingLevelMap.witch ?? witchClassLevel}
+                  spellcraft={skillEntries.find(({ name, effectiveRanks }) => name === "Spellcraft" && effectiveRanks > 0)?.total}
+                  coins={coins} onCoins={setCoins} onChoices={setSelectedOptions} />}
                 {activeSpellClassId === "witch" && hasProtectingVeil && <ProtectingVeil worn={veilWorn} onWornChange={(worn) => {
                   setSelectedOptions((options) => ({ ...options, [veilWornId]: worn ? "yes" : "no" }));
                   if (!worn) setActiveEffects((effects) => effects.filter(({ id }) => id !== veilChargeId));

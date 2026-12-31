@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { CoinPurse } from "./equipment-panel";
 import { payCoinCost } from "./coin-payment";
+import { EnchantmentCrafting, readCraftedPowers } from "./enchantment-crafting";
 import type { CharacterSpell } from "../../../packages/types/src/index.js";
 
 export const witchBondedItemFeature = "witch-bonded-witch-bonded-item-sp-1";
@@ -10,6 +11,10 @@ const statusKey = "witch-bonded-item-status";
 const damageKey = "witch-bonded-item-damage";
 const daysKey = "witch-bonded-item-days";
 const replacementWait = 7;
+const enchantmentCasterLevel: Record<string, number> = { amulet: 3, weapon: 5, wand: 5, ring: 7, staff: 11 };
+const craftingFeat: Record<string, string> = {
+  amulet: "Craft Wondrous Item", weapon: "Craft Magic Arms and Armor", wand: "Craft Wand", ring: "Forge Ring", staff: "Craft Staff",
+};
 
 export const bondedItemTables: Record<string, readonly (string | { id: string; name: string; level: number; effect: string })[]> = {
   "witch-bonded-amulet": ["stone-fist", "bears-endurance", "burst-of-speed", "mnemonic-enhancer", "stoneskin",
@@ -63,16 +68,28 @@ export function witchBondedSpells(choice: string, level: number, intelligence: n
   }) ?? [];
 }
 
-export function BondedItemAvailability({ choices, witchLevel, coins, onCoins, onChoices }: {
-  choices: Record<string, string>; witchLevel: number; coins: CoinPurse; onCoins: (coins: CoinPurse) => void;
+export function BondedItemAvailability({ choices, witchLevel, casterLevel, spellcraft, coins, onCoins, onChoices }: {
+  choices: Record<string, string>; witchLevel: number; casterLevel: number; spellcraft?: number;
+  coins: CoinPurse; onCoins: (coins: CoinPurse) => void;
   onChoices: Dispatch<SetStateAction<Record<string, string>>>;
 }) {
   const [damageInput, setDamageInput] = useState("1");
   const [priceInput, setPriceInput] = useState("");
+  const [existingPowers, setExistingPowers] = useState("");
+  const [existingCharges, setExistingCharges] = useState("");
+  const [chargesToSpend, setChargesToSpend] = useState("1");
   const item = witchBondedItem(choices);
   if (!item) return null;
   const worn = item === "ring" || item === "amulet";
   const status = bondStatus(choices);
+  const powersKey = `witch-bonded-${item}-powers`;
+  const chargesKey = `witch-bonded-${item}-charges`;
+  const powers = readCraftedPowers(choices[powersKey]);
+  const maximumCharges = item === "wand" ? 50 : item === "staff" ? 10 : 0;
+  const charges = Math.min(maximumCharges, positiveCount(choices[chargesKey]));
+  const chargeCost = item === "staff" ? positiveCount(chargesToSpend) : 1;
+  const itemName = `bonded ${item}`;
+  const minimumCasterLevel = enchantmentCasterLevel[item];
   const damage = Math.min(999, positiveCount(choices[damageKey]));
   const canAdjustDamage = positiveCount(damageInput) >= 1 && positiveCount(damageInput) <= 999;
   const days = Math.min(replacementWait, positiveCount(choices[daysKey]));
@@ -82,6 +99,8 @@ export function BondedItemAvailability({ choices, witchLevel, coins, onCoins, on
   const removeItem = (next: "lost" | "destroyed") => {
     onChoices((current) => ({ ...current, [statusKey]: next, [daysKey]: String(replacementWait) }));
     setPriceInput("");
+    setExistingPowers("");
+    setExistingCharges("");
   };
   return <section className="class-options" aria-label="Witch Bonded Item">
     <article>
@@ -92,6 +111,30 @@ export function BondedItemAvailability({ choices, witchLevel, coins, onCoins, on
             const value = event.target.checked ? "" : "yes";
             onChoices((current) => ({ ...current, [unavailableKey]: value }));
           }} />The bonded {item} is {worn ? "worn" : "in hand"}</label>
+        {powers.length > 0 && <ul aria-label="Bonded item abilities">{powers.map(({ name, cursed }, index) =>
+          <li key={index}>{name}{cursed ? " (cursed)" : ""}</li>)}</ul>}
+        {maximumCharges > 0 && powers.length > 0 && <div>
+          <output aria-label="Bonded item charges">{charges} of {maximumCharges} charges</output>
+          {item === "staff" && <label>Staff charges to spend<input type="number" min={1} max={maximumCharges}
+            value={chargesToSpend} onChange={(event) => setChargesToSpend(event.target.value)} /></label>}
+          <button type="button" disabled={!chargeCost || charges < chargeCost || !witchBondedItemAvailable(choices)}
+            onClick={() => onChoices((current) => ({ ...current, [chargesKey]: String(Math.max(0, positiveCount(current[chargesKey]) - chargeCost)) }))}>
+            Spend bonded {item} {item === "staff" ? "charges" : "charge"}
+          </button>
+        </div>}
+        {casterLevel < minimumCasterLevel ? <p>{craftingFeat[item]} requires caster level {minimumCasterLevel}.</p>
+          : item === "wand" && charges > 0 ? <p>You can craft a new wand when these charges are spent.</p>
+            : <EnchantmentCrafting key={item} itemName={itemName} resultLabel="Bonded item crafting result" coins={coins}
+              spellcraft={spellcraft} powers={[]} allowUnmetPrerequisites={item !== "wand" && item !== "staff"}
+              onCraft={(purse, power) => {
+                onCoins(purse);
+                if (!power) return;
+                onChoices((current) => ({
+                  ...current,
+                  [powersKey]: JSON.stringify(item === "wand" ? [power] : [...readCraftedPowers(current[powersKey]), power]),
+                  [chargesKey]: String(power.cursed ? charges : item === "wand" || !readCraftedPowers(current[powersKey]).length ? maximumCharges : charges),
+                }));
+              }} />}
         <details>
           <summary>Damage or loss</summary>
           <output aria-label="Bonded item damage">{damage} damage</output>
@@ -118,11 +161,20 @@ export function BondedItemAvailability({ choices, witchLevel, coins, onCoins, on
         </> : <>
           <label>Masterwork replacement item cost (gp)<input type="number" min="0" max="99999.99" step="0.01"
             value={priceInput} onChange={(event) => setPriceInput(event.target.value)} /></label>
-          <p>Record the completed 8-hour ritual. The new item does not inherit the previous item’s enchantments.</p>
+          <label>Existing magical abilities on the replacement item<textarea maxLength={500} value={existingPowers}
+            onChange={(event) => setExistingPowers(event.target.value)} placeholder="One ability per line" /></label>
+          {maximumCharges > 0 && existingPowers.trim() && <label>Charges remaining on the replacement item<input type="number"
+            min={0} max={maximumCharges} value={existingCharges} onChange={(event) => setExistingCharges(event.target.value)} /></label>}
+          <p>Record the completed 8-hour ritual to bind the replacement and its own abilities.</p>
           <button type="button" disabled={!payment} onClick={() => {
             if (!payment) return;
             onCoins(payment);
-            onChoices((current) => ({ ...current, [statusKey]: "present", [damageKey]: "0", [daysKey]: "0", [unavailableKey]: "" }));
+            const replacementPowers = existingPowers.split(/\r?\n/).map((name) => name.trim().slice(0, 80)).filter(Boolean);
+            onChoices((current) => ({
+              ...current, [statusKey]: "present", [damageKey]: "0", [daysKey]: "0", [unavailableKey]: "",
+              [powersKey]: JSON.stringify(replacementPowers.map((name) => ({ name, cursed: false }))),
+              [chargesKey]: String(replacementPowers.length ? Math.min(maximumCharges, positiveCount(existingCharges)) : 0),
+            }));
           }}>Complete replacement{costCopper !== undefined ? ` (${costCopper / 100} gp)` : ""}</button>
           {costCopper !== undefined && !payment && <p>The character’s purse cannot cover this amount in the current denominations.</p>}
         </>}
