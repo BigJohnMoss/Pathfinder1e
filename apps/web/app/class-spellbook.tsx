@@ -102,6 +102,7 @@ export function ClassSpellbook({
   onDimensionalTravel,
   crashingWaves,
   castingEnhancement,
+  rapture,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -149,6 +150,7 @@ export function ClassSpellbook({
   onDimensionalTravel?: ComponentProps<typeof Spellbook>["onDimensionalTravel"];
   crashingWaves?: ComponentProps<typeof Spellbook>["crashingWaves"];
   castingEnhancement?: ComponentProps<typeof Spellbook>["castingEnhancement"];
+  rapture?: ComponentProps<typeof Spellbook>["rapture"];
   familiarDivination?: ComponentProps<typeof Spellbook>["familiarDivination"];
   onDivinationCast?: ComponentProps<typeof Spellbook>["onDivinationCast"];
   frozenCaress?: FrozenCaressCasting;
@@ -308,6 +310,7 @@ export function ClassSpellbook({
     onDimensionalTravel={onDimensionalTravel}
     crashingWaves={crashingWaves}
     castingEnhancement={castingEnhancement}
+    rapture={rapture}
     onDivinationCast={onDivinationCast}
     touchSpellCasting={touchSpellCasting}
   />;
@@ -338,6 +341,7 @@ export function ClassSpellbook({
     onDimensionalTravel={onDimensionalTravel}
     crashingWaves={crashingWaves}
     castingEnhancement={castingEnhancement}
+    rapture={rapture}
     familiarDivination={familiarDivination}
     onDivinationCast={onDivinationCast}
     touchSpellCasting={touchSpellCasting}

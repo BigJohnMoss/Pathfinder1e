@@ -6,7 +6,7 @@
   "replacesText": "1st, 8th, 10th, and 16th level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Invoke Patron tracks one-minute uses and two different facets starting at 10th level. Bondage, Crisis, Decisions, Fortune, Paradise, and Revelation apply to the sheet. Bridge handles reduced DR and SR. Curiosity raises Witch hex and patron spell DCs. Rapture and Reckoning display their tier and use table resolution."
+    "Invoke Patron tracks one-minute uses and two different facets starting at 10th level. Bondage, Crisis, Decisions, Fortune, Paradise, and Revelation apply to the sheet. Bridge handles reduced DR and SR. Curiosity raises Witch hex and patron spell DCs. Rapture extends Haste and Resist Energy cast on yourself and can track the duration of another confirmed self-cast spell. Reckoning uses table resolution."
   ],
   "resourceAdjustments": [
     { "resourceId": "invokePatronMinutes", "label": "Invoke Patron", "unit": "minute", "minimumLevel": 1, "base": 0, "levelMultiplier": 1, "hidden": true }

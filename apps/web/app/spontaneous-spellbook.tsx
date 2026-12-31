@@ -15,6 +15,7 @@ import type { DimensionalTravel } from "./dimensional-waypoints";
 
 import type { CrashingWavesCasting } from "./waves-crashing";
 import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
+import { trackedRaptureTarget, type RaptureCasting } from "./witch-rapture";
 
 type Spell = CharacterSpell;
 type Slot = { level: number; base: number; bonus: number; count: number };
@@ -24,7 +25,7 @@ type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel, crashingWaves, castingEnhancement, onDivinationCast }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel, crashingWaves, castingEnhancement, rapture, onDivinationCast }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -57,6 +58,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
   castingEnhancement?: SpellCastingEnhancement;
+  rapture?: RaptureCasting;
   onDivinationCast?: (spell: Spell, level: number) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -123,10 +125,11 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     } else setArcaneSpellFailureResult("");
     touchSpellCasting?.clearCharge();
     delivery?.holdCharge(spell, effectiveCasterLevel, saveDc);
-    if (effect) onAddEffect?.(effect);
+    if (effect) onAddEffect?.(rapture?.extend(effect) ?? effect);
     onDimensionalTravel?.(spell, effectiveCasterLevel);
     crashingWaves?.onCast(spell, effectiveCasterLevel);
     castingEnhancement?.onCast(spell, true, saveDc);
+    rapture?.record(spell, effectiveCasterLevel, trackedRaptureTarget(spell, Boolean(effect)));
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
   };
 
