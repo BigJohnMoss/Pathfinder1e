@@ -1,6 +1,7 @@
 import { symbiosisAttackPrefix } from "./witch-symbiosis-attacks";
 import { symbiosisFlightId } from "./witch-synergist";
 import { soulWalkerEffectId } from "./witch-soul-walker";
+import { hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { isBreathSiphonEffect } from "./witch-flood-siphon";
 import { evilEyeArmorTargets } from "./evil-eye";
 import { rollFortune, selfFortune, spendFortune } from "./fortune-hex";
@@ -2335,11 +2336,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect) || effect.id === soulWalkerEffectId)) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect) || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId)) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
-          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect) || isWaterSightDailyEffect(effect) || isBreathSiphonEffect(effect) || effect.id === symbiosisFlightId || effect.id === soulWalkerEffectId) return [];
+          if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect) || isWaterSightDailyEffect(effect) || isBreathSiphonEffect(effect) || effect.id === symbiosisFlightId || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId || effect.id === sunderHopeEffectId) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
             || isUnnervedBeasts(effect) || effect.id === feralSpeechId || effect.id === shadowboundBlindId || effect.id === witchHutId || effect.id === eternalSlumberDoseId) return [];
           if (effect.hoarfrost) return [advanceHoarfrost(effect, 14400)];

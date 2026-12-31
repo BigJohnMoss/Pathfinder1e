@@ -3,28 +3,42 @@
   "name": "Hag of Gyronna",
   "classId": "witch",
   "summary": "Only female witches dare dedicate themselves to the Angry Hag, and those who do so are feared for their ability to bend minds and sow discord.",
-  "replacesText": "Patron; Spells; 2nd, 8th, 12th-level Hexes",
-  "mechanicalCoverage": "partial",
+  "replacesText": "Alters the patron and replaces the 2nd-, 8th-, and 12th-level hexes.",
+  "modifiedFeatureIds": ["witch-patron-1"],
+  "featureOverrides": [{
+    "featureId": "witch-patron-1",
+    "summary": "Choose Deception, Trickery, Vengeance, or Water as your Witch patron.",
+    "optionChoiceIds": ["patron-deception", "patron-trickery", "patron-vengeance", "patron-water"]
+  }],
+  "bonusSpellReplacementClassLevels": [2, 6, 10, 14, 18],
+  "spellGrants": [
+    { "spellId": "later-spell-doom", "spellLevel": 1, "minimumClassLevel": 2, "mode": "known", "sourceFeatureId": "witch-hag-of-gyronna-spells-1" },
+    { "spellId": "obscure-object", "spellLevel": 3, "minimumClassLevel": 6, "mode": "known", "sourceFeatureId": "witch-hag-of-gyronna-spells-1" },
+    { "spellId": "commune", "spellLevel": 5, "minimumClassLevel": 10, "mode": "known", "sourceFeatureId": "witch-hag-of-gyronna-spells-1" },
+    { "spellId": "repulsion", "spellLevel": 7, "minimumClassLevel": 14, "mode": "known", "sourceFeatureId": "witch-hag-of-gyronna-spells-1" },
+    { "spellId": "shapechange", "spellLevel": 9, "minimumClassLevel": 18, "mode": "known", "sourceFeatureId": "witch-hag-of-gyronna-spells-1" }
+  ],
+  "skillBonusAdjustments": [
+    { "sourceFeatureId": "witch-hag-of-gyronna-curdle-thoughts-su-2", "skill": "Bluff", "minimumLevel": 2, "base": 2, "condition": "to sow suspicion, hatred, or animosity", "checkLabel": "Sow suspicion or animosity" },
+    { "sourceFeatureId": "witch-hag-of-gyronna-curdle-thoughts-su-2", "skill": "Diplomacy", "minimumLevel": 2, "base": 2, "condition": "to sow suspicion, hatred, or animosity", "checkLabel": "Sow suspicion or animosity" }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "curdleThoughts", "label": "Curdle Thoughts", "unit": "use", "minimumLevel": 2, "base": 0, "levelDivisor": 2, "hidden": true },
+    { "resourceId": "sunderHope", "label": "Sunder Hope", "unit": "use", "minimumLevel": 8, "base": 1, "baseByLevel": [{ "level": 14, "base": 2 }, { "level": 20, "base": 3 }], "hidden": true },
+    { "resourceId": "hagCrony", "label": "Hag Crony", "unit": "use", "minimumLevel": 12, "base": 1, "baseByLevel": [{ "level": 15, "base": 2 }, { "level": 18, "base": 3 }], "refreshCadence": "week", "hidden": true }
+  ],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Choose one of four eligible patrons, learn the five replacement patron spells, and use the situational Curdle Thoughts skill bonuses. Fear spell casts, Sunder Hope, and Hag Crony have their own play controls."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-patron-1",
-        "witch-spellcasting-1",
         "witch-hex-2",
         "witch-hex-8",
         "witch-major-hex-12"
       ],
       "features": [
-        {
-          "id": "witch-hag-of-gyronna-patron-1",
-          "name": "Patron",
-          "level": 1,
-          "type": "archetype",
-          "summary": "A hag of Gyronna must choose Deception, Trickery, Vengeance UM , or Water as her witch patron."
-        },
         {
           "id": "witch-hag-of-gyronna-spells-1",
           "name": "Spells",

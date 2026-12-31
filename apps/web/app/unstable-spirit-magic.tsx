@@ -64,6 +64,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   const casterLevelBoost = (pending?.slot === 9 ? 2 : 0) + (conduitSurge?.casterLevelBonus ?? 0) + (spell ? crashingWaves?.bonus(spell) ?? 0 : 0);
   const resolvedCasterLevel = casterLevel + casterLevelBoost;
   const spellBlockReason = spell && spellCastRestriction?.(spell);
+  const saveDc = spellSaveDC(wisdom, resolvedLevel) + (spell ? castingEnhancement?.saveDcBonus?.(spell) ?? 0 : 0);
   const canReroll = Boolean(rerolls && rerolls.remaining > 0 && !rerolls.usedThisRound && pending && !pending.rerolled);
   const remainder = ({ level, count }: SpiritSlot) => Math.max(0, count - (slotUses[level] ?? 0));
   const canRoll = (slot: SpiritSlot) =>
@@ -81,13 +82,13 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     conduitSurge?.cast(spell, resolvedLevel, resolvedCasterLevel);
     if (!grapple.resolve(spell, resolvedLevel, casterLevelBoost) || !ritualFailure.resolve(spell.name)) {
       setResult(`${spell.name} was lost. The Spirit Magic slot was spent.`);
-      castingEnhancement?.onCast(spell, false);
+      castingEnhancement?.onCast(spell, false, saveDc);
       return;
     }
     const haste = includeSelf ? hasteSelfCastEffect(spell, resolvedCasterLevel) : undefined;
     if (haste) onAddEffect(haste);
     crashingWaves?.onCast(spell, resolvedCasterLevel);
-    castingEnhancement?.onCast(spell, true);
+    castingEnhancement?.onCast(spell, true, saveDc);
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, resolvedLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };
@@ -111,7 +112,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     </ul> : <p>No Spirit Magic slots available.</p>}
     {pending && spell && <article className="archetype-spell-controls">
       <h3>{spell.name}</h3>
-      <p>{ordinal(resolvedLevel)}-level spell · caster level {resolvedCasterLevel} · save DC {spellSaveDC(wisdom, resolvedLevel)}</p>
+      <p>{ordinal(resolvedLevel)}-level spell · caster level {resolvedCasterLevel} · save DC {saveDc}</p>
       <p>{spell.summary}</p>
       {spell.castingTime && <p>Casting time {spell.castingTime}{spell.components?.length ? ` · ${spell.components.join(", ")}` : ""}</p>}
       <SpellDetails spell={spell} />

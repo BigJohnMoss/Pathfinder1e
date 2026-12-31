@@ -3,5 +3,6 @@ import type { CharacterSpell } from "../../../packages/types/src/index.js";
 
 export type SpellCastingEnhancement = {
   panel?: ReactNode;
-  onCast: (spell: CharacterSpell, succeeded: boolean) => void;
+  saveDcBonus?: (spell: CharacterSpell) => number;
+  onCast: (spell: CharacterSpell, succeeded: boolean, saveDc: number) => void;
 };

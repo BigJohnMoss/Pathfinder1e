@@ -379,6 +379,8 @@ export function Spellbook({
     if (!jinx?.preserveSlot) useSpellSlot(level);
     return jinx?.bonus ?? 0;
   };
+  const castSaveDc = (spell: Spell, level: number) => (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0)
+    + (onDemandSpellCosts[spell.id]?.saveDcBonus ?? 0) + (castingEnhancement?.saveDcBonus?.(spell) ?? 0);
   const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false) => {
     deafenedFailure.clear();
     const augmented = dimensionalAugmentation && augmentationReady && !unmodified;
@@ -402,7 +404,7 @@ export function Spellbook({
         if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
         if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
       }
-      if (!unmodified) castingEnhancement?.onCast(spell, succeeds);
+      if (!unmodified) castingEnhancement?.onCast(spell, succeeds, castSaveDc(spell, level));
       return succeeds;
     };
     const traitBonus = unmodified ? 0 : spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
@@ -494,7 +496,8 @@ export function Spellbook({
         if (!canCast || !spendDeathRelease(spell, level)) return;
         const extraCasterLevel = bonus + usePreparedSpellSlot(spell, level);
         if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
-        delivery.holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel), (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0));
+        delivery.holdCharge(spell, effectiveCasterLevel(spell, extraCasterLevel),
+          (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0) + (castingEnhancement?.saveDcBonus?.(spell) ?? 0));
       }}>{delivery.label}</button>;
   });
   const spellstrikeEligible = (spell: Spell) => Boolean(
@@ -930,7 +933,7 @@ export function Spellbook({
                           <span>
                             <strong>{spell.name}</strong>
                             <small>
-                              {spellSavingThrowDcText(spellDcs[level], spellArchetypeBonuses[spell.id])} · prepared ×{count}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}
+                              {spellSavingThrowDcText(spellDcs[level] + (castingEnhancement?.saveDcBonus?.(spell) ?? 0), spellArchetypeBonuses[spell.id])} · prepared ×{count}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}
                               {automaticDuration ? ` · ${spellAutomation!.automaticExtendDuration!.label}: ${automaticDuration}` : ""}
                               {shareable ? ` · ${shareRules!.label}: ${shareRules!.range}` : ""}
                               {boostDescriptor ? ` · ${descriptorBoostRules!.label}: ${boostDescriptor}` : ""}
@@ -1220,7 +1223,7 @@ export function Spellbook({
                       <div>
                         <strong>{spell.name}</strong>
                         <small>
-                          level {level} · {spellSavingThrowDcText(spellDcs[level] + (onDemandCost?.saveDcBonus ?? 0), spellArchetypeBonuses[spell.id])} · {spell.summary}
+                          level {level} · {spellSavingThrowDcText(spellDcs[level] + (onDemandCost?.saveDcBonus ?? 0) + (castingEnhancement?.saveDcBonus?.(spell) ?? 0), spellArchetypeBonuses[spell.id])} · {spell.summary}
                           {spellTraitBonuses[spell.id]?.casterLevel
                             ? ` · trait: +${spellTraitBonuses[spell.id].casterLevel} caster level`
                             : ""}

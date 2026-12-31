@@ -202,6 +202,7 @@ export interface ActiveEffect {
   vileCurseDc?: number;
   reincarnationPending?: { hitDice: number; constitution: number; spells: number; rolls: number[] };
   hagsEye?: { location: string; pathFeet: number; moved: boolean; concentrating: boolean };
+  summonedHitPoints?: number;
   eternalSlumberDc?: number;
   direProphecyForce?: number;
   hoarfrost?: { dc: number; constitution: number; constitutionDamage: number; elapsedRounds: number };
