@@ -4,7 +4,7 @@
   "languages":{"automatic":["Common","Orc"],"bonus":"Abyssal, Draconic, Giant, Gnoll, Goblin"},
   "traits":[
     {"id":"darkvision","name":"Darkvision","summary":"See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
-    {"id":"half-orc-intimidating","name":"Intimidating","summary":"Gain +2 Intimidate."},
+    {"id":"half-orc-intimidating","name":"Intimidating","summary":"Gain +2 Intimidate.","skillBonuses":{"Intimidate":2}},
     {"id":"half-orc-orc-blood","name":"Orc Blood","summary":"Count as both human and orc for effects related to race."},
     {"id":"half-orc-orc-ferocity","name":"Orc Ferocity","summary":"Once per day remain conscious and fighting for 1 round when reduced below 0 hit points."},
     {"id":"half-orc-weapon-familiarity","name":"Weapon Familiarity","summary":"Gain greataxe and falchion proficiency and treat orc weapons as martial."}

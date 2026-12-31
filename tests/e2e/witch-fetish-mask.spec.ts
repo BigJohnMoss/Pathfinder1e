@@ -24,11 +24,11 @@ test("Fetish Mask grants worn bonuses and replaces the spellbook after a paid ri
 
   await tab("Actions");
   await expect(skills.locator("option[value='Heal']")).toHaveText("Heal (+0)");
-  await expect(skills.locator("option[value='Intimidate']")).toHaveText("Intimidate (+0)");
+  await expect(skills.locator("option[value='Intimidate']")).toHaveText("Intimidate (+2)");
   await expect(painSave).toHaveCount(0);
   await wear.check();
   await expect(skills.locator("option[value='Heal']")).toHaveText("Heal (+2)");
-  await expect(skills.locator("option[value='Intimidate']")).toHaveText("Intimidate (+2)");
+  await expect(skills.locator("option[value='Intimidate']")).toHaveText("Intimidate (+4)");
   await expect(painSave).toBeVisible();
   await painSave.click();
   await expect(page.getByLabel("Fortitude save against pain (Fetish Mask) total", { exact: true })).toBeVisible();
@@ -42,6 +42,7 @@ test("Fetish Mask grants worn bonuses and replaces the spellbook after a paid ri
   await button("Record mask destroyed").click();
   await expect(painSave).toHaveCount(0);
   await expect(skills.locator("option[value='Heal']")).toHaveText("Heal (+0)");
+  await expect(skills.locator("option[value='Intimidate']")).toHaveText("Intimidate (+2)");
   await button("Save").click();
   await page.reload();
   await button("Load").click();
@@ -68,6 +69,10 @@ test("Fetish Mask grants worn bonuses and replaces the spellbook after a paid ri
   await expect(button("Add Mage Armor")).toBeEnabled();
   await search.fill("Ventriloquism");
   await expect(button("Add Ventriloquism")).toBeEnabled();
+  await tab("Basic info");
+  await page.getByRole("checkbox", { name: "Cavewight", exact: true }).check();
+  await tab("Actions");
+  await expect(skills.locator("option[value='Intimidate']")).toHaveText("Intimidate (+0)");
 });
 
 test("Fetish Mask crafting records successful and cursed powers and spends supplies", async ({ page }) => {
