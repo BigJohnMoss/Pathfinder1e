@@ -4383,7 +4383,8 @@ export default function Home() {
       const definition = alternateFavoredClassRewards.find(item => item.id === id);
       return definition ? alternateRewardValue(definition, favoredClassAlternateBonuses[id] ?? 0) : 0;
     };
-    const add = (id: string, kind: CompanionDescriptor["kind"], optionId: string, fallback: string, effectiveLevel: number, bonuses: Pick<CompanionDescriptor, "bonusHitPoints" | "bonusSkillRanks" | "bonusNaturalArmor" | "losesAlertness" | "rules"> = {}) => {
+    const orcDruidDamage = ancestryId === "orc" && classId === "druid" ? reward("orc-druid-companion-damage") : 0;
+    const add = (id: string, kind: CompanionDescriptor["kind"], optionId: string, fallback: string, effectiveLevel: number, bonuses: Pick<CompanionDescriptor, "bonusHitPoints" | "bonusSkillRanks" | "bonusNaturalArmor" | "bonusNaturalAttackDamage" | "losesAlertness" | "rules"> = {}) => {
       const adjustedEffectiveLevel = effectiveLevel + (optionDefinition(optionId)?.companionEffectiveLevelAdjustment ?? 0);
       if (optionId && adjustedEffectiveLevel > 0) descriptors.push({ id, kind, optionId, label: optionLabel(optionId, fallback), effectiveLevel: adjustedEffectiveLevel, ...bonuses });
     };
@@ -4413,7 +4414,9 @@ export default function Home() {
     if (selectedValue("wizard-arcane-bond-") === "wizard-arcane-bond-familiar")
       add("wizard-familiar", "familiar", selectedValue("wizard-familiar-"), "Wizard familiar", classLevelMap.wizard ?? 0);
     if (selectedValue("druid-nature-bond-") === "druid-nature-bond-animal")
-      add("druid-companion", "animal", selectedValue("druid-animal-companion-"), "Animal companion", classLevelMap.druid ?? 0);
+      add("druid-companion", "animal", selectedValue("druid-animal-companion-"), "Animal companion", classLevelMap.druid ?? 0, {
+        bonusNaturalAttackDamage: orcDruidDamage,
+      });
     if (selectedValue("ranger-hunters-bond-") === "ranger-hunters-bond-animal")
       add("ranger-companion", "animal", selectedValue("ranger-animal-companion-"), "Animal companion", Math.max(1, (classLevelMap.ranger ?? 0) - 3), {
         bonusHitPoints: reward("half-orc-ranger-companion") + (ancestryId === "orc" ? reward("orc-ranger-companion") : 0),
@@ -4447,6 +4450,7 @@ export default function Home() {
         if (existing) {
           existing.effectiveLevel += effectiveLevel;
           existing.label = `${existing.label} / ${grant.label}`;
+          if (progressionClass.id === "druid" && grant.kind === "animal") existing.bonusNaturalAttackDamage = orcDruidDamage;
           continue;
         }
         const selectedOption = optionDefinition(grantOptionId);
@@ -4456,6 +4460,7 @@ export default function Home() {
           optionId: grantOptionId,
           label: grant.optionFeatureId ? `${optionLabel(grantOptionId, grant.label)} ${grant.label}` : grant.label,
           effectiveLevel,
+          bonusNaturalAttackDamage: progressionClass.id === "druid" && grant.kind === "animal" ? orcDruidDamage : undefined,
           drakePowerLevels: grant.drakePowerLevels,
           drakeSizeLevels: grant.drakeSizeLevels,
           monstrousMountMastery: selectedClassFeatIds.includes("monstrous-mount-mastery") || selectedFeatIds.includes("monstrous-mount-mastery"),
@@ -4469,7 +4474,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, ancestryId, animalSpiritId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, ancestryId, animalSpiritId, classId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -7617,6 +7622,9 @@ export default function Home() {
                 } : undefined}
                 maneuvers={spiritWalkActive || soulWalkerActive ? undefined : {
                   bonus: combat.combatManeuverBonus,
+                  challengedManeuverBonus: ancestryId === "orc" && classId === "cavalier"
+                    && progression.features.some(({ id }) => id === "cavalier-challenge-1")
+                    ? favoredClassAlternateBonuses["orc-cavalier-challenge-maneuvers"] ?? 0 : undefined,
                   dirtyFighter,
                   sidestep: dirtyFighterSidestep > 0 ? {
                     bonus: dirtyFighterSidestep, armorClass: combat.armorClass.normal, flatFootedArmorClass: combat.armorClass.flatFooted,
