@@ -56,9 +56,9 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Sidestep rolls attacks of opportunity provoked by a maneuver against the adjusted Armor Class. Maneuver Training applies to dirty trick checks and defense. Speedy Tricks and Double Tricks use table resolution."
   ],
-  "manualRequirements": [
-    "Restricted to Orc characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "orc" }
   ]
 }

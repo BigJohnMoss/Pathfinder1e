@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+
+test("Dirty Fighter qualifies through Orc ancestry and applies Sidestep and Maneuver Training", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const archetype = combo("Archetype").locator("option[value='fighter-dirty-fighter']");
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const result = page.getByLabel("Sidestep result", { exact: true });
+  await combo("Class").selectOption("fighter");
+  await expect(archetype).toHaveAttribute("disabled", "");
+  await combo("Ancestry").selectOption("half-orc");
+  await expect(archetype).not.toHaveAttribute("disabled", "");
+  await combo("Ancestry").selectOption("orc");
+  await combo("Archetype").selectOption("fighter-dirty-fighter");
+  await page.getByLabel("Dexterity base score").fill("14");
+  await level.fill("2");
+  await tab("Actions");
+  await page.getByText("Combat maneuvers", { exact: true }).click();
+  await combo("Maneuver").selectOption("dirty-trick");
+  await page.getByLabel("Opportunity attack modifier", { exact: true }).fill("2");
+  await button("Roll maneuver opportunity attack").click();
+  await expect(result).toHaveText("Hit against AC 13. Attack 13 (natural 11).");
+  await level.fill("6");
+  await button("Roll maneuver opportunity attack").click();
+  await expect(result).toHaveText("Miss against AC 14. Attack 13 (natural 11).");
+  await page.getByRole("checkbox", { name: "Use flat-footed AC for Sidestep", exact: true }).check();
+  await button("Roll maneuver opportunity attack").click();
+  await expect(result).toHaveText("Hit against AC 10. Attack 13 (natural 11).");
+
+  await level.fill("5");
+  await expect(page.getByText("Your CMD against dirty trick is 21.", { exact: true })).toBeVisible();
+  await page.getByLabel("Opponent CMD", { exact: true }).fill("20");
+  await button("Roll dirty trick (+9)").click();
+  await expect(page.getByLabel("Dirty trick maneuver total", { exact: true })).toHaveText("20");
+  await expect(page.getByLabel("Dirty trick maneuver total", { exact: true }).locator("..")).toContainText("Success against CMD 20");
+  await combo("Maneuver").selectOption("trip");
+  await expect(page.getByText("Your CMD against trip is 19.", { exact: true })).toBeVisible();
+});

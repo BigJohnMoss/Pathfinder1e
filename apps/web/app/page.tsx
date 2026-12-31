@@ -5718,6 +5718,8 @@ export default function Home() {
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices, pastWeaponProficiencies, pastCombatFeats]);
   const maneuverTraining = new Map<string, number>();
+  const dirtyFighterSidestep = progression.features.some(({ id }) => id === "fighter-dirty-fighter-sidestep-ex-2")
+    ? 1 + Math.floor(((classLevelMap.fighter ?? 0) - 2) / 4) : 0;
   const brawlerTrainingStages = progression.features.filter(({ optionGroupId }) => optionGroupId === "brawler-maneuvers")
     .sort((left, right) => left.level - right.level);
   const brawlerManeuvers = optionGroups.find(({ id }) => id === "brawler-maneuvers")?.options ?? [];
@@ -5728,6 +5730,9 @@ export default function Home() {
       maneuverTraining.set(maneuver, Math.max(maneuverTraining.get(maneuver) ?? 0, brawlerTrainingStages.length - index));
     }
   });
+  if (progression.features.some(({ id }) => id === "fighter-dirty-fighter-maneuver-training-ex-5")) {
+    maneuverTraining.set("dirty-trick", (maneuverTraining.get("dirty-trick") ?? 0) + 2);
+  }
   const trainingByWeapon = fighterWeaponTraining(
     progression.features,
     classLevelMap.fighter ?? 0,
@@ -7607,6 +7612,10 @@ export default function Home() {
                 } : undefined}
                 maneuvers={spiritWalkActive || soulWalkerActive ? undefined : {
                   bonus: combat.combatManeuverBonus,
+                  sidestep: dirtyFighterSidestep > 0 ? {
+                    bonus: dirtyFighterSidestep, armorClass: combat.armorClass.normal, flatFootedArmorClass: combat.armorClass.flatFooted,
+                    deniesDodge: deniedDexterityToAc || immobilizedOrHelpless,
+                  } : undefined,
                   maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3") ? {
                     attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   } : undefined,
