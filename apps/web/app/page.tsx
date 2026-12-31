@@ -116,6 +116,9 @@ import { HexTrader, alleyHexTraderId, dailyHexTradeId, tradedWitchHexIds } from 
 import { SymbiosisPoison, hasSymbiosisPoison, symbiosisPoisonProfile } from "./witch-familiar-poison";
 import { VenomSiphoner, poisonousFamiliarFeatureId, replaceSiphonerFamiliar, siphonerFamiliarPoison } from "./witch-venom-siphoner";
 import { toxicBloodFeatureId, toxicBloodUsesKey, useToxicBlood } from "./witch-toxic-blood";
+import { ectoplasmicAptitudeEffectId, useEctoplasmicAptitude } from "./witch-medium-casting";
+import { SharedSubconscious, sharedSubconsciousFeatureId, sharedSubconsciousSwiftId } from "./witch-shared-subconscious";
+import { SoulWalker, soulWalkerEffectId, soulWalkerFeatureId, soulWalkerResourceId } from "./witch-soul-walker";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -1815,6 +1818,9 @@ export default function Home() {
     }
   }
   const witchClassLevel = classLevelMap.witch ?? 0;
+  const soulWalker = !witchPatronSuspension && progression.features.some(({ id }) => id === soulWalkerFeatureId)
+    ? activeEffects.find(({ id }) => id === soulWalkerEffectId) : undefined;
+  const soulWalkerActive = Boolean(soulWalker);
   const hasHerbLore = progression.features.some(({ id }) => id === "witch-herb-witch-herb-lore-ex-1");
   const hasWitchBondedItem = progression.features.some(({ id }) => id === witchBondedItemFeature);
   const hasProtectingVeil = progression.features.some(({ id }) => id === protectingVeilFeatureId);
@@ -2255,8 +2261,10 @@ export default function Home() {
   const brawlerArmorBonus = immobilizedOrHelpless || deniedDexterityToAc ? 0 : brawlerDefense;
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
-  const equipmentBonuses = useMemo(() => equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor),
-    [effectiveInventory, shieldArmorClass, speakerSpiritArmor]);
+  const incorporealDeflection = soulWalkerActive ? Math.max(1, baseCombat.abilityModifiers.charisma) : undefined;
+  const equipmentBonuses = useMemo(() => equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor, incorporealDeflection),
+    [effectiveInventory, shieldArmorClass, speakerSpiritArmor, incorporealDeflection]);
+  const formNaturalArmor = soulWalkerActive ? 0 : formArmor;
   const combat = useMemo(() => {
     const heavensSaveBonus = heavensManifestation ? Math.max(0, baseCombat.abilityModifiers.wisdom) : 0;
     const agileManeuverAdjustment = combatManeuverAbilityModifier(baseCombat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))
@@ -2310,7 +2318,7 @@ export default function Home() {
       },
       armorClass: {
         normal:
-          baseCombat.armorClass.normal + formArmor +
+          baseCombat.armorClass.normal + formNaturalArmor +
           selectedArchetypeCombatBonuses.armorClass.normal +
           selectedArchetypeArmorBenefits.armorClass.normal +
           equipmentBonuses.armorClass.normal +
@@ -2326,7 +2334,7 @@ export default function Home() {
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
           activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty,
         flatFooted:
-          baseCombat.armorClass.flatFooted + formArmor +
+          baseCombat.armorClass.flatFooted + formNaturalArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
@@ -2352,7 +2360,7 @@ export default function Home() {
     willAbility,
     armorLimits.maximumDexterityBonus,
     combatSize,
-    formArmor,
+    formNaturalArmor,
     armorInsightBonus,
     foresightInsight,
     equipmentBonuses,
@@ -4741,7 +4749,7 @@ export default function Home() {
     }
     if (resourceClassId === "witch") {
       setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
-        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId));
+        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId && id !== ectoplasmicAptitudeEffectId && id !== sharedSubconsciousSwiftId && id !== soulWalkerEffectId));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== toxicBloodUsesKey && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
@@ -5108,16 +5116,24 @@ export default function Home() {
   });
   const frozenCaressFor = (entry: CharacterClass) => entry.id === "witch" && witchHexSelection.includes("witch-winter-frozen-caress")
     ? frozenCaress : undefined;
+  const witchSpellActionRestriction = unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+    : animistConditions.actionRestriction ?? possessionAttackRestriction;
   const toxicBloodCasting = useToxicBlood({
     poison: toxicBlood ? siphonerFamiliarPoison(selectedOptions["witch-familiar-1"] ?? "", witchClassLevel, combat.abilityModifiers.intelligence, selectedOptions) : undefined,
     maximum: Math.max(0, 3 + combat.abilityModifiers.intelligence),
     options: selectedOptions, onOptions: setSelectedOptions,
-    restriction: unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
-      : animistConditions.actionRestriction ?? possessionAttackRestriction,
+    restriction: witchSpellActionRestriction,
   });
-  const toxicBloodFor = (entry: CharacterClass) => {
-    if (!toxicBlood || spellcastingTradition(entry) === "alchemy") return undefined;
-    return entry.id === "witch" ? toxicBloodCasting : { onCast: toxicBloodCasting.onCast };
+  const ectoplasmicResource = apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "ectoplasmicAptitude");
+  const soulWalkerResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === soulWalkerResourceId) : undefined;
+  const ectoplasmicCasting = useEctoplasmicAptitude({
+    resource: ectoplasmicResource, effects: activeEffects, onEffect: addActiveEffect, restriction: witchSpellActionRestriction,
+    swiftActionUsed: activeEffects.some(({ id }) => id === sharedSubconsciousSwiftId),
+  });
+  const castingEnhancementFor = (entry: CharacterClass) => {
+    const enhancement = toxicBlood ? toxicBloodCasting : ectoplasmicResource && !witchPatronSuspension ? ectoplasmicCasting : undefined;
+    if (!enhancement || spellcastingTradition(entry) === "alchemy") return undefined;
+    return entry.id === "witch" ? enhancement : { onCast: enhancement.onCast };
   };
   const jinxWitch = witchClassLevel >= 10 ? progressionClasses.find((entry) => entry.id === "witch"
     && entry.features.some(({ id }) => id === "witch-jinx-witch-jinx-feast-su-10")) : undefined;
@@ -5167,7 +5183,7 @@ export default function Home() {
       conduitSurge={conduitCastingFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
-      toxicBlood={toxicBloodFor(characterClass)}
+      castingEnhancement={castingEnhancementFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
@@ -5209,7 +5225,7 @@ export default function Home() {
       familiarDivination={familiarDivinationFor(characterClass)}
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
-      toxicBlood={toxicBloodFor(characterClass)}
+      castingEnhancement={castingEnhancementFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
@@ -5267,7 +5283,7 @@ export default function Home() {
         conduitSurge={conduitCastingFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
-        toxicBlood={toxicBloodFor(secondaryCharacterClass)}
+        castingEnhancement={castingEnhancementFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
@@ -5311,7 +5327,7 @@ export default function Home() {
         familiarDivination={familiarDivinationFor(secondaryCharacterClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
-        toxicBlood={toxicBloodFor(secondaryCharacterClass)}
+        castingEnhancement={castingEnhancementFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
@@ -5389,7 +5405,7 @@ export default function Home() {
         familiarDivination={familiarDivinationFor(extraActiveClass)}
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(extraActiveClass.id)}
-        toxicBlood={toxicBloodFor(extraActiveClass)}
+        castingEnhancement={castingEnhancementFor(extraActiveClass)}
         onDivinationCast={recordDivination}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
@@ -7231,11 +7247,12 @@ export default function Home() {
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
                 dazzlingDisplaySize={shamanPassives.intimidatingDisplay ? combatManeuverSize(combatSize).effectiveSize : undefined}
                 conditionSenses={{ blinded: animistConditions.blinded, deafened: animistConditions.deafened, canMove: landSpeed.speed > 0 && !grappled && !pinned }}
-                grappleCondition={grappleCondition}
+                incorporeal={soulWalkerActive}
+                grappleCondition={soulWalkerActive ? "none" : grappleCondition}
                 grabHold={grabHold}
                 onGrabHoldChange={setGrabHold}
                 grappleDexterityPenalty={grappleDexterityPenalty}
-                onGrappleConditionChange={(condition) => {
+                onGrappleConditionChange={soulWalkerActive ? undefined : (condition) => {
                   setGrappleCondition(condition);
                   if (condition !== "pinning") setChokehold(undefined);
                 }}
@@ -7436,7 +7453,7 @@ export default function Home() {
                   combatReflexes: maneuverFeatIds.has("combat-reflexes"),
                   attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                 } : undefined}
-                maneuvers={spiritWalkActive ? undefined : {
+                maneuvers={spiritWalkActive || soulWalkerActive ? undefined : {
                   bonus: combat.combatManeuverBonus,
                   maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3") ? {
                     attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
@@ -7759,6 +7776,15 @@ export default function Home() {
                   bonus: distance, roundsRemaining: 1, description: `Jetted ${distance} feet backward underwater this round.` })} />}
               {hasSymbiosis && (witchClassLevel >= 11 || hasSymbiosisPoison(selectedOptions)) && <SymbiosisPoison
                 familiar={poisonFamiliar} options={selectedOptions} onOptions={setSelectedOptions} />}
+              {!witchPatronSuspension && progression.features.some(({ id }) => id === sharedSubconsciousFeatureId) && <SharedSubconscious
+                skills={skillEntries} effects={activeEffects} onEffect={addActiveEffect} options={selectedOptions} onOptions={setSelectedOptions}
+                restriction={witchSpellActionRestriction} immediateActionUsed={activeEffects.some(({ id }) => id === ectoplasmicAptitudeEffectId)} />}
+              {soulWalkerResource && <SoulWalker resource={soulWalkerResource} effect={soulWalker} restriction={witchSpellActionRestriction}
+                onEffect={(effect) => {
+                  setGrappleCondition("none");
+                  setGrabHold(undefined);
+                  addActiveEffect(effect);
+                }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== soulWalkerEffectId))} />}
               {poisonousFamiliar && <VenomSiphoner key={selectedOptions["witch-familiar-1"]}
                 familiar={!witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined}
                 level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence} options={selectedOptions}
@@ -8236,6 +8262,7 @@ export default function Home() {
                     ...options, [wyrmStudyId]: JSON.stringify(update(readWyrmStudy(options[wyrmStudyId]))),
                   }))} />}
                 {dimensionalWaypoints.panel}
+                {soulWalkerActive && <p role="status">Soul Walker halves your spell damage to corporeal targets. Calculate damage in Actions.</p>}
                 {activeSpellClassId === "witch" && coralFluidMagic && <p aria-label="Fluid Magic status">
                   {additionalShamanSpells.some(({ id }) => id.startsWith(fluidMagicSpellPrefix)) ? "Prepare these Spirit Magic spells in ordinary Shaman slots." : "Fluid Magic requires Spirit Magic spells. This character has none available."}
                 </p>}
@@ -8261,7 +8288,7 @@ export default function Home() {
                   spellCastRestriction={formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
-                  toxicBlood={toxicBloodFor(spiritShaman)}
+                  castingEnhancement={castingEnhancementFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
@@ -8302,7 +8329,7 @@ export default function Home() {
                   spellCastRestriction={grimoireBlockReason ? () => grimoireBlockReason : formSpellCastRestriction(spiritShaman)}
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
-                  toxicBlood={toxicBloodFor(spiritShaman)}
+                  castingEnhancement={castingEnhancementFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   touchSpellCasting={touchSpellCastingFor("shaman")}

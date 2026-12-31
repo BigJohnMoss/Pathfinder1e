@@ -117,9 +117,9 @@ export const equipmentMarketPrice = (entry: InventoryEntry) => {
 const entryArmorBonus = (item: EquipmentItem, entry: InventoryEntry) =>
   Math.floor(((item.armorBonus ?? 0) + (entry.enhancementBonus ?? 0)) / (entry.broken ? 2 : 1));
 
-export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorClass = 0, externalArmorBonus = 0) => {
+export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorClass = 0, externalArmorBonus = 0, incorporealDeflection?: number) => {
   let armor = externalArmorBonus;
-  let deflection = 0;
+  let deflection = incorporealDeflection ?? 0;
   let natural = 0;
   let resistance = 0;
   for (const entry of inventory.filter((candidate) => candidate.equipped)) {
@@ -129,7 +129,7 @@ export const equipmentCombatBonuses = (inventory: InventoryEntry[], shieldArmorC
       armor = Math.max(armor, entryArmorBonus(item, entry));
     }
     deflection = Math.max(deflection, item.magicBonus?.armorClass?.deflection ?? 0);
-    natural = Math.max(natural, item.magicBonus?.armorClass?.natural ?? 0);
+    if (incorporealDeflection === undefined) natural = Math.max(natural, item.magicBonus?.armorClass?.natural ?? 0);
     resistance = Math.max(resistance, item.magicBonus?.saves ?? 0);
   }
   const armorClassBonus = armor + equippedShieldBonus(inventory, undefined, shieldArmorClass) + deflection + natural;

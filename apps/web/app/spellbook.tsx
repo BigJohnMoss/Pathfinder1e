@@ -30,7 +30,7 @@ import { augmentDimensionalSpell, type DimensionalAugmentationResource } from ".
 import type { DimensionalTravel } from "./dimensional-waypoints";
 
 import type { CrashingWavesCasting } from "./waves-crashing";
-import type { ToxicBloodCasting } from "./witch-toxic-blood";
+import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -127,7 +127,7 @@ export function Spellbook({
   dimensionalAugmentation,
   onDimensionalTravel,
   crashingWaves,
-  toxicBlood,
+  castingEnhancement,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -199,7 +199,7 @@ export function Spellbook({
   dimensionalAugmentation?: DimensionalAugmentationResource;
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
-  toxicBlood?: ToxicBloodCasting;
+  castingEnhancement?: SpellCastingEnhancement;
   familiarDivination?: boolean;
   onDivinationCast?: (spell: Spell, level: number) => void;
   frozenCaress?: FrozenCaressCasting;
@@ -400,9 +400,9 @@ export function Spellbook({
         const resolvedCasterLevel = unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel);
         onDimensionalTravel?.(spell, resolvedCasterLevel);
         if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
-        if (!unmodified) toxicBlood?.onCast(spell);
         if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
       }
+      if (!unmodified) castingEnhancement?.onCast(spell, succeeds);
       return succeeds;
     };
     const traitBonus = unmodified ? 0 : spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
@@ -657,7 +657,7 @@ export function Spellbook({
         {augmentationResult && <output aria-label="Dimensional Augmentation result">{augmentationResult}</output>}
       </fieldset>}
       {frozenCaress?.panel}
-      {toxicBlood?.panel}
+      {castingEnhancement?.panel}
       {frozenCaress?.feedback}
       {jinxCasting?.feedback}
       {ritualFailure.feedback}
