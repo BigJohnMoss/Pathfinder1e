@@ -27,7 +27,7 @@ const archetypeCoverageBaseline = { full: 76, partial: 1119, descriptive: 0 };
 const structuredArchetypeAutomation = {
   resources: data.archetypes.filter((archetype) => archetype.resourceAdjustments?.length).length,
   companions: data.archetypes.filter((archetype) => archetype.companionGrants?.length || archetype.companionProgressionAdjustments?.length).length,
-  spellcasting: data.archetypes.filter((archetype) => archetype.removesSpellcasting || archetype.spellListAdditions || archetype.bonusSpellAdditions || archetype.spellSlotAdjustmentPerLevel !== undefined || archetype.preparedSpellAdjustmentPerLevel !== undefined || archetype.spellsKnownAdjustmentPerLevel !== undefined).length,
+  spellcasting: data.archetypes.filter((archetype) => archetype.removesSpellcasting || archetype.spellListAdditions || archetype.bonusSpellAdditions || archetype.spellcastingAbilityScoreBonus !== undefined || archetype.spellSlotAdjustmentPerLevel !== undefined || archetype.preparedSpellAdjustmentPerLevel !== undefined || archetype.spellsKnownAdjustmentPerLevel !== undefined).length,
   skills: data.archetypes.filter((archetype) => archetype.classSkillAdditions?.length || archetype.classSkillRemovals?.length || archetype.skillRanksPerLevel !== undefined).length,
   combatAndProficiencies: data.archetypes.filter((archetype) => archetype.babProgression || archetype.saveProgressionOverrides || archetype.hitDie || archetype.proficiencyAdjustments?.length).length,
   deterministicSkillChecks: data.archetypes.filter((archetype) => inferArchetypeSkillCheckRules(archetype).length).length,

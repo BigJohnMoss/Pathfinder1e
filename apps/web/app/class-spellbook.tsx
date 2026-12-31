@@ -166,6 +166,7 @@ export function ClassSpellbook({
   const spellcasting = characterClass.spellcasting;
   const castingAbility = spellcasting?.ability ?? "intelligence";
   const abilityScore = abilities[castingAbility];
+  const saveDcAbilityScore = abilityScore + (characterClass.spellcastingAbilityScoreBonus ?? 0);
   const casterLevel = concentrationCasterLevel(characterClass.id, classLevel) + casterLevelBonus;
   const grappleRules = grappleCasting && {
     condition: grappleCasting.condition,
@@ -268,7 +269,7 @@ export function ClassSpellbook({
   const preparedLimits = (preparedCasting?.prepared ?? []).map((entry) => ({ ...entry, count: Math.max(0, entry.count - (preparedCapacityCosts[entry.level] ?? 0)) }));
   const limits = spontaneousCasting?.known ?? preparedLimits;
   const slots = casting?.slots ?? [];
-  const spellDcs = casting ? Object.fromEntries(Array.from({ length: Math.max(maximumSpellLevel, ...spellOptions.map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [spellLevel, spellSaveDC(abilityScore, spellLevel)])) : {};
+  const spellDcs = casting ? Object.fromEntries(Array.from({ length: Math.max(maximumSpellLevel, ...spellOptions.map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [spellLevel, spellSaveDC(saveDcAbilityScore, spellLevel)])) : {};
   const requiredSchool = characterClass.features.some((feature) => feature.id === "arcanist-twilight-sage-necromantic-focus-ex-1") ? "necromancy" : undefined;
   const sourceBook = spontaneous ? undefined : preparedSourceBookFor?.(availableSpells, maximumSpellLevel, grantedSpellIds);
   const preparedCatalogue = sourceBook ? preparedSourceAvailableSpells(availableSpells, spellListClassId, sourceBook.knownSpellIds, sourceBook.automaticSpellIds, sourceBook.learnedCantripIds) : availableSpells;

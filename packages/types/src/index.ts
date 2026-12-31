@@ -760,6 +760,7 @@ export interface CharacterClass {
   precisionDamageAdjustments?: PrecisionDamageAdjustment[];
   spellSlotAdjustmentPerLevel?: number;
   spellSlotAdjustmentMinimumSpellLevel?: number;
+  spellcastingAbilityScoreBonus?: number;
   preparedSpellAdjustmentPerLevel?: number;
   spellsKnownAdjustmentPerLevel?: number;
   recentSpellLevelsKnownCount?: number;
@@ -856,6 +857,7 @@ export interface CharacterArchetype {
   removesSpellcasting?: boolean;
   removesBardicPerformance?: boolean;
   spellcastingAbility?: "intelligence" | "wisdom" | "charisma";
+  spellcastingAbilityScoreBonus?: number;
   spellcastingProgressionClassId?: string;
   spellcastingMinimumLevel?: number;
   featPrerequisiteBabUsesClassLevel?: boolean;

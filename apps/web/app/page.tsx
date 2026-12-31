@@ -1654,6 +1654,7 @@ export default function Home() {
     selectedAlternateRacialTraitIds,
   ]);
   const hasSpiritManifestation = progression.features.some(({ id }) => id === "shaman-manifestation-20");
+  const fierceIntelligence = allSelectedArchetypes.find(({ id }) => id === "witch-scarred-witch-doctor")?.spellcastingAbilityScoreBonus ?? 0;
   const heavensManifestation = hasSpiritManifestation && selectedShamanSpirits.primary === "shaman-spirit-heavens";
   const bonesManifestation = hasSpiritManifestation && selectedShamanSpirits.primary === "shaman-spirit-bones";
   const inferredArchetypeFeatChoices = useMemo(
@@ -1914,7 +1915,7 @@ export default function Home() {
   const crashingWavesFor = (classId: string) => {
     const source = wavesHexSources.find((entry) => entry.classId === classId && entry.level > 0 && entry.hexes.includes(crashingWavesHexId));
     if (!source) return undefined;
-    return crashingWavesCasting(source.level, combat.abilityModifiers[source.ability], (cast) => setCrashingCasts((current) => ({
+    return crashingWavesCasting(source.level, source.caster === "Witch" ? witchHexIntelligence : combat.abilityModifiers[source.ability], (cast) => setCrashingCasts((current) => ({
       ...current, [classId]: { ...cast, sequence: (current[classId]?.sequence ?? 0) + 1 },
     })), source.classId === "witch" ? invocationBonuses.curiosity : 0);
   };
@@ -3018,6 +3019,7 @@ export default function Home() {
     { title: "Life spirit", progression: lifeSpirit, channelKey: lifeChannelUsedId, quickKey: quickHealingUsedId },
     { title: "Spirit Guide Life spirit", progression: guideLifeSpirit, channelKey: guideLifeChannelUsedId },
   ];
+  const witchHexIntelligence = combat.abilityModifiers.intelligence + fierceIntelligence / 2;
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
     const effectiveRanks = effectiveSkillRanks[skill.name] ?? 0;
@@ -3560,6 +3562,7 @@ export default function Home() {
       ? (characterClass.spellcasting.ability as keyof typeof abilities)
       : null;
   const castingAbilityScore = castingAbility ? abilities[castingAbility] : 10;
+  const castingSaveDcScore = castingAbilityScore + (characterClass.spellcastingAbilityScoreBonus ?? 0);
   const isSpontaneous =
     characterClass.spellcasting?.castingType === "spontaneous";
   const preparedCasting = useMemo(
@@ -3834,7 +3837,7 @@ export default function Home() {
     ? Object.fromEntries(
         Array.from({ length: Math.max(maximumSpellLevel, ...selectedOptionSpellChoices.filter((option) => option.classIds.includes(characterClass.id)).map((option) => option.spellLevel ?? 0)) + 1 }, (_, spellLevel) => [
           spellLevel,
-          spellSaveDC(castingAbilityScore, spellLevel) + activeEffects.filter((effect) => effect.target === "spellSaveDc").reduce((total, effect) => total + effect.bonus, 0),
+          spellSaveDC(castingSaveDcScore, spellLevel) + activeEffects.filter((effect) => effect.target === "spellSaveDc").reduce((total, effect) => total + effect.bonus, 0),
         ]),
       )
     : {};
@@ -3883,6 +3886,7 @@ export default function Home() {
   const secondaryCastingAbilityScore = secondaryCastingAbility
     ? abilities[secondaryCastingAbility]
     : 10;
+  const secondaryCastingSaveDcScore = secondaryCastingAbilityScore + (secondaryCharacterClass?.spellcastingAbilityScoreBonus ?? 0);
   const secondaryIsSpontaneous =
     secondaryCharacterClass?.spellcasting?.castingType === "spontaneous";
   const secondaryPreparedCasting = useMemo(
@@ -4147,7 +4151,7 @@ export default function Home() {
           { length: secondaryMaximumSpellLevel + 1 },
           (_, spellLevel) => [
             spellLevel,
-            spellSaveDC(secondaryCastingAbilityScore, spellLevel),
+            spellSaveDC(secondaryCastingSaveDcScore, spellLevel),
           ],
         ),
       )
@@ -4187,7 +4191,7 @@ export default function Home() {
     const capacity = preparedSourceSpellCapacity(
       selectedClassId,
       selectedClassLevel,
-      combat.abilityModifiers.intelligence,
+      selectedClassId === "witch" ? witchHexIntelligence : combat.abilityModifiers.intelligence,
       bonusSourceSpells,
     );
     if (capacity === null) return undefined;
@@ -5210,7 +5214,7 @@ export default function Home() {
     const progression = entry.spellcasting.castingType === "spontaneous"
       ? spontaneousSpellcastingProgression(entry, castingLevel, { abilityScore })
       : spellcastingProgression(entry, castingLevel, { abilityScore });
-    return Math.max(highest, Math.min(progression?.maximumSpellLevel ?? 0, abilityScore - 10));
+    return Math.max(highest, progression?.maximumSpellLevel ?? 0);
   }, 0) : 0;
   const primarySpellbook = spontaneousCasting ? (
     <SpontaneousSpellbook
@@ -5735,7 +5739,7 @@ export default function Home() {
     ? [1, 2].map((number) => naturalHexAttack(`hex-nail-${number}`, `Witch nail ${number}`, "claw", combat.abilityModifiers.strength)) : [];
   const hairAttack = activeShamanHair || activeWitchHair
     ? [naturalHexAttack("hex-prehensile-hair-attack", "Prehensile Hair", "hair",
-      activeShamanHair ? combat.abilityModifiers.wisdom : combat.abilityModifiers.intelligence, 10)] : [];
+      activeShamanHair ? combat.abilityModifiers.wisdom : witchHexIntelligence, 10)] : [];
   const naturalSymbiosis = symbiosisNaturalAttacks(meldedFamiliar ? symbiosisFamiliar ?? "" : "", witchClassLevel, selectedOptions[symbiosisAttackChoice], combatManeuverSize(combatSize).effectiveSize);
   const symbiosisKinds = meldedFamiliar && witchClassLevel >= 8 && witchClassLevel < 14 ? familiarAttackKinds(symbiosisFamiliar ?? "") : [];
   const symbiosisAttacks: EquipmentAttack[] = naturalSymbiosis.map((natural) => {
@@ -7746,7 +7750,7 @@ export default function Home() {
                 { caster: "Shaman", level: shamanClassLevel, casterLevel: spellCasterLevel("shaman", shamanCastingLevel), healing: shamanPassives.healing,
                   slumber: shamanPassives.slumber, modifier: combat.abilityModifiers.wisdom },
                 { caster: "Witch", level: witchClassLevel, casterLevel: spellCasterLevel("witch", witchClassLevel), healing: witchHexSelection.includes("hex-healing"),
-                  slumber: witchHexSelection.includes("hex-slumber"), modifier: combat.abilityModifiers.intelligence },
+                  slumber: witchHexSelection.includes("hex-slumber"), modifier: witchHexIntelligence },
               ] as const).map(({ caster, level: hexLevel, casterLevel: hexCasterLevel, healing, slumber, modifier }) =>
                 <Fragment key={caster}>
                   {healing && <HealingHex caster={caster} classLevel={hexLevel} casterLevel={hexCasterLevel}
@@ -7762,7 +7766,7 @@ export default function Home() {
                 showCast={shamanPassives.evilEye}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {(witchHexSelection.includes("hex-evil-eye") || witchHexSelection.includes("hex-cackle")) && <EvilEye caster="Witch" level={classLevelMap.witch ?? 0}
-                abilityModifier={combat.abilityModifiers.intelligence} sustainHex={witchHexSelection.includes("hex-cackle") ? "Cackle" : undefined}
+                abilityModifier={witchHexIntelligence} sustainHex={witchHexSelection.includes("hex-cackle") ? "Cackle" : undefined}
                 showCast={witchHexSelection.includes("hex-evil-eye")}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {(normalShamanHexIds.has("shaman-hex-silkstring-snare") || activeRitualHexId === "shaman-hex-silkstring-snare") &&
@@ -7805,12 +7809,12 @@ export default function Home() {
                 abilityModifier={combat.abilityModifiers.wisdom} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-charm") && <CharmHex caster="Witch" level={classLevelMap.witch ?? 0}
-                abilityModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                abilityModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {([
                 { caster: "Shaman", level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom, hexes: [...normalShamanHexIds, activeRitualHexId] },
                 { caster: "Oracle", level: oracleClassLevel, modifier: combat.abilityModifiers.charisma, hexes: [guideHex] },
-                { caster: "Witch", level: witchClassLevel, modifier: combat.abilityModifiers.intelligence, hexes: mountainWitchHexes ? witchHexSelection : [] },
+                { caster: "Witch", level: witchClassLevel, modifier: witchHexIntelligence, hexes: mountainWitchHexes ? witchHexSelection : [] },
               ] as const).map(({ caster, level: hexLevel, modifier, hexes }) => hexLevel > 0 &&
                 <StoneSpiritHexes key={caster} caster={caster} level={hexLevel} abilityModifier={modifier} hexes={hexes}
                   effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
@@ -7922,7 +7926,7 @@ export default function Home() {
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onTrim={addActiveEffect} />}
               {([
                 { caster: "Shaman", available: shamanHair, effect: activeShamanHair, other: activeWitchHair, level: shamanClassLevel, strength: combatAbilities.wisdom },
-                { caster: "Witch", available: witchHair, effect: activeWitchHair, other: activeShamanHair, level: witchClassLevel, strength: combatAbilities.intelligence },
+                { caster: "Witch", available: witchHair, effect: activeWitchHair, other: activeShamanHair, level: witchClassLevel, strength: combatAbilities.intelligence + fierceIntelligence },
               ] as const).map(({ caster, available, effect, other, level: hexLevel, strength }) => available &&
                 <PrehensileHairHex key={caster} caster={caster} level={hexLevel} strength={strength}
                   used={recordedDailyUses(selectedOptions[prehensileHairMinutesId(caster)])} effect={effect}
@@ -7941,13 +7945,13 @@ export default function Home() {
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {([
                 { caster: "Shaman", available: normalShamanHexIds.has("hex-no-place-like-home"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
-                { caster: "Witch", available: witchHexSelection.includes("hex-no-place-like-home"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+                { caster: "Witch", available: witchHexSelection.includes("hex-no-place-like-home"), level: witchClassLevel, modifier: witchHexIntelligence },
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <NoPlaceLikeHomeHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {([
                 { caster: "Shaman", available: normalShamanHexIds.has("hex-summers-heat"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
-                { caster: "Witch", available: witchHexSelection.includes("hex-summers-heat"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+                { caster: "Witch", available: witchHexSelection.includes("hex-summers-heat"), level: witchClassLevel, modifier: witchHexIntelligence },
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => available && <SummersHeatHex key={caster}
                 caster={caster} level={hexLevel} abilityModifier={modifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
@@ -7983,7 +7987,7 @@ export default function Home() {
                 onAddEffect={addActiveEffect} onHealSelf={restoreSelfHitPoints} />}
               {([
                 { caster: "Shaman", available: normalShamanHexIds.has("hex-disguise"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
-                { caster: "Witch", available: witchHexSelection.includes("hex-disguise"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+                { caster: "Witch", available: witchHexSelection.includes("hex-disguise"), level: witchClassLevel, modifier: witchHexIntelligence },
               ] as const).map(({ caster, available, level: hexLevel, modifier }) => {
                 const effect = activeEffects.find(({ id }) => id === disguiseEffectId(caster));
                 return (available || effect) && <DisguiseHex key={caster} caster={caster} level={hexLevel} abilityModifier={modifier}
@@ -7997,38 +8001,38 @@ export default function Home() {
               })}
               {([
                 { caster: "Shaman", available: normalShamanHexIds.has("hex-blight"), level: shamanClassLevel, modifier: combat.abilityModifiers.wisdom },
-                { caster: "Witch", available: witchHexSelection.includes("hex-blight"), level: witchClassLevel, modifier: combat.abilityModifiers.intelligence },
+                { caster: "Witch", available: witchHexSelection.includes("hex-blight"), level: witchClassLevel, modifier: witchHexIntelligence },
               ] as const).map(({ caster, available, level: hexLevel, modifier }) =>
                 (available || activeBlight(activeEffects, caster)) && <BlightHex key={caster} caster={caster} level={hexLevel}
                   abilityModifier={modifier} touchModifier={speakerTouchModifier} effects={activeEffects}
                   restriction={!available ? "Blight hex unavailable." : animistConditions.actionRestriction ?? possessionAttackRestriction}
                   longActionRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("major-hex-hoarfrost") && <HoarfrostHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-eternal-slumber") && <EternalSlumberHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-forced-reincarnation") && <ForcedReincarnationHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-dire-prophecy") && <DireProphecy level={witchClassLevel}
-                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={witchHexIntelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-curse-nonviolence") && <CurseNonviolenceHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {(["abominate", "animal-servant"] as const).map((mode) => witchHexSelection.includes(`grand-hex-${mode}`) &&
                 <HostilePolymorphHex key={mode} mode={mode} level={witchClassLevel} casterLevel={spellCasterLevel("witch", witchClassLevel)}
-                  intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                  intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                   restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />)}
               {witchHexSelection.includes("grand-hex-lay-to-rest") && <LayToRestHex level={witchClassLevel}
-                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={witchHexIntelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-death-curse") && <DeathCurseHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-death-interrupted") && <DeathInterruptedHex level={witchClassLevel}
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} familiarName={companionDescriptors.find(({ id }) => id === "witch-familiar")?.label}
@@ -8039,11 +8043,11 @@ export default function Home() {
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 longActionRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-witchs-hut") && <WitchHutHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} perception={skillEntries.find(({ name }) => name === "Perception")?.total ?? combat.abilityModifiers.wisdom}
+                intelligenceModifier={witchHexIntelligence} perception={skillEntries.find(({ name }) => name === "Perception")?.total ?? combat.abilityModifiers.wisdom}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-natural-disaster") && <NaturalDisasterHex level={witchClassLevel}
-                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                casterLevel={spellCasterLevel("witch", witchClassLevel)} intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("grand-hex-life-giver") && <LifeGiverHex casterLevel={spellCasterLevel("witch", witchClassLevel)}
                 use={activeEffects.find(({ id }) => id === lifeGiverUseId)}
@@ -8061,10 +8065,10 @@ export default function Home() {
                 casterLevel={spellCasterLevel("witch", witchClassLevel)} effect={activeEffects.find(({ id }) => id === feralSpeechId)}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-scar") && <ScarHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} touchModifier={speakerTouchModifier} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-unnerve-beasts") && <UnnerveBeastsHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {hagboundArchetype && level >= 4 && <VainGlamour level={level} charismaModifier={combat.abilityModifiers.charisma}
                 ancestries={ancestries} effect={vainGlamourEffect}
@@ -8096,27 +8100,27 @@ export default function Home() {
                   addActiveEffect(effect);
                 }} />}
               {witchHexSelection.includes("major-hex-retribution") && <RetributionHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-vision") && <WitchVisionHex level={witchClassLevel} characterName={name}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-weather-control") && <WeatherControlHex effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 ceremonyRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-nightmares") && <NightmaresHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-waxen-image") && <WaxenImageHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                 creationRestriction={animistConditions.fullRoundRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("major-hex-agony") && <AgonyHex level={witchClassLevel}
-                intelligenceModifier={combat.abilityModifiers.intelligence} effects={activeEffects}
+                intelligenceModifier={witchHexIntelligence} effects={activeEffects}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {witchHexSelection.includes("hex-misfortune") && <MisfortuneHex caster="Witch" level={classLevelMap.witch ?? 0}
-                abilityModifier={combat.abilityModifiers.intelligence}
+                abilityModifier={witchHexIntelligence}
                 effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} onEffectsChange={setActiveEffects} />}
               {([
                 { caster: "Shaman", available: shamanPassives.tongues, level: shamanClassLevel,
@@ -8229,7 +8233,7 @@ export default function Home() {
                 {hexes.includes("shaman-spirit-hex-mists-shroud") && <MistShroud caster={caster} level={hexLevel}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
                 {hexes.includes(waterSightHexId) && <WaterSight caster={caster} level={hexLevel}
-                  modifier={combat.abilityModifiers[ability]}
+                  modifier={caster === "Witch" ? witchHexIntelligence : combat.abilityModifiers[ability]}
                   effects={activeEffects} onEffectsChange={setActiveEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} />}
               </Fragment>)}
               {progression.features.some(({ id }) => id === "shaman-animist-exorcism-su-8") && <AnimistExorcism

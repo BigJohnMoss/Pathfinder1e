@@ -4,6 +4,7 @@
   "classId": "witch",
   "summary": "(Orc Only) The scarred witch doctor draws power from her ability to endure pain and suffering.",
   "replacesText": "Alters Spellcasting and Hexes; Familiar; 1st-level Hex",
+  "spellcastingAbilityScoreBonus": 2,
   "modifiedFeatureIds": [
     "witch-spellcasting-1", "witch-hex-2", "witch-hex-4", "witch-hex-6", "witch-hex-8",
     "witch-major-hex-10", "witch-major-hex-12", "witch-major-hex-14", "witch-major-hex-16",
@@ -14,7 +15,7 @@
   ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Scarshield tracks daily minutes and its enhancement to natural armor. The Witch keeps the standard hex choices from 2nd level onward. Fierce Intelligence and the Fetish Mask still use table resolution."
+    "Scarshield tracks daily minutes and its enhancement to natural armor. The Witch keeps the standard hex choices from 2nd level onward. Fierce Intelligence applies to Witch spell access, slots, spellbook capacity, save DCs, and Intelligence-based hex effects. The Fetish Mask still uses table resolution."
   ],
   "replacements": [
     {

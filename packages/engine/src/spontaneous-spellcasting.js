@@ -24,8 +24,9 @@ export function spontaneousSpellcastingProgression(characterClass, level, { abil
   const highestUnlockedLevel = Array.isArray(unlocks)
     ? Math.max(0, ...unlocks.map((unlockLevel, index) => level >= unlockLevel ? index + 1 : 0))
     : Math.max(0, ...slots.map((count, index) => count > 0 ? index + 1 : 0));
-  const maximumSpellLevel = Math.min(Math.max(0, abilityScore - 10), highestUnlockedLevel);
-  const bonusByLevel = bonusSpellsByLevel(abilityScore, slots.length);
+  const effectiveAbilityScore = abilityScore + (characterClass.spellcastingAbilityScoreBonus ?? 0);
+  const maximumSpellLevel = Math.min(Math.max(0, effectiveAbilityScore - 10), highestUnlockedLevel);
+  const bonusByLevel = bonusSpellsByLevel(effectiveAbilityScore, slots.length);
   return {
     ability: spellcasting.ability,
     castingType: "spontaneous",

@@ -891,13 +891,14 @@ export function spellcastingProgression(
   assertLevel(level);
   const spellcasting = characterClass.spellcasting;
   if (!spellcasting) return null;
+  const effectiveAbilityScore = abilityScore + (characterClass.spellcastingAbilityScoreBonus ?? 0);
   const slots = spellcasting.slotsByLevel?.[level - 1];
   const prepared = spellcasting.preparedByLevel?.[level - 1];
   if (!Array.isArray(slots) || !Array.isArray(prepared))
     throw new Error("Spellcasting progression is incomplete.");
   const unlocks = spellcasting.spellLevelUnlocks;
   const bonusByLevel = Object.fromEntries(
-    bonusSpellsPerDay(abilityScore, slots.length).map((entry) => [
+    bonusSpellsPerDay(effectiveAbilityScore, slots.length).map((entry) => [
       entry.level,
       entry.count,
     ]),
@@ -931,7 +932,7 @@ export function spellcastingProgression(
     ability: spellcasting.ability,
     castingType: spellcasting.castingType,
     maximumSpellLevel: Math.min(
-      Math.max(0, abilityScore - 10),
+      Math.max(0, effectiveAbilityScore - 10),
       Math.max(0, ...accessibleSpellLevels.map((entry) => entry.level)),
     ),
     slots: baseSlots.filter((entry) => entry.count > 0),
@@ -1879,6 +1880,7 @@ export function applyArchetype(characterClass, archetype, referenceClasses = [],
         }
       : undefined,
     spellSlotAdjustmentPerLevel: archetype.spellSlotAdjustmentPerLevel,
+    spellcastingAbilityScoreBonus: archetype.spellcastingAbilityScoreBonus ?? characterClass.spellcastingAbilityScoreBonus,
     spellSlotAdjustmentMinimumSpellLevel: archetype.spellSlotAdjustmentMinimumSpellLevel,
     recentSpellLevelsKnownCount: archetype.recentSpellLevelsKnownCount,
     recentSpellLevelsKnownDivisor: archetype.recentSpellLevelsKnownDivisor,
@@ -2415,6 +2417,7 @@ export function archetypeAutomationSummary(archetype, feats = [], spells = []) {
   const inferredSpellcastingAbility = inferredArchetypeSpellcastingAbilityDetails(archetype);
   const spellcastingAbility = archetype.spellcastingAbility ?? inferredSpellcastingAbility?.ability;
   if (spellcastingAbility) automated.push(`Spellcasting ability: ${spellcastingAbility[0].toUpperCase()}${spellcastingAbility.slice(1)}`);
+  if (archetype.spellcastingAbilityScoreBonus) automated.push(`+${archetype.spellcastingAbilityScoreBonus} to effective spellcasting ability score`);
   const spellcastingProgressionClassId = archetype.spellcastingProgressionClassId ?? inferredSpellcastingAbility?.progressionClassId;
   if (spellcastingProgressionClassId) automated.push(`Spellcasting progression: ${spellcastingProgressionClassId}`);
   const spellListClassId = archetype.spellListClassId ?? inferredSpellcastingAbility?.spellListClassId;

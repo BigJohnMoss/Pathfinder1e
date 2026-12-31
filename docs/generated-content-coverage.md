@@ -39,7 +39,7 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 |---|---:|
 | Resources and limited uses | 148 |
 | Companions and effective levels | 43 |
-| Spell lists, slots, and casting | 63 |
+| Spell lists, slots, and casting | 64 |
 | Class skills and skill-rank progressions | 71 |
 | Combat statistics and proficiencies | 140 |
 | Deterministic Take 10 and Take 20 skill checks | 17 |
