@@ -11,7 +11,8 @@ const classProfiles: Record<string, readonly string[]> = classWeaponProficiencie
 const racialWeaponProficiencies: Record<string, readonly string[]> = {
   "dwarf-weapon-familiarity": ["battleaxe", "warhammer"],
   "elf-weapon-familiarity": ["longbow", "longsword", "rapier", "shortbow"],
-  "half-orc-weapon-familiarity": ["greataxe"],
+  "half-orc-weapon-familiarity": ["greataxe", "falchion"],
+  "orc-weapon-familiarity": ["greataxe", "falchion"],
   "halfling-weapon-familiarity": ["sling"],
   "drow-weapon-familiarity": ["rapier", "shortsword"],
   "tengu-swordtrained": ["dagger", "shortsword", "rapier", "scimitar", "longsword", "greatsword"],
@@ -129,6 +130,7 @@ export function weaponProficiencyStatus({
 }) {
   const proficient = new Set([...(racialWeaponIds ?? []), ...(additionalWeaponIds ?? [])]);
   const bludgeoningOnly = new Set<string>();
+  const orcWeaponFamiliarity = racialTraitIds.some((id) => id === "orc-weapon-familiarity" || id === "half-orc-weapon-familiarity");
   let complete = true;
 
   for (const { id: classId } of classes) {
@@ -216,6 +218,11 @@ export function weaponProficiencyStatus({
       const favoredWeaponId = favoredWeapon === "Mace" ? "light-mace" : catalogueWeaponId(favoredWeapon ?? undefined);
       if (favoredWeaponId) classWeapons.add(favoredWeaponId);
       else if (favoredWeapon === undefined && classWeapons.size < weaponItems.length) classComplete = false;
+    }
+    if (orcWeaponFamiliarity && weaponIdsByCategory.get("martial")?.every((id) => classWeapons.has(id))) {
+      for (const { id, name } of weaponItems) {
+        if (/\borc\b/i.test(name)) classWeapons.add(id);
+      }
     }
     if (!classComplete) complete = false;
     for (const id of classWeapons) proficient.add(id);

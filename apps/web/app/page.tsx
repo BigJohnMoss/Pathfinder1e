@@ -1294,6 +1294,16 @@ export default function Home() {
     const replacedIds = new Set(effectiveAlternateRacialTraits.flatMap((trait) => trait.replaces));
     return ancestry.traits.filter((trait) => !replacedIds.has(trait.id) && level >= (trait.minimumLevel ?? 1));
   }, [ancestry, effectiveAlternateRacialTraits, level]);
+  const hasOrcFerocity = effectiveRacialTraits.some(({ id }) => id === "orc-ferocity");
+  const hasLightSensitivity = effectiveRacialTraits.some(({ id }) => id === "orc-light-sensitivity" || id === "kobold-light-sensitivity");
+  const lightSensitivityDazzled = hasLightSensitivity && selectedOptions["ancestry-bright-light"] === "yes";
+  const dazzledAttackPenalty = Math.min(shadowboundAttackPenalty, lightSensitivityDazzled ? -1 : 0);
+  const dayrunnerAttackPenalty = effectiveAlternateRacialTraits.some(({ id }) => id === "orc-dayrunner") ? -2 : 0;
+  const lightSensitivityCheck = lightSensitivityDazzled ? [{
+    label: "Light Sensitivity (Perception)", condition: "Sight-based Perception in bright sunlight or Daylight",
+    bonus: -1, source: ancestry.name,
+    selfCheck: { id: "ancestry-light-sensitivity", skill: "Perception", label: "Sight-based Perception (Light Sensitivity)" },
+  }] : [];
   const racialBaseSpeed = effectiveAlternateRacialTraits.find((trait) => trait.baseSpeed !== undefined)?.baseSpeed ?? ancestry.speed;
   const racialWeaponGrants = useMemo(() => (ancestry.alternateTraits ?? []).flatMap((trait) => {
     if (!trait.weaponProficiencyChoice || !selectedAlternateRacialTraitIds.includes(trait.id)) return [];
@@ -1435,6 +1445,7 @@ export default function Home() {
     - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
   const hitPointAdjustment = invocationHitPointBonus - spiritHpPenalty;
   const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
+  const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -1479,13 +1490,14 @@ export default function Home() {
   const animistConditions = useMemo(() => {
     const otherConditions = empathicConditions(activeEffects);
     if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
+    if (ferocityStaggered) otherConditions.push("Staggered");
     const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, level, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, level, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -1495,6 +1507,8 @@ export default function Home() {
     dexterity: animistConditions.paralyzed ? 1 : Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
     constitution: abilities.constitution + formConstitution,
   }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty, dimensionalCommuneBacklash]);
+  const ferocityDeath = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= -combatAbilities.constitution;
+  const ferocityDeathRestriction = ferocityDeath ? "You are at or past the normal death threshold." : undefined;
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp === null ? combat.averageHitPoints : current.hp + hitPointAdjustment;
@@ -2374,7 +2388,8 @@ export default function Home() {
       averageHitPoints: Math.max(0, baseCombat.averageHitPoints + selectedFeatBonuses.hitPoints + favoredClassHitPoints - spiritHpPenalty),
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
-        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty,
+        selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty
+        + animistConditions.checkPenalty - Number(lightSensitivityDazzled),
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
         - (animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
@@ -2403,6 +2418,7 @@ export default function Home() {
     monkArmorBonus,
     kiDodgeBonus,
     hasteDodgeBonus,
+    lightSensitivityDazzled,
     grappleAttackPenalty,
     deniedDexterityToAc,
     penalizedWhilePinned,
@@ -5131,6 +5147,7 @@ export default function Home() {
     if (spiritWalkActive) return () => "Spirit Walk allows only movement until it ends.";
     if (possessionBody === "vessel") return () => "Your spirit is in the vessel and cannot cast from your body.";
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
+    if (ferocityDeathRestriction) return () => ferocityDeathRestriction;
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
     const beastRestriction = beastShape && !maneuverFeatIds.has("natural-spell");
@@ -5694,9 +5711,10 @@ export default function Home() {
       - combatManeuverAbilityModifier(combat.abilityModifiers, combatSize, maneuverFeatIds.has("agile-maneuvers"))),
   } : undefined;
   const rangedTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.dexterity + combatSizeModifier(combatSize)
-    + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + shadowboundAttackPenalty;
+    + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty
+    + animistConditions.checkPenalty + dazzledAttackPenalty + dayrunnerAttackPenalty;
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + shadowboundAttackPenalty;
+    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + dazzledAttackPenalty;
   const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
@@ -5848,7 +5866,7 @@ export default function Home() {
     };
   }) : []), ...plantAttacks];
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
-    || shadowboundAttackPenalty || invocationBonuses.revelation || invocationBonuses.reckoning
+    || dazzledAttackPenalty || dayrunnerAttackPenalty || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
@@ -5857,7 +5875,8 @@ export default function Home() {
           || (reckoningTier >= 3 && parseCriticalThreatRange(attack.critical).minimum === 20);
         const existingInsight = attack.insightAttackBonus ?? 0;
         const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + shadowboundAttackPenalty + insightAttackBonus - existingInsight,
+        const rangedPenalty = attack.range === undefined ? 0 : dayrunnerAttackPenalty;
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + dazzledAttackPenalty + rangedPenalty + insightAttackBonus - existingInsight,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty,
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
@@ -7287,6 +7306,7 @@ export default function Home() {
                 conditionalModifiers={[
                   ...(selectedTraitBonuses.conditionalModifiers ?? []),
                   ...ancestryConditionalSkills,
+                  ...lightSensitivityCheck,
                   ...shamanConditionalSkills,
                   ...ancestryConditionalSaves,
                   ...selectedArchetypeConditionalModifiers.filter((modifier) =>
@@ -7312,6 +7332,12 @@ export default function Home() {
                 <input type="checkbox" checked={immobilizedOrHelpless} onChange={(event) => setImmobilizedOrHelpless(event.target.checked)} />
                 Suspend class defense bonuses while immobilized or helpless
               </label>}
+              {hasLightSensitivity && <label className="attack-damage-toggle">
+                <input type="checkbox" checked={lightSensitivityDazzled}
+                  onChange={(event) => setSelectedOptions((options) => ({ ...options, "ancestry-bright-light": event.target.checked ? "yes" : "" }))} />
+                In bright sunlight or a Daylight spell
+              </label>}
+              {lightSensitivityDazzled && <p className="hint" role="status">Dazzled by Light Sensitivity.</p>}
               <ActivePlayPanel
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
@@ -7320,6 +7346,7 @@ export default function Home() {
                   modifier: combat.abilityModifiers.constitution,
                   stable: stabilizedBelowZero,
                   diehard: maneuverFeatIds.has("diehard"),
+                  ferocity: hasOrcFerocity,
                   onRecordStable: () => setHitPointState((current) => current.hp !== null
                     && current.hp + hitPointAdjustment < 0 && current.hp + hitPointAdjustment > -combatAbilities.constitution
                     ? { ...current, stable: true } : current),
@@ -7334,8 +7361,8 @@ export default function Home() {
                   })),
                 } : undefined}
                 nonlethalDamage={nonlethalDamage}
-                conditionActionRestriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
-                conditionFullRoundRestriction={animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
+                conditionActionRestriction={ferocityDeathRestriction ?? animistConditions.actionRestriction ?? possessionAttackRestriction}
+                conditionFullRoundRestriction={ferocityDeathRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 planarForm={planarTravel ? (etherealTravel ? "Ethereal" : "Astral") : undefined}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
                 dazzlingDisplaySize={shamanPassives.intimidatingDisplay ? combatManeuverSize(combatSize).effectiveSize : undefined}
@@ -7637,7 +7664,7 @@ export default function Home() {
                   speedRestricted: landSpeed.slowedByEquipment || landSpeed.speed <= 0,
                 }}
                 effects={activeEffects}
-                conditionalSkillModifiers={[...ancestryConditionalSkills, ...shamanConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
+                conditionalSkillModifiers={[...ancestryConditionalSkills, ...lightSensitivityCheck, ...shamanConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
                 regenerationSuppression={regenerationSuppression}
                 onRegenerationSuppressionChange={setRegenerationSuppression}
                 recurringHealing={selectedArchetypeDefenses.filter((defense) => defense.kind === "fastHealing" || defense.kind === "regeneration").map((defense, index) => ({
