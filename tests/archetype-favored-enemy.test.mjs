@@ -3,10 +3,34 @@ import assert from "node:assert/strict";
 import archetypes from "../generated/pf1e-archetypes.mjs";
 import feats from "../generated/pf1e-feats.mjs";
 import data from "../generated/pf1e-data.mjs";
-import { applyArchetype, archetypeAutomationSummary, inferArchetypeFavoredEnemyChoices } from "../packages/engine/src/index.js";
+import { apgClassResourceMaximums, applyArchetype, applyArchetypeResourceAdjustments, archetypeAutomationSummary, inferArchetypeFavoredEnemyChoices, normalizeClassResourcesByClass } from "../packages/engine/src/index.js";
 
 const archetype = (id) => archetypes.find((item) => item.id === id);
 const choices = (id) => inferArchetypeFavoredEnemyChoices(archetype(id));
+
+test("Hateful Rager changes Rage growth and keeps its other Barbarian features", () => {
+  const hatefulRager = archetype("barbarian-hateful-rager");
+  const barbarian = data.classes.find(({ id }) => id === "barbarian");
+  const features = new Set(applyArchetype(barbarian, hatefulRager).features.map(({ id }) => id));
+  for (const id of ["rage-1", "uncanny-dodge-2", "trap-sense-3", "greater-rage-11", "tireless-rage-17", "mighty-rage-20"]) {
+    assert.ok(features.has(id), id);
+  }
+  assert.ok(!features.has("improved-uncanny-dodge-5"));
+  for (let level = 2; level <= 20; level += 2) {
+    assert.equal(features.has(`rage-power-${level}`), ![2, 8, 14, 20].includes(level));
+  }
+  const barbarianRage = { constitution: -1, extraRounds: 2 };
+  const combatModifiers = { constitution: 6 };
+  const capacity = (level) => applyArchetypeResourceAdjustments(
+    apgClassResourceMaximums("barbarian", level, combatModifiers), [hatefulRager], level, combatModifiers, { barbarianRage },
+  ).rageRounds;
+  assert.equal(capacity(1), 5);
+  assert.equal(capacity(8), 12);
+  assert.equal(capacity(20), 24);
+  assert.deepEqual(normalizeClassResourcesByClass({ barbarian: { rageRounds: 13 } },
+    [{ classId: "barbarian", level: 8 }], combatModifiers, { barbarian: [hatefulRager] }, { barbarian: { barbarianRage } }),
+  { barbarian: { rageRounds: 12 } });
+});
 
 test("favored-enemy archetypes expose exact selection schedules", () => {
   assert.deepEqual(choices("barbarian-hateful-rager").map(({ feature }) => feature.level), [2, 8, 14, 20]);
