@@ -7,7 +7,7 @@ export type AvailableRacialSpellLikeAbility = RacialSpellLikeAbility & {
 };
 
 export function normalizeRacialSpellLikeUses(value: unknown, ancestryId: unknown): Record<string, number>;
-export function racialSpellLikeAbilities(traits: CharacterAncestry["traits"], context: {
+export function racialSpellLikeAbilities(traits: Array<Pick<CharacterAncestry["traits"][number], "minimumLevel" | "spellLikeAbilities">>, context: {
   level: number;
   charisma: number;
   featIds?: string[];

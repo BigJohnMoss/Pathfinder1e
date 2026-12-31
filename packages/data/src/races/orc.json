@@ -19,7 +19,32 @@
     { "id": "orc-weapon-familiarity", "name": "Weapon Familiarity", "summary": "Gain greataxe and falchion proficiency and treat weapons with Orc in their names as martial." }
   ],
   "alternateTraits": [
-    { "id": "orc-dayrunner", "name": "Dayrunner", "summary": "Take a −2 penalty on ranged attack rolls in any light.", "replaces": ["orc-light-sensitivity"] }
+    { "id": "orc-dayrunner", "name": "Dayrunner", "summary": "Take a −2 penalty on ranged attack rolls in any light.", "replaces": ["orc-light-sensitivity"] },
+    {
+      "id": "orc-feral", "name": "Feral",
+      "summary": "Gain Survival as a class skill and +1 on melee weapon attack and damage rolls below 0 HP. Lose your automatic languages.",
+      "replaces": ["orc-weapon-familiarity"], "automaticLanguages": [], "classSkills": ["Survival"]
+    },
+    {
+      "id": "orc-reckless-climber", "name": "Reckless Climber",
+      "summary": "Gain +4 on Climb checks without rope and Acrobatics checks to balance.",
+      "replaces": ["orc-ferocity"],
+      "source": { "title": "Inner Sea Races", "page": 216, "url": "https://www.aonprd.com/RacesDisplay.aspx?ItemName=Orc" },
+      "conditionalSkillBonuses": [
+        { "skill": "Climb", "bonus": 4, "condition": "Climb without rope" },
+        { "skill": "Acrobatics", "bonus": 4, "condition": "Maintain balance" }
+      ]
+    },
+    {
+      "id": "orc-smeller", "name": "Smeller",
+      "summary": "Gain scent at half its usual range.",
+      "replaces": ["orc-ferocity", "orc-weapon-familiarity"], "sense": { "kind": "scent", "range": 15 }
+    },
+    {
+      "id": "orc-squalid", "name": "Squalid",
+      "summary": "Gain +2 on saves against disease, nausea, and the sickened condition.",
+      "replaces": ["orc-ferocity"], "conditionalSaveBonus": { "bonus": 2, "condition": "against disease, nausea, or sickness" }
+    }
   ],
   "source": {
     "title": "Advanced Race Guide",
