@@ -219,6 +219,7 @@ import { tenetOfLifeEffectId } from "./softstrike-controls";
 import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
+import { MutagenDuration } from "./mutagen-duration";
 import {
   alternateFavoredClassRewards,
   alternateRewardValue,
@@ -4353,6 +4354,10 @@ export default function Home() {
     (archetype) => archetype.classId === "bard" && archetype.removesBardicPerformance,
   );
   const druidClassLevel = classLevelMap.druid ?? 0;
+  const mutagenDurationMinutes = progression.features.some(({ id }) => id === "alchemist-mutagen-1")
+    ? (classLevelMap.alchemist ?? 0) * (progression.features.some(({ id }) => id === "alchemist-persistent-mutagen-14") ? 60 : 10)
+      + (ancestryId === "orc" && classId === "alchemist" ? 10 * (favoredClassAlternateBonuses["orc-alchemist-mutagen-duration"] ?? 0) : 0)
+    : 0;
   const summonerClassLevel = classLevelMap.summoner ?? 0;
   const eidolonBaseFormId =
     Object.entries(selectedOptions).find(([featureId]) =>
@@ -7410,6 +7415,8 @@ export default function Home() {
                 In bright sunlight or a Daylight spell
               </label>}
               {lightSensitivityDazzled && <p className="hint" role="status">Dazzled by Light Sensitivity.</p>}
+              {mutagenDurationMinutes > 0 && <MutagenDuration durationMinutes={mutagenDurationMinutes}
+                effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
