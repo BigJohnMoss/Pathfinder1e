@@ -3,6 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { apgClassResourceMaximums, applyArchetypeResourceAdjustments, inferArchetypeResourceAdjustments, normalizeCharacterDraft, normalizeClassResourcesByClass } from "../packages/engine/src/index.js";
 
+test("Barbarian rage uses permanent Constitution and accounts for additional rounds when loading", () => {
+  assert.deepEqual(apgClassResourceMaximums("barbarian", 1, { constitution: -1 }), { rageRounds: 3 });
+  const classes = [{ classId: "barbarian", level: 2 }];
+  const context = { barbarian: { barbarianRage: { constitution: 0, extraRounds: 2 } } };
+  const spent = { barbarian: { rageRounds: 8 } };
+  assert.deepEqual(normalizeClassResourcesByClass(spent, classes, { constitution: 4 }, {}, context), spent);
+  const replacedRage = [{ replacements: [{ featureIds: ["rage-1"] }] }];
+  assert.deepEqual(applyArchetypeResourceAdjustments({ rageRounds: 6 }, replacedRage, 2), {});
+});
+
 test("APG class resources follow their level and ability limits", () => {
   assert.deepEqual(apgClassResourceMaximums("alchemist", 1, { intelligence: 4 }), { bombs: 5 });
   assert.deepEqual(apgClassResourceMaximums("cavalier", 20), { challenges: 7, tactician: 3 });

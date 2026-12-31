@@ -1,0 +1,33 @@
+import { expect, test } from "@playwright/test";
+
+test("Orc Barbarian favored rounds increase the Rage pool and persist through a draft reload", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("barbarian");
+  await combo("Ancestry").selectOption("orc");
+  await page.getByLabel("Constitution base score", { exact: true }).fill("10");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("2");
+  await page.getByLabel("Rage favored class allocation", { exact: true }).fill("2");
+  await tab("Features");
+  const remaining = page.getByLabel("Barbarian Rage remaining", { exact: true });
+  await expect(remaining).toHaveText("8/8 round remaining");
+  await tab("Actions");
+  await page.getByLabel("Effect name", { exact: true }).fill("Temporary Constitution");
+  await combo("Affects").selectOption("constitution");
+  await page.locator(".effect-form").filter({ has: button("Add effect") }).getByLabel("Modifier", { exact: true }).fill("4");
+  await button("Add effect").click();
+  await tab("Features");
+  await expect(remaining).toHaveText("8/8 round remaining");
+  const spend = page.locator(".daily-resource").filter({ has: remaining }).getByRole("button", { name: "Spend 1 round", exact: true });
+  for (let round = 0; round < 7; round++) await spend.click();
+  await expect(remaining).toHaveText("1/8 round remaining");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Features");
+  await expect(remaining).toHaveText("1/8 round remaining");
+  await button("Refresh barbarian rage").click();
+  await expect(remaining).toHaveText("8/8 round remaining");
+});

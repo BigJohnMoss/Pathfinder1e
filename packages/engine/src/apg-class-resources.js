@@ -2,6 +2,8 @@ import { resolvedArchetypeResourceAdjustments } from "./archetype-resources.js";
 
 const boundedLevel = (level) => Math.max(1, Math.min(20, Math.trunc(Number(level) || 1)));
 const nonNegativeModifier = (modifier) => Math.max(0, Math.trunc(Number(modifier) || 0));
+const barbarianRageRounds = (level, constitution, extra = 0) =>
+  Math.max(0, 4 + Math.trunc(Number(constitution) || 0) + 2 * (level - 1) + nonNegativeModifier(extra));
 
 export function apgClassResourceMaximums(classId, level, abilityModifiers = {}) {
   const classLevel = boundedLevel(level);
@@ -10,6 +12,8 @@ export function apgClassResourceMaximums(classId, level, abilityModifiers = {}) 
       return { consumeSpells: Math.max(1, nonNegativeModifier(abilityModifiers.charisma)) };
     case "alchemist":
       return { bombs: Math.max(1, classLevel + nonNegativeModifier(abilityModifiers.intelligence)) };
+    case "barbarian":
+      return { rageRounds: barbarianRageRounds(classLevel, abilityModifiers.constitution) };
     case "cavalier":
       return {
         challenges: Math.min(7, 1 + Math.floor((classLevel - 1) / 3)),
@@ -79,6 +83,15 @@ export function apgClassResourceMaximums(classId, level, abilityModifiers = {}) 
 
 export function applyArchetypeResourceAdjustments(maximums, archetypes, level, abilityModifiers = {}, context = {}) {
   const classLevel = boundedLevel(level);
+  const startingMaximums = { ...maximums };
+  if ("rageRounds" in startingMaximums) {
+    const replacesRage = (archetypes ?? []).some((archetype) =>
+      archetype.replacements?.some(({ featureIds, progressionKeys }) =>
+        featureIds?.includes("rage-1") || progressionKeys?.includes("rage")));
+    if (replacesRage) delete startingMaximums.rageRounds;
+    else if (context.barbarianRage) startingMaximums.rageRounds = barbarianRageRounds(classLevel,
+      context.barbarianRage.constitution, context.barbarianRage.extraRounds);
+  }
   return (archetypes ?? []).flatMap(resolvedArchetypeResourceAdjustments).reduce((current, adjustment) => {
     if (!adjustment?.resourceId || classLevel < (adjustment.minimumLevel ?? 1) || (adjustment.requiredOptionId && !context.selectedOptionIds?.includes(adjustment.requiredOptionId))) return current;
     const effectiveClassLevel = adjustment.effectiveLevelClassIds?.length
@@ -108,7 +121,7 @@ export function applyArchetypeResourceAdjustments(maximums, archetypes, level, a
       ...current,
       [adjustment.resourceId]: adjustment.operation === "add" ? previous + calculated : calculated,
     };
-  }, { ...maximums });
+  }, startingMaximums);
 }
 
 export function normalizeClassResourceUses(uses, maximums) {
