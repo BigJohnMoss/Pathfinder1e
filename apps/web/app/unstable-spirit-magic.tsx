@@ -29,9 +29,10 @@ function readPending(value?: string): PendingSpell | undefined {
 
 import type { CrashingWavesCasting } from "./waves-crashing";
 import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
+import { trackedRaptureTarget, type RaptureCasting } from "./witch-rapture";
 
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, castingEnhancement, onDivinationCast,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, castingEnhancement, rapture, onDivinationCast,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -47,6 +48,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   conduitSurge?: ConduitSpellcasting;
   crashingWaves?: CrashingWavesCasting;
   castingEnhancement?: SpellCastingEnhancement;
+  rapture?: RaptureCasting;
   onDivinationCast?: (spell: CharacterSpell, level: number) => void;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
@@ -86,9 +88,10 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
       return;
     }
     const haste = includeSelf ? hasteSelfCastEffect(spell, resolvedCasterLevel) : undefined;
-    if (haste) onAddEffect(haste);
+    if (haste) onAddEffect(rapture?.extend(haste) ?? haste);
     crashingWaves?.onCast(spell, resolvedCasterLevel);
     castingEnhancement?.onCast(spell, true, saveDc);
+    rapture?.record(spell, resolvedCasterLevel, trackedRaptureTarget(spell, includeSelf));
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, resolvedLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };

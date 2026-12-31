@@ -31,6 +31,7 @@ import type { DimensionalTravel } from "./dimensional-waypoints";
 
 import type { CrashingWavesCasting } from "./waves-crashing";
 import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
+import { trackedRaptureTarget, type RaptureCasting } from "./witch-rapture";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -128,6 +129,7 @@ export function Spellbook({
   onDimensionalTravel,
   crashingWaves,
   castingEnhancement,
+  rapture,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -200,6 +202,7 @@ export function Spellbook({
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
   castingEnhancement?: SpellCastingEnhancement;
+  rapture?: RaptureCasting;
   familiarDivination?: boolean;
   onDivinationCast?: (spell: Spell, level: number) => void;
   frozenCaress?: FrozenCaressCasting;
@@ -381,7 +384,8 @@ export function Spellbook({
   };
   const castSaveDc = (spell: Spell, level: number) => (spellDcs[level] ?? 10) + (spellArchetypeBonuses[spell.id]?.saveDc ?? 0)
     + (onDemandSpellCosts[spell.id]?.saveDcBonus ?? 0) + (castingEnhancement?.saveDcBonus?.(spell) ?? 0);
-  const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false) => {
+  const resolveSpellCasting = (spell: Spell, level: number, extraCasterLevel = 0, unmodified = false,
+    raptureTarget?: Parameters<RaptureCasting["record"]>[2]) => {
     deafenedFailure.clear();
     const augmented = dimensionalAugmentation && augmentationReady && !unmodified;
     if (augmented) {
@@ -402,6 +406,7 @@ export function Spellbook({
         const resolvedCasterLevel = unmodified ? casterLevel ?? 0 : effectiveCasterLevel(spell, extraCasterLevel);
         onDimensionalTravel?.(spell, resolvedCasterLevel);
         if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
+        rapture?.record(spell, resolvedCasterLevel, raptureTarget, unmodified ? undefined : derivedDuration(spell));
         if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
       }
       if (!unmodified) castingEnhancement?.onCast(spell, succeeds, castSaveDc(spell, level));
@@ -434,7 +439,7 @@ export function Spellbook({
     if (!shareRules || !reservoir || !shareTarget.trim() || !canAttemptCast(spell)) return;
     onReservoirChange(reservoir.current - shareRules.reservoirCost);
     const jinxBonus = usePreparedSpellSlot(spell, level);
-    if (!resolveSpellCasting(spell, level, jinxBonus)) return;
+    if (!resolveSpellCasting(spell, level, jinxBonus, false, "others")) return;
     setShareResult(
       `Shared ${spell.name} with ${shareTarget.trim()} ${shareRules.range === "touch" ? "by touch" : `within ${shareRules.range}`}.`,
     );
@@ -452,7 +457,7 @@ export function Spellbook({
     onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel(spell, extraCasterLevel));
   const addResistEnergyEffect = (spell: Spell, energy: EnergyType, extraCasterLevel: number) => {
     const effect = resistEnergySelfEffect(energy, effectiveCasterLevel(spell, extraCasterLevel), Boolean(derivedDuration(spell)));
-    if (effect) onAddEffect?.(effect);
+    if (effect) onAddEffect?.(rapture?.extend(effect) ?? effect);
   };
   const deathReleaseBlockReason = (spell: Spell, level: number) => !deathReleaseActive ? undefined
     : deathReleaseBlocks(spell) ? "Death's Release cannot deliver touch or ranged-touch spells."
@@ -482,10 +487,10 @@ export function Spellbook({
   const castPreparedSpell = (spell: Spell, level: number, includeSelf = false, selfEnergy?: EnergyType) => {
     if (!canAttemptCast(spell) || !spendDeathRelease(spell, level)) return;
     const extraCasterLevel = spendCasterLevelBoost(spell, "quick", true) + usePreparedSpellSlot(spell, level);
-    if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+    if (!resolveSpellCasting(spell, level, extraCasterLevel, false, trackedRaptureTarget(spell, includeSelf || Boolean(selfEnergy)))) return;
     recordImprovedDivination(spell, extraCasterLevel);
     const effect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
-    if (effect) onAddEffect?.(effect);
+    if (effect) onAddEffect?.(rapture?.extend(effect) ?? effect);
     if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
   };
   const touchSpellCastButtons = (spell: Spell, level: number, canCast: boolean) => touchSpellCasting?.deliveries.map((delivery) => {
@@ -1150,10 +1155,10 @@ export function Spellbook({
                     else if (prepared === 0 && onDemandCost?.resourceId && reservoir)
                       onReservoirChange(reservoir.current - onDemandCost.cost);
                     if (prepared === 0 && consumesSpellSlot) useSpellSlot(level);
-                    if (!resolveSpellCasting(spell, level, extraCasterLevel)) return;
+                    if (!resolveSpellCasting(spell, level, extraCasterLevel, false, trackedRaptureTarget(spell, includeSelf || Boolean(selfEnergy)))) return;
                     if (prepared > 0) recordImprovedDivination(spell, extraCasterLevel);
                     const selfEffect = includeSelf && selfHasteEffect(spell, extraCasterLevel);
-                    if (selfEffect) onAddEffect?.(selfEffect);
+                    if (selfEffect) onAddEffect?.(rapture?.extend(selfEffect) ?? selfEffect);
                     if (selfEnergy) addResistEnergyEffect(spell, selfEnergy, extraCasterLevel);
                     if (onDemandCost?.summonTracker && onAddEffect) {
                       const tracker = onDemandCost.summonTracker;

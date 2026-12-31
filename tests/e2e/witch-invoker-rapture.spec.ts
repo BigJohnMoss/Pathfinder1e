@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+test("Rapture only extends self-cast spells and keeps the added time after invocation ends", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const search = page.getByLabel("Search spells", { exact: true });
+  const familiarSearch = page.getByLabel("Search Familiar spellbook", { exact: true });
+  const effects = page.locator(".active-effect-list li");
+  const haste = effects.filter({ has: page.getByText("Haste", { exact: true }) });
+  const timer = effects.filter({ has: page.getByText("Rapture · See Invisibility", { exact: true }) });
+  const rapture = page.getByRole("group", { name: "Rapture", exact: true });
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-invoker");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Features");
+  await combo("Patron level 1").selectOption("patron-agility");
+  await combo("Witch's Familiar level 1").selectOption("wizard-familiar-bat");
+  await tab("Actions");
+  await combo("First patron facet").selectOption("rapture");
+  await button("Invoke patron for one minute (swift action)").click();
+  await tab("Spells");
+  await search.fill("Haste");
+  await button("Add Haste").click();
+  await button("Quick cast Haste on others only").click();
+  await tab("Actions");
+  await expect(haste).toHaveCount(0);
+  await tab("Spells");
+  await button("Quick cast Haste including self").click();
+  await expect(rapture.getByLabel("Rapture result")).toHaveText("Haste lasts 2 extra rounds on you.");
+
+  await familiarSearch.fill("Cure Light Wounds");
+  await page.getByRole("checkbox", { name: "Cure Light Wounds level 1", exact: true }).check();
+  await search.fill("Cure Light Wounds");
+  await button("Add Cure Light Wounds").click();
+  await button("Quick cast Cure Light Wounds").click();
+  await expect(button("Start extended self-spell timer")).toHaveCount(0);
+
+  await familiarSearch.fill("See Invisibility");
+  await page.getByRole("checkbox", { name: "See Invisibility level 2", exact: true }).check();
+  await search.fill("See Invisibility");
+  await button("Add See Invisibility").click();
+  await button("Quick cast See Invisibility").click();
+  await expect(rapture.getByLabel("Remaining spell rounds before Rapture")).toHaveValue("800");
+  await button("Start extended self-spell timer").click();
+  await tab("Actions");
+  await expect(haste).toContainText("10 rounds");
+  await expect(timer).toContainText("802 rounds");
+  await button("End patron invocation").click();
+  await button("Next round").click();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(haste).toContainText("9 rounds");
+  await expect(timer).toContainText("801 rounds");
+});

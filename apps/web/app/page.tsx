@@ -26,6 +26,7 @@ import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { spellCatalogueModifiers, spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { hexSaveDc, WitchHexDcBonus } from "./hex-save-dc";
+import { useRapture } from "./witch-rapture";
 import { activeShamanHexIds, deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, shamanWitchHexChoiceId, shamanWitchHexChoiceKey, shamanWitchHexOptions, spiritHexPassives, unswornAnimalBonusId, unswornBondIds, unswornBondsForPreparation, unswornMinorHexOptions, unswornMinorHexSlots, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
@@ -5135,6 +5136,8 @@ export default function Home() {
     ? frozenCaress : undefined;
   const witchSpellActionRestriction = unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
     : animistConditions.actionRestriction ?? possessionAttackRestriction;
+  const rapture = useRapture(invocationBonuses.rapture, addActiveEffect);
+  const raptureFor = (entry: CharacterClass) => spellcastingTradition(entry) === "alchemy" ? undefined : rapture.casting;
   const toxicBloodCasting = useToxicBlood({
     poison: toxicBlood ? siphonerFamiliarPoison(selectedOptions["witch-familiar-1"] ?? "", witchClassLevel, combat.abilityModifiers.intelligence, selectedOptions) : undefined,
     maximum: Math.max(0, 3 + combat.abilityModifiers.intelligence),
@@ -5207,6 +5210,7 @@ export default function Home() {
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
       castingEnhancement={castingEnhancementFor(characterClass)}
+      rapture={raptureFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
@@ -5249,6 +5253,7 @@ export default function Home() {
       onDimensionalTravel={dimensionalWaypoints.onSpell}
       crashingWaves={crashingWavesFor(characterClass.id)}
       castingEnhancement={castingEnhancementFor(characterClass)}
+      rapture={raptureFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
@@ -5307,6 +5312,7 @@ export default function Home() {
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         castingEnhancement={castingEnhancementFor(secondaryCharacterClass)}
+        rapture={raptureFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
@@ -5351,6 +5357,7 @@ export default function Home() {
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         castingEnhancement={castingEnhancementFor(secondaryCharacterClass)}
+        rapture={raptureFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
@@ -5429,6 +5436,7 @@ export default function Home() {
         onDimensionalTravel={dimensionalWaypoints.onSpell}
         crashingWaves={crashingWavesFor(extraActiveClass.id)}
         castingEnhancement={castingEnhancementFor(extraActiveClass)}
+        rapture={raptureFor(extraActiveClass)}
         onDivinationCast={recordDivination}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
@@ -8309,6 +8317,7 @@ export default function Home() {
                     ...options, [wyrmStudyId]: JSON.stringify(update(readWyrmStudy(options[wyrmStudyId]))),
                   }))} />}
                 {dimensionalWaypoints.panel}
+                {rapture.panel}
                 {soulWalkerActive && <p role="status">Soul Walker halves your spell damage to corporeal targets. Calculate damage in Actions.</p>}
                 {activeSpellClassId === "witch" && coralFluidMagic && <p aria-label="Fluid Magic status">
                   {additionalShamanSpells.some(({ id }) => id.startsWith(fluidMagicSpellPrefix)) ? "Prepare these Spirit Magic spells in ordinary Shaman slots." : "Fluid Magic requires Spirit Magic spells. This character has none available."}
@@ -8336,6 +8345,7 @@ export default function Home() {
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
                   castingEnhancement={castingEnhancementFor(spiritShaman)}
+                  rapture={raptureFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
@@ -8377,6 +8387,7 @@ export default function Home() {
                   conduitSurge={conduitCastingFor(spiritShaman)}
                   crashingWaves={crashingWavesFor("shaman")}
                   castingEnhancement={castingEnhancementFor(spiritShaman)}
+                  rapture={raptureFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   touchSpellCasting={touchSpellCastingFor("shaman")}

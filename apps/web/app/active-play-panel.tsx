@@ -2,6 +2,7 @@ import { symbiosisAttackPrefix } from "./witch-symbiosis-attacks";
 import { symbiosisFlightId } from "./witch-synergist";
 import { soulWalkerEffectId } from "./witch-soul-walker";
 import { hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
+import { isRaptureTimer } from "./witch-rapture";
 import { invokePatronActionId, isPatronInvocation } from "./witch-invoke-patron";
 import { isBreathSiphonEffect } from "./witch-flood-siphon";
 import { evilEyeArmorTargets } from "./evil-eye";
@@ -2337,7 +2338,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect) || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId || isPatronInvocation(effect))) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect) || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId || isPatronInvocation(effect) || isRaptureTimer(effect))) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
         onEffectsChange((current) => current.flatMap((effect) => {
@@ -2349,6 +2350,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           if (isSpiritPact(effect)) return advanceSpiritPact(effect, 14400);
           if (isCovenantEffect(effect)) return advanceCovenantEffect(effect, 14400);
           if (effect.blight) return [{ ...effect, blight: { ...effect.blight, days: Math.min(99999, effect.blight.days + 1) } }];
+          if (isRaptureTimer(effect)) return effect.roundsRemaining > 14400 ? [{ ...effect, roundsRemaining: effect.roundsRemaining - 14400 }] : [];
           if (!effect.daysRemaining) return [effect];
           return effect.daysRemaining > 1 ? [{ ...effect, daysRemaining: effect.daysRemaining - 1 }] : [];
         }));
