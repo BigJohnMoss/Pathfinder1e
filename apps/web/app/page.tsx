@@ -220,6 +220,7 @@ import { TwilightSageControls } from "./twilight-sage-controls";
 import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
+import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
 import {
   alternateFavoredClassRewards,
   alternateRewardValue,
@@ -3140,6 +3141,7 @@ export default function Home() {
   const choiceFeatures = selectableProgressionFeatures.filter(
     (feature) => feature.choiceRequired && feature.optionGroupId && !unswornBondIds.includes(feature.id),
   );
+  const hatefulEnemyFeatures = choiceFeatures.filter(({ id }) => id.startsWith(hatefulRagerEnemyPrefix));
   const classOptionChoices = choiceFeatures.map((feature) => {
     const featureClassId =
       "classId" in feature && typeof feature.classId === "string"
@@ -3250,9 +3252,14 @@ export default function Home() {
       : unrestrictedBaseGroup;
     const alignmentChoiceIds = feature.optionChoiceIdsByAlignment?.[alignment];
     const permittedChoiceIds = alignmentChoiceIds?.length ? alignmentChoiceIds : feature.optionChoiceIds;
-    const rawBaseGroup = alignmentRestrictedGroup && permittedChoiceIds?.length
+    const permittedGroup = alignmentRestrictedGroup && permittedChoiceIds?.length
       ? { ...alignmentRestrictedGroup, options: alignmentRestrictedGroup.options.filter((option) => permittedChoiceIds.includes(option.id)) }
       : alignmentRestrictedGroup;
+    const rawBaseGroup = permittedGroup?.id === "ranger-favored-enemies" && permittedChoiceIds?.length
+      ? { ...permittedGroup, classIds: [featureClassId], options: permittedGroup.options.map((option) => ({
+        ...option, classIds: [featureClassId],
+      })) }
+      : permittedGroup;
     const augmentationOptions = (featureCharacterClass?.optionGroupAugmentations ?? [])
       .filter((augmentation) =>
         augmentation.targetGroupId === feature.optionGroupId &&
@@ -3478,7 +3485,9 @@ export default function Home() {
               : baseOptions;
     const eligibleOptions = (options as CharacterOption[]).filter(
       (option) => (!option.spellId || !unavailableAncestrySpellIds.has(option.spellId))
-        && (feature.optionGroupId !== speakerRevelationGroupId || option.minimumLevel <= feature.level),
+        && (feature.optionGroupId !== speakerRevelationGroupId || option.minimumLevel <= feature.level)
+        && (!feature.id.startsWith(hatefulRagerEnemyPrefix) || option.id === selectedOptions[feature.id]
+          || !hatefulEnemyFeatures.some(({ id }) => id !== feature.id && selectedOptions[id] === option.id)),
     );
     const levelAwareOptions = eligibleOptions.map((option) => {
       const richOption = option;
@@ -3514,6 +3523,9 @@ export default function Home() {
       requiredOptionMessage: feature.requiredOptionMessage,
     };
   });
+  const hatefulEnemies = hatefulRagerEnemies(
+    classOptionChoices.filter(({ id }) => id.startsWith(hatefulRagerEnemyPrefix)), selectedOptions,
+  );
   const signatureSpellChoicePrefix = "arcanist-spell-specialist-signature-spells-";
   const updateClassOption = (featureId: string, optionId: string) => {
     const currentOptionId = selectedOptions[featureId] ?? "";
@@ -7418,6 +7430,7 @@ export default function Home() {
               {mutagenDurationMinutes > 0 && <MutagenDuration durationMinutes={mutagenDurationMinutes}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
+                favoredEnemies={hatefulEnemies.enemies}
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
                 stabilization={{
@@ -8801,6 +8814,7 @@ export default function Home() {
                   onAddEffect={addActiveEffect}
                 />
               )}
+              <HatefulRagerEnemies {...hatefulEnemies} onChange={updateClassOption} />
               {summonerClassLevel > 0 && (
                 <EidolonBuilder
                   level={summonerClassLevel}

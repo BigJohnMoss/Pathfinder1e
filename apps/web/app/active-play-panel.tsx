@@ -53,6 +53,7 @@ import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, 
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
+import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { dazzlingRetryPrefix, DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
@@ -125,6 +126,7 @@ type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; seq
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; fullAttackNumber?: number };
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
+  favoredEnemyBonus?: number;
   reckoning?: boolean;
   elementalExecution?: boolean;
   concealmentAllowsPrecision?: boolean;
@@ -211,7 +213,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -318,6 +320,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   onRegenerationSuppressionChange?: Dispatch<SetStateAction<CharacterDraftV1["regenerationSuppression"]>>;
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
+  favoredEnemies?: FavoredEnemy[];
   precisionDamageRules?: PrecisionDamageRule[];
   attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
@@ -458,6 +461,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [neckbreakerLarger, setNeckbreakerLarger] = useState(false);
   const [neckbreakerTarget, setNeckbreakerTarget] = useState<NeckbreakerTarget>({ ability: "Strength", score: 10, immune: false });
   const [selectedSkill, setSelectedSkill] = useState(skills[0]?.id ?? "");
+  const [favoredEnemyId, setFavoredEnemyId] = useState("");
+  const [favoredEnemySkill, setFavoredEnemySkill] = useState(false);
+  const favoredEnemyBonus = favoredEnemies.find(({ id }) => id === favoredEnemyId)?.bonus ?? 0;
+  const favoredEnemySkillEligible = favoredEnemyBonus > 0 && (
+    ["Bluff", "Perception", "Sense Motive", "Survival"].includes(selectedSkill) || selectedSkill.startsWith("Knowledge (")
+  );
   const [perceptionMode, setPerceptionMode] = useState("general");
   const selfSkillChecks = conditionalSkillModifiers.filter(({ selfCheck }) => selfCheck?.skill === selectedSkill);
   const [craftingSkillId, setCraftingSkillId] = useState(skills.find((skill) => skill.id.toLowerCase() === "spellcraft")?.id ?? skills[0]?.id ?? "");
@@ -1580,7 +1589,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0)
+    const attackModifier = attack.attack + favoredEnemyBonus + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0)
       + (ghostwalkActive && !opponentSeesGhostwalk ? 2 : 0) + useSpeakerRollBonus("attack", attack.insightAttackBonus);
     const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
     if (fortuneReady) return resolve(rollFortunateCheck(attackModifier));
@@ -1621,6 +1630,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         counterMissChance === undefined ? undefined : attack.name,
         defenseReaction ? attack.name : undefined,
         verdict,
+        favoredEnemyBonus ? `Favored enemy +${favoredEnemyBonus}` : undefined,
         flurryStrike && stunningAttempt ? stunningAttemptName(stunningAttempt) : undefined,
         flurryStrike ? palmAttempt?.name : undefined,
         fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
@@ -1685,7 +1695,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
       setPendingDamage((current) => ({ ...current, [attack.id]: [
         ...(current[attack.id] ?? []),
-        { multiplier, reckoning: attack.reckoning, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget,
+        { multiplier, favoredEnemyBonus, reckoning: attack.reckoning, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget,
           elementalExecution: executionApplies, concealmentAllowsPrecision: vision.allowsPrecision },
       ] }));
       if (attack.id === "unarmed-strike" && selectedLifeGivingTarget &&
@@ -1870,7 +1880,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (!match && fixedDamage === undefined) return;
     const appliesTrumpCard = attack.range === undefined && successfulMeleeAttackIds.includes(attack.id);
     const flurryStrike = pending[0]?.flurryStrike;
-    const modifier = attack.damageBonus + (flurryStrike?.damageAdjustment ?? 0)
+    const favoredDamage = pending.length ? pending[0].favoredEnemyBonus ?? 0 : favoredEnemyBonus;
+    const modifier = attack.damageBonus + favoredDamage + (flurryStrike?.damageAdjustment ?? 0)
       + (appliesTrumpCard ? oneShotEffects("meleeDamageRolls").reduce((total, effect) => total + effect.bonus, 0) : 0);
     const multiplier = pending[0]?.multiplier ?? 1;
     const baseDamageRolls = Array.from({ length: multiplier }, () => match
@@ -1896,6 +1907,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
+      favoredDamage ? `Favored enemy +${favoredDamage} damage` : "",
       reckoningBonus ? `Reckoning +${reckoningBonus} insight` : "",
       precision.map((rule) => rule.label).join(" + "),
       executionHit && precisionDice > 0 ? `Elemental Execution halves sneak attack damage to ${precisionDamage}` : "",
@@ -2458,6 +2470,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         {eyeTarget && <output aria-label="Effective target Armor Class">AC {targetArmorClass}</output>}
       </div>}
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={baseTargetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
+      {favoredEnemies.length > 0 && <label>Favored enemy target<select value={favoredEnemyBonus ? favoredEnemyId : ""} onChange={(event) => {
+        setFavoredEnemyId(event.currentTarget.value);
+        setFavoredEnemySkill(false);
+      }}>
+        <option value="">Other creature</option>
+        {favoredEnemies.map(({ id, name, bonus }) => <option key={id} value={id}>{name} (+{bonus})</option>)}
+      </select></label>}
       {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
         riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
@@ -2888,7 +2907,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         })}>Roll ability check</button>
       </div>}
       <div className="skill-roll">
-        <label>Skill<select aria-label="Skill to roll" value={selectedSkill} onChange={event => setSelectedSkill(event.target.value)}>{skills.map(skill => <option key={skill.id} value={skill.id}>{skill.name} ({skill.modifier >= 0 ? "+" : ""}{skill.modifier})</option>)}</select></label>
+        <label>Skill<select aria-label="Skill to roll" value={selectedSkill} onChange={(event) => {
+          setSelectedSkill(event.currentTarget.value);
+          setFavoredEnemySkill(false);
+        }}>{skills.map(skill => <option key={skill.id} value={skill.id}>{skill.name} ({skill.modifier >= 0 ? "+" : ""}{skill.modifier})</option>)}</select></label>
+        {favoredEnemySkillEligible && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={favoredEnemySkill} onChange={(event) => setFavoredEnemySkill(event.currentTarget.checked)} />
+          Skill check concerns the selected favored enemy (+{favoredEnemyBonus})
+        </label>}
         {sensoryPerception && <label>Perception context<select value={perceptionMode} onChange={(event) => setPerceptionMode(event.target.value)}>
           <option value="general">General</option>
           <option value="sight">Relies on sight</option>
@@ -2904,7 +2930,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
             return;
           }
           const opposedPenalty = sensoryPerception && perceptionMode === "opposed" ? -4 * (Number(blinded) + Number(Boolean(conditionSenses?.deafened))) : 0;
-          rollCheck({ ...skill, modifier: skill.modifier + opposedPenalty }, "skill");
+          rollCheck({ ...skill, modifier: skill.modifier + opposedPenalty
+            + (favoredEnemySkillEligible && favoredEnemySkill ? favoredEnemyBonus : 0) }, "skill");
         }}>Roll selected skill</button>
       </div>
       {blinded && acrobatics && <div className="skill-roll">
