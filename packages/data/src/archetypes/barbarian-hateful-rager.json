@@ -67,7 +67,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Retains the base Rage features and the rage powers outside levels 2, 8, 14, and 20. The tracked daily Rage pool gains one round per level after 1st, with permanent Constitution and additional Rage rounds included. Favored enemy selections use their own level schedule."
+    "Retains the base Rage features and the rage powers outside levels 2, 8, 14, and 20. The tracked daily Rage pool gains one round per level after 1st. Choose distinct favored enemies and assign each +2 increase, then select the matching creature type for weapon attacks, damage, and related skill checks."
   ],
   "requirements": [
     {
