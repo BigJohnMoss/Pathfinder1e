@@ -51,6 +51,7 @@ export const alternateFavoredClassRewards: AlternateFavoredClassReward[] = [
   { id: "half-orc-fighter-stability", ancestryId: "half-orc", classId: "fighter", label: "Stability", description: "+2 on Constitution checks to stabilize when dying." },
   { id: "half-orc-ranger-companion", ancestryId: "half-orc", classId: "ranger", label: "Companion vitality", description: "+1 hit point for an animal companion." },
   { id: "half-orc-sorcerer-fire", ancestryId: "half-orc", classId: "sorcerer", label: "Fire spell damage", description: "+1/2 damage on sorcerer fire spells.", divisor: 2 },
+  { id: "orc-alchemist-mutagen-duration", ancestryId: "orc", classId: "alchemist", label: "Mutagen duration", description: "+10 minutes to your mutagens.", increment: 10 },
   { id: "orc-barbarian-rage", ancestryId: "orc", classId: "barbarian", label: "Rage", description: "+1 round of rage per day." },
   { id: "orc-cavalier-challenge-maneuvers", ancestryId: "orc", classId: "cavalier", label: "Challenged maneuvers", description: "+1 CMB to bull rush or overrun a challenged target." },
   { id: "orc-druid-companion-damage", ancestryId: "orc", classId: "druid", label: "Companion natural damage", description: "+1/2 damage to your animal companion’s natural attacks.", divisor: 2 },
