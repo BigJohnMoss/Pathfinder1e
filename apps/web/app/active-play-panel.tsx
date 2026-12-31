@@ -55,6 +55,7 @@ import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-pan
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, HatefulRagerRage, type HatefulRageControls } from "./hateful-rager-rage";
+import { deepwaterBreathId, StrongLungs, type StrongLungsControls } from "./strong-lungs";
 import { hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
@@ -215,7 +216,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, trapSenseArmorClass, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, trapSenseArmorClass, strongLungs, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -325,6 +326,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   favoredEnemies?: FavoredEnemy[];
   hatefulRage?: HatefulRageControls;
   trapSenseArmorClass?: number;
+  strongLungs?: Omit<StrongLungsControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   precisionDamageRules?: PrecisionDamageRule[];
   attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
@@ -2238,6 +2240,14 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
+    {strongLungs && <StrongLungs {...strongLungs} round={combatRound} onCheck={(dc) => {
+      const { constitutionModifier } = strongLungs;
+      const result = rollD20Check(constitutionModifier);
+      const success = result.total >= dc;
+      recordRoll({ label: "Strong Lungs Constitution check", formula: `1d20 ${constitutionModifier < 0 ? "−" : "+"} ${Math.abs(constitutionModifier)} · DC ${dc}`,
+        rolls: result.rolls, total: result.total, verdict: success ? `Success against DC ${dc}` : `Failure against DC ${dc}. Begin resolving suffocation.` });
+      strongLungs.onCheckResult(dc, success);
+    }} />}
     {fortune && <label className="attack-damage-toggle"><input type="checkbox" checked={fortuneArmed}
       disabled={Boolean(fortune.fortuneSpent) || Boolean(concealedRewind)} onChange={(event) => setFortuneReady(event.target.checked)} />
       {fortune.fortuneSpent ? "Fortune used this round" : "Use Fortune on the next eligible roll"}</label>}
@@ -3097,7 +3107,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         onClick={() => onEffectsChange((current) => current.map((item) => item.id === effect.id ? { ...item, roundsRemaining: 1 } : item))}>
         End concentration on {effect.name}
       </button>}
-      {effect.d20Check && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
+      {effect.d20Check && effect.id !== deepwaterBreathId && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       {effect.id === spiritAnimalChargeId && <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== spiritAnimalChargeId))}>Deliver held spell</button>}
       {!effect.id.startsWith(guardianFelinePrefix) && effect.id !== hatefulRageId && <button type="button"
         aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}

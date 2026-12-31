@@ -222,6 +222,7 @@ import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
 import { endHatefulRage, hatefulRageAbilityBonus, hatefulRageExhaustionId, hatefulRageFatigueId, hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
+import { deepwaterBreathId, deepwaterSpeechOptionId } from "./strong-lungs";
 import {
   alternateFavoredClassRewards,
   alternateRewardValue,
@@ -3066,6 +3067,13 @@ export default function Home() {
     { title: "Spirit Guide Life spirit", progression: guideLifeSpirit, channelKey: guideLifeChannelUsedId },
   ];
   const witchHexIntelligence = combat.abilityModifiers.intelligence + fierceIntelligence / 2;
+  const hasStrongLungs = progression.features.some(({ id }) => id === "barbarian-deepwater-rager-strong-lungs-ex-1");
+  const deepwaterBreath = hasStrongLungs ? activeEffects.find(({ id }) => id === deepwaterBreathId) : undefined;
+  const deepwaterCapacity = Math.max(1, combatAbilities.constitution) * 4;
+  const deepwaterSpeechBlocked = Boolean(deepwaterBreath || animistConditions.paralyzed || animistConditions.actionRestriction
+    || isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage)
+    || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath);
+  const canSpeakWithStrongLungs = hasStrongLungs && !deepwaterSpeechBlocked && selectedOptions[deepwaterSpeechOptionId] !== "blocked";
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
     const effectiveRanks = effectiveSkillRanks[skill.name] ?? 0;
@@ -3113,6 +3121,7 @@ export default function Home() {
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) + (alleyCitySkills.includes(skill.name) ? cityBonus : 0) +
+        (skill.name === "Intimidate" && canSpeakWithStrongLungs ? combat.abilityModifiers.constitution : 0) +
         (maskWorn && (skill.name === "Heal" || skill.name === "Intimidate") ? 2 : 0) +
         (specificPatron?.id === "celestial-agenda" && ["Bluff", "Intimidate", "Sleight of Hand"].includes(skill.name) ? -2 : 0) +
         (skill.name === "Heal" ? Math.max(lifeSpirit?.healBonus ?? 0, guideLifeSpirit?.healBonus ?? 0) : 0) +
@@ -7478,6 +7487,21 @@ export default function Home() {
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
                 favoredEnemies={hatefulEnemies.enemies}
+                strongLungs={hasStrongLungs ? {
+                  breath: deepwaterBreath, capacity: deepwaterCapacity, constitutionModifier: combat.abilityModifiers.constitution,
+                  canSpeak: canSpeakWithStrongLungs, speechBlocked: deepwaterSpeechBlocked,
+                  onSpeech: (canSpeak) => setSelectedOptions((options) => ({ ...options, [deepwaterSpeechOptionId]: canSpeak ? "" : "blocked" })),
+                  onStart: () => setActiveEffects((current) => current.some(({ id }) => id === deepwaterBreathId) ? current : [...current, {
+                    id: deepwaterBreathId, name: "Deepwater Rager held breath", target: "self", bonus: 0,
+                    description: "Breath reserve during rounds without air.", roundsRemaining: deepwaterCapacity,
+                  }]),
+                  onStop: () => setActiveEffects((current) => current.filter(({ id }) => id !== deepwaterBreathId)),
+                  onCheckResult: (dc, success) => setActiveEffects((current) => current.map((effect) => {
+                    if (effect.id !== deepwaterBreathId || effect.d20Check?.targetDc !== dc) return effect;
+                    return success ? { ...effect, d20Check: { ...effect.d20Check, targetDc: Math.min(999, dc + 1) } }
+                      : { ...effect, description: "The Constitution check failed. Begin resolving suffocation.", d20Check: undefined };
+                  })),
+                } : undefined}
                 trapSenseArmorClass={hatefulTrapSense ? combat.armorClass.normal
                   + (deniedDexterityToAc || immobilizedOrHelpless ? 0 : hatefulTrapSense) : undefined}
                 hatefulRage={hatefulRagePool ? {
@@ -7721,6 +7745,13 @@ export default function Home() {
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
                   advanceHatefulRage();
+                  if (deepwaterBreath && !deepwaterBreath.untilEnded && deepwaterBreath.roundsRemaining === 1) {
+                    setActiveEffects((current) => [...current.filter(({ id }) => id !== deepwaterBreathId), {
+                      ...deepwaterBreath, untilEnded: true,
+                      description: "Breath reserve spent. Roll a Constitution check each round without air.",
+                      d20Check: { label: "Strong Lungs Constitution check", modifier: combat.abilityModifiers.constitution, targetDc: 10 },
+                    }]);
+                  }
                   if (hasRiverStride) setSelectedOptions((options) => startRiverStrideTurn(options, riverStrideFamiliar));
                   advanceSpindleRecovery(1);
                   if (greenWhispersContact) {
