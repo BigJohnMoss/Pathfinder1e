@@ -126,6 +126,8 @@ import { useCurdleThoughts } from "./witch-curdle-thoughts";
 import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { InvokePatron, invokePatronActionId, invokePatronArchetypeId, invokePatronResourceId, isPatronInvocation, patronInvocationBonuses } from "./witch-invoke-patron";
 import { Scarshield, scarshieldEffectId, scarshieldEnhancement, scarshieldFeatureId, scarshieldResourceId } from "./witch-scarshield";
+import { FetishMask, fetishMaskFeatureId, fetishMaskStatus, fetishMaskStatusKey } from "./witch-fetish-mask";
+import { MaskCrafting, maskPowersKey, readMaskPowers } from "./witch-mask-crafting";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -1834,6 +1836,10 @@ export default function Home() {
     }
   }
   const witchClassLevel = classLevelMap.witch ?? 0;
+  const hasFetishMask = progression.features.some(({ id }) => id === fetishMaskFeatureId);
+  const maskStatus = fetishMaskStatus(selectedOptions);
+  const maskDestroyed = hasFetishMask && (maskStatus === "destroyed" || maskStatus === "ritual-ready");
+  const maskWorn = hasFetishMask && maskStatus === "worn" && !gearMelded;
   const soulWalker = !witchPatronSuspension && progression.features.some(({ id }) => id === soulWalkerFeatureId)
     ? activeEffects.find(({ id }) => id === soulWalkerEffectId) : undefined;
   const soulWalkerActive = Boolean(soulWalker);
@@ -3067,6 +3073,7 @@ export default function Home() {
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) + (alleyCitySkills.includes(skill.name) ? cityBonus : 0) +
+        (maskWorn && (skill.name === "Heal" || skill.name === "Intimidate") ? 2 : 0) +
         (specificPatron?.id === "celestial-agenda" && ["Bluff", "Intimidate", "Sleight of Hand"].includes(skill.name) ? -2 : 0) +
         (skill.name === "Heal" ? Math.max(lifeSpirit?.healBonus ?? 0, guideLifeSpirit?.healBonus ?? 0) : 0) +
         (ability === "charisma" && skill.name !== "Intimidate" ? oracleCurse.charismaSkillPenalty : 0) +
@@ -4210,11 +4217,12 @@ export default function Home() {
     return {
       label:
         selectedClassId === "witch" && hasWitchBondedItem ? "Bonded item spellbook"
+          : selectedClassId === "witch" && hasFetishMask ? "Fetish mask spellbook"
           : selectedClassId === "witch" && hasWyrmHoard ? "Hoard spellbook"
           : selectedClassId === "witch" && hasCartomancerDeck ? "Harrow spell deck"
           : selectedClassId === "witch" && hasProtectingVeil ? "Veil spellbook"
             : selectedClassId === "alchemist" || selectedClassId === "investigator" ? "Formula book" : "Familiar spellbook",
-      readOnly: selectedClassId === "witch" && ((hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) || (hasWyrmHoard && !wyrmHoardFunded)),
+      readOnly: selectedClassId === "witch" && (maskDestroyed || (hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) || (hasWyrmHoard && !wyrmHoardFunded)),
       catalogue,
       knownSpellIds,
       automaticSpellIds: grantedSourceSpells,
@@ -4252,6 +4260,21 @@ export default function Home() {
         secondaryGrantedSpellIds,
       )
     : undefined;
+  const replacementMaskSpells = useMemo(() => {
+    if (maskStatus !== "ritual-ready" || !hasFetishMask) return [];
+    const witch = progressionClasses.find(({ id }) => id === "witch");
+    if (!witch) return [];
+    const castingLevel = effectiveSpellcastingLevelMap.witch ?? witchClassLevel;
+    const maximum = spellcastingProgression(witch, castingLevel, { abilityScore: abilities.intelligence })?.maximumSpellLevel ?? 0;
+    const patron = witchPatronFromChoices(witchPatrons, selectedOptions);
+    const automatic = new Set([
+      ...witchPatronSpells(spells, patron, witchClassLevel, witch.id, witch.bonusSpellReplacementClassLevels),
+      ...spellsFromArchetypeGrants(spells, witch.spellGrants, witch.id, witchClassLevel, maximum, "known"),
+    ].map(({ id }) => id));
+    return spellsAvailableToClass(spells, witch.spellListClassId ?? witch.id, maximum, witch.spellListAdditions, witch.spellListExclusions)
+      .filter((spell) => spell.levelByClass.witch > 0 && !automatic.has(spell.id))
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }, [abilities.intelligence, effectiveSpellcastingLevelMap.witch, hasFetishMask, maskStatus, progressionClasses, selectedOptions, spells, witchClassLevel]);
   const primaryPreparedCatalogue = primarySourceBook
     ? preparedSourceAvailableSpells(
         availableSpells,
@@ -5019,6 +5042,7 @@ export default function Home() {
   const preparationBlockReasonFor = (entry: CharacterClass) => {
     if (entry.id === "shaman") return grimoireBlockReason;
     if (entry.id !== "witch") return undefined;
+    if (maskDestroyed) return "Replace the destroyed fetish mask to prepare Witch spells.";
     if (hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) return "Make the bonded item available to prepare Witch spells.";
     if (hasProtectingVeil && !veilWorn) return "Wear your veil to prepare Witch spells.";
     if (hasCartomancerDeck && missingDeckCards + returningDeckCards > 0) return "Collect all the cards in your spell deck to prepare Witch spells.";
@@ -7576,6 +7600,10 @@ export default function Home() {
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
                   { id: "will", name: "Will save", modifier: combat.saves.will },
+                  ...(maskWorn ? (["fortitude", "reflex", "will"] as const).map((save) => ({
+                    id: `fetish-mask-${save}`, name: `${save[0].toUpperCase()}${save.slice(1)} save against pain (Fetish Mask)`,
+                    modifier: combat.saves[save] + 2, description: "Fetish Mask bonus against pain",
+                  })) : []),
                   ...(bloodMorale ? [{
                     id: "conditional-save-will-blood-of-heroes", name: "Will save against fear (Blood of Heroes)",
                     modifier: combat.saves.will + bloodMorale, description: "Blood of Heroes morale bonus",
@@ -7860,6 +7888,24 @@ export default function Home() {
               {hagCronyResource && <HagCrony level={witchClassLevel} resource={hagCronyResource} effects={activeEffects}
                 onEffects={setActiveEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
                   : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
+              {hasFetishMask && <FetishMask key={actionsSession} level={witchClassLevel} status={maskStatus} coins={coins} spells={replacementMaskSpells}
+                onStatusChange={(status) => setSelectedOptions((options) => ({ ...options, [fetishMaskStatusKey]: status }))}
+                crafting={witchClassLevel >= 5 && <MaskCrafting coins={coins} powers={readMaskPowers(selectedOptions[maskPowersKey])}
+                  spellcraft={skillEntries.find(({ name, effectiveRanks }) => name === "Spellcraft" && effectiveRanks > 0)?.total}
+                  onCraft={(payment, power) => {
+                    setCoins(payment);
+                    if (power) setSelectedOptions((options) => ({ ...options,
+                      [maskPowersKey]: JSON.stringify([...readMaskPowers(options[maskPowersKey]), power]),
+                    }));
+                  }} />}
+                onReplacement={(payment, spellIds) => {
+                  setCoins(payment);
+                  setKnownPreparedSpellsByClass((current) => ({ ...current, witch: spellIds }));
+                  if (classId === "witch") setSelectedSpellIds([]);
+                  else if (secondaryCharacterClass?.id === "witch") setSecondarySelectedSpellIds([]);
+                  else setExtraSelectedSpellsByClass((current) => ({ ...current, witch: [] }));
+                  setSelectedOptions((options) => ({ ...options, [fetishMaskStatusKey]: "stowed", [maskPowersKey]: "" }));
+                }} />}
               {scarshieldResource && <Scarshield level={witchClassLevel} resource={scarshieldResource} effect={scarshield}
                 onActivate={addActiveEffect} onEnd={() => setActiveEffects((effects) => effects.filter(({ id }) => id !== scarshieldEffectId))}
                 restriction={witchSpellActionRestriction} />}
