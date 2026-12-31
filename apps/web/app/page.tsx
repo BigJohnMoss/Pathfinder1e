@@ -221,6 +221,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
+import { endHatefulRage, hatefulRageAbilityBonus, hatefulRageFatigueId, hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
 import {
   alternateFavoredClassRewards,
   alternateRewardValue,
@@ -1454,7 +1455,11 @@ export default function Home() {
   const invocationBonuses = patronInvocationBonuses(invocation, classLevelMap.witch ?? 0);
   const invocationHitPointBonus = level * Math.floor(Math.max(0, invocationBonuses.constitution
     - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
-  const hitPointAdjustment = invocationHitPointBonus - spiritHpPenalty;
+  const hatefulRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? classLevelMap.barbarian ?? 0 : 0;
+  const hatefulRage = hatefulRagerLevel ? activeEffects.find(({ id }) => id === hatefulRageId)?.hatefulRage : undefined;
+  const rageAbilityBonus = hatefulRage ? hatefulRageAbilityBonus(hatefulRagerLevel) : 0;
+  const rageArmorPenalty = hatefulRage ? 2 : 0;
+  const hitPointAdjustment = invocationHitPointBonus + level * (rageAbilityBonus / 2) - spiritHpPenalty;
   const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
   const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
@@ -1471,6 +1476,7 @@ export default function Home() {
             (choiceAmount && ability === humanAbility ? choiceAmount : 0) +
             abilityBoosts.filter((boost) => boost === ability).length +
             selectedArchetypeAbilityScoreBonuses[ability as keyof typeof selectedArchetypeAbilityScoreBonuses] +
+            (ability === "strength" || ability === "constitution" ? rageAbilityBonus : 0) +
             Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0,
               ironBodyActive && ability === "strength" ? 6 : 0,
               ability === "strength" ? siphonStrength : 0,
@@ -1482,7 +1488,7 @@ export default function Home() {
       ) as typeof baseAbilities;
       return ironBodyActive ? { ...scores, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
     },
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, invocationBonuses.constitution, invocationBonuses.dexterity, invocationBonuses.strength, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, invocationBonuses.constitution, invocationBonuses.dexterity, invocationBonuses.strength, rageAbilityBonus, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
   );
   const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
@@ -1500,6 +1506,7 @@ export default function Home() {
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const animistConditions = useMemo(() => {
     const otherConditions = empathicConditions(activeEffects);
+    if (hatefulRagerLevel && activeEffects.some(({ id }) => id === hatefulRageFatigueId)) otherConditions.push("Fatigued");
     if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
     const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions });
@@ -1508,7 +1515,7 @@ export default function Home() {
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, ferocityStaggered, level, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, hatefulRagerLevel, level, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -2336,7 +2343,7 @@ export default function Home() {
     const lostDodgeFromFeats = deniedDexterityToAc ? selectedFeatBonuses.combatManeuverDefense.normal - selectedFeatBonuses.combatManeuverDefense.flatFooted : 0;
     const maneuverDefense = baseCombat.combatManeuverDefense + armorInsightBonus
       + selectedArchetypeCombatBonuses.combatManeuverDefense + equipmentBonuses.combatManeuverDefense
-      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty + animistConditions.armorPenalty - spiritNegativeLevels;
+      + defensiveTrainingAdjustment + armorClassPenalties + monkArmorBonus - pinnedArmorPenalty + animistConditions.armorPenalty - spiritNegativeLevels - rageArmorPenalty;
     const activeBonus = (target: ActiveEffect["target"]) =>
       activeEffects
         .filter((effect) => effect.target === target)
@@ -2372,7 +2379,7 @@ export default function Home() {
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           Math.max(equipmentBonuses.saves.will, invocationBonuses.resistance) + iounCompetence +
-          activeBonus("will") + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
+          activeBonus("will") + rageAbilityBonus / 2 + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
       },
       armorClass: {
         normal:
@@ -2382,7 +2389,7 @@ export default function Home() {
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
-          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty,
         touch:
           baseCombat.armorClass.touch +
           selectedArchetypeCombatBonuses.armorClass.touch +
@@ -2390,14 +2397,14 @@ export default function Home() {
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
-          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty,
         flatFooted:
           baseCombat.armorClass.flatFooted + formNaturalArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
           selectedArchetypeArmorBenefits.armorClass.flatFooted +
           equipmentBonuses.armorClass.flatFooted +
           selectedFeatBonuses.armorClass.flatFooted + monkArmorBonus +
-          activeBonus("armorClass") - pinnedArmorPenalty + animistConditions.armorPenalty,
+          activeBonus("armorClass") - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty,
       },
       averageHitPoints: Math.max(0, baseCombat.averageHitPoints + selectedFeatBonuses.hitPoints + favoredClassHitPoints - spiritHpPenalty),
       combatManeuverBonus:
@@ -2413,6 +2420,8 @@ export default function Home() {
   }, [
     activeEffects,
     animistConditions,
+    rageAbilityBonus,
+    rageArmorPenalty,
     tenetPenalty,
     heavensManifestation,
     iounCompetence,
@@ -4845,6 +4854,9 @@ export default function Home() {
       onChange={setUnswornPreparationChoice} />
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
+    if (resourceClassId === "barbarian") {
+      setActiveEffects((current) => current.filter(({ id }) => id !== hatefulRageId && id !== hatefulRageFatigueId));
+    }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
         && id !== waterSightDailyId(resourceClassId) && id !== waterSightSensorId(resourceClassId)));
@@ -5140,6 +5152,31 @@ export default function Home() {
     bondedObject: missingBondedObjectConcentration(castingClass, spellcastingLevel, ability),
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
+  const unconsciousForRage = unconsciousFromNonlethal || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath;
+  const tirelessHatefulRage = progression.features.some(({ id }) => id === "tireless-rage-17");
+  useEffect(() => {
+    if (hatefulRage && unconsciousForRage) setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage));
+  }, [hatefulRage, tirelessHatefulRage, unconsciousForRage]);
+  const hatefulRagePool = hatefulRagerLevel
+    ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
+    : undefined;
+  const hatefulRageRemaining = Math.max(0, (hatefulRagePool?.maximum ?? 0) - (hatefulRagePool?.used ?? 0));
+  const hatefulRageRestriction = unconsciousForRage ? "Rage requires consciousness."
+    : animistConditions.fatigued || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
+    : animistConditions.actionRestriction;
+  const advanceHatefulRage = () => {
+    if (!hatefulRage || !hatefulRagePool) return;
+    if (!hatefulRage.extraRounds && !hatefulRageRemaining) {
+      setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage));
+      return;
+    }
+    if (!hatefulRage.extraRounds) hatefulRagePool.onUsedChange(hatefulRagePool.used + 1);
+    setActiveEffects((current) => current.map((effect) => effect.id === hatefulRageId && effect.hatefulRage ? {
+      ...effect,
+      hatefulRage: { ...effect.hatefulRage, roundsSpent: effect.hatefulRage.roundsSpent + 1,
+        extraRounds: Math.max(0, effect.hatefulRage.extraRounds - 1) },
+    } : effect));
+  };
   const spiritMagic = useMemo(() => {
     if (!spiritShaman || activeSpellClassId !== "shaman") return undefined;
     const maximum = spellcastingProgression(spiritShaman, shamanCastingLevel, { abilityScore: abilities.wisdom })?.maximumSpellLevel ?? 0;
@@ -5217,6 +5254,7 @@ export default function Home() {
     if (possessionBody === "vessel") return () => "Your spirit is in the vessel and cannot cast from your body.";
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
     if (ferocityDeathRestriction) return () => ferocityDeathRestriction;
+    if (hatefulRage) return () => "Rage prevents spellcasting.";
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
     const beastRestriction = beastShape && !maneuverFeatIds.has("natural-spell");
@@ -6692,9 +6730,14 @@ export default function Home() {
         ? 0
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
+    const draftRageBonus = draftArchetypes("barbarian").some(({ id }) => id === "barbarian-hateful-rager")
+      && draft.activeEffects?.some(({ id, hatefulRage }) => id === hatefulRageId && hatefulRage)
+      ? hatefulRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0)
+      : 0;
     setHitPointState({
       hp: draft.currentHitPoints === null ? null
-        : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects) - (draft.patronInvocationHitPoints ?? 0),
+        : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects)
+          - (draft.patronInvocationHitPoints ?? 0) - draft.level * draftRageBonus / 2,
       stable: draft.stabilizedBelowZero === true,
       nonlethalDamage: draft.nonlethalDamage ?? 0, spindleRecovery: draft.spindleRecovery ?? emptySpindleRecovery,
     });
@@ -7431,6 +7474,25 @@ export default function Home() {
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
                 favoredEnemies={hatefulEnemies.enemies}
+                hatefulRage={hatefulRagePool ? {
+                  rage: hatefulRage, remaining: hatefulRageRemaining, canFeed: hatefulRagerLevel >= 5,
+                  startRestriction: hatefulRageRestriction,
+                  onStart: () => {
+                    if (hatefulRage || hatefulRageRestriction || hatefulRageRemaining < 1) return;
+                    hatefulRagePool.onUsedChange(hatefulRagePool.used + 1);
+                    setActiveEffects((current) => [...current.filter(({ id }) => id !== hatefulRageId), {
+                      id: hatefulRageId, name: "Hateful Rage", description: "Rage is active.", target: "self",
+                      bonus: 0, roundsRemaining: 1, untilEnded: true,
+                      hatefulRage: { roundsSpent: 1, extraRounds: 0, defeated: [] },
+                    }]);
+                  },
+                  onEnd: () => setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage)),
+                  onFeed: (defeated) => setActiveEffects((current) => current.map((effect) => {
+                    const rage = effect.id === hatefulRageId ? effect.hatefulRage : undefined;
+                    if (!rage || rage.defeated.includes(defeated) || rage.defeated.length >= 250) return effect;
+                    return { ...effect, hatefulRage: { ...rage, extraRounds: rage.extraRounds + 1, defeated: [...rage.defeated, defeated] } };
+                  })),
+                } : undefined}
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
                 stabilization={{
@@ -7648,6 +7710,7 @@ export default function Home() {
                 } : undefined}
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
+                  advanceHatefulRage();
                   if (hasRiverStride) setSelectedOptions((options) => startRiverStrideTurn(options, riverStrideFamiliar));
                   advanceSpindleRecovery(1);
                   if (greenWhispersContact) {
@@ -7727,6 +7790,10 @@ export default function Home() {
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
                   { id: "will", name: "Will save", modifier: combat.saves.will },
+                  ...(hatefulRage && progression.features.some(({ id }) => id === "indomitable-will-14") ? [{
+                    id: "conditional-save-indomitable-will", name: "Will save against enchantment (Indomitable Will)",
+                    modifier: combat.saves.will + 4,
+                  }] : []),
                   ...(maskWorn ? (["fortitude", "reflex", "will"] as const).map((save) => ({
                     id: `fetish-mask-${save}`, name: `${save[0].toUpperCase()}${save.slice(1)} save against pain (Fetish Mask)`,
                     modifier: combat.saves[save] + 2, description: "Fetish Mask bonus against pain",
@@ -7756,7 +7823,7 @@ export default function Home() {
                 ]}
                 abilityChecks={animistConditions.checkPenalty || iounCompetence ? { abilityModifiers: combat.abilityModifiers,
                   modifier: animistConditions.checkPenalty + tenetPenalty + iounCompetence } : undefined}
-                skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks }))}
+                skills={skillEntries.map(skill => ({ id: skill.name, name: skill.name, modifier: skill.total, ranks: skill.effectiveRanks, ability: skill.ability }))}
                 onAdvanceDailyUses={symbiosisMinutes > 0 || (hasHerbLore && Object.keys(selectedOptions).some((id) => id.startsWith(remedyRecipientPrefix)))
                   ? () => setSelectedOptions((options) => ({
                     ...(hasHerbLore ? advanceRemedyDay(options) : options), [symbiosisFlightMinutesId]: "",
