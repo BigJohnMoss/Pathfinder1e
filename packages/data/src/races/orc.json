@@ -1,0 +1,29 @@
+{
+  "id": "orc",
+  "name": "Orc",
+  "size": "medium",
+  "speed": 30,
+  "type": "humanoid",
+  "subtypes": ["orc"],
+  "abilityModifiers": {
+    "fixed": { "strength": 4, "intelligence": -2, "wisdom": -2, "charisma": -2 }
+  },
+  "languages": {
+    "automatic": ["Common", "Orc"],
+    "bonus": ["Dwarven", "Giant", "Gnoll", "Goblin", "Undercommon"]
+  },
+  "traits": [
+    { "id": "orc-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": { "kind": "darkvision", "range": 60 } },
+    { "id": "orc-ferocity", "name": "Ferocity", "summary": "Keep fighting while staggered below 0 hit points. Lose 1 hit point each round while below 0 and die at the usual Constitution threshold." },
+    { "id": "orc-light-sensitivity", "name": "Light Sensitivity", "summary": "Bright sunlight and Daylight spells dazzle you." },
+    { "id": "orc-weapon-familiarity", "name": "Weapon Familiarity", "summary": "Gain greataxe and falchion proficiency and treat weapons with Orc in their names as martial." }
+  ],
+  "alternateTraits": [
+    { "id": "orc-dayrunner", "name": "Dayrunner", "summary": "Take a −2 penalty on ranged attack rolls in any light.", "replaces": ["orc-light-sensitivity"] }
+  ],
+  "source": {
+    "title": "Advanced Race Guide",
+    "page": 138,
+    "url": "https://legacy.aonprd.com/advancedRaceGuide/featuredRaces/orcs.html"
+  }
+}

@@ -214,7 +214,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
 export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
-  stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; onRecordStable: () => void };
+  stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
   temporaryHitPoints: number;
   sourcedTemporaryHp?: { name: string; points: number; spend: (points: number) => void };
   symbiosisCombatSize?: CreatureSize;
@@ -642,7 +642,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       rolls: damage.rolls, total: Math.max(1, damage.total), verdict: "Bludgeoning damage from a successful grapple check." });
   };
   const rollStabilization = () => {
-    if (!stabilization || stabilization.stable || stabilization.diehard || regenerationWorking) return;
+    if (!stabilization || stabilization.stable || stabilization.diehard || stabilization.ferocity || regenerationWorking) return;
     const { constitution, modifier } = stabilization;
     const result = resolveStabilizationCheck({ hp: currentHitPoints, constitution, modifier, continuousDamage: continuousStabilizationDamage });
     if (!result) return;
@@ -789,12 +789,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const missingHp = Math.max(0, maximumHitPoints - currentHitPoints);
     const healed = pauseAutomaticHealing ? 0 : Math.min(currentFastHealing, missingHp);
     const regenerated = suppressRegeneration ? 0 : Math.min(currentRegeneration, missingHp - healed);
-    if (healed + regenerated > 0) onCurrentHitPointsChange(currentHitPoints + healed + regenerated, "healing");
+    const ferocityLoss = stabilization?.ferocity && currentHitPoints < 0 && !atNormalDeathThreshold ? 1 : 0;
+    const hitPointChange = healed + regenerated - ferocityLoss;
+    if (hitPointChange !== 0) onCurrentHitPointsChange(currentHitPoints + hitPointChange, hitPointChange > 0 ? "healing" : "damage");
     if (regenerated > 0 && nonlethalDamage > 0) onNonlethalDamageChange(Math.max(0, nonlethalDamage - regenerated));
     setRoundHealingResult([
       pauseAutomaticHealing && (currentFastHealing > 0 || atDeathThresholdWhileSuppressed) ? "Resolve the normal death threshold at the table before resuming automatic healing." : "",
       !pauseAutomaticHealing && currentFastHealing > 0 ? `Fast healing restored ${healed} hit point${healed === 1 ? "" : "s"}.` : "",
       currentRegeneration > 0 && !suppressRegeneration ? `Regeneration restored ${regenerated} hit point${regenerated === 1 ? "" : "s"}.` : "",
+      ferocityLoss ? "Ferocity cost 1 hit point this round." : "",
     ].filter(Boolean).join(" "));
     const expiringTemporaryHitPoints = effects.filter((effect) => effect.roundsRemaining <= 1 && effect.temporaryHitPointsGranted).reduce((maximum, effect) => Math.max(maximum, effect.temporaryHitPointsGranted ?? 0), 0);
     if (expiringTemporaryHitPoints > 0) onTemporaryHitPointsChange(Math.max(0, temporaryHitPoints - Math.min(temporaryHitPoints, expiringTemporaryHitPoints)));
@@ -2195,7 +2198,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)), "damage")} /></label>
       <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); if (sourcedTemporaryHp) sourcedTemporaryHp.spend(sourcedTemporaryHp.points); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
-    {currentHitPoints < 0 && (regenerationWorking
+    {currentHitPoints === 0 && stabilization?.ferocity && <p className="hint" role="status">Ferocity keeps you conscious and staggered at 0 HP.</p>}
+    {currentHitPoints < 0 && (stabilization?.ferocity && currentHitPoints > -stabilization.constitution
+      ? <p className="hint" role="status">Ferocity keeps you conscious and staggered. Lose 1 HP each round until healed or at the death threshold.</p>
+      : regenerationWorking
       ? <p className="hint" role="status">Below 0 HP. Unconscious under the normal rules; active regeneration prevents death.</p>
       : !stabilization || stabilization.diehard
         ? <p className="hint" role="status">Below 0 HP. Apply your character’s stabilization and death rules separately{stabilization?.diehard ? " (Diehard)" : ""}.</p>
