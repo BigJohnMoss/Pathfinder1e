@@ -65,9 +65,9 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Hateful%20Rager"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Retains its unaffected Rage features and powers. Distinct favored enemies support allocated increases and matching rolls. Rage spends one round on activation and each new round, applies its combat bonuses and fatigue, and uses temporary rounds earned from defeating favored enemies before spending another daily round."
+    "Retains unaffected Rage and Trap Sense progression. Distinct favored enemies support allocated increases and matching rolls. Rage tracks daily and earned rounds, fatigue, and Roused Anger. The DC 20 Will check governs attacks against other creatures when a favored enemy is present, and Amplified by Hate adjusts the entered Rage power save DC against the selected favored enemy."
   ],
   "requirements": [
     {

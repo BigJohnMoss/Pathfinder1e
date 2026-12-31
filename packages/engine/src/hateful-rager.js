@@ -1,5 +1,6 @@
 export const hatefulRageId = "barbarian-hateful-rager-rage";
 export const hatefulRageFatigueId = "barbarian-hateful-rager-fatigue";
+export const hatefulRageExhaustionId = "barbarian-hateful-rager-exhaustion";
 export const hatefulRageAbilityBonus = (level) => level >= 20 ? 8 : level >= 11 ? 6 : level >= 1 ? 4 : 0;
 
 export function normalizeHatefulRage(value) {
@@ -11,6 +12,8 @@ export function normalizeHatefulRage(value) {
     roundsSpent: Math.min(9999, value.roundsSpent),
     extraRounds: Math.min(defeated.length, value.extraRounds),
     defeated,
+    ...(typeof value.canAttackOtherTargets === "boolean" ? { canAttackOtherTargets: value.canAttackOtherTargets } : {}),
+    ...(value.roused === true ? { roused: true } : {}),
   };
 }
 
@@ -18,13 +21,15 @@ export function endHatefulRage(effects, tireless) {
   const rage = effects.find(({ id }) => id === hatefulRageId);
   if (!rage?.hatefulRage) return effects;
   const remaining = effects.filter(({ id }) => id !== hatefulRageId);
-  if (tireless) return remaining;
-  return [...remaining.filter(({ id }) => id !== hatefulRageFatigueId), {
-    id: hatefulRageFatigueId,
-    name: "Fatigued after Rage",
-    description: "Strength and Dexterity take a −2 penalty. You cannot charge or start Rage.",
+  const { roused, roundsSpent } = rage.hatefulRage;
+  if (tireless && !roused) return remaining;
+  return [...remaining.filter(({ id }) => id !== hatefulRageFatigueId && id !== hatefulRageExhaustionId), {
+    id: roused ? hatefulRageExhaustionId : hatefulRageFatigueId,
+    name: roused ? "Exhausted after Roused Anger" : "Fatigued after Rage",
+    description: roused ? "Strength and Dexterity take a −6 penalty, and speed is halved."
+      : "Strength and Dexterity take a −2 penalty. You cannot charge or start Rage.",
     target: "self",
     bonus: 0,
-    roundsRemaining: 2 * rage.hatefulRage.roundsSpent,
+    roundsRemaining: Math.min(99999, (roused ? 100 : 2) * roundsSpent),
   }];
 }

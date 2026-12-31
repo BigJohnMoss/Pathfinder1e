@@ -221,7 +221,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { endHatefulRage, hatefulRageAbilityBonus, hatefulRageFatigueId, hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
+import { endHatefulRage, hatefulRageAbilityBonus, hatefulRageExhaustionId, hatefulRageFatigueId, hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
 import {
   alternateFavoredClassRewards,
   alternateRewardValue,
@@ -1507,15 +1507,16 @@ export default function Home() {
   const animistConditions = useMemo(() => {
     const otherConditions = empathicConditions(activeEffects);
     if (hatefulRagerLevel && activeEffects.some(({ id }) => id === hatefulRageFatigueId)) otherConditions.push("Fatigued");
+    if (hatefulRagerLevel && activeEffects.some(({ id }) => id === hatefulRageExhaustionId)) otherConditions.push("Exhausted");
     if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
-    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions });
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: hatefulRage?.roused });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, ferocityStaggered, hatefulRagerLevel, level, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, hatefulRage?.roused, hatefulRagerLevel, level, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -4855,7 +4856,7 @@ export default function Home() {
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== hatefulRageId && id !== hatefulRageFatigueId));
+      setActiveEffects((current) => current.filter(({ id }) => id !== hatefulRageId && id !== hatefulRageFatigueId && id !== hatefulRageExhaustionId));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
@@ -5154,6 +5155,8 @@ export default function Home() {
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
   const unconsciousForRage = unconsciousFromNonlethal || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath;
   const tirelessHatefulRage = progression.features.some(({ id }) => id === "tireless-rage-17");
+  const hatefulTrapSense = progression.features.some(({ id }) => id === "trap-sense-3")
+    ? Math.floor(hatefulRagerLevel / 3) - Number(hatefulRagerLevel >= 9) : 0;
   useEffect(() => {
     if (hatefulRage && unconsciousForRage) setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage));
   }, [hatefulRage, tirelessHatefulRage, unconsciousForRage]);
@@ -5161,8 +5164,9 @@ export default function Home() {
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
   const hatefulRageRemaining = Math.max(0, (hatefulRagePool?.maximum ?? 0) - (hatefulRagePool?.used ?? 0));
+  const rousedAnger = animistConditions.fatigued && effectiveSelectedOptionIds.includes("roused-anger");
   const hatefulRageRestriction = unconsciousForRage ? "Rage requires consciousness."
-    : animistConditions.fatigued || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
+    : (animistConditions.fatigued && !rousedAnger) || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
     : animistConditions.actionRestriction;
   const advanceHatefulRage = () => {
     if (!hatefulRage || !hatefulRagePool) return;
@@ -5174,7 +5178,7 @@ export default function Home() {
     setActiveEffects((current) => current.map((effect) => effect.id === hatefulRageId && effect.hatefulRage ? {
       ...effect,
       hatefulRage: { ...effect.hatefulRage, roundsSpent: effect.hatefulRage.roundsSpent + 1,
-        extraRounds: Math.max(0, effect.hatefulRage.extraRounds - 1) },
+        extraRounds: Math.max(0, effect.hatefulRage.extraRounds - 1), canAttackOtherTargets: undefined },
     } : effect));
   };
   const spiritMagic = useMemo(() => {
@@ -7474,8 +7478,11 @@ export default function Home() {
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
                 favoredEnemies={hatefulEnemies.enemies}
+                trapSenseArmorClass={hatefulTrapSense ? combat.armorClass.normal
+                  + (deniedDexterityToAc || immobilizedOrHelpless ? 0 : hatefulTrapSense) : undefined}
                 hatefulRage={hatefulRagePool ? {
                   rage: hatefulRage, remaining: hatefulRageRemaining, canFeed: hatefulRagerLevel >= 5,
+                  hasAmplifiedByHate: hatefulRagerLevel >= 9,
                   startRestriction: hatefulRageRestriction,
                   onStart: () => {
                     if (hatefulRage || hatefulRageRestriction || hatefulRageRemaining < 1) return;
@@ -7483,7 +7490,7 @@ export default function Home() {
                     setActiveEffects((current) => [...current.filter(({ id }) => id !== hatefulRageId), {
                       id: hatefulRageId, name: "Hateful Rage", description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
-                      hatefulRage: { roundsSpent: 1, extraRounds: 0, defeated: [] },
+                      hatefulRage: { roundsSpent: 1, extraRounds: 0, defeated: [], ...(rousedAnger ? { roused: true } : {}) },
                     }]);
                   },
                   onEnd: () => setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage)),
@@ -7492,6 +7499,9 @@ export default function Home() {
                     if (!rage || rage.defeated.includes(defeated) || rage.defeated.length >= 250) return effect;
                     return { ...effect, hatefulRage: { ...rage, extraRounds: rage.extraRounds + 1, defeated: [...rage.defeated, defeated] } };
                   })),
+                  onWillOutcome: (success) => setActiveEffects((current) => current.map((effect) => effect.id === hatefulRageId && effect.hatefulRage
+                    ? { ...effect, hatefulRage: { ...effect.hatefulRage, canAttackOtherTargets: success } }
+                    : effect)),
                 } : undefined}
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
@@ -7789,6 +7799,10 @@ export default function Home() {
                   },
                   { id: "fortitude", name: "Fortitude save", modifier: combat.saves.fortitude },
                   { id: "reflex", name: "Reflex save", modifier: combat.saves.reflex },
+                  ...(hatefulTrapSense ? [{
+                    id: "conditional-save-reflex-trap-sense", name: "Reflex save against traps (Trap Sense)",
+                    modifier: combat.saves.reflex + hatefulTrapSense,
+                  }] : []),
                   { id: "will", name: "Will save", modifier: combat.saves.will },
                   ...(hatefulRage && progression.features.some(({ id }) => id === "indomitable-will-14") ? [{
                     id: "conditional-save-indomitable-will", name: "Will save against enchantment (Indomitable Will)",

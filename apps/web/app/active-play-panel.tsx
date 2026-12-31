@@ -54,7 +54,7 @@ import type { ConditionalSkillModifier } from "../../../packages/engine/src/inde
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import type { FavoredEnemy } from "./hateful-rager-enemies";
-import { HatefulRagerRage, type HatefulRageControls } from "./hateful-rager-rage";
+import { AmplifiedByHate, HatefulRagerRage, type HatefulRageControls } from "./hateful-rager-rage";
 import { hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
@@ -215,7 +215,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, trapSenseArmorClass, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -324,6 +324,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   favoredEnemies?: FavoredEnemy[];
   hatefulRage?: HatefulRageControls;
+  trapSenseArmorClass?: number;
   precisionDamageRules?: PrecisionDamageRule[];
   attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
@@ -466,8 +467,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [selectedSkill, setSelectedSkill] = useState(skills[0]?.id ?? "");
   const [favoredEnemyId, setFavoredEnemyId] = useState("");
   const [favoredEnemySkill, setFavoredEnemySkill] = useState(false);
+  const [awareOfFavoredEnemy, setAwareOfFavoredEnemy] = useState(false);
+  const [targetBlocksFavoredEnemy, setTargetBlocksFavoredEnemy] = useState(false);
   const favoredEnemy = favoredEnemies.find(({ id }) => id === favoredEnemyId);
   const favoredEnemyBonus = favoredEnemy?.bonus ?? 0;
+  const isHatefulRaging = Boolean(hatefulRage?.rage);
+  const hatefulWillOutcome = hatefulRage?.rage?.canAttackOtherTargets;
+  const mustCheckHatefulWill = isHatefulRaging && favoredEnemies.length > 0 && awareOfFavoredEnemy && !favoredEnemy && !targetBlocksFavoredEnemy;
+  const hatefulAttackRestriction = mustCheckHatefulWill && hatefulWillOutcome !== true
+    ? hatefulWillOutcome === false ? "Attack the favored enemy or move closer to it this round."
+      : "Roll a DC 20 Will save before attacking this creature."
+    : undefined;
+  useEffect(() => {
+    setAwareOfFavoredEnemy(false);
+    setTargetBlocksFavoredEnemy(false);
+  }, [isHatefulRaging]);
   const favoredEnemySkillEligible = favoredEnemyBonus > 0 && (
     ["Bluff", "Perception", "Sense Motive", "Survival"].includes(selectedSkill) || selectedSkill.startsWith("Knowledge (")
   );
@@ -1328,6 +1342,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     releaseGrapple();
   };
   const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets, dirtyTrick }: ManeuverRollInput) => {
+    if (hatefulAttackRestriction && grappleAction !== "escape") return;
     if (conditionActionRestriction) return;
     if (grappleAction === "escape" && treetopFreedomActive) {
       escapeWithFreedom(escapeArtist);
@@ -1584,7 +1599,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   };
   const rollAttack = (attack: EquipmentAttack, options: AttackOptions = {}) => {
     const { felineCharge, flurryStrike, defenseReaction } = options;
-    if (concealedRewind || conditionActionRestriction || (!felineCharge && outOfMeleeReach(attack))) return;
+    if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction || (!felineCharge && outOfMeleeReach(attack))) return;
     if (ghostwalkActive) onEffectsChange((current) => current.filter(({ id }) => id !== ghostwalkEffectId));
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
@@ -1843,7 +1858,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     hasted: Boolean(hasteAttackEffect), speedWeapon, pathfindersPast: pathfindersPastAttack,
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
-  const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
+  const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction || hatefulAttackRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
     || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = conditionFullRoundRestriction ?? (currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
@@ -2481,11 +2496,43 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {favoredEnemies.length > 0 && <label>Favored enemy target<select value={favoredEnemyBonus ? favoredEnemyId : ""} onChange={(event) => {
         setFavoredEnemyId(event.currentTarget.value);
         setFavoredEnemySkill(false);
+        setTargetBlocksFavoredEnemy(false);
       }}>
         <option value="">Other creature</option>
         {favoredEnemies.map(({ id, name, bonus }) => <option key={id} value={id}>{name} (+{bonus})</option>)}
       </select></label>}
       {hatefulRage && <HatefulRagerRage {...hatefulRage} enemy={favoredEnemy} />}
+      {hatefulRage?.rage && favoredEnemies.length > 0 && <fieldset>
+        <legend>Fight a favored enemy</legend>
+        <label className="attack-damage-toggle">
+          <input type="checkbox" checked={awareOfFavoredEnemy} onChange={(event) => setAwareOfFavoredEnemy(event.currentTarget.checked)} />
+          You are aware of a favored enemy nearby
+        </label>
+        {awareOfFavoredEnemy && !favoredEnemy && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={targetBlocksFavoredEnemy} onChange={(event) => setTargetBlocksFavoredEnemy(event.currentTarget.checked)} />
+          This target blocks the way to the favored enemy
+        </label>}
+        {hatefulAttackRestriction && <p className="hint">{hatefulAttackRestriction}</p>}
+        {mustCheckHatefulWill && hatefulWillOutcome === undefined && <button type="button" disabled={Boolean(concealedRewind)} onClick={() => {
+          const will = checks.find(({ id }) => id === "will");
+          if (!will) return;
+          rollCheck({ ...will, name: "Hateful Rage Will save" }, "standard", false, ({ natural, total }) => {
+            const success = natural === 20 || (natural !== 1 && total >= 20);
+            hatefulRage.onWillOutcome(success);
+            return success ? "Success against DC 20. You can attack another creature this round."
+              : "Failure against DC 20. Attack the favored enemy or move closer to it.";
+          });
+        }}>Roll Hateful Rage Will save</button>}
+      </fieldset>}
+      {hatefulRage?.rage && hatefulRage.hasAmplifiedByHate && favoredEnemy && <AmplifiedByHate enemyBonus={favoredEnemyBonus}
+        onSave={(dc, modifier) => {
+          const result = rollD20Check(modifier);
+          const success = resolveAttackRoll(result, dc).hit;
+          recordRoll({ label: "Amplified by Hate target save",
+            formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)} · DC ${dc} · ${favoredEnemy.name}`,
+            rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: `${success ? "Success" : "Failure"} against DC ${dc}` });
+        }} />}
+      {trapSenseArmorClass !== undefined && <p>AC against trap attacks <output aria-label="AC against trap attacks">{trapSenseArmorClass}</output></p>}
       {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
         riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
@@ -2796,6 +2843,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)} fullRoundHpRestriction={fullRoundHpRestriction}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       conditionRestriction={conditionActionRestriction}
+      targetAttackRestriction={hatefulAttackRestriction}
       standardTrickBlocked={Boolean(maneuvers.dirtyFighter?.speedy && fullAttackTurn)}
       speedyTrick={speedyAttack ? {
         number: (fullAttackTurn?.strikeIds.length ?? 0) + 1,

@@ -14,7 +14,7 @@ const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
 export const isWrangledCondition = ({ id }: Pick<ActiveEffect, "id">) => id.startsWith(conditionPrefix);
 
-export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[] } = {}) {
+export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[]; ignoreFatigue?: boolean } = {}) {
   const active = new Set([
     ...effects.filter((effect) => isWrangledCondition(effect) && effect.roundsRemaining > 0).map(({ name }) => name),
     ...(options.otherConditions ?? []),
@@ -22,7 +22,7 @@ export function transferredConditionPenalties(effects: ActiveEffect[], options: 
   const sickened = active.has("Sickened");
   const afraid = active.has("Shaken") || active.has("Frightened");
   const exhausted = active.has("Exhausted");
-  const fatigued = active.has("Fatigued");
+  const fatigued = active.has("Fatigued") && !options.ignoreFatigue;
   const blinded = active.has("Blinded") || options.blinded === true;
   const deafened = active.has("Deafened");
   const stunned = active.has("Stunned");
