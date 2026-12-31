@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -43,7 +44,7 @@ export function DireProphecy({ level, casterLevel, intelligenceModifier, effects
   const key = name.toLowerCase();
   const curseId = cursePrefix + key;
   const lockId = lockPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter(({ id }) => id.startsWith(cursePrefix));
   const selected = active.find(({ id }) => id === selectedId) ?? active[0];
   const pendingForce = selected?.direProphecyForce;

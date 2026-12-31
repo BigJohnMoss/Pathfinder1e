@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -27,7 +28,7 @@ export function MisfortuneHex({ caster, level, abilityModifier, effects, restric
   const cooldown = cooldownPrefix + key;
   const locked = effects.some((effect) => effect.id === cooldown);
   const active = effects.find((effect) => effect.id === id);
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const rounds = level >= 16 ? 3 : level >= 8 ? 2 : 1;
   const validNumber = (input: string) => Boolean(input.trim()) && Number.isInteger(Number(input)) && Math.abs(Number(input)) <= 99;
   const canUse = !restriction && !locked && Boolean(name && distance.trim()) && Number(distance) >= 0

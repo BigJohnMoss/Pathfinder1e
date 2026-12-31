@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { rollD20Check, spellHasDescriptor } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect, CharacterSpell } from "../../../packages/types/src/index.js";
+import { hexSaveDc } from "./hex-save-dc";
 
 export const crashingWavesHexId = "shaman-spirit-hex-crashing-waves";
 
@@ -17,11 +18,11 @@ export type CrashingWavesCast = {
   dc?: number;
 };
 
-export function crashingWavesCasting(level: number, modifier: number, record: (cast: Omit<CrashingWavesCast, "sequence">) => void): CrashingWavesCasting {
+export function crashingWavesCasting(level: number, modifier: number, record: (cast: Omit<CrashingWavesCast, "sequence">) => void, dcBonus = 0): CrashingWavesCasting {
   const bonus = (spell: CharacterSpell) => spellHasDescriptor(spell, "water") ? (level >= 8 ? 2 : 1) : 0;
   return { bonus, onCast: (spell, casterLevel) => {
     const casterLevelBonus = bonus(spell);
-    const dc = casterLevelBonus || level >= 16 ? 10 + Math.floor(level / 2) + modifier : undefined;
+    const dc = casterLevelBonus || level >= 16 ? hexSaveDc(level, modifier, dcBonus) : undefined;
     record({ spell: spell.name, casterLevel, bonus: casterLevelBonus, dc });
   } };
 }

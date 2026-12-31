@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -52,7 +53,7 @@ export function ScarHex({ level, intelligenceModifier, touchModifier, effects, r
   const [result, setResult] = useState("");
   const name = nameKey(target);
   const id = scarPrefix + name.toLowerCase();
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const scars = scarHexTargets(effects);
   const maximum = Math.max(0, intelligenceModifier);
   const selected = scars.find((entry) => entry.id === selectedId) ?? scars[0];
@@ -155,7 +156,7 @@ export function UnnerveBeastsHex({ level, intelligenceModifier, effects, restric
   const id = unnervePrefix + "active-" + key;
   const lockId = unnervePrefix + "limit-" + key;
   const duration = Math.max(0, intelligenceModifier);
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter(isUnnervedBeasts);
   const blocked = effects.some(({ id: effectId }) => effectId === lockId);
   const canUse = !restriction && name && duration > 0 && !blocked && !active.some((effect) => effect.id === id) && valid(will, -99, 99);

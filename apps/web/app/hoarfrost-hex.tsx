@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -28,7 +29,7 @@ export function HoarfrostHex({ level, intelligenceModifier, effects, restriction
   const name = target.trim().replace(/\s+/g, " ");
   const key = name.toLowerCase();
   const id = prefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const constitution = Number(constitutionInput);
   const modifier = Number(fortitude);
   const validSave = Boolean(fortitude.trim()) && Number.isInteger(modifier) && Math.abs(modifier) <= 99;

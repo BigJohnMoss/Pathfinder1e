@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -31,7 +32,7 @@ export function EternalSlumberHex({ level, intelligenceModifier, touchModifier, 
   const key = name.toLowerCase();
   const sleepId = sleepPrefix + key;
   const lockId = lockPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const dose = effects.find(({ id, eternalSlumberDc }) => id === eternalSlumberDoseId && eternalSlumberDc !== undefined);
   const sleeping = effects.filter(({ id }) => id.startsWith(sleepPrefix));
   const locked = effects.some(({ id }) => id === lockId);

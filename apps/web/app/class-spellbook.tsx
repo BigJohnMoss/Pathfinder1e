@@ -9,11 +9,11 @@ import type { ConsumeSpellsResource } from "./arcanist-consume-spells";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { spellsFromAdjustedChoices } from "./archetype-spell-choices";
 import { SpontaneousSpellbook } from "./spontaneous-spellbook";
-import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
+import { spellCatalogueModifiers, spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import type { ConduitSpellcasting } from "./witch-conduit-surge";
 import type { FrozenCaressCasting } from "./witch-winter-hexes";
 import type { JinxCasting } from "./witch-jinx-eating";
-import { abilityModifiers as calculateAbilityModifiers, archetypeSpellModifiers, normalizeSpellSlotUses, preparedSourceAvailableSpells, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
+import { abilityModifiers as calculateAbilityModifiers, normalizeSpellSlotUses, preparedSourceAvailableSpells, spellSaveDC, spellcastingProgression, spellcastingTradition, spellsAvailableToClass } from "../../../packages/engine/src/index.js";
 import { normalizePreparedSpellsWithOpposition } from "../../../packages/engine/src/wizard-opposition-preparation.js";
 import { normalizeKnownSpells, spontaneousSpellcastingProgression } from "../../../packages/engine/src/spontaneous-spellcasting.js";
 import { bloodlineBonusSpells } from "../../../packages/engine/src/sorcerer-bloodlines.js";
@@ -106,6 +106,7 @@ export function ClassSpellbook({
   onDivinationCast,
   frozenCaress,
   jinxCasting,
+  patronSaveDcBonus = 0,
   touchSpellCasting,
   arcaneSpellFailureChance = equippedArcaneSpellFailureChance(inventory,
     spellcastingTradition(characterClass) === "arcane" ? characterClass.arcaneSpellFailure ?? characterClass.spellcasting?.arcaneSpellFailure : { applies: false },
@@ -152,6 +153,7 @@ export function ClassSpellbook({
   onDivinationCast?: ComponentProps<typeof Spellbook>["onDivinationCast"];
   frozenCaress?: FrozenCaressCasting;
   jinxCasting?: JinxCasting;
+  patronSaveDcBonus?: number;
   grappleCasting?: { condition: GrappleCondition; bonus: number; bondedObject?: GrappleCastingRules["bondedObject"] };
   unconsciousFromNonlethal?: boolean;
   touchSpellCasting?: TouchSpellCasting;
@@ -200,15 +202,16 @@ export function ClassSpellbook({
       .flatMap((feature) => optionGroups.find((group) => group.id === feature.optionGroupId)?.options ?? [])
       .filter((option) => option.minimumLevel <= classLevel),
   ].filter((option) => option.spellId && option.classIds.includes(characterClass.id)), [characterClass.features, characterClass.id, classLevel, selectedOptions, spells]);
+  const patronSpells = useMemo(() => characterClass.id === "witch"
+    ? witchPatronSpells(spells, witchPatronFromChoices(witchPatrons, selectedOptions), earnedClassLevel, characterClass.id, characterClass.bonusSpellReplacementClassLevels)
+    : [], [characterClass.id, characterClass.bonusSpellReplacementClassLevels, earnedClassLevel, selectedOptions, spells]);
   const grantedSpells = useMemo(() => {
     if (!casting) return [];
     const classGrants = characterClass.id === "sorcerer"
       ? bloodlineBonusSpells(spells, bloodline, classLevel, characterClass.id)
       : characterClass.id === "oracle"
         ? mysteryBonusSpells(spells, mystery, earnedClassLevel, characterClass.id, characterClass.bonusSpellReplacementClassLevels)
-        : characterClass.id === "witch"
-          ? witchPatronSpells(spells, witchPatronFromChoices(witchPatrons, selectedOptions), earnedClassLevel, characterClass.id, characterClass.bonusSpellReplacementClassLevels)
-          : [];
+        : patronSpells;
     return [
       ...classGrants.filter((spell) => spell.levelByClass[characterClass.id] <= maximumSpellLevel),
       ...spellsFromArchetypeGrants(spells, characterClass.spellGrants, characterClass.id, earnedClassLevel, maximumSpellLevel, "known",
@@ -218,7 +221,7 @@ export function ClassSpellbook({
       ...hauntedCurseSpells(spells, hauntedSpellAdditions, characterClass.id, maximumSpellLevel),
       ...oracleCureInflictSpells(baseSpells, characterClass, selectedOptions),
     ];
-  }, [activeEffects, baseSpells, bloodline, casting, characterClass, classLevel, earnedClassLevel, hauntedSpellAdditions, maximumSpellLevel, mystery, selectedOptions, spells]);
+  }, [activeEffects, baseSpells, bloodline, casting, characterClass, classLevel, earnedClassLevel, hauntedSpellAdditions, maximumSpellLevel, mystery, patronSpells, selectedOptions, spells]);
   const allowedGrantedSpells = useMemo(() => grantedSpells.filter((spell) => !excludedSpellIds.has(spell.id)), [excludedSpellIds, grantedSpells]);
   const optionSpells = useMemo(() => spellOptions.flatMap((option) => {
     const spell = spells.find((candidate) => candidate.id === option.spellId);
@@ -227,10 +230,9 @@ export function ClassSpellbook({
       : [];
   }), [characterClass.id, excludedSpellIds, maximumSpellLevel, spellOptions, spells]);
   const availableSpells = useMemo(() => mergeSpellLists(baseSpells, [...allowedGrantedSpells, ...optionSpells]), [allowedGrantedSpells, baseSpells, optionSpells]);
-  const spellArchetypeBonuses = useMemo(() => {
-    const optionIds = Object.values(selectedOptions);
-    return Object.fromEntries(availableSpells.map((spell) => [spell.id, archetypeSpellModifiers(characterClass, earnedClassLevel, spell, optionIds)]));
-  }, [availableSpells, characterClass, earnedClassLevel, selectedOptions]);
+  const spellArchetypeBonuses = useMemo(() => spellCatalogueModifiers(availableSpells, characterClass, earnedClassLevel, Object.values(selectedOptions), {
+    bonus: patronSaveDcBonus, patronSpells,
+  }), [availableSpells, characterClass, earnedClassLevel, patronSaveDcBonus, patronSpells, selectedOptions]);
   const onDemandSpellCosts = useMemo(() => Object.fromEntries(spellOptions.flatMap((option) => {
     if (!option?.castsAsPrepared || !option.spellId || excludedSpellIds.has(option.spellId) || !option.classIds.includes(characterClass.id)) return [];
     const resource = option.resourceCost;

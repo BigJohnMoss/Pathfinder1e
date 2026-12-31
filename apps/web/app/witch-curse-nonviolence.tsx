@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -29,7 +30,7 @@ export function CurseNonviolenceHex({ level, intelligenceModifier, effects, rest
   const key = name.toLowerCase();
   const id = activePrefix + key;
   const lockId = dailyPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter(({ id }) => id.startsWith(activePrefix));
   const selected = active.find(({ id }) => id === pick) ?? active[0];
   const exceptions = selected?.nonviolenceExceptions ?? [];

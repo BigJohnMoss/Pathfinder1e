@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -62,7 +63,7 @@ export function EvilEye({ caster, level, abilityModifier, effects, sustainHex, s
     const targetName = targetOf(effect);
     return [targetName.toLowerCase(), targetName] as const;
   })).entries()];
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const penalty = level >= 8 ? -4 : -2;
   const range = Number(distance);
   const modifier = Number(will);

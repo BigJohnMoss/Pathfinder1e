@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -26,7 +27,7 @@ export function AgonyHex({ level, intelligenceModifier, effects, restriction, on
   const active = effects.find((effect) => effect.id === id);
   const locked = effects.some((effect) => effect.id === dailyId);
   const recoverySpent = effects.some((effect) => effect.id === recoveryId);
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const range = Number(distance);
   const modifier = Number(fortitude);
   const validSave = Boolean(fortitude.trim()) && Number.isInteger(modifier) && Math.abs(modifier) <= 99;
