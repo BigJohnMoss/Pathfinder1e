@@ -125,8 +125,11 @@ export function resolveCombatManeuver(roll, targetDefense, maneuver, {
       const rounds = baseRounds + extraSteps;
       const removal = greaterDirtyTrick ? "standard" : "move";
       const durationRoll = greaterDirtyTrick ? ` (d4 rolled ${baseRounds})` : "";
-      consequence = `The condition lasts ${rounds} ${rounds === 1 ? "round" : "rounds"}${durationRoll}. Removing it takes a ${removal} action.`;
-      break;
+      return {
+        success,
+        consequence: `The condition lasts ${rounds} ${rounds === 1 ? "round" : "rounds"}${durationRoll}. Removing it takes a ${removal} action.`,
+        dirtyTrick: { rounds, removal },
+      };
     }
   }
   return { success, consequence };

@@ -1310,7 +1310,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       rolls: [], total: 0, verdict: "You automatically escape the grapple or pin." });
     releaseGrapple();
   };
-  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets }: ManeuverRollInput) => {
+  const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets, dirtyTrick }: ManeuverRollInput) => {
     if (conditionActionRestriction) return;
     if (grappleAction === "escape" && treetopFreedomActive) {
       escapeWithFreedom(escapeArtist);
@@ -1384,7 +1384,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         outcome: result.outcome, verdict: results.map(({ description }) => description).join(" ") });
       return;
     }
-    const { success, consequence } = resolveCombatManeuver(result, targetDefense, id, {
+    const { success, consequence, dirtyTrick: trickResult } = resolveCombatManeuver(result, targetDefense, id, {
       grappleAction: usesFinisher || usingSavageSlam || usingJointLock || usingWhirlingHold ? "maintain" : usingGrab || usingCounterThrow ? "start" : usingChokehold ? "pin" : grappleAction,
       escapeArtist,
       takeControl,
@@ -1394,6 +1394,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     });
     let grappleResult = success && id === "trip" && maneuvers?.featIds.has("greater-trip")
       ? `${consequence} The target provokes attacks of opportunity.` : consequence;
+    if (dirtyTrick && trickResult) {
+      const { target, conditions } = dirtyTrick;
+      const { rounds, removal } = trickResult;
+      const updated = conditions.map((condition): ActiveEffect => ({
+        id: `dirty-trick:${condition}:${target.toLowerCase()}`,
+        name: `Dirty trick · ${target} · ${condition}`,
+        target: "enemy",
+        bonus: 0,
+        roundsRemaining: rounds,
+        description: `Remove with a ${removal} action.`,
+      }));
+      onEffectsChange((current) => [
+        ...current.filter((effect) => !updated.some(({ id }) => id === effect.id)),
+        ...updated.map((effect) => current.find(({ id, roundsRemaining }) =>
+          id === effect.id && roundsRemaining >= effect.roundsRemaining) ?? effect),
+      ]);
+      grappleResult = `${target} gains ${conditions.join(", ")} for ${rounds} round${rounds === 1 ? "" : "s"}. Each condition takes a separate ${removal} action to remove.`;
+    }
     if (success && hurricaneManeuver && maneuvers?.featIds.has("greater-bull-rush")) {
       grappleResult = `${consequence} The target’s movement provokes attacks of opportunity from your allies.`;
     }
@@ -1796,6 +1814,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     else resolveIncomingManeuver(input, 0);
   };
   const fullAttackWeapons = (monkFlurry || masterFlurry) ? [] : activeAttacks.filter(({ id }) => isManufacturedMeleeWeapon(id));
+  const unarmedFullAttack = maneuvers?.dirtyFighter?.speedy && !monkFlurry && !masterFlurry
+    ? activeAttacks.find(({ id }) => id === "unarmed-strike") : undefined;
+  if (unarmedFullAttack) fullAttackWeapons.push(unarmedFullAttack);
   const fullAttackWeapon = fullAttackTurn && fullAttackTurn.weaponId
     ? fullAttackWeapons.find(({ id }) => id === fullAttackTurn.weaponId)
     : fullAttackWeapons.find(({ id }) => id === fullAttackWeaponId) ?? fullAttackWeapons[0];
@@ -1813,6 +1834,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           : "You are staggered from nonlethal damage and cannot take a full-round action.");
   const fullAttackAllowed = Boolean(fullAttackWeapon && !primaryAttackBlocked(fullAttackWeapon)
     && !fullRoundHpRestriction && !fullAttackTurn?.ended);
+  const speedyAttack = maneuvers?.dirtyFighter?.speedy && !fullAttackTurn?.ended && !concealedRewind
+    && !plantTrampleUsed && !inGrapple && grappleCondition !== "pinned"
+    ? fullAttackStrikes.find(({ id }) => !fullAttackTurn?.strikeIds.includes(id) && (id === "base" || fullAttackAllowed))
+    : undefined;
+  const recordFullAttackStrike = (weaponId: string, strike: SingleWeaponStrike, committed: boolean, ended = false) => {
+    setFullAttackTurn((current) => ({
+      weaponId, strikeIds: [...(current?.strikeIds ?? []), strike.id], committed: committed || current?.committed, ended,
+    }));
+  };
   const canPlantTrample = Boolean(plantFormCombat?.trample && plantFormCombat.canMove && !concealedRewind
     && !plantAttackUsed && !plantTrampleUsed && !fullRoundHpRestriction && !fullAttackTurn?.committed && grappleCondition === "none" && !grabHold);
   const rollOrdinaryAttack = (attack: EquipmentAttack) => {
@@ -1822,15 +1852,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (!fullAttackWeapons.length) return;
     // The first ordinary attack can become the first strike of a full attack.
     // Extra ad-hoc rolls are still permitted, but cannot seed a second sequence.
-    if (!fullAttackTurn && isManufacturedMeleeWeapon(attack.id)) setFullAttackTurn({ weaponId: attack.id, strikeIds: ["base"] });
+    if (!fullAttackTurn && fullAttackWeapons.some(({ id }) => id === attack.id)) setFullAttackTurn({ weaponId: attack.id, strikeIds: ["base"] });
     else setFullAttackTurn((current) => ({ weaponId: current?.weaponId ?? "", strikeIds: current?.strikeIds ?? [], ended: true }));
   };
   const rollFullAttackStrike = (strike: SingleWeaponStrike, number: number) => {
     if (!fullAttackWeapon || !fullAttackAllowed || fullAttackStrikes.length < 2) return;
     rollAttack({ ...fullAttackWeapon, attack: fullAttackWeapon.attack + strike.offset }, { fullAttackNumber: number });
-    setFullAttackTurn((current) => ({
-      weaponId: fullAttackWeapon.id, strikeIds: [...(current?.strikeIds ?? []), strike.id], committed: number > 1 || current?.committed,
-    }));
+    recordFullAttackStrike(fullAttackWeapon.id, strike, number > 1);
   };
 
   const rollDamage = (attack: EquipmentAttack) => {
@@ -2740,6 +2768,15 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)} fullRoundHpRestriction={fullRoundHpRestriction}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       conditionRestriction={conditionActionRestriction}
+      standardTrickBlocked={Boolean(maneuvers.dirtyFighter?.speedy && fullAttackTurn)}
+      speedyTrick={speedyAttack ? {
+        number: (fullAttackTurn?.strikeIds.length ?? 0) + 1,
+        offset: speedyAttack.offset,
+        onRoll: (input) => {
+          rollManeuver(input);
+          recordFullAttackStrike(fullAttackWeapon?.id ?? "", speedyAttack, true, !fullAttackWeapon);
+        },
+      } : undefined}
       defenseReaction={maneuvers.maneuverDefense ? {
         remaining: Math.max(0, maneuvers.maneuverDefense.attacksPerRound - opportunityAttacksSpent),
         pending: Boolean(incomingManeuver), onIncoming: runManeuverDefense,
@@ -2780,6 +2817,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       onRoll={(input) => {
         if (unconsciousFromNonlethal) return;
         rollManeuver(input);
+        if (input.dirtyTrick && maneuvers.dirtyFighter?.speedy) {
+          setFullAttackTurn({ weaponId: "", strikeIds: [], committed: true, ended: true });
+        }
         if (input.escapeArtist && !(input.grappleAction === "escape" && treetopFreedomActive)) {
           const used = new Set(escapeArtistEffects.filter((effect) => effect.consumeOnUse).map(({ id }) => id));
           if (used.size) onEffectsChange((current) => current.filter(({ id }) => !used.has(id)));

@@ -54,9 +54,9 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Fighter%20Dirty%20Fighter"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Sidestep rolls attacks of opportunity provoked by a maneuver against the adjusted Armor Class. Maneuver Training applies to dirty trick checks and defense. Speedy Tricks and Double Tricks use table resolution."
+    "Sidestep rolls attacks of opportunity provoked by a maneuver against adjusted Armor Class. Maneuver Training applies to dirty trick checks and defense. Speedy Tricks replaces an attack, including strikes in the single-weapon full attack sequence. Double Tricks tracks up to two distinct dirty trick conditions at 13th level and three at 17th, with separate removal."
   ],
   "requirements": [
     { "type": "ancestry", "id": "orc" }

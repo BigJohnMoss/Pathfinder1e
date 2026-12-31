@@ -5718,6 +5718,11 @@ export default function Home() {
   }), [hasSelectedArchetype, archetypeCatalogueLoaded, progressionClasses, allSelectedArchetypes, classLevelMap, effectiveSelectedOptionIds, effectiveRacialTraits, racialWeaponGrants,
     selectedFeatIds, selectedFeatChoices, selectedClassFeatIds, selectedClassFeatChoiceEntries, activeTemporaryFeatIds, favoredWeapons, bladeAdeptWeaponKey, weaponChoices, pastWeaponProficiencies, pastCombatFeats]);
   const maneuverTraining = new Map<string, number>();
+  const dirtyFighter = allSelectedArchetypes.some(({ id }) => id === "fighter-dirty-fighter") ? {
+    speedy: progression.features.some(({ id }) => id === "fighter-dirty-fighter-speedy-tricks-ex-9"),
+    conditionLimit: progression.features.some(({ id }) => id === "fighter-dirty-fighter-double-tricks-ex-13")
+      ? (classLevelMap.fighter ?? 0) >= 17 ? 3 : 2 : 1,
+  } : undefined;
   const dirtyFighterSidestep = progression.features.some(({ id }) => id === "fighter-dirty-fighter-sidestep-ex-2")
     ? 1 + Math.floor(((classLevelMap.fighter ?? 0) - 2) / 4) : 0;
   const brawlerTrainingStages = progression.features.filter(({ optionGroupId }) => optionGroupId === "brawler-maneuvers")
@@ -7612,6 +7617,7 @@ export default function Home() {
                 } : undefined}
                 maneuvers={spiritWalkActive || soulWalkerActive ? undefined : {
                   bonus: combat.combatManeuverBonus,
+                  dirtyFighter,
                   sidestep: dirtyFighterSidestep > 0 ? {
                     bonus: dirtyFighterSidestep, armorClass: combat.armorClass.normal, flatFootedArmorClass: combat.armorClass.flatFooted,
                     deniesDodge: deniedDexterityToAc || immobilizedOrHelpless,
