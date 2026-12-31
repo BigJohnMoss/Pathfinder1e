@@ -3,26 +3,23 @@
   "name": "Scarred Witch Doctor",
   "classId": "witch",
   "summary": "(Orc Only) The scarred witch doctor draws power from her ability to endure pain and suffering.",
-  "replacesText": "Spellcasting; Hexes; Familiar; 1st-level Hex",
+  "replacesText": "Alters Spellcasting and Hexes; Familiar; 1st-level Hex",
+  "modifiedFeatureIds": [
+    "witch-spellcasting-1", "witch-hex-2", "witch-hex-4", "witch-hex-6", "witch-hex-8",
+    "witch-major-hex-10", "witch-major-hex-12", "witch-major-hex-14", "witch-major-hex-16",
+    "witch-grand-hex-18", "witch-grand-hex-20"
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "scarshieldMinutes", "label": "Scarshield", "unit": "minute", "minimumLevel": 1, "base": 0, "levelMultiplier": 1, "hidden": true }
+  ],
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Scarshield tracks daily minutes and its enhancement to natural armor. The Witch keeps the standard hex choices from 2nd level onward. Fierce Intelligence and the Fetish Mask still use table resolution."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-spellcasting-1",
         "witch-hex-1",
-        "witch-hex-2",
-        "witch-hex-4",
-        "witch-hex-6",
-        "witch-hex-8",
-        "witch-major-hex-10",
-        "witch-major-hex-12",
-        "witch-major-hex-14",
-        "witch-major-hex-16",
-        "witch-grand-hex-18",
-        "witch-grand-hex-20",
         "witch-familiar-1"
       ],
       "features": [
@@ -83,7 +80,7 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Witch%20Scarred%20Witch%20Doctor"
   },
-  "manualRequirements": [
-    "Restricted to Orc characters; that ancestry is not yet available in this builder."
+  "requirements": [
+    { "type": "ancestry", "id": "orc" }
   ]
 }
