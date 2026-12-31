@@ -5786,13 +5786,16 @@ export default function Home() {
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : []), ...plantAttacks];
-  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty || shadowboundAttackPenalty
+  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty || shadowboundAttackPenalty || invocationBonuses.revelation
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
         const expanded = warriorWeapon === weaponId && !attack.broken;
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + shadowboundAttackPenalty,
+        const existingInsight = attack.insightAttackBonus ?? 0;
+        const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + shadowboundAttackPenalty + insightAttackBonus - existingInsight,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty,
+          ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
           ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
       })
@@ -7813,6 +7816,10 @@ export default function Home() {
                   : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
               {invokePatronResource && <InvokePatron level={witchClassLevel} resource={invokePatronResource}
                 effect={invocation} actionSpent={activeEffects.some(({ id }) => id === invokePatronActionId)} restriction={witchSpellActionRestriction}
+                casters={Object.entries(effectiveSpellcastingLevelMap).filter(([, level]) => level > 0).map(([id, level]) => ({
+                  id, level: spellCasterLevel(id, level), name: classes.find((entry) => entry.id === id)?.name ?? id,
+                })).filter(({ level }) => level > 0)}
+                spellPenetration={2 * (Number(maneuverFeatIds.has("spell-penetration")) + Number(maneuverFeatIds.has("greater-spell-penetration")))}
                 onEffect={(effect) => {
                   addActiveEffect(effect);
                   addActiveEffect({ id: invokePatronActionId, name: "Invoke Patron action", target: "self",

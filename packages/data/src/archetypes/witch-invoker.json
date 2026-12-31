@@ -6,7 +6,7 @@
   "replacesText": "1st, 8th, 10th, and 16th level Hex",
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Invoke Patron tracks one-minute uses and two different facets starting at 10th level. Bondage, Crisis, Decisions, Fortune, and Paradise apply to the sheet. Bridge, Curiosity, Rapture, Reckoning, and Revelation display their tier and use table resolution."
+    "Invoke Patron tracks one-minute uses and two different facets starting at 10th level. Bondage, Crisis, Decisions, Fortune, Paradise, and Revelation apply to the sheet. Bridge calculates reduced DR and rolls against reduced SR. Curiosity, Rapture, and Reckoning display their tier and use table resolution."
   ],
   "resourceAdjustments": [
     { "resourceId": "invokePatronMinutes", "label": "Invoke Patron", "unit": "minute", "minimumLevel": 1, "base": 0, "levelMultiplier": 1, "hidden": true }

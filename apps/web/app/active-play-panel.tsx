@@ -1555,7 +1555,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
     const attackModifier = attack.attack + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0)
-      + (ghostwalkActive && !opponentSeesGhostwalk ? 2 : 0) + useSpeakerRollBonus("attack");
+      + (ghostwalkActive && !opponentSeesGhostwalk ? 2 : 0) + useSpeakerRollBonus("attack", attack.insightAttackBonus);
     const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
     if (fortuneReady) return resolve(rollFortunateCheck(attackModifier));
     if (!defenseReaction && concealRewindRoll(`${attack.name} attack`, attackModifier, resolve)) return;

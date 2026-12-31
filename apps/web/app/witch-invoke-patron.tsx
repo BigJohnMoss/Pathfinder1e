@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { rollD20Check } from "../../../packages/engine/src/index.js";
 import { roundsPerMinute } from "../../../packages/engine/src/resist-energy.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 import type { DailyResource } from "./class-features";
@@ -30,6 +31,7 @@ export function patronInvocationBonuses(effect: ActiveEffect | undefined, level:
     dexterity: active.includes("decisions") ? abilityBonus : 0,
     resistance: active.includes("fortune") ? 1 + tier * 2 : 0,
     competence: active.includes("paradise") ? 3 + tier * 3 : 0,
+    revelation: active.includes("revelation") ? 1 + tier : 0,
   };
 }
 
@@ -51,13 +53,68 @@ const description = (facet: Facet, level: number) => {
   }
 };
 
-const tracked = new Set<Facet>(["bondage", "crisis", "decisions", "fortune", "paradise"]);
+const tracked = new Set<Facet>(["bondage", "bridge", "crisis", "decisions", "fortune", "paradise", "revelation"]);
 
-export function InvokePatron({ level, resource, effect, actionSpent, onEffect, onEnd, restriction }: {
+type Caster = { id: string; name: string; level: number };
+
+function Bridge({ reduction, casters, spellPenetration }: { reduction: number; casters: Caster[]; spellPenetration: number }) {
+  const [dr, setDr] = useState("0");
+  const [damage, setDamage] = useState("");
+  const [bypass, setBypass] = useState(false);
+  const [sr, setSr] = useState("0");
+  const [casterId, setCasterId] = useState("");
+  const [modifier, setModifier] = useState("0");
+  const [result, setResult] = useState("");
+  const caster = casters.find(({ id }) => id === casterId) ?? casters[0];
+  const nonnegative = (value: string) => value.trim() && Number.isSafeInteger(Number(value)) && Number(value) >= 0;
+  const effectiveDr = nonnegative(dr) ? Math.max(0, Number(dr) - reduction) : undefined;
+  const effectiveSr = nonnegative(sr) ? Math.max(0, Number(sr) - reduction) : undefined;
+  const validModifier = modifier.trim() && Number.isSafeInteger(Number(modifier));
+  const resolveSpellResistance = () => {
+    if (!caster || effectiveSr === undefined || !validModifier) return;
+    if (effectiveSr === 0) {
+      setResult("No spell resistance remains.");
+      return;
+    }
+    const check = rollD20Check(caster.level + spellPenetration + Number(modifier));
+    setResult(`${caster.name} caster-level check ${check.total} vs. SR ${effectiveSr}. ${check.total >= effectiveSr ? "Overcame spell resistance." : "Spell resistance holds."}`);
+  };
+  return <fieldset aria-label="Bridge against target defenses">
+    <legend>Bridge against target defenses</legend>
+    <label>Target damage reduction <input type="number" step={1} min={0} value={dr} onChange={(event) => setDr(event.target.value)} /></label>
+    {effectiveDr !== undefined && <output aria-label="Bridge effective DR">DR {effectiveDr}</output>}
+    <label>Physical damage before DR <input type="number" step={1} min={0} value={damage} onChange={(event) => setDamage(event.target.value)} /></label>
+    <label><input type="checkbox" checked={bypass} onChange={(event) => setBypass(event.target.checked)} /> The attack bypasses this DR</label>
+    {nonnegative(damage) && effectiveDr !== undefined && <output aria-label="Bridge damage after DR">
+      {Math.max(0, Number(damage) - (bypass ? 0 : effectiveDr))} damage
+    </output>}
+    <label>Target spell resistance <input type="number" step={1} min={0} value={sr} onChange={(event) => {
+      setSr(event.target.value);
+      setResult("");
+    }} /></label>
+    {effectiveSr !== undefined && <output aria-label="Bridge effective SR">SR {effectiveSr}</output>}
+    {casters.length > 1 && <label>Casting class <select value={caster?.id ?? ""} onChange={(event) => {
+      setCasterId(event.target.value);
+      setResult("");
+    }}>
+      {casters.map(({ id, name, level }) => <option key={id} value={id}>{name} (CL {level})</option>)}
+    </select></label>}
+    <label>Other spell penetration modifier <input type="number" step={1} value={modifier} onChange={(event) => {
+      setModifier(event.target.value);
+      setResult("");
+    }} /></label>
+    <button type="button" disabled={!caster || effectiveSr === undefined || !validModifier} onClick={resolveSpellResistance}>Check spell resistance with Bridge</button>
+    {result && <output aria-label="Bridge spell resistance result">{result}</output>}
+  </fieldset>;
+}
+
+export function InvokePatron({ level, resource, effect, actionSpent, casters, spellPenetration, onEffect, onEnd, restriction }: {
   level: number;
   resource: DailyResource;
   effect?: ActiveEffect;
   actionSpent: boolean;
+  casters: Caster[];
+  spellPenetration: number;
   onEffect: (effect: ActiveEffect) => void;
   onEnd: () => void;
   restriction?: string;
@@ -87,6 +144,7 @@ export function InvokePatron({ level, resource, effect, actionSpent, onEffect, o
       <output aria-label="Invoke Patron duration">{effect.roundsRemaining} rounds remaining</output>
       <ul>{active.map((facet) => <li key={facet}><strong>{facets[facet]}</strong> · {description(facet, level)}
         {!tracked.has(facet) && " · resolve at the table"}</li>)}</ul>
+      {active.includes("bridge") && <Bridge reduction={level >= 16 ? 10 : level >= 8 ? 5 : 2} casters={casters} spellPenetration={spellPenetration} />}
       <button type="button" onClick={onEnd}>End patron invocation</button>
     </> : <>
       <label>First patron facet <select value={first} onChange={(event) => {
