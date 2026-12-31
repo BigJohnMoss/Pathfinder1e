@@ -10,7 +10,7 @@
     { "featureId": "trap-sense-3", "summary": "Gain bonuses against traps at 3rd, 6th, 12th, 15th, and 18th level. The 9th-level increase is replaced by Amplified by Hate." }
   ],
   "resourceAdjustments": [
-    { "resourceId": "rageRounds", "label": "Rage", "unit": "round", "operation": "replace", "minimumLevel": 1, "base": 4, "perInterval": 1, "abilityModifier": "constitution", "signedAbilityModifier": true }
+    { "resourceId": "rageRounds", "label": "Rage", "unit": "round", "operation": "replace", "minimumLevel": 1, "base": 4, "interval": 1, "perInterval": 1, "abilityModifier": "constitution", "signedAbilityModifier": true }
   ],
   "replacements": [
     {
