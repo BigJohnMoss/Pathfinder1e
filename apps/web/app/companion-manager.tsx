@@ -1,10 +1,45 @@
-import { animalCompanionProgression, drakeCompanionProgression, eidolonProgression, familiarProgression, phantomProgression } from "../../../packages/engine/src/index.js";
+import { useState } from "react";
+import { animalCompanionProgression, drakeCompanionProgression, eidolonProgression, familiarProgression, phantomProgression, rollDiceExpression } from "../../../packages/engine/src/index.js";
 import { hippogriffCompanionProfile } from "../../../packages/engine/src/sable-company-marine.js";
 import type { CharacterDraftV1 } from "../../../packages/types/src/index.js";
 import { CoralFamiliarRecovery } from "./coral-witch";
 
 type CompanionState = NonNullable<CharacterDraftV1["companions"]>[string];
-export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; losesAlertness?: boolean; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
+export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; bonusNaturalAttackDamage?: number; losesAlertness?: boolean; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
+
+function CompanionNaturalDamage({ bonus }: { bonus: number }) {
+  const [expression, setExpression] = useState("");
+  const [result, setResult] = useState<{ total: number; rolls: number[] } | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const roll = () => {
+    try {
+      const base = expression.trim();
+      const damage = /^\d{1,3}$/.test(base) ? { total: Number(base) + bonus, rolls: [] } : rollDiceExpression(base, bonus);
+      setResult({ ...damage, total: Math.max(1, damage.total) });
+      setInvalid(false);
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+      setResult(null);
+      setInvalid(true);
+    }
+  };
+  return <fieldset>
+    <legend>Natural attack damage</legend>
+    <p>+{bonus} favored class damage per hit</p>
+    <div className="companion-fields">
+      <label>Base damage<input value={expression} placeholder="1d6+2"
+        onChange={(event) => {
+          setExpression(event.currentTarget.value);
+          setResult(null);
+          setInvalid(false);
+        }} /></label>
+      <button type="button" onClick={roll} disabled={!expression.trim()}>Roll companion natural attack damage</button>
+    </div>
+    {invalid && <p role="alert">Enter a damage roll such as 1d6+2 or a flat damage number.</p>}
+    {result && <p>Damage <output aria-label="Companion natural attack damage total">{result.total}</output>
+      {result.rolls.length > 0 && ` · Rolled ${result.rolls.join(", ")}`}</p>}
+  </fieldset>;
+}
 
 export function CompanionManager({ companions, states, masterHitPoints, onChange, coralFamiliar, meldedWitchFamiliar = false }: {
   companions: CompanionDescriptor[];
@@ -60,6 +95,8 @@ export function CompanionManager({ companions, states, masterHitPoints, onChange
           )}
           <span>Darkvision 60 ft., low-light vision, scent</span>
         </div>}
+        {Boolean(descriptor.bonusNaturalAttackDamage) && <CompanionNaturalDamage key={`${descriptor.optionId}:${descriptor.bonusNaturalAttackDamage}`}
+          bonus={descriptor.bonusNaturalAttackDamage ?? 0} />}
         {familiar && <div className="companion-stats"><span><b>{familiar.hitPoints + (descriptor.bonusHitPoints ?? 0)}</b> max HP</span><span><b>+{familiar.naturalArmorAdjustment + (descriptor.bonusNaturalArmor ?? 0)}</b> natural armour</span><span><b>{familiar.intelligence}</b> Intelligence</span>{Boolean(descriptor.bonusSkillRanks) && <span><b>+{descriptor.bonusSkillRanks}</b> bonus skill ranks</span>}</div>}
         {eidolon && <div className="companion-stats"><span><b>{eidolon.hitDice}</b> HD</span><span><b>+{eidolon.baseAttackBonus}</b> BAB</span><span><b>+{eidolon.armorBonus}</b> armour</span><span><b>{eidolon.feats}</b> feats</span><span><b>{eidolon.skillRanks + (descriptor.bonusSkillRanks ?? 0)}</b> skill ranks</span><span><b>{eidolon.maxAttacks}</b> max attacks</span>{Boolean(descriptor.bonusHitPoints) && <span><b>+{descriptor.bonusHitPoints}</b> favoured HP</span>}</div>}
         {drake && <div className="companion-stats"><span><b>{drake.hitDice}</b> d12 HD</span><span><b>+{drake.baseAttackBonus}</b> BAB</span><span><b>+{drake.baseSaveBonus}</b> saves</span><span><b>+{drake.naturalArmorBonus}</b> natural armour</span><span><b>{drake.feats}</b> feats</span><span><b>{drake.skillRanks}</b> skill ranks</span><span><b>{drake.drakePowers}</b> drake powers</span></div>}

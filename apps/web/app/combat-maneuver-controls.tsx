@@ -107,6 +107,7 @@ export type ManeuverStats = {
   maneuverDefense?: { attacksPerRound: number };
   sidestep?: SidestepDefense;
   dirtyFighter?: { conditionLimit: number; speedy: boolean };
+  challengedManeuverBonus?: number;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -184,6 +185,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
+  const [challengeTarget, setChallengeTarget] = useState(false);
   const [dirtyTrickTarget, setDirtyTrickTarget] = useState("Opponent");
   const [selectedTrickConditions, setSelectedTrickConditions] = useState<(DirtyTrickCondition | "")[]>(["dazzled", "", ""]);
   const [opponentFreedomOfMovement, setOpponentFreedomOfMovement] = useState(false);
@@ -349,6 +351,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   ].find((message): message is string => typeof message === "string") : undefined;
   const unconsciousRestriction = unconsciousFromNonlethal ? "You are unconscious from nonlethal damage and cannot start a combat maneuver." : undefined;
   const actionRestriction = unconsciousRestriction || conditionRestriction || flurryRestriction || sweepingRestriction || whirlwindRestriction;
+  const challengeBonus = maneuver.id === "bull-rush" || maneuver.id === "overrun" ? stats.challengedManeuverBonus ?? 0 : 0;
   const dirtyFighter = maneuver.id === "dirty-trick" && action === "single" ? stats.dirtyFighter : undefined;
   const trickConditions = selectedTrickConditions.slice(0, dirtyFighter?.conditionLimit ?? 0);
   const dirtyTrick = dirtyFighter && {
@@ -358,7 +361,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const trickRestriction = dirtyTrick && !dirtyTrick.target ? "Name the dirty trick target before rolling." : undefined;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
-      + situational + stoneBonus + impactBonus + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
+      + situational + stoneBonus + impactBonus + (challengeTarget ? challengeBonus : 0)
+      + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
       + grappleModifier + grabModifier - oneLimbPenalty + racialCheckBonus + grappleCheckBonus + grappleEscapeBonus
       + (usingCounterThrow && !immediateSlam ? 2 : 0) - (neckbreaker || usingChokehold ? 5 : 0) - (swiftMaintenance ? 5 : 0) + flurryAdjustment;
   const finisherName = sleeperHold ? "Sleeper Hold" : neckbreaker ? "Neckbreaker"
@@ -413,7 +417,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <p>{sweepingRestriction ?? `Sweeping Maneuver check ${sweep.checks + 1} of 2 against ${sweepingTarget}.`}</p>
         </>}
         {whirlwind && <p>{whirlwindRestriction ?? `${masterFlurry?.whirlwind?.remaining ?? 0} / 1 daily use remaining.`}</p>}
-        <label>Maneuver<select disabled={pinned} value={maneuver.id} onChange={(event) => setManeuverId(event.target.value)}>
+        <label>Maneuver<select disabled={pinned} value={maneuver.id} onChange={(event) => {
+          setManeuverId(event.currentTarget.value);
+          setChallengeTarget(false);
+        }}>
           {maneuvers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         {maneuver.usesWeapon && <label>Maneuver weapon<select value={weapon?.id ?? ""} onChange={(event) => setWeaponId(event.target.value)}>
@@ -458,6 +465,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           onChange={(event) => setItemHardness(boundedInteger(event.target.value, 0, 999))} /></label>}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
+        {challengeBonus > 0 && <label className="attack-damage-toggle">
+          <input type="checkbox" checked={challengeTarget} onChange={(event) => setChallengeTarget(event.currentTarget.checked)} />
+          Target is challenged (+{challengeBonus} CMB)
+        </label>}
         {finisher && <label>Opponent Fortitude bonus<input type="number" step="1" min="-99" max="99"
           value={targetFortitude} onChange={(event) => setTargetFortitude(event.target.value)} /></label>}
         {canChooseMaintenanceTiming && <label>Maintenance action<select value={maintenanceTiming} onChange={(event) => setMaintenanceTiming(event.target.value as MaintenanceTiming)}>
@@ -473,6 +484,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           || (swiftMaintenance && !rapidGrapplerReady) || Boolean(actionRestriction || trickRestriction)
           || Boolean(dirtyTrick && standardTrickBlocked)} onClick={() => {
           if (actionRestriction || trickRestriction || (dirtyTrick && standardTrickBlocked)) return;
+          if (challengeTarget) setChallengeTarget(false);
           if (flurryBonus) setFlurrySequence({ ...flurry, bonus: flurry.bonus + 1 });
           if (flurryReplacement) setFlurrySequence({ ...flurry, replacement: flurry.replacement + 1 });
           if (sweeping) setSweepSequence({ turn, checks: sweep.checks + 1, firstManeuver: sweep.firstManeuver || maneuver.id });
