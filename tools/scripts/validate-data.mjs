@@ -856,12 +856,15 @@ for (const url of await jsonFiles("races/")) {
         errors.push(`${trait.id}: invalid racial defense`);
       }
     }
+  }
+  const validNames = (names) => Array.isArray(names) && new Set(names).size === names.length
+    && names.every((name) => typeof name === "string" && name.trim());
+  for (const trait of [...(ancestry.traits ?? []), ...(ancestry.alternateTraits ?? [])]) {
     if (trait.conditionalSaveBonus !== undefined && (!Number.isInteger(trait.conditionalSaveBonus.bonus)
       || typeof trait.conditionalSaveBonus.condition !== "string" || !trait.conditionalSaveBonus.condition.trim())) {
       errors.push(`${trait.id}: invalid conditional racial save bonus`);
     }
-    if (trait.classSkills !== undefined && (!Array.isArray(trait.classSkills) || !trait.classSkills.length
-      || new Set(trait.classSkills).size !== trait.classSkills.length || trait.classSkills.some((name) => typeof name !== "string" || !name.trim()))) {
+    if (trait.classSkills !== undefined && (!validNames(trait.classSkills) || !trait.classSkills.length)) {
       errors.push(`${trait.id}: classSkills must list distinct skill names`);
     }
   }
@@ -873,6 +876,17 @@ for (const url of await jsonFiles("races/")) {
     if (categories !== undefined && (!Array.isArray(categories) || !categories.length
       || new Set(categories).size !== categories.length || categories.some(category => !["martial", "exotic"].includes(category)))) {
       errors.push(`${trait.id}: weaponProficiencyChoice must list distinct martial or exotic categories`);
+    }
+    if (trait.automaticLanguages !== undefined && !validNames(trait.automaticLanguages)) {
+      errors.push(`${trait.id}: automaticLanguages must list distinct languages`);
+    }
+    if (trait.sense !== undefined && (trait.sense.kind !== "scent" || !Number.isInteger(trait.sense.range) || trait.sense.range <= 0)) {
+      errors.push(`${trait.id}: invalid alternate racial sense`);
+    }
+    if (trait.conditionalSkillBonuses !== undefined && (!Array.isArray(trait.conditionalSkillBonuses) || !trait.conditionalSkillBonuses.length
+      || trait.conditionalSkillBonuses.some((rule) => !rule || !Number.isInteger(rule.bonus) || typeof rule.skill !== "string" || !rule.skill.trim()
+        || typeof rule.condition !== "string" || !rule.condition.trim()))) {
+      errors.push(`${trait.id}: invalid conditional racial skill bonuses`);
     }
   }
 }

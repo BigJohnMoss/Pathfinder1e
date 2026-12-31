@@ -1299,6 +1299,7 @@ export default function Home() {
   const lightSensitivityDazzled = hasLightSensitivity && selectedOptions["ancestry-bright-light"] === "yes";
   const dazzledAttackPenalty = Math.min(shadowboundAttackPenalty, lightSensitivityDazzled ? -1 : 0);
   const dayrunnerAttackPenalty = effectiveAlternateRacialTraits.some(({ id }) => id === "orc-dayrunner") ? -2 : 0;
+  const feralOrc = effectiveAlternateRacialTraits.some(({ id }) => id === "orc-feral");
   const lightSensitivityCheck = lightSensitivityDazzled ? [{
     label: "Light Sensitivity (Perception)", condition: "Sight-based Perception in bright sunlight or Daylight",
     bonus: -1, source: ancestry.name,
@@ -1312,8 +1313,9 @@ export default function Home() {
   }), [ancestry, selectedAlternateRacialTraitIds, selectedRacialTraitChoices]);
   const hasCatsLuck = effectiveRacialTraits.some(({ id }) => id === "catfolk-cats-luck");
   const hasSprinter = !gearMelded && effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
-  const ancestrySenses = effectiveRacialTraits.flatMap(({ name, sense }) =>
-    sense ? [{ sense: sense.kind, label: name, operation: "grant" as const, range: sense.range, source: ancestry.name }] : [],
+  const ancestrySenses = [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].flatMap(({ name, sense }) =>
+    sense ? [{ sense: sense.kind, label: sense.kind === "scent" ? "Scent" : name, operation: "grant" as const,
+      range: sense.range, source: ancestry.name }] : [],
   );
   const ancestryEnergyDefenses = effectiveRacialTraits.flatMap(({ energyResistance }) =>
     energyResistance ? [{ kind: "energyResistance" as const, qualifier: energyResistance.energy, value: energyResistance.value, source: ancestry.name }] : [],
@@ -1328,21 +1330,25 @@ export default function Home() {
       source: ancestry.name,
     }] : []),
   ];
-  const ancestryConditionalSaves = effectiveRacialTraits.flatMap(({ name, conditionalSaveBonus }) => conditionalSaveBonus ? [{
+  const ancestryConditionalSaves = [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].flatMap(({ name, conditionalSaveBonus }) => conditionalSaveBonus ? [{
     label: `${name} (saving throws)`,
     bonus: conditionalSaveBonus.bonus,
     condition: conditionalSaveBonus.condition,
     source: ancestry.name,
   }] : []);
-  const ancestryConditionalSkills = effectiveRacialTraits.flatMap(({ id, name, conditionalSkillBonus }) =>
-    conditionalSkillBonus ? [{
+  const ancestryConditionalSkills = [
+    ...effectiveRacialTraits.flatMap(({ id, name, conditionalSkillBonus }) => conditionalSkillBonus ? [{
       label: `${name} (${conditionalSkillBonus.skill})`,
       bonus: conditionalSkillBonus.bonus,
       condition: conditionalSkillBonus.condition,
       source: ancestry.name,
       selfCheck: { id, skill: conditionalSkillBonus.skill, label: name },
-    }] : [],
-  );
+    }] : []),
+    ...effectiveAlternateRacialTraits.flatMap(({ id, name, conditionalSkillBonuses }) => (conditionalSkillBonuses ?? []).map(({ skill, bonus, condition }) => ({
+      label: `${name} (${skill})`, bonus, condition, source: ancestry.name,
+      selfCheck: { id: `${id}-${skill}`, skill, label: name },
+    }))),
+  ];
   const shamanConditionalSkills = [
     ...(shamanPassives.fetish ? [{
       label: "Fetish (Spellcraft)", bonus: 4, condition: "Insight bonus to identify magic items", source: "Fetish hex",
@@ -1410,6 +1416,7 @@ export default function Home() {
           ...selectedTraitBonuses.classSkills,
           ...selectedOptionClassSkills,
           ...effectiveRacialTraits.flatMap((trait) => trait.classSkills ?? []),
+          ...effectiveAlternateRacialTraits.flatMap((trait) => trait.classSkills ?? []),
         ]),
       ],
     };
@@ -1417,6 +1424,7 @@ export default function Home() {
     additionalCharacterClasses,
     characterClass,
     effectiveRacialTraits,
+    effectiveAlternateRacialTraits,
     selectedBloodline,
     selectedBloodlineClassSkill,
     selectedOptionClassSkills,
@@ -1509,6 +1517,7 @@ export default function Home() {
   }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty, dimensionalCommuneBacklash]);
   const ferocityDeath = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= -combatAbilities.constitution;
   const ferocityDeathRestriction = ferocityDeath ? "You are at or past the normal death threshold." : undefined;
+  const feralMeleeBonus = feralOrc && currentHitPoints !== null && currentHitPoints < 0 && currentHitPoints > -combatAbilities.constitution ? 1 : 0;
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp === null ? combat.averageHitPoints : current.hp + hitPointAdjustment;
@@ -5866,7 +5875,7 @@ export default function Home() {
     };
   }) : []), ...plantAttacks];
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
-    || dazzledAttackPenalty || dayrunnerAttackPenalty || invocationBonuses.revelation || invocationBonuses.reckoning
+    || dazzledAttackPenalty || dayrunnerAttackPenalty || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
@@ -5876,8 +5885,9 @@ export default function Home() {
         const existingInsight = attack.insightAttackBonus ?? 0;
         const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
         const rangedPenalty = attack.range === undefined ? 0 : dayrunnerAttackPenalty;
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + dazzledAttackPenalty + rangedPenalty + insightAttackBonus - existingInsight,
-          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty,
+        const feralBonus = attack.range === undefined ? feralMeleeBonus : 0;
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + dazzledAttackPenalty + rangedPenalty + feralBonus + insightAttackBonus - existingInsight,
+          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus,
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
           ...(reckoningTier >= 2 ? { criticalConfirmationBonus: (attack.criticalConfirmationBonus ?? 0) + 4 } : {}),
@@ -7631,6 +7641,11 @@ export default function Home() {
                     id: `fetish-mask-${save}`, name: `${save[0].toUpperCase()}${save.slice(1)} save against pain (Fetish Mask)`,
                     modifier: combat.saves[save] + 2, description: "Fetish Mask bonus against pain",
                   })) : []),
+                  ...effectiveAlternateRacialTraits.flatMap(({ id, name, conditionalSaveBonus }) =>
+                    conditionalSaveBonus ? (["fortitude", "reflex", "will"] as const).map((save) => ({
+                      id: `${id}-${save}`, name: `${save[0].toUpperCase()}${save.slice(1)} save ${conditionalSaveBonus.condition} (${name})`,
+                      modifier: combat.saves[save] + conditionalSaveBonus.bonus, description: `${name} racial bonus`,
+                    })) : []),
                   ...(bloodMorale ? [{
                     id: "conditional-save-will-blood-of-heroes", name: "Will save against fear (Blood of Heroes)",
                     modifier: combat.saves.will + bloodMorale, description: "Blood of Heroes morale bonus",

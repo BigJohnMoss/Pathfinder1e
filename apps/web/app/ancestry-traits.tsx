@@ -15,6 +15,8 @@ export function AncestryTraits({ ancestry, selectedIds, choices, onChange, onCho
   const selected = alternateTraits.filter((trait) => selectedIds.includes(trait.id));
   const replacedIds = new Set(selected.flatMap((trait) => trait.replaces));
   const standardTraits = ancestry.traits.filter((trait) => !replacedIds.has(trait.id));
+  const automaticLanguages = selected.find(({ automaticLanguages }) => automaticLanguages !== undefined)?.automaticLanguages ?? ancestry.languages.automatic;
+  const bonusLanguages = Array.isArray(ancestry.languages.bonus) ? ancestry.languages.bonus.join(", ") : ancestry.languages.bonus;
   return <section className="sheet-panel ancestry-traits">
     <h2>{ancestry.name} ancestry traits</h2>
     <dl className="feature-list">
@@ -22,6 +24,14 @@ export function AncestryTraits({ ancestry, selectedIds, choices, onChange, onCho
         <dt><strong>{trait.name}</strong></dt>
         <dd className="feature-row-summary">{trait.summary}</dd>
       </div>)}
+      <div className="feature-row-copy">
+        <dt><strong>Automatic languages</strong></dt>
+        <dd className="feature-row-summary">{automaticLanguages.length ? automaticLanguages.join(", ") : "None"}</dd>
+      </div>
+      {bonusLanguages && <div className="feature-row-copy">
+        <dt><strong>Bonus language options</strong></dt>
+        <dd className="feature-row-summary">{bonusLanguages}</dd>
+      </div>}
     </dl>
     {alternateTraits.length > 0 && <>
     <h3>Alternate racial traits</h3>
@@ -30,7 +40,10 @@ export function AncestryTraits({ ancestry, selectedIds, choices, onChange, onCho
       {alternateTraits.map((trait) => {
         const checked = selectedIds.includes(trait.id);
         const conflicts = !checked && trait.replaces.some((id) => replacedIds.has(id));
-        const replacedNames = trait.replaces.map((id) => ancestry.traits.find((base) => base.id === id)?.name ?? id).join(", ");
+        const replacedNames = [
+          ...trait.replaces.map((id) => ancestry.traits.find((base) => base.id === id)?.name ?? id),
+          ...(trait.automaticLanguages !== undefined ? ["Automatic languages"] : []),
+        ].join(", ");
         const categories = trait.weaponProficiencyChoice;
         const weapon = choices[trait.id] ?? "";
         const custom = categories?.some((category) => weapon === "other-" + category);

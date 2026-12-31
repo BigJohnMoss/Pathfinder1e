@@ -1307,6 +1307,11 @@ export interface CharacterAncestry {
     summary: string;
     replaces: string[];
     baseSpeed?: number;
+    automaticLanguages?: string[];
+    classSkills?: string[];
+    sense?: { kind: "scent"; range: number };
+    conditionalSkillBonuses?: Array<{ skill: string; bonus: number; condition: string }>;
+    conditionalSaveBonus?: { bonus: number; condition: string };
     weaponProficiencyChoice?: Array<"martial" | "exotic">;
     spellLikeAbilities?: RacialSpellLikeAbility[];
     source?: SourceRef;
