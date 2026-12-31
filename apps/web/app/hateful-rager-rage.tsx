@@ -6,10 +6,12 @@ export type HatefulRageControls = {
   rage?: HatefulRage;
   remaining: number;
   canFeed: boolean;
+  hasAmplifiedByHate: boolean;
   startRestriction?: string;
   onStart: () => void;
   onEnd: () => void;
   onFeed: (defeated: string) => void;
+  onWillOutcome: (success: boolean) => void;
 };
 
 export function HatefulRagerRage({ rage, remaining, canFeed, startRestriction, onStart, onEnd, onFeed, enemy }: HatefulRageControls & {
@@ -39,5 +41,32 @@ export function HatefulRagerRage({ rage, remaining, canFeed, startRestriction, o
         </div>}
       </>}
     </>}
+  </fieldset>;
+}
+
+export function AmplifiedByHate({ enemyBonus, onSave }: {
+  enemyBonus: number;
+  onSave: (dc: number, modifier: number) => void;
+}) {
+  const [base, setBase] = useState("");
+  const [modifier, setModifier] = useState("0");
+  const baseDc = Number(base);
+  const saveModifier = Number(modifier);
+  const validBase = Number.isSafeInteger(baseDc) && baseDc > 0 && baseDc <= 999;
+  const validSave = Number.isSafeInteger(saveModifier) && Math.abs(saveModifier) <= 99;
+  const bonus = Math.floor(enemyBonus / 2);
+  const dc = baseDc + bonus;
+  return <fieldset>
+    <legend>Amplified by Hate</legend>
+    <div className="effect-form">
+      <label>Rage power base save DC<input type="number" min="1" max="999" step="1" value={base}
+        onChange={(event) => setBase(event.currentTarget.value)} /></label>
+      <label>Rage power target save modifier<input type="number" min="-99" max="99" step="1" value={modifier}
+        onChange={(event) => setModifier(event.currentTarget.value)} /></label>
+      <button type="button" disabled={!validBase || !validSave} onClick={() => onSave(dc, saveModifier)}>
+        Roll rage power target save
+      </button>
+    </div>
+    {validBase && <p>Favored enemy adds +{bonus}. Save DC <output aria-label="Amplified Rage power save DC">{dc}</output></p>}
   </fieldset>;
 }

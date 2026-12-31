@@ -57,7 +57,7 @@ test("applied non-ranger archetypes receive usable favored-enemy selectors", () 
 test("pure favored-enemy rules leave the manual queue without hiding composite mechanics", () => {
   for (const id of ["inquisitor-royal-accuser", "ranger-galvanic-saboteur", "ranger-nirmathi-irregular"])
     assert.ok(!archetypeAutomationSummary(archetype(id), feats).manual.some((entry) => /Favored Enemy|Focused Enemy/.test(entry)), id);
-  assert.ok(archetypeAutomationSummary(archetype("barbarian-hateful-rager"), feats).manual.includes("Favored Enemy (Ex) (level 2)"));
+  assert.deepEqual(archetypeAutomationSummary(archetype("barbarian-hateful-rager"), feats).manual, []);
   assert.ok(archetypeAutomationSummary(archetype("ranger-tanglebriar-demonslayer"), feats).manual.includes("Favored Enemy (Ex) (level 1)"));
 });
 
