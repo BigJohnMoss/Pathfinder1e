@@ -99,33 +99,34 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     if (level > 0) onSlotUsesChange({ ...slotUses, [level]: (slotUses[level] ?? 0) + 1 });
     const traitBonus = spellTraitBonuses[spell.baseSpellId ?? spell.id]?.casterLevel ?? 0;
     const archetypeBonus = spellArchetypeBonuses[spell.id];
+    const saveDc = (spellDcs[level] ?? 10) + (archetypeBonus?.saveDc ?? 0) + (castingEnhancement?.saveDcBonus?.(spell) ?? 0);
     const casterLevelAdjustment = traitBonus + (archetypeBonus?.casterLevel ?? 0) + bonus + (conduitSurge?.casterLevelBonus ?? 0) + (crashingWaves?.bonus(spell) ?? 0);
     const effectiveCasterLevel = (casterLevel ?? 0) + casterLevelAdjustment;
     conduitSurge?.cast(spell, level, effectiveCasterLevel);
     if (!grapple.resolve(spell, level, casterLevelAdjustment + (archetypeBonus?.concentration ?? 0))) {
       setArcaneSpellFailureResult("");
-      castingEnhancement?.onCast(spell, false);
+      castingEnhancement?.onCast(spell, false, saveDc);
       return;
     }
     if (!ritualFailure.resolve(spell.name) || !deafenedFailure.resolve(spell)) {
       setArcaneSpellFailureResult("");
-      castingEnhancement?.onCast(spell, false);
+      castingEnhancement?.onCast(spell, false, saveDc);
       return;
     }
     if (arcaneSpellFailureChance > 0 && spell.components?.some((component) => component.split("/").includes("S"))) {
       const roll = Math.floor(Math.random() * 100) + 1;
       setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${roll > arcaneSpellFailureChance ? "spell cast" : "spell lost"}.`);
       if (roll <= arcaneSpellFailureChance) {
-        castingEnhancement?.onCast(spell, false);
+        castingEnhancement?.onCast(spell, false, saveDc);
         return;
       }
     } else setArcaneSpellFailureResult("");
     touchSpellCasting?.clearCharge();
-    delivery?.holdCharge(spell, effectiveCasterLevel, (spellDcs[level] ?? 10) + (archetypeBonus?.saveDc ?? 0));
+    delivery?.holdCharge(spell, effectiveCasterLevel, saveDc);
     if (effect) onAddEffect?.(effect);
     onDimensionalTravel?.(spell, effectiveCasterLevel);
     crashingWaves?.onCast(spell, effectiveCasterLevel);
-    castingEnhancement?.onCast(spell, true);
+    castingEnhancement?.onCast(spell, true, saveDc);
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
   };
 
@@ -163,7 +164,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
           const effectiveCasterLevel = (casterLevel ?? 0) + (traitBonus?.casterLevel ?? 0) + (spellArchetypeBonuses[spell.id]?.casterLevel ?? 0) + (conduitSurge?.casterLevelBonus ?? 0) + (crashingWaves?.bonus(spell) ?? 0);
           const effect = onAddEffect && hasteSelfCastEffect(spell, effectiveCasterLevel);
           return <article key={spell.id}>
-            <div><strong>{spell.name}</strong><small>level {level} · {spellSavingThrowDcText(spellDcs[level], spellArchetypeBonuses[spell.id])} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
+            <div><strong>{spell.name}</strong><small>level {level} · {spellSavingThrowDcText(spellDcs[level] + (castingEnhancement?.saveDcBonus?.(spell) ?? 0), spellArchetypeBonuses[spell.id])} · {spell.summary}{traitBonus?.casterLevel ? ` · trait: +${traitBonus.casterLevel} caster level` : ""}{traitBonus?.metamagicLevelAdjustment ? ` · trait: ${traitBonus.metamagicLevelAdjustment} metamagic level adjustment` : ""}{spellArchetypeBonuses[spell.id]?.sources.length ? ` · ${spellArchetypeBonuses[spell.id].sources.join("; ")}` : ""}</small></div>
             <div className="spell-actions">{onAddEffect && isResistEnergy(spell) ? <ResistEnergyCast fixedEnergy={spell.restrictedEnergyType} casterLevel={effectiveCasterLevel}
               disabled={!known || !canCast} onCast={(energy) => castSpell(spell, level, energy && resistEnergySelfEffect(energy, effectiveCasterLevel))} /> : <><button type="button" className="cast-spell-button" aria-label={effect ? "Cast Haste on others only" : `Cast ${spell.name}`} disabled={!known || !canCast} onClick={() => castSpell(spell, level)}>{effect ? "Cast (others only)" : "Cast"}</button>{effect && <button type="button" aria-label="Cast Haste including self" disabled={!known || !canCast} onClick={() => castSpell(spell, level, effect)}>Cast (include self)</button>}</>}
               {touchSpellCasting?.deliveries.map((delivery) => delivery.casterLevelBonus(spell) !== undefined && <button

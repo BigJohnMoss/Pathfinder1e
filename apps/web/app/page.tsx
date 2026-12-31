@@ -119,6 +119,8 @@ import { toxicBloodFeatureId, toxicBloodUsesKey, useToxicBlood } from "./witch-t
 import { ectoplasmicAptitudeEffectId, useEctoplasmicAptitude } from "./witch-medium-casting";
 import { SharedSubconscious, sharedSubconsciousFeatureId, sharedSubconsciousSwiftId } from "./witch-shared-subconscious";
 import { SoulWalker, soulWalkerEffectId, soulWalkerFeatureId, soulWalkerResourceId } from "./witch-soul-walker";
+import { useCurdleThoughts } from "./witch-curdle-thoughts";
+import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -4749,7 +4751,7 @@ export default function Home() {
     }
     if (resourceClassId === "witch") {
       setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
-        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId && id !== ectoplasmicAptitudeEffectId && id !== sharedSubconsciousSwiftId && id !== soulWalkerEffectId));
+        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId && id !== ectoplasmicAptitudeEffectId && id !== sharedSubconsciousSwiftId && id !== soulWalkerEffectId && id !== sunderHopeEffectId && id !== hagCronyEffectId));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== toxicBloodUsesKey && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
@@ -5125,15 +5127,20 @@ export default function Home() {
     restriction: witchSpellActionRestriction,
   });
   const ectoplasmicResource = apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "ectoplasmicAptitude");
+  const curdleResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "curdleThoughts") : undefined;
+  const sunderResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "sunderHope") : undefined;
+  const hagCronyResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "hagCrony") : undefined;
+  const curdleCasting = useCurdleThoughts(curdleResource, witchSpellActionRestriction);
   const soulWalkerResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === soulWalkerResourceId) : undefined;
   const ectoplasmicCasting = useEctoplasmicAptitude({
     resource: ectoplasmicResource, effects: activeEffects, onEffect: addActiveEffect, restriction: witchSpellActionRestriction,
     swiftActionUsed: activeEffects.some(({ id }) => id === sharedSubconsciousSwiftId),
   });
   const castingEnhancementFor = (entry: CharacterClass) => {
-    const enhancement = toxicBlood ? toxicBloodCasting : ectoplasmicResource && !witchPatronSuspension ? ectoplasmicCasting : undefined;
+    const enhancement = toxicBlood ? toxicBloodCasting : curdleResource ? curdleCasting
+      : ectoplasmicResource && !witchPatronSuspension ? ectoplasmicCasting : undefined;
     if (!enhancement || spellcastingTradition(entry) === "alchemy") return undefined;
-    return entry.id === "witch" ? enhancement : { onCast: enhancement.onCast };
+    return entry.id === "witch" ? enhancement : { ...enhancement, panel: undefined };
   };
   const jinxWitch = witchClassLevel >= 10 ? progressionClasses.find((entry) => entry.id === "witch"
     && entry.features.some(({ id }) => id === "witch-jinx-witch-jinx-feast-su-10")) : undefined;
@@ -7785,6 +7792,11 @@ export default function Home() {
                   setGrabHold(undefined);
                   addActiveEffect(effect);
                 }} onEnd={() => setActiveEffects((current) => current.filter(({ id }) => id !== soulWalkerEffectId))} />}
+              {sunderResource && <SunderHope level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence}
+                resource={sunderResource} effects={activeEffects} onEffects={setActiveEffects} restriction={witchSpellActionRestriction} />}
+              {hagCronyResource && <HagCrony level={witchClassLevel} resource={hagCronyResource} effects={activeEffects}
+                onEffects={setActiveEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
+                  : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
               {poisonousFamiliar && <VenomSiphoner key={selectedOptions["witch-familiar-1"]}
                 familiar={!witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined}
                 level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence} options={selectedOptions}

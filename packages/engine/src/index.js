@@ -1380,6 +1380,8 @@ export function normalizeCharacterDraft(
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
             ...(effect.untilEnded === true ? { untilEnded: true } : {}),
+            ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)
+              && effect.summonedHitPoints >= 0 && effect.summonedHitPoints <= 9999 ? { summonedHitPoints: effect.summonedHitPoints } : {}),
             ...(effect.fortuneSpent === true ? { fortuneSpent: true } : {}),
             ...(effect.target === "area" && effect.id === "witch-hags-eye"
               && typeof effect.hagsEye?.location === "string" && effect.hagsEye.location.trim()
