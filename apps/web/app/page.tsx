@@ -1515,14 +1515,16 @@ export default function Home() {
     dexterity: animistConditions.paralyzed ? 1 : Math.max(1, abilities.dexterity + formDexterity - grappleDexterityPenalty + animistConditions.abilityPenalty),
     constitution: abilities.constitution + formConstitution,
   }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty, dimensionalCommuneBacklash]);
-  const ferocityDeath = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= -combatAbilities.constitution;
+  const deathThresholdConstitution = combatAbilities.constitution +
+    (ancestryId === "orc" && classId === "fighter" ? 2 * (favoredClassAlternateBonuses["orc-fighter-survival"] ?? 0) : 0);
+  const ferocityDeath = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= -deathThresholdConstitution;
   const ferocityDeathRestriction = ferocityDeath ? "You are at or past the normal death threshold." : undefined;
-  const feralMeleeBonus = feralOrc && currentHitPoints !== null && currentHitPoints < 0 && currentHitPoints > -combatAbilities.constitution ? 1 : 0;
+  const feralMeleeBonus = feralOrc && currentHitPoints !== null && currentHitPoints < 0 && currentHitPoints > -deathThresholdConstitution ? 1 : 0;
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
       const previousHp = current.hp === null ? combat.averageHitPoints : current.hp + hitPointAdjustment;
       const nextHp = typeof next === "number" ? next : next(previousHp);
-      const aliveBelowZero = nextHp < 0 && nextHp > -combatAbilities.constitution;
+      const aliveBelowZero = nextHp < 0 && nextHp > -deathThresholdConstitution;
       const spiritOfNatureTriggers = natureFastHealing > 0 && change === "damage" && previousHp >= 0 && aliveBelowZero;
       const manifestationStabilizes = (heavensManifestation || bonesManifestation) && change === "damage" && aliveBelowZero;
       const damage = trackSpindleWound(current.spindleRecovery.damage, previousHp - nextHp,
@@ -1531,7 +1533,7 @@ export default function Home() {
         ...current,
         hp: nextHp - hitPointAdjustment,
         stable: spiritOfNatureTriggers || manifestationStabilizes || updateStabilization({
-          previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
+          previousHp, nextHp, constitution: deathThresholdConstitution, stable: current.stable, change,
         }),
         pendingNatureHealing: spiritOfNatureTriggers ? { amount: natureFastHealing } : aliveBelowZero ? current.pendingNatureHealing : undefined,
         spindleRecovery: {
@@ -1561,7 +1563,7 @@ export default function Home() {
     setHitPointState((current) => {
       const { damage, nonlethal, elapsedRounds, regrowing = [], lastRegrowth } = current.spindleRecovery;
       const hp = current.hp === null ? combat.averageHitPoints : current.hp + hitPointAdjustment;
-      if ((!damage && !nonlethal && !regrowing.length) || hp <= -combatAbilities.constitution) return current;
+      if ((!damage && !nonlethal && !regrowing.length) || hp <= -deathThresholdConstitution) return current;
       const totalRounds = elapsedRounds + rounds;
       const healed = Math.floor(totalRounds / interval);
       const eligibleHp = Math.min(damage, Math.max(0, combat.averageHitPoints - hp));
@@ -1576,7 +1578,7 @@ export default function Home() {
         .map((part) => ({ ...part, roundsRemaining: part.roundsRemaining - rounds }));
       return {
         ...current, hp: current.hp === null && !recoveredHp ? null : nextHp - hitPointAdjustment,
-        stable: updateStabilization({ previousHp: hp, nextHp, constitution: combatAbilities.constitution,
+        stable: updateStabilization({ previousHp: hp, nextHp, constitution: deathThresholdConstitution,
           stable: current.stable, change: "healing" }),
         pendingNatureHealing: nextHp < 0 ? current.pendingNatureHealing : undefined,
         nonlethalDamage: current.nonlethalDamage - recoveredNonlethal,
@@ -4204,6 +4206,9 @@ export default function Home() {
     () => elementalMasterPreparationFromOptions(secondaryCharacterClass, selectedOptions),
     [secondaryCharacterClass, selectedOptions],
   );
+  const witchFavoredSpellKeys = Array.from({
+    length: ancestryId === "orc" && classId === "witch" ? favoredClassAlternateBonuses["orc-witch-spell"] ?? 0 : 0,
+  }, (_, index) => `orc-witch-favored-spell-${index + 1}`);
   const sourceBookFor = (
     selectedClassId: string,
     selectedClassLevel: number,
@@ -4230,15 +4235,28 @@ export default function Home() {
     const learnedCantripIds = selectedClassId === "witch" && hasWinterWitchCantrips ? ["ray-of-frost"] : undefined;
     const grantedSourceSpells = selectedClassId === "witch" && wyrmCopiedSpellIds.length > 0
       ? [...new Set([...automaticSpellIds, ...wyrmCopiedSpellIds])] : automaticSpellIds;
-    const knownSpellIds = normalizePreparedSourceSpells(
-      knownPreparedSpellsByClass[selectedClassId] ?? [],
+    const favoredChoices = selectedClassId === "witch" ? witchFavoredSpellKeys : [];
+    const eligibleFavoredSpells = favoredChoices.length > 0 ? catalogue.filter(({ id, levelByClass }) =>
+      levelByClass.witch > 0 && levelByClass.witch < maximumLevel && !grantedSourceSpells.includes(id)) : [];
+    const eligibleFavoredIds = new Set(eligibleFavoredSpells.map(({ id }) => id));
+    const favoredSpellIds = new Set<string>();
+    const favoredSlots = favoredChoices.map((key) => {
+      const selected = selectedOptions[key];
+      const spellId = eligibleFavoredIds.has(selected) && !favoredSpellIds.has(selected) ? selected : "";
+      if (spellId) favoredSpellIds.add(spellId);
+      return { key, spellId };
+    });
+    const automaticallyKnown = favoredSpellIds.size ? [...grantedSourceSpells, ...favoredSpellIds] : grantedSourceSpells;
+    const normalizeSourceSpells = (ids: string[]) => normalizePreparedSourceSpells(
+      ids,
       catalogue,
       selectedClassId,
       maximumLevel,
       capacity,
-      grantedSourceSpells,
+      automaticallyKnown,
       learnedCantripIds,
     );
+    const knownSpellIds = normalizeSourceSpells(knownPreparedSpellsByClass[selectedClassId] ?? []);
     return {
       label:
         selectedClassId === "witch" && hasWitchBondedItem ? "Bonded item spellbook"
@@ -4250,22 +4268,19 @@ export default function Home() {
       readOnly: selectedClassId === "witch" && (maskDestroyed || (hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) || (hasWyrmHoard && !wyrmHoardFunded)),
       catalogue,
       knownSpellIds,
-      automaticSpellIds: grantedSourceSpells,
+      automaticSpellIds: automaticallyKnown,
       learnedCantripIds,
       capacity,
       bonusCapacity: bonusSourceSpells,
+      favoredChoices: favoredSlots.length ? {
+        slots: favoredSlots,
+        spells: eligibleFavoredSpells.filter(({ id }) => !knownSpellIds.includes(id)),
+        onChange: (key: string, spellId: string) => setSelectedOptions((options) => ({ ...options, [key]: spellId })),
+      } : undefined,
       onChange: (ids: string[]) =>
         setKnownPreparedSpellsByClass((current) => ({
           ...current,
-          [selectedClassId]: normalizePreparedSourceSpells(
-            ids,
-            catalogue,
-            selectedClassId,
-            maximumLevel,
-            capacity,
-            grantedSourceSpells,
-            learnedCantripIds,
-          ),
+          [selectedClassId]: normalizeSourceSpells(ids),
         })),
     };
   };
@@ -4296,10 +4311,14 @@ export default function Home() {
       ...witchPatronSpells(spells, patron, witchClassLevel, witch.id, witch.bonusSpellReplacementClassLevels),
       ...spellsFromArchetypeGrants(spells, witch.spellGrants, witch.id, witchClassLevel, maximum, "known"),
     ].map(({ id }) => id));
+    for (const key of witchFavoredSpellKeys) {
+      const spell = spells.find(({ id }) => id === selectedOptions[key]);
+      if (spell && spell.levelByClass.witch < maximum) automatic.add(spell.id);
+    }
     return spellsAvailableToClass(spells, witch.spellListClassId ?? witch.id, maximum, witch.spellListAdditions, witch.spellListExclusions)
       .filter((spell) => spell.levelByClass.witch > 0 && !automatic.has(spell.id))
       .sort((left, right) => left.name.localeCompare(right.name));
-  }, [abilities.intelligence, effectiveSpellcastingLevelMap.witch, hasFetishMask, maskStatus, progressionClasses, selectedOptions, spells, witchClassLevel]);
+  }, [abilities.intelligence, effectiveSpellcastingLevelMap.witch, hasFetishMask, maskStatus, progressionClasses, selectedOptions, spells, witchClassLevel, witchFavoredSpellKeys.join("|")]);
   const primaryPreparedCatalogue = primarySourceBook
     ? preparedSourceAvailableSpells(
         availableSpells,
@@ -4396,7 +4415,10 @@ export default function Home() {
     if (selectedValue("druid-nature-bond-") === "druid-nature-bond-animal")
       add("druid-companion", "animal", selectedValue("druid-animal-companion-"), "Animal companion", classLevelMap.druid ?? 0);
     if (selectedValue("ranger-hunters-bond-") === "ranger-hunters-bond-animal")
-      add("ranger-companion", "animal", selectedValue("ranger-animal-companion-"), "Animal companion", Math.max(1, (classLevelMap.ranger ?? 0) - 3), { bonusHitPoints: reward("half-orc-ranger-companion"), bonusSkillRanks: reward("half-elf-ranger-companion") });
+      add("ranger-companion", "animal", selectedValue("ranger-animal-companion-"), "Animal companion", Math.max(1, (classLevelMap.ranger ?? 0) - 3), {
+        bonusHitPoints: reward("half-orc-ranger-companion") + (ancestryId === "orc" ? reward("orc-ranger-companion") : 0),
+        bonusSkillRanks: reward("half-elf-ranger-companion"),
+      });
     add("hunter-companion", "animal", selectedValue("hunter-animal-companion-"), "Hunter companion", classLevelMap.hunter ?? 0);
     for (const feature of progression.features.filter((item) => item.companionRoster || item.id === "beast-master-companion-roster-4")) {
       const rosterLabel = feature.companionRoster?.label ?? "Beast Master";
@@ -4447,7 +4469,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, animalSpiritId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, ancestryId, animalSpiritId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -7352,13 +7374,13 @@ export default function Home() {
                 maximumHitPoints={combat.averageHitPoints}
                 currentHitPoints={currentHitPoints ?? combat.averageHitPoints}
                 stabilization={{
-                  constitution: combatAbilities.constitution,
+                  constitution: deathThresholdConstitution,
                   modifier: combat.abilityModifiers.constitution,
                   stable: stabilizedBelowZero,
                   diehard: maneuverFeatIds.has("diehard"),
                   ferocity: hasOrcFerocity,
                   onRecordStable: () => setHitPointState((current) => current.hp !== null
-                    && current.hp + hitPointAdjustment < 0 && current.hp + hitPointAdjustment > -combatAbilities.constitution
+                    && current.hp + hitPointAdjustment < 0 && current.hp + hitPointAdjustment > -deathThresholdConstitution
                     ? { ...current, stable: true } : current),
                 }}
                 temporaryHitPoints={temporaryHitPoints}
