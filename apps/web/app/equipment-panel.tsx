@@ -70,6 +70,8 @@ export type EquipmentAttack = {
   oneHandedFiringPenalty?: number;
   nonproficiencyPenalty?: number;
   criticalConfirmationBonus?: number;
+  naturalAttack?: boolean;
+  reckoning?: boolean;
   automaticallyConfirmsCriticals?: boolean;
   maneuverModifier?: number;
   cannotBeDisarmed?: boolean;

@@ -27,6 +27,7 @@ import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedCh
 import { spellCatalogueModifiers, spellsFromArchetypeGrants } from "./archetype-spell-grants";
 import { hexSaveDc, WitchHexDcBonus } from "./hex-save-dc";
 import { useRapture } from "./witch-rapture";
+import { useReckoning } from "./witch-reckoning";
 import { activeShamanHexIds, deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, shamanWitchHexChoiceId, shamanWitchHexChoiceKey, shamanWitchHexOptions, spiritHexPassives, unswornAnimalBonusId, unswornBondIds, unswornBondsForPreparation, unswornMinorHexOptions, unswornMinorHexSlots, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
@@ -301,6 +302,7 @@ import {
   normalizeSkillRanks,
   normalizeSpellSlotUses,
   pointBuySummary,
+  parseCriticalThreatRange,
   prerequisitesMet,
   skillRankBudget,
   skillTotal,
@@ -5138,6 +5140,8 @@ export default function Home() {
     : animistConditions.actionRestriction ?? possessionAttackRestriction;
   const rapture = useRapture(invocationBonuses.rapture, addActiveEffect);
   const raptureFor = (entry: CharacterClass) => spellcastingTradition(entry) === "alchemy" ? undefined : rapture.casting;
+  const reckoning = useReckoning(invocationBonuses.reckoning);
+  const reckoningFor = (entry: CharacterClass) => spellcastingTradition(entry) === "alchemy" ? undefined : reckoning.casting;
   const toxicBloodCasting = useToxicBlood({
     poison: toxicBlood ? siphonerFamiliarPoison(selectedOptions["witch-familiar-1"] ?? "", witchClassLevel, combat.abilityModifiers.intelligence, selectedOptions) : undefined,
     maximum: Math.max(0, 3 + combat.abilityModifiers.intelligence),
@@ -5211,6 +5215,7 @@ export default function Home() {
       crashingWaves={crashingWavesFor(characterClass.id)}
       castingEnhancement={castingEnhancementFor(characterClass)}
       rapture={raptureFor(characterClass)}
+      reckoning={reckoningFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={availableSpells}
@@ -5254,6 +5259,7 @@ export default function Home() {
       crashingWaves={crashingWavesFor(characterClass.id)}
       castingEnhancement={castingEnhancementFor(characterClass)}
       rapture={raptureFor(characterClass)}
+      reckoning={reckoningFor(characterClass)}
       onDivinationCast={recordDivination}
       grappleCasting={grappleCastingRules(characterClass, primarySpellcastingLevel, castingAbility)}
       spells={primaryPreparedCatalogue}
@@ -5313,6 +5319,7 @@ export default function Home() {
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         castingEnhancement={castingEnhancementFor(secondaryCharacterClass)}
         rapture={raptureFor(secondaryCharacterClass)}
+        reckoning={reckoningFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryAvailableSpells}
@@ -5358,6 +5365,7 @@ export default function Home() {
         crashingWaves={crashingWavesFor(secondaryCharacterClass.id)}
         castingEnhancement={castingEnhancementFor(secondaryCharacterClass)}
         rapture={raptureFor(secondaryCharacterClass)}
+        reckoning={reckoningFor(secondaryCharacterClass)}
         onDivinationCast={recordDivination}
         grappleCasting={grappleCastingRules(secondaryCharacterClass, secondarySpellcastingLevel, secondaryCastingAbility)}
         spells={secondaryPreparedCatalogue}
@@ -5437,6 +5445,7 @@ export default function Home() {
         crashingWaves={crashingWavesFor(extraActiveClass.id)}
         castingEnhancement={castingEnhancementFor(extraActiveClass)}
         rapture={raptureFor(extraActiveClass)}
+        reckoning={reckoningFor(extraActiveClass)}
         onDivinationCast={recordDivination}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
@@ -5667,7 +5676,7 @@ export default function Home() {
         + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: damageStrength + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: plantAttackProfile.kind === "slam" ? "bludgeoning" : "piercing and slashing",
-      naturalReach: plantPreset.reach, naturalRider: plantPreset.constrict ? "grab" : undefined, cannotBeDisarmed: true,
+      naturalReach: plantPreset.reach, naturalRider: plantPreset.constrict ? "grab" : undefined, cannotBeDisarmed: true, naturalAttack: true,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : [];
@@ -5685,7 +5694,7 @@ export default function Home() {
   })) : [];
   const wingAttacks: EquipmentAttack[] = wings ? [{
     id: "shaman-wings-natural", name: "Wings", damage: combatManeuverSize(combatSize).effectiveSize === "small" ? "1d2" : "1d3",
-    critical: "×2", physicalDamageType: "bludgeoning", cannotBeDisarmed: true,
+    critical: "×2", physicalDamageType: "bludgeoning", cannotBeDisarmed: true, naturalAttack: true,
     attack: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
       - (maneuverFeatIds.has("multiattack") ? 2 : 5) + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
     damageBonus: Math.floor(combat.abilityModifiers.strength / 2) + selectedArchetypeCombatBonuses.damageRolls,
@@ -5696,7 +5705,7 @@ export default function Home() {
     const finesseAbility = finesse ? combat.abilityModifiers.dexterity + armorLimits.finesseShieldPenalty : ability;
     const bonus = equipmentWeaponBonuses[kind] ?? { attack: 0, damage: 0 };
     return {
-      id, name, damage: isSmallCombatSize ? "1d2" : "1d3", critical: "×2", cannotBeDisarmed: true,
+      id, name, damage: isSmallCombatSize ? "1d2" : "1d3", critical: "×2", cannotBeDisarmed: true, naturalAttack: true,
       physicalDamageType: kind === "claw" ? "piercing and slashing" : "bludgeoning", naturalReach: reach,
       attack: combat.baseAttackBonus + Math.max(ability, finesseAbility) + combatSizeModifier(combatSize)
         - secondaryHexPenalty + bonus.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
@@ -5707,7 +5716,7 @@ export default function Home() {
   const hagClawBonus = equipmentWeaponBonuses.claw ?? { attack: 0, damage: 0 };
   const hagClawAttacks: EquipmentAttack[] = hagClaws ? [1, 2].map((number) => ({
     id: `hagbound-claw-${number}`, name: `Hag claw ${number}`, damage: isSmallCombatSize ? "1d3" : "1d4",
-    critical: "×2", physicalDamageType: "bludgeoning and slashing", cannotBeDisarmed: true,
+    critical: "×2", physicalDamageType: "bludgeoning and slashing", cannotBeDisarmed: true, naturalAttack: true,
     attack: combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
       + hagClawBonus.attack + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
     damageBonus: combat.abilityModifiers.strength + hagClawBonus.damage + selectedArchetypeCombatBonuses.damageRolls,
@@ -5725,7 +5734,7 @@ export default function Home() {
     const penalty = natural.secondary ? (maneuverFeatIds.has("multiattack") ? 2 : 5) : 0;
     const multiplier = natural.secondary ? 0.5 : naturalSymbiosis.length === 1 ? 1.5 : 1;
     return {
-      id: natural.id, name: natural.name, damage: natural.damage, critical: "×2", cannotBeDisarmed: true,
+      id: natural.id, name: natural.name, damage: natural.damage, critical: "×2", cannotBeDisarmed: true, naturalAttack: true,
       physicalDamageType: natural.damageType, naturalReach: natural.reach, naturalRider: natural.grab ? "grab" : undefined,
       attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
         - penalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
@@ -5761,6 +5770,7 @@ export default function Home() {
     return hasWeaponMastery ? masteredWeaponAttack(modifiedAttack) : modifiedAttack;
   }), {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
+    naturalAttack: monkClassLevel > 0 || brawlerUnarmedDamageLevel > 0,
     naturalReach: feline?.reach ?? plantPreset?.reach,
     ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
     attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone),
@@ -5783,7 +5793,7 @@ export default function Home() {
         - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: (secondary && strength > 0 ? Math.floor(strength / 2) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
       physicalDamageType: natural.kind === "bite" ? "bludgeoning, piercing, and slashing" : natural.kind === "talon" ? "slashing" : "piercing and slashing",
-      naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true, rake: natural.rake,
+      naturalReach: feline.reach, naturalRider: natural.rider, cannotBeDisarmed: true, naturalAttack: true, rake: natural.rake,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : []), ...(brineDragon ? brineNaturalAttacks(brineDragon.size).map((natural, index) => {
@@ -5795,20 +5805,25 @@ export default function Home() {
       attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize) + bonus.attack
         - naturalPenalty + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
       damageBonus: (strength > 0 ? Math.floor(strength * natural.strengthMultiplier) : strength) + bonus.damage + selectedArchetypeCombatBonuses.damageRolls,
-      physicalDamageType: natural.damageType, naturalReach: natural.reach, cannotBeDisarmed: true,
+      physicalDamageType: natural.damageType, naturalReach: natural.reach, cannotBeDisarmed: true, naturalAttack: true,
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : []), ...plantAttacks];
-  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty || shadowboundAttackPenalty || invocationBonuses.revelation
+  const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
+    || shadowboundAttackPenalty || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
-        const expanded = warriorWeapon === weaponId && !attack.broken;
+        const reckoningTier = attack.naturalAttack ? invocationBonuses.reckoning : 0;
+        const expanded = (warriorWeapon === weaponId && !attack.broken)
+          || (reckoningTier >= 3 && parseCriticalThreatRange(attack.critical).minimum === 20);
         const existingInsight = attack.insightAttackBonus ?? 0;
         const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
         return { ...attack, attack: attack.attack + animistConditions.checkPenalty + shadowboundAttackPenalty + insightAttackBonus - existingInsight,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty,
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
+          ...(reckoningTier ? { reckoning: true } : {}),
+          ...(reckoningTier >= 2 ? { criticalConfirmationBonus: (attack.criticalConfirmationBonus ?? 0) + 4 } : {}),
           ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
           ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
       })
@@ -6412,6 +6427,7 @@ export default function Home() {
     setSelectedRacialTraitChoices(Object.fromEntries(Object.entries(draft.selectedRacialTraitChoices ?? {})
       .filter(([id]) => racialChoiceKeys.has(id))
       .map(([id, value]) => [id, value.slice(0, 80)])));
+    reckoning.clear();
     setName(draft.name);
     setClassId(draft.classId);
     setAdditionalClassLevels(draft.classLevels.slice(1));
@@ -6653,6 +6669,7 @@ export default function Home() {
     }
   };
   const resetCharacter = () => {
+    reckoning.clear();
     setCompletedSpeakerContemplationTime("");
     resetActionsSession();
     localStorage.removeItem(legacyCharacterKey);
@@ -8318,6 +8335,7 @@ export default function Home() {
                   }))} />}
                 {dimensionalWaypoints.panel}
                 {rapture.panel}
+                {reckoning.panel(speakerTouchModifier, rangedTouchModifier)}
                 {soulWalkerActive && <p role="status">Soul Walker halves your spell damage to corporeal targets. Calculate damage in Actions.</p>}
                 {activeSpellClassId === "witch" && coralFluidMagic && <p aria-label="Fluid Magic status">
                   {additionalShamanSpells.some(({ id }) => id.startsWith(fluidMagicSpellPrefix)) ? "Prepare these Spirit Magic spells in ordinary Shaman slots." : "Fluid Magic requires Spirit Magic spells. This character has none available."}
@@ -8346,6 +8364,7 @@ export default function Home() {
                   crashingWaves={crashingWavesFor("shaman")}
                   castingEnhancement={castingEnhancementFor(spiritShaman)}
                   rapture={raptureFor(spiritShaman)}
+                  reckoning={reckoningFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   onAddEffect={addActiveEffect}
@@ -8388,6 +8407,7 @@ export default function Home() {
                   crashingWaves={crashingWavesFor("shaman")}
                   castingEnhancement={castingEnhancementFor(spiritShaman)}
                   rapture={raptureFor(spiritShaman)}
+                  reckoning={reckoningFor(spiritShaman)}
                   onDivinationCast={recordDivination}
                   ritualSpellFailure={ritualSpellFailure}
                   touchSpellCasting={touchSpellCastingFor("shaman")}

@@ -32,6 +32,7 @@ import type { DimensionalTravel } from "./dimensional-waypoints";
 import type { CrashingWavesCasting } from "./waves-crashing";
 import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
 import { trackedRaptureTarget, type RaptureCasting } from "./witch-rapture";
+import type { ReckoningCasting } from "./witch-reckoning";
 
 type Spell = CharacterSpell;
 type CastSource = "quick" | "catalogue";
@@ -130,6 +131,7 @@ export function Spellbook({
   crashingWaves,
   castingEnhancement,
   rapture,
+  reckoning,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -203,6 +205,7 @@ export function Spellbook({
   crashingWaves?: CrashingWavesCasting;
   castingEnhancement?: SpellCastingEnhancement;
   rapture?: RaptureCasting;
+  reckoning?: ReckoningCasting;
   familiarDivination?: boolean;
   onDivinationCast?: (spell: Spell, level: number) => void;
   frozenCaress?: FrozenCaressCasting;
@@ -407,6 +410,7 @@ export function Spellbook({
         onDimensionalTravel?.(spell, resolvedCasterLevel);
         if (!unmodified) crashingWaves?.onCast(spell, resolvedCasterLevel);
         rapture?.record(spell, resolvedCasterLevel, raptureTarget, unmodified ? undefined : derivedDuration(spell));
+        reckoning?.record(spell);
         if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
       }
       if (!unmodified) castingEnhancement?.onCast(spell, succeeds, castSaveDc(spell, level));

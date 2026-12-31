@@ -4,9 +4,9 @@
   "classId": "witch",
   "summary": "The invoker uses her familiar to summon facets of her mysterious patron directly into her body, enhancing her skills and granting her powerful abilities.",
   "replacesText": "1st, 8th, 10th, and 16th level Hex",
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Invoke Patron tracks one-minute uses and two different facets starting at 10th level. Bondage, Crisis, Decisions, Fortune, Paradise, and Revelation apply to the sheet. Bridge handles reduced DR and SR. Curiosity raises Witch hex and patron spell DCs. Rapture extends Haste and Resist Energy cast on yourself and can track the duration of another confirmed self-cast spell. Reckoning uses table resolution."
+    "Invoke Patron tracks one-minute uses and two different facets starting at 10th level. Bondage, Crisis, Decisions, Fortune, Paradise, and Revelation apply to the sheet. Bridge handles reduced DR and SR. Curiosity raises Witch hex and patron spell DCs. Rapture extends Haste and Resist Energy cast on yourself and can track the duration of another confirmed self-cast spell. Reckoning applies per-die damage, critical confirmation, and threat range adjustments to natural attacks and to spell rolls using the indicated attack type, dice, and target touch AC."
   ],
   "resourceAdjustments": [
     { "resourceId": "invokePatronMinutes", "label": "Invoke Patron", "unit": "minute", "minimumLevel": 1, "base": 0, "levelMultiplier": 1, "hidden": true }

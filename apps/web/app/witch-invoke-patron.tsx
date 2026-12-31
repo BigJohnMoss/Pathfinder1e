@@ -34,6 +34,7 @@ export function patronInvocationBonuses(effect: ActiveEffect | undefined, level:
     revelation: active.includes("revelation") ? 1 + tier : 0,
     curiosity: active.includes("curiosity") ? 1 + tier : 0,
     rapture: active.includes("rapture") ? 1 + tier : 0,
+    reckoning: active.includes("reckoning") ? 1 + tier : 0,
   };
 }
 
@@ -54,8 +55,6 @@ const description = (facet: Facet, level: number) => {
     case "revelation": return `+${1 + tier} insight on weapon attack rolls`;
   }
 };
-
-const tracked = new Set<Facet>(["bondage", "bridge", "crisis", "curiosity", "decisions", "fortune", "paradise", "rapture", "revelation"]);
 
 type Caster = { id: string; name: string; level: number };
 
@@ -144,8 +143,7 @@ export function InvokePatron({ level, resource, effect, actionSpent, casters, sp
     <output aria-label="Invoke Patron minutes">{remaining} of {maximum} minutes remaining</output>
     {effect ? <>
       <output aria-label="Invoke Patron duration">{effect.roundsRemaining} rounds remaining</output>
-      <ul>{active.map((facet) => <li key={facet}><strong>{facets[facet]}</strong> · {description(facet, level)}
-        {!tracked.has(facet) && " · resolve at the table"}</li>)}</ul>
+      <ul>{active.map((facet) => <li key={facet}><strong>{facets[facet]}</strong> · {description(facet, level)}</li>)}</ul>
       {active.includes("bridge") && <Bridge reduction={level >= 16 ? 10 : level >= 8 ? 5 : 2} casters={casters} spellPenetration={spellPenetration} />}
       <button type="button" onClick={onEnd}>End patron invocation</button>
     </> : <>

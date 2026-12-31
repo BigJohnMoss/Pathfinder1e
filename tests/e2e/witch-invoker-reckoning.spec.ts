@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+
+test("Reckoning scales natural attacks and keeps a pending hit's damage bonus", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.9; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const nails = button("Roll Witch nail 1 attack");
+  const nailRow = nails.locator("xpath=ancestor::article[1]");
+  const nailDamage = page.getByLabel("Witch nail 1 damage total", { exact: true }).locator("..");
+  const confirmation = page.getByLabel("Witch nail 1 critical confirmation total", { exact: true }).locator("..");
+  const unarmed = button("Roll Unarmed strike attack").locator("xpath=ancestor::article[1]");
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-invoker");
+  await level.fill("7");
+  await tab("Features");
+  await combo("Hex level 2").selectOption("hex-nails");
+  await tab("Actions");
+  await combo("First patron facet").selectOption("reckoning");
+  await button("Invoke patron for one minute (swift action)").click();
+  await expect(nailRow).toContainText("Critical ×2");
+  await page.getByLabel("Target Armor Class", { exact: true }).fill("10");
+  await nails.click();
+  await expect(confirmation).toHaveCount(0);
+  await button("Roll Witch nail 1 damage").click();
+  await expect(nailDamage).toContainText("Reckoning +1 insight");
+
+  await level.fill("16");
+  await expect(nailRow).toContainText("Critical 19–20/×2");
+  await expect(unarmed).toContainText("Critical ×2");
+  await page.getByLabel("Target Armor Class", { exact: true }).fill("22");
+  await page.evaluate(() => {
+    const rolls = [0.9, 0.75];
+    Math.random = () => rolls.shift() ?? 0.9;
+  });
+  await nails.click();
+  await expect(confirmation).toContainText("Critical confirmed (×2 damage) against AC 22");
+  await button("End patron invocation").click();
+  await expect(nailRow).toContainText("Critical ×2");
+  await button("Roll Witch nail 1 damage").click();
+  await expect(nailDamage.first()).toContainText("Reckoning +2 insight");
+  await button("Roll Witch nail 1 damage").click();
+  await expect(nailDamage.first()).not.toContainText("Reckoning");
+});
+
+test("Reckoning adds spell damage per die and confirms a 19 at 16th level", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.9; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const panel = page.getByRole("region", { name: "Reckoning", exact: true });
+  const result = panel.getByLabel("Reckoning result", { exact: true });
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-invoker");
+  await page.getByLabel("Intelligence base score").fill("18");
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  await level.fill("8");
+  await tab("Features");
+  await combo("Patron level 1").selectOption("patron-elements");
+  await tab("Actions");
+  await combo("First patron facet").selectOption("reckoning");
+  await button("Invoke patron for one minute (swift action)").click();
+  await tab("Spells");
+  const search = page.getByLabel("Search spells", { exact: true });
+  await search.fill("Shocking Grasp");
+  await button("Add Shocking Grasp").click();
+  await button("Quick cast Shocking Grasp").click();
+  await expect(panel).toContainText("Shocking Grasp");
+  await combo("Spell attack").selectOption("melee");
+  await expect(panel).toContainText("Critical 20/×2 · +4 to confirm");
+  await panel.getByLabel("Spell damage dice").fill("5d6");
+  await button("Roll Reckoning damage").click();
+  await expect(result).toContainText("35 damage");
+  await expect(result).toContainText("Reckoning +5 insight");
+  await expect(result).not.toContainText("Confirmation");
+
+  await level.fill("16");
+  await button("Quick cast Shocking Grasp").click();
+  await combo("Spell attack").selectOption("melee");
+  await expect(panel).toContainText("Critical 19–20/×2 · +4 to confirm");
+  await panel.getByLabel("Spell damage dice").fill("5d6");
+  await button("Roll Reckoning damage").click();
+  await expect(result).toContainText("Critical damage ×2");
+  await expect(result).toContainText("70 damage");
+  await expect(result).toContainText("Reckoning +10 insight");
+  await panel.getByLabel("Target touch AC").fill("500");
+  await button("Roll Reckoning damage").click();
+  await expect(result).toContainText("Miss");
+  await expect(result).not.toContainText("damage");
+  await button("Dismiss Reckoning roll").click();
+  await tab("Actions");
+  await button("End patron invocation").click();
+  await tab("Spells");
+  await button("Quick cast Shocking Grasp").click();
+  await expect(panel).toHaveCount(0);
+});
