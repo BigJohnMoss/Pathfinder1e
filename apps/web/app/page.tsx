@@ -224,6 +224,7 @@ import {
   alternateRewardValue,
   FavoredClassBonus,
   FavoredClassBenefits,
+  favoredBarbarianRageRounds,
   favoredClassRewardsFor,
 } from "./favored-class-bonus";
 import { AncestryTraits } from "./ancestry-traits";
@@ -4537,6 +4538,7 @@ export default function Home() {
     knockout: ["Knockout", "use"],
     panache: ["Panache", "point"],
     charmedLife: ["Charmed Life", "use"],
+    rageRounds: ["Rage", "round"],
     bloodrageRounds: ["Bloodrage", "round"],
     inspiration: ["Inspiration", "point"],
     ragingSongRounds: ["Raging Song", "round"],
@@ -4550,6 +4552,14 @@ export default function Home() {
     phrenicPool: ["Phrenic Pool", "point"],
     bondedManifestation: ["Bonded Manifestation", "round"],
   };
+  const permanentRageConstitution = baseAbilities.constitution + (fixedModifiers.constitution ?? 0)
+    + (humanAbility === "constitution" ? choiceAmount : 0)
+    + abilityBoosts.filter((boost) => boost === "constitution").length
+    + selectedArchetypeAbilityScoreBonuses.constitution
+    + (iounStoneBonuses(wornByCharacter).abilityEnhancements.constitution ?? 0);
+  const rageConstitutionModifier = Math.floor((permanentRageConstitution - 10) / 2);
+  const extraRageRounds = favoredBarbarianRageRounds(ancestryId, classId, favoredClassAlternateBonuses)
+    + (selectedFeatIds.includes("extra-rage") ? 6 : 0);
   const apgDailyResources = classLevels.flatMap(
     ({ classId: resourceClassId, level: resourceClassLevel }) => {
       const selectedResourceArchetypeIds = resourceClassId === classId
@@ -4570,6 +4580,7 @@ export default function Home() {
             casterLevel: effectiveSpellcastingLevelMap[resourceClassId] ?? resourceClassLevel,
             classId: resourceClassId,
             classLevels: classLevelMap,
+            barbarianRage: { constitution: rageConstitutionModifier, extraRounds: extraRageRounds },
           },
         )
       ).map(([resourceId, maximum]) => {
@@ -4612,7 +4623,10 @@ export default function Home() {
           classLevels,
           combat.abilityModifiers,
           Object.fromEntries(classLevels.map(({ classId }) => [classId, archetypes.filter((archetype) => archetype.classId === classId && (archetypeStacksByClass[classId] ?? []).includes(archetype.id))])),
-          Object.fromEntries(classLevels.map(({ classId, level: classLevel }) => [classId, { selectedOptionIds: effectiveSelectedOptionIds, casterLevel: effectiveSpellcastingLevelMap[classId] ?? classLevel, classId, classLevels: classLevelMap }])),
+          Object.fromEntries(classLevels.map(({ classId, level: classLevel }) => [classId, {
+            selectedOptionIds: effectiveSelectedOptionIds, casterLevel: effectiveSpellcastingLevelMap[classId] ?? classLevel, classId, classLevels: classLevelMap,
+            barbarianRage: { constitution: rageConstitutionModifier, extraRounds: extraRageRounds },
+          }])),
         ),
       );
     },
@@ -4627,6 +4641,8 @@ export default function Home() {
       archetypeStacksByClass,
       archetypes,
       effectiveSpellcastingLevelMap,
+      extraRageRounds,
+      rageConstitutionModifier,
       selectedOptions,
     ],
   );
@@ -6510,13 +6526,22 @@ export default function Home() {
           ancestryId: draft.ancestryId, favoredClassId: draft.classId, allocations: draft.favoredClassAlternateBonuses,
         })
       : null;
+    const draftRageConstitution = draftAbilities.constitution
+      + archetypeAbilityScoreBonuses(draft.classLevels.flatMap(({ classId }) => draftArchetypes(classId)),
+        Object.fromEntries(draft.classLevels.map(({ classId, level }) => [classId, level]))).constitution
+      + (iounStoneBonuses(wornIounStones(draft.inventory ?? [])).abilityEnhancements.constitution ?? 0);
+    const draftExtraRageRounds = favoredBarbarianRageRounds(draft.ancestryId, draft.classId, draft.favoredClassAlternateBonuses ?? {})
+      + (draft.selectedFeatIds.includes("extra-rage") ? 6 : 0);
     setClassResourceUsesByClass(
       archetypeCatalogueLoaded ? normalizeClassResourcesByClass(
         draft.classResourceUsesByClass,
         draft.classLevels,
         abilityModifiers(draftAbilities),
         Object.fromEntries(draft.classLevels.map(({ classId }) => [classId, draftArchetypes(classId)])),
-        Object.fromEntries(draft.classLevels.map(({ classId, level: classLevel }) => [classId, { selectedOptionIds: Object.values(draft.selectedOptions), casterLevel: draftEffectiveSpellcastingLevels[classId] ?? classLevel }])),
+        Object.fromEntries(draft.classLevels.map(({ classId, level: classLevel }) => [classId, {
+          selectedOptionIds: Object.values(draft.selectedOptions), casterLevel: draftEffectiveSpellcastingLevels[classId] ?? classLevel,
+          barbarianRage: { constitution: Math.floor((draftRageConstitution - 10) / 2), extraRounds: draftExtraRageRounds },
+        }])),
       ) : draft.classResourceUsesByClass ?? {},
     );
     setCompanions(draft.companions ?? {});
