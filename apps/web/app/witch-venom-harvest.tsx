@@ -17,12 +17,13 @@ export function restedSiphonerFamiliar(options: Record<string, string>) {
 export function harvestedVenom(effects: ActiveEffect[]) {
   return effects.flatMap((effect) => {
     if (!effect.id.startsWith(dosePrefix)) return [];
-    const [, id, rounds] = effect.id.split(":");
+    const [, id, rounds, savedDc] = effect.id.split(":");
     const profile = poisonProfile(id);
     const duration = Number(rounds);
-    if (!profile || !Number.isSafeInteger(duration) || duration < 1) return [];
+    const dc = /^\d+$/.test(savedDc ?? "") ? Number(savedDc) : effect.bonus;
+    if (!profile || !Number.isSafeInteger(duration) || duration < 1 || !Number.isSafeInteger(dc) || dc < 1) return [];
     return [{ effect, poison: {
-      id, profile: { ...profile, dc: effect.bonus, rounds: duration }, delivery: "harvested injury dose",
+      id, profile: { ...profile, dc, rounds: duration }, delivery: "harvested injury dose",
     } satisfies FamiliarPoisonDelivery }];
   });
 }
@@ -55,9 +56,9 @@ export function VenomHarvest({ poison, options, onOptions, onEffects, limit, onL
       }
     }
     const vial: ActiveEffect = {
-      id: dosePrefix + [poison.id, poison.profile.rounds, crypto.randomUUID()].join(":"),
+      id: dosePrefix + [poison.id, poison.profile.rounds, poison.profile.dc, crypto.randomUUID()].join(":"),
       name: `Harvested ${poison.profile.name}`, target: "self",
-      bonus: poison.profile.dc, roundsRemaining: 1, daysRemaining: 1,
+      bonus: 0, roundsRemaining: 1, daysRemaining: 1,
       description: `One dose · Fortitude DC ${poison.profile.dc}`,
     };
     onEffects((current) => [...current, vial].slice(-20));
