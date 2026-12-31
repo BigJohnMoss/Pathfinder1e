@@ -52,6 +52,7 @@ export type EquipmentAttack = {
   id: string;
   name: string;
   attack: number;
+  insightAttackBonus?: number;
   damage: string;
   damageBonus: number;
   critical: string;
