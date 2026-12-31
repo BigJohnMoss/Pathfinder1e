@@ -13,9 +13,12 @@
   "resourceAdjustments": [
     { "resourceId": "scarshieldMinutes", "label": "Scarshield", "unit": "minute", "minimumLevel": 1, "base": 0, "levelMultiplier": 1, "hidden": true }
   ],
-  "mechanicalCoverage": "partial",
+  "conditionalModifiers": [
+    { "sourceFeatureId": "witch-scarred-witch-doctor-fetish-mask-su-1", "label": "Saving throws", "condition": "against pain while wearing the fetish mask", "base": 2, "minimumLevel": 1 }
+  ],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Scarshield tracks daily minutes and its enhancement to natural armor. The Witch keeps the standard hex choices from 2nd level onward. Fierce Intelligence applies to Witch spell access, slots, spellbook capacity, save DCs, and Intelligence-based hex effects. The Fetish Mask still uses table resolution."
+    "Scarshield tracks daily minutes and its enhancement to natural armor. The Witch keeps the standard hex choices from 2nd level onward. Fierce Intelligence applies to Witch spell access, slots, spellbook capacity, save DCs, and Intelligence-based hex effects. The fetish mask stores spells, applies its bonuses while worn, and can be replaced with a one-day wait, ritual payment, and new spells. From 5th level, mask crafting checks spend supplies and record crafted or cursed abilities for use at the table."
   ],
   "replacements": [
     {

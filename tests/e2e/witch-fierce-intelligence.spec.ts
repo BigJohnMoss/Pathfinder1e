@@ -9,7 +9,7 @@ test("Fierce Intelligence raises Witch spell and hex values while the sheet keep
   const level = page.getByRole("spinbutton", { name: /^Level\b/ });
   const intelligence = page.getByLabel("Intelligence base score", { exact: true });
   const search = page.getByLabel("Search spells", { exact: true });
-  const sourceSearch = page.getByLabel("Search Familiar spellbook", { exact: true });
+  const sourceSearch = page.getByLabel("Search Fetish mask spellbook", { exact: true });
   const evilEye = page.getByRole("region", { name: "Witch Evil Eye", exact: true });
 
   await combo("Class").selectOption("witch");
