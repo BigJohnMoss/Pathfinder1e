@@ -1257,6 +1257,8 @@ export function normalizeCharacterDraft(
         : null,
     ...(Number.isSafeInteger(draft.currentHitPoints) && draft.currentHitPoints < 0 && draft.stabilizedBelowZero === true
       ? { stabilizedBelowZero: true } : {}),
+    ...(Number.isSafeInteger(draft.patronInvocationHitPoints) && draft.patronInvocationHitPoints > 0
+      && draft.patronInvocationHitPoints <= 60 ? { patronInvocationHitPoints: draft.patronInvocationHitPoints } : {}),
     ...(draft.spindleRecovery && typeof draft.spindleRecovery === "object" ? {
       spindleRecovery: {
         ...Object.fromEntries(["damage", "nonlethal", "elapsedRounds"].map((key) => {
