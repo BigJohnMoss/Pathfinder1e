@@ -9,7 +9,7 @@ const can = (id, context) => prerequisitesMet(feat(id).prerequisites, context);
 const ancestryGate = (id, context) => prerequisitesMet([{ type: "ancestry", id }], context);
 
 test("heritage choices enforce the actual creature types and the selectable race identity", () => {
-  const expectedRacial = [...data.races.filter((race) => race.type === "humanoid" && race.id !== "human").map(({ id }) => id), "orc"].sort();
+  const expectedRacial = data.races.filter((race) => race.type === "humanoid" && race.id !== "human").map(({ id }) => id).sort();
   const expectedPlanar = data.races.filter((race) => race.type === "outsider" && race.subtypes.includes("native")).map(({ id }) => id).sort();
   for (const [id, expected] of [["racial-heritage", expectedRacial], ["planar-heritage", expectedPlanar]]) {
     assert.deepEqual(feat(id).choice.options.map((option) => option.id).sort(), expected);
