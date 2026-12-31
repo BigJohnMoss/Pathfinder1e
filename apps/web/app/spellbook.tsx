@@ -145,6 +145,11 @@ export function Spellbook({
     automaticSpellIds: string[];
     capacity: number;
     bonusCapacity?: number;
+    favoredChoices?: {
+      slots: Array<{ key: string; spellId: string }>;
+      spells: Spell[];
+      onChange: (key: string, spellId: string) => void;
+    };
     readOnly?: boolean;
     learnedCantripIds?: readonly string[];
     onChange: (ids: string[]) => void;
@@ -837,6 +842,19 @@ export function Spellbook({
             Learn or copy spells here before preparing them.
             Most cantrips and granted spells are included automatically.
           </p>
+          {sourceBook.favoredChoices && <fieldset>
+            <legend>Favored-class familiar spells</legend>
+            {sourceBook.favoredChoices.slots.map(({ key, spellId }, index) => <label key={key}>Favored familiar spell {index + 1}
+              <select value={spellId} disabled={sourceBook.readOnly || !sourceBook.favoredChoices?.spells.length}
+                onChange={(event) => sourceBook.favoredChoices?.onChange(key, event.target.value)}>
+                <option value="">{sourceBook.favoredChoices?.spells.length ? "Choose a lower-level spell" : "No new lower-level spells available"}</option>
+                {sourceBook.favoredChoices?.spells.map(({ id, name, levelByClass }) => <option key={id} value={id}
+                  disabled={sourceBook.favoredChoices?.slots.some((slot) => slot.key !== key && slot.spellId === id)}>
+                  {name} (level {levelByClass[classId]})
+                </option>)}
+              </select>
+            </label>)}
+          </fieldset>}
           <div className="prepared-source-filters">
             <label>Search {sourceBook.label}<input type="search" aria-label={`Search ${sourceBook.label}`} value={sourceQuery} placeholder="Spell name or effect" onChange={event => setSourceQuery(event.target.value)} /></label>
             <label>Spell level<select aria-label={`${sourceBook.label} spell level`} value={sourceLevel} onChange={event => setSourceLevel(event.target.value)}><option value="all">All levels</option>{Boolean(sourceBook.learnedCantripIds?.length) && <option value="0">Cantrips</option>}{Array.from({ length: maximumSpellLevel }, (_, index) => index + 1).map(level => <option key={level} value={level}>{levelLabel(level)}</option>)}</select></label>
