@@ -7794,7 +7794,7 @@ export default function Home() {
                 restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
                   : grappled || pinned ? "End your grapple before jetting." : animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 onJet={(distance) => addActiveEffect({ id: symbiosisJetId, name: "Symbiosis Jet", target: "self",
-                  bonus: distance, roundsRemaining: 1, description: `Jetted ${distance} feet backward underwater this round.` })} />}
+                  bonus: 0, roundsRemaining: 1, description: `Jetted ${distance} feet backward underwater this round.` })} />}
               {hasSymbiosis && (witchClassLevel >= 11 || hasSymbiosisPoison(selectedOptions)) && <SymbiosisPoison
                 familiar={poisonFamiliar} options={selectedOptions} onOptions={setSelectedOptions} />}
               {!witchPatronSuspension && progression.features.some(({ id }) => id === sharedSubconsciousFeatureId) && <SharedSubconscious
