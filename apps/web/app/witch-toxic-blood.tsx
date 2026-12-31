@@ -1,13 +1,13 @@
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import type { CharacterSpell } from "../../../packages/types/src/index.js";
 import { poisonProfile, type FamiliarPoisonDelivery } from "./witch-familiar-poison";
+import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
 
 const pendingKey = "witch-toxic-blood-pending";
 export const toxicBloodUsesKey = "witch-toxic-blood-uses";
 export const toxicBloodFeatureId = "witch-venom-siphoner-toxic-blood-ex-6";
 type OptionsSetter = Dispatch<SetStateAction<Record<string, string>>>;
 type PendingDose = { id: string; spell: string; poisonId: string; dc: number; rounds: number };
-export type ToxicBloodCasting = { onCast: (spell: CharacterSpell) => void; panel?: ReactNode };
 
 function readPending(raw?: string): PendingDose[] {
   try {
@@ -44,13 +44,13 @@ export function useToxicBlood({ poison, maximum, options, onOptions, restriction
   options: Record<string, string>;
   onOptions: OptionsSetter;
   restriction?: string;
-}): ToxicBloodCasting {
+}): SpellCastingEnhancement {
   const [armed, setArmed] = useState(false);
   const [result, setResult] = useState("");
   const used = Math.max(0, Number(options[toxicBloodUsesKey]) || 0);
   const available = Boolean(poison && used < maximum && !restriction);
-  const onCast = (spell: CharacterSpell) => {
-    if (!poison || !available || !armed || !requiresSingleFortitudeTarget(spell)) return;
+  const onCast: SpellCastingEnhancement["onCast"] = (spell, succeeded) => {
+    if (!succeeded || !poison || !available || !armed || !requiresSingleFortitudeTarget(spell)) return;
     const dose = {
       id: crypto.randomUUID(), spell: spell.name, poisonId: poison.id, dc: poison.profile.dc, rounds: poison.profile.rounds,
     };

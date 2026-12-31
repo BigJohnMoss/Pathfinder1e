@@ -14,7 +14,7 @@ import type { TouchSpellCasting, TouchSpellDelivery } from "./spirit-animal-cast
 import type { DimensionalTravel } from "./dimensional-waypoints";
 
 import type { CrashingWavesCasting } from "./waves-crashing";
-import type { ToxicBloodCasting } from "./witch-toxic-blood";
+import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
 
 type Spell = CharacterSpell;
 type Slot = { level: number; base: number; bonus: number; count: number };
@@ -24,7 +24,7 @@ type SpellArchetypeBonuses = Record<string, SpellModifierSummary>;
 
 const levelLabel = (level: number) => level === 0 ? "Cantrips" : `${level}${level === 1 ? "st" : level === 2 ? "nd" : level === 3 ? "rd" : "th"}-level`;
 
-export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel, crashingWaves, toxicBlood, onDivinationCast }: {
+export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArchetypeBonuses = {}, classId, className, casterLevel, castingAbilityName, slots, knownLimits, spellDcs, maximumSpellLevel, knownSpellIds, grantedSpellIds = [], grantedSpellLabel = classId === "witch" ? "Patron" : classId === "oracle" ? "Mystery" : "Bloodline", onKnownSpellIdsChange, slotUses, onSlotUsesChange, onRefreshDay, fixedSpellListTitle, arcaneSpellFailureChance = 0, silentCasting = false, grappleCasting, unconsciousFromNonlethal = false, onAddEffect, touchSpellCasting, spellCastRestriction, ritualSpellFailure = false, deafened = false, conduitSurge, onDimensionalTravel, crashingWaves, castingEnhancement, onDivinationCast }: {
   spells: Spell[];
   spellTraitBonuses?: SpellTraitBonuses;
   spellArchetypeBonuses?: SpellArchetypeBonuses;
@@ -56,7 +56,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
   conduitSurge?: ConduitSpellcasting;
   onDimensionalTravel?: DimensionalTravel;
   crashingWaves?: CrashingWavesCasting;
-  toxicBlood?: ToxicBloodCasting;
+  castingEnhancement?: SpellCastingEnhancement;
   onDivinationCast?: (spell: Spell, level: number) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -104,23 +104,28 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     conduitSurge?.cast(spell, level, effectiveCasterLevel);
     if (!grapple.resolve(spell, level, casterLevelAdjustment + (archetypeBonus?.concentration ?? 0))) {
       setArcaneSpellFailureResult("");
+      castingEnhancement?.onCast(spell, false);
       return;
     }
     if (!ritualFailure.resolve(spell.name) || !deafenedFailure.resolve(spell)) {
       setArcaneSpellFailureResult("");
+      castingEnhancement?.onCast(spell, false);
       return;
     }
     if (arcaneSpellFailureChance > 0 && spell.components?.some((component) => component.split("/").includes("S"))) {
       const roll = Math.floor(Math.random() * 100) + 1;
       setArcaneSpellFailureResult(`${spell.name}: rolled ${roll} against ${arcaneSpellFailureChance}% arcane spell failure — ${roll > arcaneSpellFailureChance ? "spell cast" : "spell lost"}.`);
-      if (roll <= arcaneSpellFailureChance) return;
+      if (roll <= arcaneSpellFailureChance) {
+        castingEnhancement?.onCast(spell, false);
+        return;
+      }
     } else setArcaneSpellFailureResult("");
     touchSpellCasting?.clearCharge();
     delivery?.holdCharge(spell, effectiveCasterLevel, (spellDcs[level] ?? 10) + (archetypeBonus?.saveDc ?? 0));
     if (effect) onAddEffect?.(effect);
     onDimensionalTravel?.(spell, effectiveCasterLevel);
     crashingWaves?.onCast(spell, effectiveCasterLevel);
-    toxicBlood?.onCast(spell);
+    castingEnhancement?.onCast(spell, true);
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, level);
   };
 
@@ -134,7 +139,7 @@ export function SpontaneousSpellbook({ spells, spellTraitBonuses = {}, spellArch
     {grapple.controls}
     {conduitSurge?.panel}
     {conduitSurge?.feedback}
-    {toxicBlood?.panel}
+    {castingEnhancement?.panel}
     {ritualFailure.feedback}
     {deafenedFailure.feedback}
     {!fixedSpellListTitle && <><p>{knownLimits.map((limit) => `${knownCount(limit.level)}/${limit.count} known ${levelLabel(limit.level)}${bonusKnown(limit.level)}`).join(" · ")}</p>

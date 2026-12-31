@@ -28,10 +28,10 @@ function readPending(value?: string): PendingSpell | undefined {
 }
 
 import type { CrashingWavesCasting } from "./waves-crashing";
-import type { ToxicBloodCasting } from "./witch-toxic-blood";
+import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
 
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, toxicBlood, onDivinationCast,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, castingEnhancement, onDivinationCast,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -46,7 +46,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   spellCastRestriction?: (spell: CharacterSpell) => string | undefined;
   conduitSurge?: ConduitSpellcasting;
   crashingWaves?: CrashingWavesCasting;
-  toxicBlood?: ToxicBloodCasting;
+  castingEnhancement?: SpellCastingEnhancement;
   onDivinationCast?: (spell: CharacterSpell, level: number) => void;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
@@ -81,12 +81,13 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     conduitSurge?.cast(spell, resolvedLevel, resolvedCasterLevel);
     if (!grapple.resolve(spell, resolvedLevel, casterLevelBoost) || !ritualFailure.resolve(spell.name)) {
       setResult(`${spell.name} was lost. The Spirit Magic slot was spent.`);
+      castingEnhancement?.onCast(spell, false);
       return;
     }
     const haste = includeSelf ? hasteSelfCastEffect(spell, resolvedCasterLevel) : undefined;
     if (haste) onAddEffect(haste);
     crashingWaves?.onCast(spell, resolvedCasterLevel);
-    toxicBlood?.onCast(spell);
+    castingEnhancement?.onCast(spell, true);
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, resolvedLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };

@@ -3,32 +3,31 @@
   "name": "Medium",
   "classId": "witch",
   "summary": "Mediums tap into the spiritual power of those who have yet to find their final rest. Their ability to interact with these souls allows mediums to learn about the physical world through the experiences of those who came before them.",
-  "replacesText": "Patron; 2nd, 6th, 20th-level Hexes",
-  "mechanicalCoverage": "partial",
+  "replacesText": "Alters the patron and replaces the 2nd-, 6th-, and 20th-level hexes.",
+  "modifiedFeatureIds": ["witch-patron-1"],
+  "featureOverrides": [{
+    "featureId": "witch-patron-1",
+    "summary": "Choose Ancestors, Death, Occult, or Spirits as your Witch patron.",
+    "optionChoiceIds": ["patron-ancestors", "patron-death", "patron-occult", "patron-spirits"]
+  }],
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "The familiar gains spells from one of four eligible patrons. Ectoplasmic Spell is granted at 2nd level, and Ectoplasmic Aptitude can apply it without raising the spell slot. Shared Subconscious compares trained Knowledge checks and remembers failed topics. Soul Walker tracks incorporeal minutes, defense, and outgoing spell damage."
   ],
   "replacements": [
     {
       "featureIds": [
-        "witch-patron-1",
         "witch-hex-2",
         "witch-hex-6",
         "witch-grand-hex-20"
       ],
       "features": [
         {
-          "id": "witch-medium-patron-1",
-          "name": "Patron",
-          "level": 1,
-          "type": "archetype",
-          "summary": "A medium has a limited choice of patrons, and must select one of the following themes: ancestors, death, occult, or spirits."
-        },
-        {
           "id": "witch-medium-ectoplasmic-aptitude-su-2",
           "name": "Ectoplasmic Aptitude (Su)",
           "level": 2,
           "type": "archetype",
+          "grantedFeatId": "ectoplasmic-spell",
           "summary": "At 2nd level, the medium can sling spells at ghosts and spirits as surely as at corporeal foes. She gains the Ectoplasmic Spell APG metamagic feat as a bonus feat. In addition, as an immediate action a number of times per day equal to her Intelligence modifier, the medium can apply the Ectoplasmic Spell APG feat to any spell she is casting without increasing its spell level. This ability replaces the witch’s hex gained at 2nd level."
         },
         {
@@ -70,7 +69,8 @@
     }
   ],
   "resourceAdjustments": [
-    { "resourceId": "ectoplasmicAptitude", "label": "Ectoplasmic Aptitude", "unit": "use", "minimumLevel": 2, "base": 0, "abilityModifier": "intelligence" }
+    { "resourceId": "ectoplasmicAptitude", "label": "Ectoplasmic Aptitude", "unit": "use", "minimumLevel": 2, "base": 0, "abilityModifier": "intelligence", "hidden": true },
+    { "resourceId": "soulWalkerMinutes", "label": "Soul Walker", "unit": "minute", "minimumLevel": 20, "base": 0, "levelMultiplier": 1, "hidden": true }
   ],
   "source": {
     "title": "Archives of Nethys",

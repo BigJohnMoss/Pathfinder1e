@@ -101,7 +101,7 @@ export function ClassSpellbook({
   dimensionalAugmentation,
   onDimensionalTravel,
   crashingWaves,
-  toxicBlood,
+  castingEnhancement,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -147,7 +147,7 @@ export function ClassSpellbook({
   dimensionalAugmentation?: ComponentProps<typeof Spellbook>["dimensionalAugmentation"];
   onDimensionalTravel?: ComponentProps<typeof Spellbook>["onDimensionalTravel"];
   crashingWaves?: ComponentProps<typeof Spellbook>["crashingWaves"];
-  toxicBlood?: ComponentProps<typeof Spellbook>["toxicBlood"];
+  castingEnhancement?: ComponentProps<typeof Spellbook>["castingEnhancement"];
   familiarDivination?: ComponentProps<typeof Spellbook>["familiarDivination"];
   onDivinationCast?: ComponentProps<typeof Spellbook>["onDivinationCast"];
   frozenCaress?: FrozenCaressCasting;
@@ -305,7 +305,7 @@ export function ClassSpellbook({
     conduitSurge={conduitSurge}
     onDimensionalTravel={onDimensionalTravel}
     crashingWaves={crashingWaves}
-    toxicBlood={toxicBlood}
+    castingEnhancement={castingEnhancement}
     onDivinationCast={onDivinationCast}
     touchSpellCasting={touchSpellCasting}
   />;
@@ -335,7 +335,7 @@ export function ClassSpellbook({
     dimensionalAugmentation={dimensionalAugmentation}
     onDimensionalTravel={onDimensionalTravel}
     crashingWaves={crashingWaves}
-    toxicBlood={toxicBlood}
+    castingEnhancement={castingEnhancement}
     familiarDivination={familiarDivination}
     onDivinationCast={onDivinationCast}
     touchSpellCasting={touchSpellCasting}
