@@ -3,6 +3,7 @@ import type { EquipmentAttack } from "./equipment-panel";
 import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
 import { TripTargetControls, useTripTarget, type TripSize } from "./trip-target-controls";
 import { ManeuverDefenseControls, newWhirlwindTarget, WhirlwindTargets, type IncomingManeuver, type WhirlwindTarget } from "./maneuver-master-controls";
+import { SidestepDefense } from "./sidestep-defense";
 
 const maneuvers = [
   { id: "bull-rush", name: "Bull rush" },
@@ -101,6 +102,7 @@ export type ManeuverStats = {
   whirlingHoldRounds?: number;
   trip?: TripSize;
   maneuverDefense?: { attacksPerRound: number };
+  sidestep?: SidestepDefense;
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -630,6 +632,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {grabMaintenance && ` Grab adds +4 CMB to maintain this hold${grabMaintenance === "one-limb" ? " with the −20 one-limb penalty" : ""}.`}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}
       </p>
+      {stats.sidestep && !escaping && !maintaining && !usingGrab && !improvedBonus &&
+        <SidestepDefense defense={stats.sidestep} />}
       {stats.maneuverDefense && defenseReaction && improvedBonus > 0 && !pinned && action === "single" &&
         <ManeuverDefenseControls maneuver={maneuver} defense={maneuverDefense} attacks={meleeWeapons}
           opportunities={defenseReaction.remaining} pending={defenseReaction.pending}
