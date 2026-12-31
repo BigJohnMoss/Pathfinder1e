@@ -43,6 +43,7 @@ import { characterAlignmentLabel, characterAlignments, inferArchetypeAllowedAlig
 import { characterPrecisionDamageRules, inferArchetypePrecisionDamageAdjustments, inferredArchetypePrecisionDamageDetails, precisionDamageAtLevel } from "./archetype-precision-damage.js";
 import { calculateFavoredTerrainBonuses, inferArchetypeFavoredTerrainChoices, inferredArchetypeFavoredTerrainChoiceDetails } from "./archetype-favored-terrain.js";
 import { inferArchetypeFavoredEnemyChoices, inferredArchetypeFavoredEnemyChoiceDetails } from "./archetype-favored-enemy.js";
+import { hatefulRageId, normalizeHatefulRage } from "./hateful-rager.js";
 import { inferArchetypeNatureBondRules, inferredArchetypeNatureBondDetails } from "./archetype-nature-bond.js";
 import { inferArchetypeOmissions, inferredArchetypeOmissionDetails } from "./archetype-omissions.js";
 export { animalCompanionProgression, familiarProgression, normalizeCompanionState } from "./companions.js";
@@ -1383,6 +1384,8 @@ export function normalizeCharacterDraft(
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
             ...(effect.untilEnded === true ? { untilEnded: true } : {}),
+            ...(effect.id === hatefulRageId && effect.target === "self" && effect.untilEnded === true
+              ? { hatefulRage: normalizeHatefulRage(effect.hatefulRage) } : {}),
             ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)
               && effect.summonedHitPoints >= 0 && effect.summonedHitPoints <= 9999 ? { summonedHitPoints: effect.summonedHitPoints } : {}),
             ...(effect.fortuneSpent === true ? { fortuneSpent: true } : {}),
