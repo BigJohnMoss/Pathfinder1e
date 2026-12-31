@@ -121,6 +121,7 @@ import { SharedSubconscious, sharedSubconsciousFeatureId, sharedSubconsciousSwif
 import { SoulWalker, soulWalkerEffectId, soulWalkerFeatureId, soulWalkerResourceId } from "./witch-soul-walker";
 import { useCurdleThoughts } from "./witch-curdle-thoughts";
 import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
+import { InvokePatron, invokePatronActionId, invokePatronArchetypeId, invokePatronResourceId, isPatronInvocation, patronInvocationBonuses } from "./witch-invoke-patron";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -736,7 +737,7 @@ export default function Home() {
   >({});
   const [eidolonSize, setEidolonSize] = useState<"Small" | "Medium">("Medium");
   const [eidolonEvolutionIds, setEidolonEvolutionIds] = useState<string[]>([]);
-  const [{ hp: hitPointsBeforeNegativeLevels, stable: stabilizedBelowZero, pendingNatureHealing, nonlethalDamage, spindleRecovery }, setHitPointState] = useState<{
+  const [{ hp: unadjustedHitPoints, stable: stabilizedBelowZero, pendingNatureHealing, nonlethalDamage, spindleRecovery }, setHitPointState] = useState<{
     hp: number | null;
     stable: boolean;
     pendingNatureHealing?: { amount: number };
@@ -764,7 +765,6 @@ export default function Home() {
   const [activeEffects, setActiveEffects] = useState<ActiveEffect[]>([]);
   const spiritNegativeLevels = spiritPactNegativeLevels(activeEffects);
   const spiritHpPenalty = spiritNegativeLevels * 5;
-  const currentHitPoints = hitPointsBeforeNegativeLevels === null ? null : hitPointsBeforeNegativeLevels - spiritHpPenalty;
   const addActiveEffect = useCallback((effect: ActiveEffect) => {
     setActiveEffects((current) => effect.id === hasteAttackEffectId
       ? refreshHasteAttackEffect(current, effect.roundsRemaining)
@@ -1422,6 +1422,13 @@ export default function Home() {
   const ironBodyActive = Boolean(cabochonFormActive) || activeEffects.some(({ id, target }) =>
     id.startsWith("monk-tetori-iron-body-su-19-resource-spell-iron-body-") && target === "self");
   const ironBodySource = cabochonFormActive ? "Cabochon Form" : "Iron Body";
+  const invoker = !witchPatronSuspension && allSelectedArchetypes.some(({ id }) => id === invokePatronArchetypeId);
+  const invocation = invoker ? activeEffects.find(isPatronInvocation) : undefined;
+  const invocationBonuses = patronInvocationBonuses(invocation, classLevelMap.witch ?? 0);
+  const invocationHitPointBonus = level * Math.floor(Math.max(0, invocationBonuses.constitution
+    - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
+  const hitPointAdjustment = invocationHitPointBonus - spiritHpPenalty;
+  const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -1439,13 +1446,15 @@ export default function Home() {
             Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0,
               ironBodyActive && ability === "strength" ? 6 : 0,
               ability === "strength" ? siphonStrength : 0,
+              ability === "strength" ? invocationBonuses.strength : ability === "dexterity" ? invocationBonuses.dexterity
+                : ability === "constitution" ? invocationBonuses.constitution : 0,
               spiritWarrior && ["strength", "dexterity", "constitution"].includes(ability) ? 4 : 0) +
             activeEffects.filter((effect) => effect.target === ability).reduce((total, effect) => total + effect.bonus, 0),
         ]),
       ) as typeof baseAbilities;
       return ironBodyActive ? { ...scores, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
     },
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, invocationBonuses.constitution, invocationBonuses.dexterity, invocationBonuses.strength, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
   );
   const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
@@ -1482,7 +1491,7 @@ export default function Home() {
   }), [abilities, animistConditions.abilityPenalty, animistConditions.paralyzed, formConstitution, formDexterity, formStrengthAdjustment, grappleDexterityPenalty, dimensionalCommuneBacklash]);
   const updateCurrentHitPoints = (next: number | ((hp: number) => number), change: HitPointChange) => {
     setHitPointState((current) => {
-      const previousHp = current.hp === null ? combat.averageHitPoints : current.hp - spiritHpPenalty;
+      const previousHp = current.hp === null ? combat.averageHitPoints : current.hp + hitPointAdjustment;
       const nextHp = typeof next === "number" ? next : next(previousHp);
       const aliveBelowZero = nextHp < 0 && nextHp > -combatAbilities.constitution;
       const spiritOfNatureTriggers = natureFastHealing > 0 && change === "damage" && previousHp >= 0 && aliveBelowZero;
@@ -1491,7 +1500,7 @@ export default function Home() {
         change === "damage" && iounBonuses.regenerationRounds > 0);
       return {
         ...current,
-        hp: nextHp + spiritHpPenalty,
+        hp: nextHp - hitPointAdjustment,
         stable: spiritOfNatureTriggers || manifestationStabilizes || updateStabilization({
           previousHp, nextHp, constitution: combatAbilities.constitution, stable: current.stable, change,
         }),
@@ -1522,7 +1531,7 @@ export default function Home() {
     if (!interval) return;
     setHitPointState((current) => {
       const { damage, nonlethal, elapsedRounds, regrowing = [], lastRegrowth } = current.spindleRecovery;
-      const hp = current.hp === null ? combat.averageHitPoints : current.hp - spiritHpPenalty;
+      const hp = current.hp === null ? combat.averageHitPoints : current.hp + hitPointAdjustment;
       if ((!damage && !nonlethal && !regrowing.length) || hp <= -combatAbilities.constitution) return current;
       const totalRounds = elapsedRounds + rounds;
       const healed = Math.floor(totalRounds / interval);
@@ -1537,7 +1546,7 @@ export default function Home() {
       const remaining = regrowing.filter(({ roundsRemaining }) => roundsRemaining > rounds)
         .map((part) => ({ ...part, roundsRemaining: part.roundsRemaining - rounds }));
       return {
-        ...current, hp: current.hp === null && !recoveredHp ? null : nextHp + spiritHpPenalty,
+        ...current, hp: current.hp === null && !recoveredHp ? null : nextHp - hitPointAdjustment,
         stable: updateStabilization({ previousHp: hp, nextHp, constitution: combatAbilities.constitution,
           stable: current.stable, change: "healing" }),
         pendingNatureHealing: nextHp < 0 ? current.pendingNatureHealing : undefined,
@@ -2301,21 +2310,21 @@ export default function Home() {
           selectedTraitBonuses.saves.fortitude +
           selectedFeatBonuses.saves.fortitude +
           selectedArchetypeSavingThrowBonuses.fortitude +
-          equipmentBonuses.saves.fortitude + iounCompetence +
+          Math.max(equipmentBonuses.saves.fortitude, invocationBonuses.resistance) + iounCompetence +
           activeBonus("fortitude") + tenetPenalty + heavensSaveBonus + animistConditions.checkPenalty,
         reflex:
           baseCombat.saves.reflex +
           selectedTraitBonuses.saves.reflex +
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
-          equipmentBonuses.saves.reflex + iounCompetence +
+          Math.max(equipmentBonuses.saves.reflex, invocationBonuses.resistance) + iounCompetence +
           activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight + animistConditions.checkPenalty,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
-          equipmentBonuses.saves.will + iounCompetence +
+          Math.max(equipmentBonuses.saves.will, invocationBonuses.resistance) + iounCompetence +
           activeBonus("will") + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
       },
       armorClass: {
@@ -2366,6 +2375,7 @@ export default function Home() {
     armorInsightBonus,
     foresightInsight,
     equipmentBonuses,
+    invocationBonuses.resistance,
     baseCombat,
     favoredClassHitPoints,
     spiritHpPenalty,
@@ -3038,7 +3048,8 @@ export default function Home() {
         result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
-        racialBonus + iounCompetence + flightSwimBonus + cauldronInsightBonus + wingFlyPenalty + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
+        racialBonus + Math.max(iounCompetence, skill.name === "Acrobatics" ? invocationBonuses.competence : 0)
+        + flightSwimBonus + cauldronInsightBonus + wingFlyPenalty + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) + (alleyCitySkills.includes(skill.name) ? cityBonus : 0) +
@@ -4750,7 +4761,7 @@ export default function Home() {
       ));
     }
     if (resourceClassId === "witch") {
-      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect))
+      setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect) && !isPatronInvocation(effect) && effect.id !== invokePatronActionId)
         .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId && id !== ectoplasmicAptitudeEffectId && id !== sharedSubconsciousSwiftId && id !== soulWalkerEffectId && id !== sunderHopeEffectId && id !== hagCronyEffectId));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== toxicBloodUsesKey && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
@@ -4960,27 +4971,27 @@ export default function Home() {
   );
 
   const concentrationBonus = (maneuverFeatIds.has("combat-casting") ? 4 : 0)
-    + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + eldritchSurgeCasterLevelBonus;
+    + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + eldritchSurgeCasterLevelBonus + invocationBonuses.competence;
   const wayfinderConcentration = (entry: CharacterClass, spellcastingLevel: number): GrappleCastingRules["bondedObject"] =>
     wayfinderUnavailable && entry.features.some(({ id }) => id === nameKeeperWayfinderFeature)
       ? {
         name: "Inherited Wayfinder",
         modifier: spellCasterLevel(entry.id, spellcastingLevel) + combat.abilityModifiers.wisdom
-          + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+          + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + invocationBonuses.competence,
       } : undefined;
   const missingBondedObjectConcentration = (entry: CharacterClass, spellcastingLevel: number, ability: AbilityName | null) => {
     if (entry.id === "witch" && hasWyrmHoard && !wyrmHoardRested) {
       return {
         name: "Wyrmwitch hoard", reason: "Preparing without eight hours of rest on the hoard requires a concentration check against DC 20 + spell level.",
         modifier: spellCasterLevel(entry.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0)
-          + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+          + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + invocationBonuses.competence,
       };
     }
     if (entry.id === "witch" && hasWitchBondedItem && !witchBondedItemAvailable(selectedOptions)) {
       return {
         name: "Witch Bonded Item",
         modifier: spellCasterLevel(entry.id, spellcastingLevel) + (ability ? combat.abilityModifiers[ability] : 0)
-          + (selectedTraitIds.includes("focused-mind") ? 2 : 0),
+          + (selectedTraitIds.includes("focused-mind") ? 2 : 0) + invocationBonuses.competence,
       };
     }
     return wayfinderConcentration(entry, spellcastingLevel);
@@ -5130,6 +5141,7 @@ export default function Home() {
   const curdleResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "curdleThoughts") : undefined;
   const sunderResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "sunderHope") : undefined;
   const hagCronyResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "hagCrony") : undefined;
+  const invokePatronResource = invoker ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === invokePatronResourceId) : undefined;
   const curdleCasting = useCurdleThoughts(curdleResource, witchSpellActionRestriction);
   const soulWalkerResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === soulWalkerResourceId) : undefined;
   const ectoplasmicCasting = useEctoplasmicAptitude({
@@ -5537,6 +5549,7 @@ export default function Home() {
     bardicPerformanceUsed: hasBardicPerformance ? bardicPerformanceUsed : 0,
     wildShapeUsed: druidClassLevel > 0 ? wildShapeUsed : 0,
     currentHitPoints,
+    ...(currentHitPoints !== null && invocationHitPointBonus > 0 ? { patronInvocationHitPoints: invocationHitPointBonus } : {}),
     ...(stabilizedBelowZero && currentHitPoints !== null && currentHitPoints < 0 ? { stabilizedBelowZero: true as const } : {}),
     ...(regenerationSuppression ? { regenerationSuppression } : {}),
     temporaryHitPoints,
@@ -6502,7 +6515,8 @@ export default function Home() {
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
     setHitPointState({
-      hp: draft.currentHitPoints === null ? null : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects),
+      hp: draft.currentHitPoints === null ? null
+        : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects) - (draft.patronInvocationHitPoints ?? 0),
       stable: draft.stabilizedBelowZero === true,
       nonlethalDamage: draft.nonlethalDamage ?? 0, spindleRecovery: draft.spindleRecovery ?? emptySpindleRecovery,
     });
@@ -7235,7 +7249,7 @@ export default function Home() {
                   stable: stabilizedBelowZero,
                   diehard: maneuverFeatIds.has("diehard"),
                   onRecordStable: () => setHitPointState((current) => current.hp !== null
-                    && current.hp - spiritHpPenalty < 0 && current.hp - spiritHpPenalty > -combatAbilities.constitution
+                    && current.hp + hitPointAdjustment < 0 && current.hp + hitPointAdjustment > -combatAbilities.constitution
                     ? { ...current, stable: true } : current),
                 }}
                 temporaryHitPoints={temporaryHitPoints}
@@ -7520,7 +7534,7 @@ export default function Home() {
                   }] : []),
                   ...(furyBonus ? (["fortitude", "reflex", "will"] as const).map((save) => ({
                     id: `conditional-save-${save}-fury`, name: `${save[0].toUpperCase()}${save.slice(1)} save against fear (Fury)`,
-                    modifier: combat.saves[save] + Math.max(0, furyBonus - equipmentBonuses.saves[save]) + (save === "will" ? bloodMorale : 0),
+                    modifier: combat.saves[save] + Math.max(0, furyBonus - Math.max(equipmentBonuses.saves[save], invocationBonuses.resistance)) + (save === "will" ? bloodMorale : 0),
                     description: "Fury resistance bonus",
                   })) : []),
                   ...conditionalArchetypeSaves.map(({ save, condition, bonus, sources }) => ({
@@ -7797,6 +7811,13 @@ export default function Home() {
               {hagCronyResource && <HagCrony level={witchClassLevel} resource={hagCronyResource} effects={activeEffects}
                 onEffects={setActiveEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
                   : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
+              {invokePatronResource && <InvokePatron level={witchClassLevel} resource={invokePatronResource}
+                effect={invocation} actionSpent={activeEffects.some(({ id }) => id === invokePatronActionId)} restriction={witchSpellActionRestriction}
+                onEffect={(effect) => {
+                  addActiveEffect(effect);
+                  addActiveEffect({ id: invokePatronActionId, name: "Invoke Patron action", target: "self",
+                    bonus: 0, roundsRemaining: 1, description: "You spent a swift action on Invoke Patron." });
+                }} onEnd={() => setActiveEffects((current) => current.filter((effect) => !isPatronInvocation(effect)))} />}
               {poisonousFamiliar && <VenomSiphoner key={selectedOptions["witch-familiar-1"]}
                 familiar={!witchPatronSuspension ? selectedOptions["witch-familiar-1"] : undefined}
                 level={witchClassLevel} intelligence={combat.abilityModifiers.intelligence} options={selectedOptions}
