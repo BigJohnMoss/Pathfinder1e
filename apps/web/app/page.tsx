@@ -125,6 +125,7 @@ import { SoulWalker, soulWalkerEffectId, soulWalkerFeatureId, soulWalkerResource
 import { useCurdleThoughts } from "./witch-curdle-thoughts";
 import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { InvokePatron, invokePatronActionId, invokePatronArchetypeId, invokePatronResourceId, isPatronInvocation, patronInvocationBonuses } from "./witch-invoke-patron";
+import { Scarshield, scarshieldEffectId, scarshieldEnhancement, scarshieldFeatureId, scarshieldResourceId } from "./witch-scarshield";
 import { SymbiosisJet, symbiosisJetId } from "./witch-symbiosis-jet";
 import { familiarAttackKinds, symbiosisAttackChoice, symbiosisAttackPrefix, symbiosisNaturalAttacks } from "./witch-symbiosis-attacks";
 import { Symbiosis, SymbiosisFlight, symbiosisFamiliarKey, symbiosisFeatureId, symbiosisFlight, symbiosisFlightId, symbiosisFlightMinutesId, symbiosisMovement, symbiosisSenses } from "./witch-synergist";
@@ -2276,8 +2277,16 @@ export default function Home() {
   const grappleAttackPenalty = grappled && !gracefulGrapplerImprovement ? -2 : 0;
   const tenetPenalty = activeEffects.some(({ id }) => id === tenetOfLifeEffectId) ? -2 : 0;
   const incorporealDeflection = soulWalkerActive ? Math.max(1, baseCombat.abilityModifiers.charisma) : undefined;
-  const equipmentBonuses = useMemo(() => equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor, incorporealDeflection),
-    [effectiveInventory, shieldArmorClass, speakerSpiritArmor, incorporealDeflection]);
+  const hasScarshield = progression.features.some(({ id }) => id === scarshieldFeatureId);
+  const scarshield = hasScarshield ? activeEffects.find(({ id, roundsRemaining }) => id === scarshieldEffectId && roundsRemaining > 0) : undefined;
+  const scarshieldArmor = scarshield ? scarshieldEnhancement(classLevelMap.witch ?? 0) : 0;
+  useEffect(() => {
+    if (archetypeCatalogueLoaded && !hasScarshield && activeEffects.some(({ id }) => id === scarshieldEffectId)) {
+      setActiveEffects((effects) => effects.filter(({ id }) => id !== scarshieldEffectId));
+    }
+  }, [activeEffects, archetypeCatalogueLoaded, hasScarshield]);
+  const equipmentBonuses = useMemo(() => equipmentCombatBonuses(effectiveInventory, shieldArmorClass, speakerSpiritArmor, incorporealDeflection, scarshieldArmor),
+    [effectiveInventory, shieldArmorClass, speakerSpiritArmor, incorporealDeflection, scarshieldArmor]);
   const formNaturalArmor = soulWalkerActive ? 0 : formArmor;
   const combat = useMemo(() => {
     const heavensSaveBonus = heavensManifestation ? Math.max(0, baseCombat.abilityModifiers.wisdom) : 0;
@@ -4769,7 +4778,7 @@ export default function Home() {
     }
     if (resourceClassId === "witch") {
       setActiveEffects((current) => current.filter((effect) => !isVainGlamour(effect) && !effect.naturalDisaster && !isUnnervedBeasts(effect) && !conduitSurgeEffect(effect) && !isJinxTrackingEffect(effect) && !isPatronInvocation(effect) && effect.id !== invokePatronActionId)
-        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId && id !== ectoplasmicAptitudeEffectId && id !== sharedSubconsciousSwiftId && id !== soulWalkerEffectId && id !== sunderHopeEffectId && id !== hagCronyEffectId));
+        .filter(({ id }) => id !== naturalDisasterUseId && id !== feralSpeechId && id !== feyGiftsUsedId && id !== infernalPreparationKey && id !== witchTonguesEffectId && id !== eternalSlumberDoseId && id !== hagsEyeId && id !== lifeGiverUseId && id !== weatherControlUseId && id !== disguiseEffectId("Witch") && id !== prehensileHairEffectId("Witch") && !id.startsWith(flightHexIds.Witch.prefix) && id !== symbiosisFlightId && id !== ectoplasmicAptitudeEffectId && id !== sharedSubconsciousSwiftId && id !== soulWalkerEffectId && id !== sunderHopeEffectId && id !== hagCronyEffectId && id !== scarshieldEffectId));
       setSelectedOptions((current) => Object.fromEntries(Object.entries(current).filter(([id]) =>
         id !== dailyHexTradeId && id !== symbiosisFlightMinutesId && id !== toxicBloodUsesKey && id !== witchTonguesUsedId && id !== hagsEyeMinutesUsedId && id !== disguiseHoursId("Witch") && id !== prehensileHairMinutesId("Witch") && id !== flightHexIds.Witch.minutesUsed && id !== flightHexIds.Witch.levitateUsed)));
       if (witchCovenant) setSelectedOptions(prepareCovenant);
@@ -5153,6 +5162,7 @@ export default function Home() {
   const sunderResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "sunderHope") : undefined;
   const hagCronyResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === "hagCrony") : undefined;
   const invokePatronResource = invoker ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === invokePatronResourceId) : undefined;
+  const scarshieldResource = hasScarshield ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === scarshieldResourceId) : undefined;
   const curdleCasting = useCurdleThoughts(curdleResource, witchSpellActionRestriction);
   const soulWalkerResource = !witchPatronSuspension ? apgDailyResources.find(({ classId, id }) => classId === "witch" && id === soulWalkerResourceId) : undefined;
   const ectoplasmicCasting = useEctoplasmicAptitude({
@@ -7846,6 +7856,9 @@ export default function Home() {
               {hagCronyResource && <HagCrony level={witchClassLevel} resource={hagCronyResource} effects={activeEffects}
                 onEffects={setActiveEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
                   : animistConditions.fullRoundRestriction ?? possessionAttackRestriction} />}
+              {scarshieldResource && <Scarshield level={witchClassLevel} resource={scarshieldResource} effect={scarshield}
+                onActivate={addActiveEffect} onEnd={() => setActiveEffects((effects) => effects.filter(({ id }) => id !== scarshieldEffectId))}
+                restriction={witchSpellActionRestriction} />}
               {invokePatronResource && <InvokePatron level={witchClassLevel} resource={invokePatronResource}
                 effect={invocation} actionSpent={activeEffects.some(({ id }) => id === invokePatronActionId)} restriction={witchSpellActionRestriction}
                 casters={Object.entries(effectiveSpellcastingLevelMap).filter(([, level]) => level > 0).map(([id, level]) => ({

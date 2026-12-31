@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+
+test("Scarshield spends minutes, uses the strongest natural armor enhancement and preserves touch AC", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const archetype = combo("Archetype").locator("option[value='witch-scarred-witch-doctor']");
+  const scarshield = page.getByRole("region", { name: "Scarshield", exact: true });
+  const armor = page.getByText("AC / touch / flat-footed", { exact: true }).locator("..").locator("dd");
+  const minutes = scarshield.getByLabel("Scarshield minutes");
+  const duration = scarshield.getByLabel("Scarshield duration");
+  const activate = button("Activate Scarshield (standard action)");
+
+  await combo("Class").selectOption("witch");
+  await expect(archetype).toHaveAttribute("disabled", "");
+  await combo("Ancestry").selectOption("half-orc");
+  await combo("Archetype").selectOption("witch-scarred-witch-doctor");
+  await level.fill("6");
+  await tab("Features");
+  await expect(combo("Hex level 1")).toHaveCount(0);
+  await combo("Hex level 2").selectOption("hex-evil-eye");
+  await combo("Hex level 4").selectOption("hex-slumber");
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("amulet-natural-armor-2");
+  const amulet = page.locator("article").filter({ hasText: "Amulet of natural armor +2" }).last();
+  await amulet.getByRole("checkbox", { name: "Equipped", exact: true }).check();
+  await tab("Actions");
+  await expect(armor).toHaveText("12 / 10 / 12");
+  await expect(minutes).toHaveText("6 of 6 minutes remaining");
+  await activate.click();
+  await expect(armor).toHaveText("13 / 10 / 13");
+  await expect(minutes).toHaveText("5 of 6 minutes remaining");
+  await expect(duration).toHaveText("10 rounds remaining");
+  await button("Next round").click();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(armor).toHaveText("13 / 10 / 13");
+  await expect(duration).toHaveText("9 rounds remaining");
+  for (let round = 0; round < 9; round += 1) await button("Next round").click();
+  await expect(armor).toHaveText("12 / 10 / 12");
+  await expect(minutes).toHaveText("5 of 6 minutes remaining");
+
+  await level.fill("1");
+  await expect(activate).toBeDisabled();
+  await tab("Spells");
+  await button("Refresh day").click();
+  await tab("Actions");
+  await activate.click();
+  await expect(scarshield).toContainText("+1 enhancement to natural armor");
+  await expect(armor).toHaveText("12 / 10 / 12");
+  await expect(minutes).toHaveText("0 of 1 minutes remaining");
+});
