@@ -30,9 +30,10 @@ function readPending(value?: string): PendingSpell | undefined {
 import type { CrashingWavesCasting } from "./waves-crashing";
 import type { SpellCastingEnhancement } from "./spell-casting-enhancement";
 import { trackedRaptureTarget, type RaptureCasting } from "./witch-rapture";
+import type { ReckoningCasting } from "./witch-reckoning";
 
 export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pendingValue, onPendingChange, casterLevel, wisdom,
-  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, castingEnhancement, rapture, onDivinationCast,
+  grappleCasting, unconscious, spellCastRestriction, ritualSpellFailure, rerolls, onAddEffect, blockedReason, conduitSurge, crashingWaves, castingEnhancement, rapture, reckoning, onDivinationCast,
 }: {
   spells: CharacterSpell[];
   slots: SpiritSlot[];
@@ -49,6 +50,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
   crashingWaves?: CrashingWavesCasting;
   castingEnhancement?: SpellCastingEnhancement;
   rapture?: RaptureCasting;
+  reckoning?: ReckoningCasting;
   onDivinationCast?: (spell: CharacterSpell, level: number) => void;
   ritualSpellFailure: boolean;
   rerolls?: RerollResource;
@@ -92,6 +94,7 @@ export function UnstableSpiritMagic({ spells, slots, slotUses, onSpendSlot, pend
     crashingWaves?.onCast(spell, resolvedCasterLevel);
     castingEnhancement?.onCast(spell, true, saveDc);
     rapture?.record(spell, resolvedCasterLevel, trackedRaptureTarget(spell, includeSelf));
+    reckoning?.record(spell);
     if (onDivinationCast && spellHasSchool(spell, "divination")) onDivinationCast(spell, resolvedLevel);
     setResult(`Cast ${spell.name} at caster level ${resolvedCasterLevel}.`);
   };

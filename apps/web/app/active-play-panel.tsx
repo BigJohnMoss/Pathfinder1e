@@ -125,6 +125,7 @@ type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; seq
 type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; fullAttackNumber?: number };
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
+  reckoning?: boolean;
   elementalExecution?: boolean;
   concealmentAllowsPrecision?: boolean;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
@@ -1072,13 +1073,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
     const result = rollDiceExpression(attack.damage, attack.damageBonus);
     const modifier = result.modifier;
-    const damage = Math.max(0, Math.max(1, result.total) * (doubleDamage ? 2 : 1) - damageReduction);
+    const insight = attack.reckoning ? result.rolls.length : 0;
+    const total = result.total + insight;
+    const damage = Math.max(0, Math.max(1, total) * (doubleDamage ? 2 : 1) - damageReduction);
     recordRoll({
       label,
       formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}${doubleDamage ? " · Pinning Knockout ×2" : ""}${damageReduction ? ` · DR ${damageReduction}` : ""}`,
       rolls: result.rolls,
       total: damage,
-      verdict: nonlethal || attack.nonlethal || result.total < 1 ? "Nonlethal damage" : undefined,
+      verdict: [insight ? `Reckoning +${insight} insight` : "",
+        nonlethal || attack.nonlethal || total < 1 ? "Nonlethal damage" : ""].filter(Boolean).join(" · ") || undefined,
     });
     return damage;
   };
@@ -1660,7 +1664,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         ? { damage: attack.damage, nonlethal: attack.nonlethal, physicalDamageType: attack.physicalDamageType } : undefined;
       setPendingDamage((current) => ({ ...current, [attack.id]: [
         ...(current[attack.id] ?? []),
-        { multiplier, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget,
+        { multiplier, reckoning: attack.reckoning, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget,
           elementalExecution: executionApplies, concealmentAllowsPrecision: vision.allowsPrecision },
       ] }));
       if (attack.id === "unarmed-strike" && selectedLifeGivingTarget &&
@@ -1852,12 +1856,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const precisionDice = precision.reduce((total, rule) => total + rule.dice, pressuringDice);
     const precisionResult = precisionDice ? rollDice(precisionDice, 6, 0) : { rolls: [], total: 0 };
     const precisionDamage = executionHit ? Math.floor(precisionResult.total / 2) : precisionResult.total;
-    const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionDamage);
+    const reckoning = pending.length ? pending[0].reckoning : attack.reckoning;
+    const reckoningBonus = reckoning
+      ? baseDamageRolls.reduce((sum, roll) => sum + roll.rolls.length, precisionResult.rolls.length) : 0;
+    const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionDamage + reckoningBonus);
     const immuneToNonlethal = (nonlethal || total < 1) && lifeGivingTarget && !lifeGivingEffect(lifeGivingTarget);
     const damageNotes = [
       flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
       multiplier > 1 ? `Critical damage ×${multiplier}` : "",
+      reckoningBonus ? `Reckoning +${reckoningBonus} insight` : "",
       precision.map((rule) => rule.label).join(" + "),
       executionHit && precisionDice > 0 ? `Elemental Execution halves sneak attack damage to ${precisionDamage}` : "",
       physicalDamageType ? `${physicalDamageType} damage` : "",
@@ -1868,7 +1876,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const baseFormula = multiplier > 1 ? `(${damageFormula}) ×${multiplier}` : damageFormula;
     recordRoll({
       label: `${attack.name} damage`,
-      formula: `${baseFormula}${precisionDice ? ` + ${precisionDice}d6 precision${executionHit ? " (halved)" : ""}` : ""}`,
+      formula: `${baseFormula}${precisionDice ? ` + ${precisionDice}d6 precision${executionHit ? " (halved)" : ""}` : ""}${reckoningBonus ? ` + ${reckoningBonus} insight` : ""}`,
       rolls: [...baseDamageRolls.flatMap(({ rolls }) => rolls), ...precisionResult.rolls],
       total: immuneToNonlethal ? 0 : Math.max(1, total),
       verdict: damageNotes || undefined,

@@ -103,6 +103,7 @@ export function ClassSpellbook({
   crashingWaves,
   castingEnhancement,
   rapture,
+  reckoning,
   familiarDivination,
   onDivinationCast,
   frozenCaress,
@@ -151,6 +152,7 @@ export function ClassSpellbook({
   crashingWaves?: ComponentProps<typeof Spellbook>["crashingWaves"];
   castingEnhancement?: ComponentProps<typeof Spellbook>["castingEnhancement"];
   rapture?: ComponentProps<typeof Spellbook>["rapture"];
+  reckoning?: ComponentProps<typeof Spellbook>["reckoning"];
   familiarDivination?: ComponentProps<typeof Spellbook>["familiarDivination"];
   onDivinationCast?: ComponentProps<typeof Spellbook>["onDivinationCast"];
   frozenCaress?: FrozenCaressCasting;
@@ -311,6 +313,7 @@ export function ClassSpellbook({
     crashingWaves={crashingWaves}
     castingEnhancement={castingEnhancement}
     rapture={rapture}
+    reckoning={reckoning}
     onDivinationCast={onDivinationCast}
     touchSpellCasting={touchSpellCasting}
   />;
@@ -342,6 +345,7 @@ export function ClassSpellbook({
     crashingWaves={crashingWaves}
     castingEnhancement={castingEnhancement}
     rapture={rapture}
+    reckoning={reckoning}
     familiarDivination={familiarDivination}
     onDivinationCast={onDivinationCast}
     touchSpellCasting={touchSpellCasting}
