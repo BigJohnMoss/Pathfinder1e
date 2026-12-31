@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test";
+
+test("Curiosity scales Witch hex and patron spell DCs without increasing Intelligence-based durations", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  const panel = page.getByRole("region", { name: "Witch Evil Eye", exact: true });
+  const spell = (name: string) => page.locator(".spell-list article").filter({ has: page.getByText(name, { exact: true }) });
+  const search = page.getByLabel("Search spells", { exact: true });
+
+  await combo("Class").selectOption("witch");
+  await combo("Archetype").selectOption("witch-invoker");
+  await combo("Human +2").selectOption("dexterity");
+  await page.getByLabel("Intelligence base score").fill("18");
+  await level.fill("7");
+  await tab("Features");
+  await combo("Patron level 1").selectOption("patron-deception");
+  await combo("Hex level 2").selectOption("hex-evil-eye");
+  await tab("Actions");
+  await expect(panel).toContainText("Will DC 17");
+  await combo("First patron facet").selectOption("curiosity");
+  await button("Invoke patron for one minute (swift action)").click();
+  await expect(panel).toContainText("Will DC 18");
+  await level.fill("8");
+  await expect(panel).toContainText("Will DC 20");
+  await panel.getByLabel("Evil Eye target").fill("Guard");
+  await panel.getByLabel("Target Will save modifier").fill("8");
+  await panel.getByRole("button", { name: "Use Evil Eye", exact: true }).click();
+  await expect(panel.getByLabel("Evil Eye result")).toContainText("vs. DC 20. -4 to Armor Class for 7 rounds.");
+
+  await tab("Spells");
+  await search.fill("Ventriloquism");
+  await expect(spell("Ventriloquism")).toContainText("level 1 · DC 17");
+  await search.fill("Daze");
+  await expect(spell("Daze")).toContainText("level 0 · DC 14");
+  await level.fill("16");
+  await search.fill("Ventriloquism");
+  await expect(spell("Ventriloquism")).toContainText("level 1 · DC 18");
+  await tab("Actions");
+  await expect(panel).toContainText("Will DC 25");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(panel).toContainText("Will DC 25");
+  await button("End patron invocation").click();
+  await expect(panel).toContainText("Will DC 22");
+  await tab("Spells");
+  await search.fill("Ventriloquism");
+  await expect(spell("Ventriloquism")).toContainText("level 1 · DC 15");
+});

@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -22,7 +23,7 @@ export function DisguiseHex({ caster, level, abilityModifier, used, effect, rest
   const duration = Number(hours);
   const name = appearance.trim().replace(/\s+/g, " ");
   const canUse = !restriction && !effect && Boolean(name) && Number.isInteger(duration) && duration > 0 && duration <= remaining;
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   return <section className="class-options" aria-label={`${caster} Disguise`}>
     <article>
       <h3>Disguise</h3>

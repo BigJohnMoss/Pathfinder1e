@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -78,7 +79,7 @@ export function NaturalDisasterHex({ level, casterLevel, intelligenceModifier, e
   const storm = active?.naturalDisaster;
   const round = storm?.round;
   const maxRange = 400 + casterLevel * 40;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const canStart = !used && !active && !restriction && areaName && validNumber(distance, 0, maxRange);
   const canResolve = Boolean(name) && Boolean(storm) && !storm?.results.some((result) => result.name.toLowerCase() === key)
     && (round !== 3 || (storm?.results.length ?? 0) < 6)

@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -33,11 +34,12 @@ export function WitchHutHex({ level, intelligenceModifier, perception, effects, 
   const hut = active?.witchHut;
   const name = structure.trim().replace(/\s+/g, " ");
   const canAnimate = !restriction && name && valid(hardness, 0, 99) && valid(baseHp, 1, 999);
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const animate = () => {
     if (!canAnimate) return;
     const hp = Number(baseHp) * 2;
     const data: Hut = { size, hardness: Number(hardness) + 4, hp, maximumHp: hp,
-      dc: 10 + Math.floor(level / 2) + intelligenceModifier, mode: "idle" };
+      dc, mode: "idle" };
     const effect: ActiveEffect = { id: witchHutId, name, target: "allies", bonus: 0, roundsRemaining: 14400,
       description: "Animated structure awaiting a command.", witchHut: data };
     onEffectsChange((current) => [...current.filter(({ id }) => id !== witchHutId), effect].slice(-20));

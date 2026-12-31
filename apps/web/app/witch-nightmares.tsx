@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -42,7 +43,7 @@ export function NightmaresHex({ level, intelligenceModifier, effects, restrictio
   const maxRange = witchHexRange(effects, name, 60);
   const id = prefix + name.toLowerCase();
   const feet = Number(distance);
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter(({ id: effectId }) => effectId.startsWith(prefix));
   const selected = active.find(({ id: effectId }) => effectId === selectedId) ?? active[0];
   const restId = restPrefix + (selected ? targetName(selected).toLowerCase() : "");

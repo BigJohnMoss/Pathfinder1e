@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -40,7 +41,7 @@ export function NoPlaceLikeHomeHex({ caster, level, abilityModifier, effects, re
   const locked = effects.some((effect) => effect.id === lockId);
   const active = effects.filter((effect) => effect.id.startsWith(prefix(caster)));
   const target = active.find((effect) => effect.id === recipientId) ?? active[0];
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const magnitude = level >= 16 ? 6 : level >= 8 ? 4 : 2;
   const bonus = isAlly ? magnitude : -magnitude;
   const waive = isAlly && waivesSave;

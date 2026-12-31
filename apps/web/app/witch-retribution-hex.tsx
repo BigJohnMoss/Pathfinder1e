@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -27,7 +28,7 @@ export function RetributionHex({ level, intelligenceModifier, effects, restricti
   const name = target.trim().replace(/\s+/g, " ");
   const maxRange = witchHexRange(effects, name, 60);
   const id = prefix + name.toLowerCase();
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const duration = Math.max(0, intelligenceModifier);
   const active = effects.filter((effect) => effect.id.startsWith(prefix));
   const attacker = active.find((effect) => effect.id === attackerId) ?? active[0];

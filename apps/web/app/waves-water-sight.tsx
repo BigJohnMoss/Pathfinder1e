@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -53,7 +54,7 @@ export function WaterSight({ caster, level, modifier, effects, restriction, onEf
   const locked = effects.some(({ id }) => id === immune);
   const scar = caster === "Witch" && effects.some(({ id }) => id === scarPrefix + key);
   const connectionBonus = scar ? -10 : connection;
-  const dc = 10 + Math.floor(level / 2) + modifier;
+  const dc = useHexSaveDc(caster, level, modifier);
   const ready = Boolean(!restriction && name && pool && !sensor && !locked && (knowledge !== 10 || connectionBonus < 0))
     && integer(will, -99, 99) && integer(resistance, 0, 99) && integer(rounds, 1, remaining);
 

@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -40,7 +41,7 @@ export function DeathCurseHex({ level, intelligenceModifier, effects, restrictio
   const key = name.toLowerCase();
   const id = cursePrefix + key;
   const lockId = lockPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter((effect) => effect.id.startsWith(cursePrefix) && effect.deathCurse);
   const lingering = effects.filter((effect) => effect.id.startsWith(conditionPrefix));
   const selected = active.find((effect) => effect.id === selectedId) ?? active[0];

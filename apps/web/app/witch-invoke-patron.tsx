@@ -32,6 +32,7 @@ export function patronInvocationBonuses(effect: ActiveEffect | undefined, level:
     resistance: active.includes("fortune") ? 1 + tier * 2 : 0,
     competence: active.includes("paradise") ? 3 + tier * 3 : 0,
     revelation: active.includes("revelation") ? 1 + tier : 0,
+    curiosity: active.includes("curiosity") ? 1 + tier : 0,
   };
 }
 
@@ -53,7 +54,7 @@ const description = (facet: Facet, level: number) => {
   }
 };
 
-const tracked = new Set<Facet>(["bondage", "bridge", "crisis", "decisions", "fortune", "paradise", "revelation"]);
+const tracked = new Set<Facet>(["bondage", "bridge", "crisis", "curiosity", "decisions", "fortune", "paradise", "revelation"]);
 
 type Caster = { id: string; name: string; level: number };
 

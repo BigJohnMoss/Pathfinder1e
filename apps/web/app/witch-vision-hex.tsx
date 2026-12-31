@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -23,7 +24,7 @@ export function WitchVisionHex({ level, intelligenceModifier, characterName, eff
   const name = normalizeName(target);
   const key = name.toLowerCase();
   const id = visionPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter((entry) => entry.id.startsWith(visionPrefix));
   const pending = active.some((entry) => entry.id === id);
   const self = key === "self" || key === "your character" || key === normalizeName(characterName).toLowerCase();

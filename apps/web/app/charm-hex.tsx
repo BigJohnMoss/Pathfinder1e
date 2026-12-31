@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -29,7 +30,7 @@ export function CharmHex({ caster, level, abilityModifier, effects, restriction,
   const id = charmEffectPrefix(caster) + key;
   const cooldown = `charm-cooldown-${caster.toLowerCase()}-${key}`;
   const duration = Math.max(minimumRounds, abilityModifier);
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const steps = level >= 8 ? 2 : 1;
   const active = effects.find((effect) => effect.id === id);
   const locked = effects.some((effect) => effect.id === cooldown);

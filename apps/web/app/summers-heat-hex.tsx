@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -24,7 +25,7 @@ export function SummersHeatHex({ caster, level, abilityModifier, effects, restri
   const key = name.toLowerCase();
   const lockId = lockPrefix + key;
   const fatigueId = conditionPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const fortitude = Number(fortitudeInput);
   const locked = effects.some((entry) => entry.id === lockId);
   const fatigue = effects.filter((entry) => entry.id.startsWith(conditionPrefix)

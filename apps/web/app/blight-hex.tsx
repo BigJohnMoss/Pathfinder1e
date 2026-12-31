@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { resolveAttackRoll, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect, BlightEffect } from "../../../packages/types/src/index.js";
@@ -33,7 +34,7 @@ export function BlightHex({ caster, level, abilityModifier, touchModifier, effec
   const effect = activeBlight(effects, caster);
   const blight = effect?.blight;
   const name = target.trim().replace(/\s+/g, " ");
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const radius = 10 * level;
   const actionRestriction = restriction ?? (kind === "land" ? longActionRestriction : undefined);
   const canUse = !actionRestriction && Boolean(name) && (kind === "land" ? contact

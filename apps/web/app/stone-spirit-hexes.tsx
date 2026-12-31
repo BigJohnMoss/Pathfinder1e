@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { characterLandSpeed, rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -92,7 +93,7 @@ function TargetedStoneHex({ hex, caster, level, abilityModifier, effects, restri
   const locked = effects.some((effect) => effect.id === cooldown);
   const active = effects.find((effect) => effect.id === id);
   const range = caster === "Witch" ? witchHexRange(effects, name, 30) : 30;
-  const dc = 10 + Math.floor(level / 2) + abilityModifier;
+  const dc = useHexSaveDc(caster, level, abilityModifier);
   const tier = 1 + Number(level >= 8) + Number(level >= 16);
   const rounds = lodestone ? level : tier + 1;
   const penalty = 2 * tier;

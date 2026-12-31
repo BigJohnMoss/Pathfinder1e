@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -45,7 +46,7 @@ export function WaxenImageHex({ level, intelligenceModifier, effects, restrictio
   const name = target.trim().replace(/\s+/g, " ");
   const key = name.toLowerCase();
   const id = prefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const uses = Math.max(0, intelligenceModifier);
   const active = effects.filter(({ waxenImage }) => Boolean(waxenImage));
   const selected = active.find(({ id: effectId }) => effectId === selectedId) ?? active[0];

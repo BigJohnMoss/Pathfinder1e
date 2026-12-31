@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import { rollReincarnationForm } from "../../../packages/engine/src/reincarnation.js";
@@ -34,7 +35,7 @@ export function ForcedReincarnationHex({ level, intelligenceModifier, effects, r
   const key = name.toLowerCase();
   const limitId = dailyPrefix + key;
   const recordId = recordPrefix + key;
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const limit = effects.find(({ id }) => id === limitId);
   const record = effects.find(({ id }) => id === recordId);
   const pending = record?.reincarnationPending;

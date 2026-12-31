@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check, rollDice } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -23,7 +24,7 @@ export function LayToRestHex({ level, casterLevel, intelligenceModifier, effects
   const [will, setWill] = useState("0");
   const name = target.trim().replace(/\s+/g, " ");
   const id = prefix + name.toLowerCase();
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const maxRange = witchHexRange(effects, name, 100 + casterLevel * 10);
   const budgetDice = Math.min(20, casterLevel);
   const spent = effects.find((effect) => effect.id === id);

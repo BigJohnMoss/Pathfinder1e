@@ -1,3 +1,4 @@
+import { useHexSaveDc } from "./hex-save-dc";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { rollD20Check } from "../../../packages/engine/src/index.js";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
@@ -68,7 +69,7 @@ export function HostilePolymorphHex({ mode, level, casterLevel, intelligenceModi
   const limitPrefix = `witch-${mode}-limit-`;
   const id = prefix + name.toLowerCase();
   const lockId = limitPrefix + name.toLowerCase();
-  const dc = 10 + Math.floor(level / 2) + intelligenceModifier;
+  const dc = useHexSaveDc("Witch", level, intelligenceModifier);
   const active = effects.filter(({ id }) => id.startsWith(prefix));
   const selected = active.find(({ id }) => id === picked) ?? active[0];
   const transformed = selected?.witchPolymorph;

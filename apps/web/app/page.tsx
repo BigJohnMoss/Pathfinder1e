@@ -24,7 +24,8 @@ import { ClassFeatures } from "./class-features";
 import { Spellbook } from "./spellbook";
 import { classSpellAutomation } from "./archetype-spell-automation";
 import { adjustedSpellChoiceOptions, isAdjustedSpellChoice, spellsFromAdjustedChoices } from "./archetype-spell-choices";
-import { spellsFromArchetypeGrants } from "./archetype-spell-grants";
+import { spellCatalogueModifiers, spellsFromArchetypeGrants } from "./archetype-spell-grants";
+import { hexSaveDc, WitchHexDcBonus } from "./hex-save-dc";
 import { activeShamanHexIds, deepShamanAnimalIds, deepSpiritFeatureId, normalizeShamanChoices, reciprocalResonanceFeatureId, shamanHexEligible, shamanPassiveHexes, shamanSpirits, shamanWitchHexChoiceId, shamanWitchHexChoiceKey, shamanWitchHexOptions, spiritHexPassives, unswornAnimalBonusId, unswornBondIds, unswornBondsForPreparation, unswornMinorHexOptions, unswornMinorHexSlots, visionaryWanderingSpiritId, wanderingRitualFeatureId, wavesSpiritId } from "../../../packages/engine/src/shaman-spirit-hexes.js";
 import { spiritOfNatureEffect, spiritOfNatureFastHealing } from "../../../packages/engine/src/shaman-nature-spirit.js";
 import { lifeChannelUsedId, lifeSpiritId, lifeSpiritProgression, quickHealingUsedId, shamanLifeSpirit } from "../../../packages/engine/src/shaman-life-spirit.js";
@@ -252,7 +253,6 @@ import {
   archetypeSkillBonusAdjustments,
   archetypeSkillBonuses,
   archetypeSkillCheckRules,
-  archetypeSpellModifiers,
   archetypeWildEmpathyChecks,
   archetypeWeaponProficiencyRules,
   applyArchetypeResourceAdjustments,
@@ -1912,7 +1912,7 @@ export default function Home() {
     if (!source) return undefined;
     return crashingWavesCasting(source.level, combat.abilityModifiers[source.ability], (cast) => setCrashingCasts((current) => ({
       ...current, [classId]: { ...cast, sequence: (current[classId]?.sequence ?? 0) + 1 },
-    })));
+    })), source.classId === "witch" ? invocationBonuses.curiosity : 0);
   };
   const shamanCoven = normalShamanHexIds.has("hex-coven");
   const witchCovenBonus = witchCoven && !aidBlockedByPatron ? covenCasterLevelBonus(activeEffects, "Witch") : 0;
@@ -3809,8 +3809,10 @@ export default function Home() {
     [baseAvailableSpells, grantedSpells, selectedOptionSpells],
   );
   const primaryArchetypeSpellBonuses = useMemo(
-    () => Object.fromEntries(availableSpells.map((spell) => [spell.id, archetypeSpellModifiers(characterClass, primaryClassLevel, spell, effectiveSelectedOptionIds)])),
-    [availableSpells, characterClass, effectiveSelectedOptionIds, primaryClassLevel],
+    () => spellCatalogueModifiers(availableSpells, characterClass, primaryClassLevel, effectiveSelectedOptionIds, {
+      bonus: invocationBonuses.curiosity, patronSpells,
+    }),
+    [availableSpells, characterClass, effectiveSelectedOptionIds, invocationBonuses.curiosity, patronSpells, primaryClassLevel],
   );
   const grantedSpellIds = useMemo(
     () => grantedSpells.map((spell) => spell.id),
@@ -4101,9 +4103,11 @@ export default function Home() {
   );
   const secondaryArchetypeSpellBonuses = useMemo(
     () => secondaryCharacterClass
-      ? Object.fromEntries(secondaryAvailableSpells.map((spell) => [spell.id, archetypeSpellModifiers(secondaryCharacterClass, secondaryClassLevel, spell, effectiveSelectedOptionIds)]))
+      ? spellCatalogueModifiers(secondaryAvailableSpells, secondaryCharacterClass, secondaryClassLevel, effectiveSelectedOptionIds, {
+        bonus: invocationBonuses.curiosity, patronSpells: secondaryPatronSpells,
+      })
       : {},
-    [effectiveSelectedOptionIds, secondaryAvailableSpells, secondaryCharacterClass, secondaryClassLevel],
+    [effectiveSelectedOptionIds, invocationBonuses.curiosity, secondaryAvailableSpells, secondaryCharacterClass, secondaryClassLevel, secondaryPatronSpells],
   );
   const secondaryGrantedSpellIds = useMemo(
     () => secondaryGrantedSpells.map((spell) => spell.id),
@@ -5428,6 +5432,7 @@ export default function Home() {
         onDivinationCast={recordDivination}
         frozenCaress={frozenCaressFor(extraActiveClass)}
         jinxCasting={jinxCastingFor(extraActiveClass)}
+        patronSaveDcBonus={invocationBonuses.curiosity}
         grappleCasting={{ condition: grappleCastingCondition, bonus: concentrationBonus,
           bondedObject: missingBondedObjectConcentration(extraActiveClass, effectiveSpellcastingLevelMap[extraActiveClass.id] ?? extraActiveClassLevel.level,
             extraActiveClass.spellcasting?.ability ?? null) }}
@@ -6833,6 +6838,7 @@ export default function Home() {
   }
 
   return (
+    <WitchHexDcBonus.Provider value={invocationBonuses.curiosity}>
     <main id="character-builder-main" tabIndex={-1}>
       <CharacterWorkspace
         sidebarOpen={sidebarOpen}
@@ -7711,7 +7717,8 @@ export default function Home() {
                   {healing && <HealingHex caster={caster} classLevel={hexLevel} casterLevel={hexCasterLevel}
                     effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                     onAddEffect={addActiveEffect} onHealSelf={restoreSelfHitPoints} />}
-                  {slumber && <SlumberHex caster={caster} level={hexLevel} dc={10 + Math.floor(hexLevel / 2) + modifier}
+                  {slumber && <SlumberHex caster={caster} level={hexLevel}
+                    dc={hexSaveDc(hexLevel, modifier, caster === "Witch" ? invocationBonuses.curiosity : 0)}
                     effects={activeEffects} restriction={animistConditions.actionRestriction ?? possessionAttackRestriction}
                     onEffectsChange={setActiveEffects} />}
                 </Fragment>)}
@@ -8633,5 +8640,6 @@ export default function Home() {
         </section>
       </CharacterWorkspace>
     </main>
+    </WitchHexDcBonus.Provider>
   );
 }
