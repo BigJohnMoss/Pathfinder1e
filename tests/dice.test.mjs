@@ -73,10 +73,14 @@ test("natural maneuver results respect the threshold and Greater Dirty Trick rol
     consequence: "Push the target up to 5 ft.",
   });
   assert.equal(resolveCombatManeuver({ total: 32, natural: 1 }, 30, "trip").success, false);
-  assert.match(resolveCombatManeuver({ total: 22, natural: 12 }, 12, "dirty-trick").consequence, /3 rounds.*move action/);
+  const trick = resolveCombatManeuver({ total: 22, natural: 12 }, 12, "dirty-trick");
+  assert.match(trick.consequence, /3 rounds.*move action/);
+  assert.deepEqual(trick.dirtyTrick, { rounds: 3, removal: "move" });
   let durationRolls = 0;
   const greater = { greaterDirtyTrick: true, random: () => { durationRolls += 1; return 0.6; } };
-  assert.match(resolveCombatManeuver({ total: 22, natural: 12 }, 12, "dirty-trick", greater).consequence, /5 rounds.*d4 rolled 3.*standard action/);
+  const greaterTrick = resolveCombatManeuver({ total: 22, natural: 12 }, 12, "dirty-trick", greater);
+  assert.match(greaterTrick.consequence, /5 rounds.*d4 rolled 3.*standard action/);
+  assert.deepEqual(greaterTrick.dirtyTrick, { rounds: 5, removal: "standard" });
   assert.equal(resolveCombatManeuver({ total: 9, natural: 2 }, 12, "dirty-trick", greater).success, false);
   assert.equal(durationRolls, 1);
 });

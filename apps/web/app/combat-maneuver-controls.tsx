@@ -37,6 +37,8 @@ const grappleActions = [
 
 type GrappleAction = typeof grappleActions[number]["id"];
 type MaintenanceTiming = "standard" | "move" | "swift";
+const dirtyTrickConditions = ["blinded", "dazzled", "deafened", "entangled", "shaken", "sickened"] as const;
+type DirtyTrickCondition = typeof dirtyTrickConditions[number];
 
 export type ManeuverRollInput = {
   id: string;
@@ -71,6 +73,7 @@ export type ManeuverRollInput = {
   hurricanePunch?: { extraDistance: number; followLimit: number };
   masterAction?: { label: string; hardness?: number };
   whirlwindTargets?: WhirlwindTarget[];
+  dirtyTrick?: { target: string; conditions: DirtyTrickCondition[] };
 };
 
 export type ManeuverStats = {
@@ -103,6 +106,7 @@ export type ManeuverStats = {
   trip?: TripSize;
   maneuverDefense?: { attacksPerRound: number };
   sidestep?: SidestepDefense;
+  dirtyFighter?: { conditionLimit: number; speedy: boolean };
   featIds: ReadonlySet<string>;
   ancestryTraitIds: ReadonlySet<string>;
 };
@@ -122,7 +126,7 @@ export const maneuverFeatBonus = (featIds: ReadonlySet<string>, maneuverId: stri
 export const maneuverUnarmedDisarmPenalty = (maneuverId: string, weapon?: EquipmentAttack) =>
   maneuverId === "disarm" && (!weapon || weapon.id === "unarmed-strike") ? 4 : 0;
 
-export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, fullRoundHpRestriction, unconsciousFromNonlethal = false, conditionRestriction, turn = 0, hasteAttack = false, defenseReaction, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
+export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, grabReady = false, grappleStartedThisRound = false, rapidGrapplerReady = false, hazardEscapePending = false, chokeholdActive = false, jointLockActive = false, whirlingHoldActive = false, counterThrow, masterFlurry, fullRoundHpRestriction, unconsciousFromNonlethal = false, conditionRestriction, turn = 0, hasteAttack = false, defenseReaction, speedyTrick, standardTrickBlocked = false, onRoll, onOpponentEscape, onDeclineHazardEscape }: {
   stats: ManeuverStats;
   attacks: EquipmentAttack[];
   escapeArtistModifier?: number;
@@ -139,6 +143,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   conditionRestriction?: string;
   turn?: number;
   hasteAttack?: boolean;
+  speedyTrick?: { number: number; offset: number; onRoll: (input: ManeuverRollInput) => void };
+  standardTrickBlocked?: boolean;
   defenseReaction?: { remaining: number; pending: boolean; onIncoming: (input: IncomingManeuver, attack?: EquipmentAttack) => void };
   counterThrow?: {
     status: "available" | "readied" | "follow-up" | "spent";
@@ -178,6 +184,8 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [flatFooted, setFlatFooted] = useState(false);
   const [targetDefense, setTargetDefense] = useState(10);
   const [situational, setSituational] = useState(0);
+  const [dirtyTrickTarget, setDirtyTrickTarget] = useState("Opponent");
+  const [selectedTrickConditions, setSelectedTrickConditions] = useState<(DirtyTrickCondition | "")[]>(["dazzled", "", ""]);
   const [opponentFreedomOfMovement, setOpponentFreedomOfMovement] = useState(false);
   const [opponentEscapeArtist, setOpponentEscapeArtist] = useState(false);
   const [opponentEscapeModifier, setOpponentEscapeModifier] = useState(0);
@@ -341,6 +349,13 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   ].find((message): message is string => typeof message === "string") : undefined;
   const unconsciousRestriction = unconsciousFromNonlethal ? "You are unconscious from nonlethal damage and cannot start a combat maneuver." : undefined;
   const actionRestriction = unconsciousRestriction || conditionRestriction || flurryRestriction || sweepingRestriction || whirlwindRestriction;
+  const dirtyFighter = maneuver.id === "dirty-trick" && action === "single" ? stats.dirtyFighter : undefined;
+  const trickConditions = selectedTrickConditions.slice(0, dirtyFighter?.conditionLimit ?? 0);
+  const dirtyTrick = dirtyFighter && {
+    target: dirtyTrickTarget.trim(),
+    conditions: trickConditions.filter((condition): condition is DirtyTrickCondition => condition !== ""),
+  };
+  const trickRestriction = dirtyTrick && !dirtyTrick.target ? "Name the dirty trick target before rolling." : undefined;
   const modifier = escapeArtist ? escapeArtistModifier + situational + grappleEscapeBonus
     : stats.bonus + (weapon?.maneuverModifier ?? stats.attackModifier)
       + situational + stoneBonus + impactBonus + (escaping ? 0 : improvedBonus + greaterBonus + maneuverTraining) - unarmedDisarmPenalty + (trip?.sizeBonus ?? 0)
@@ -424,6 +439,21 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
             onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
           {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
         </>}
+        {dirtyFighter && <>
+          <label>Dirty trick target<input value={dirtyTrickTarget} maxLength={40}
+            onChange={(event) => setDirtyTrickTarget(event.currentTarget.value)} /></label>
+          {trickConditions.map((condition, index) => <label key={index}>Dirty trick condition {index + 1}
+            <select value={condition} onChange={(event) => {
+              const next = dirtyTrickConditions.find((option) => option === event.currentTarget.value) ?? "";
+              setSelectedTrickConditions((current) => current.map((value, slot) => slot === index ? next
+                : next && next === value ? "" : value));
+            }}>
+              {index > 0 && <option value="">None</option>}
+              {dirtyTrickConditions.map((option) => <option key={option} value={option}
+                disabled={option !== condition && trickConditions.includes(option)}>{option}</option>)}
+            </select>
+          </label>)}
+        </>}
         {(flurryActive || sweeping) && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
           onChange={(event) => setItemHardness(boundedInteger(event.target.value, 0, 999))} /></label>}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
@@ -440,8 +470,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           || (usingWhirlingHold && !controlsHold)
           || Boolean(trip && !whirlwind && !tripTarget.legal)
           || (usingCounterThrow && !immediateSlam && (counterThrow?.status !== "readied" || controlsHold))
-          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(actionRestriction)} onClick={() => {
-          if (actionRestriction) return;
+          || (swiftMaintenance && !rapidGrapplerReady) || Boolean(actionRestriction || trickRestriction)
+          || Boolean(dirtyTrick && standardTrickBlocked)} onClick={() => {
+          if (actionRestriction || trickRestriction || (dirtyTrick && standardTrickBlocked)) return;
           if (flurryBonus) setFlurrySequence({ ...flurry, bonus: flurry.bonus + 1 });
           if (flurryReplacement) setFlurrySequence({ ...flurry, replacement: flurry.replacement + 1 });
           if (sweeping) setSweepSequence({ turn, checks: sweep.checks + 1, firstManeuver: sweep.firstManeuver || maneuver.id });
@@ -470,13 +501,22 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           slamDamageReduction: hasSavageLeap ? slamDamageReduction : undefined,
           whirlingHoldImmune: usingWhirlingHold ? whirlingHoldImmune : undefined,
           whirlwindTargets: whirlwind ? whirlwindTargets : undefined,
+          dirtyTrick,
           masterAction: flurryActive || sweeping ? {
             label: sweeping ? `Sweeping Maneuver ${sweep.checks + 1} · ${sweepingTarget} · standard action`
               : flurryBonus ? `Flurry bonus maneuver ${flurry.bonus + 1}` : `Flurry replacement attack ${flurry.replacement + 1}`,
             ...(maneuver.id === "sunder" ? { hardness: itemHardness } : {}),
           } : undefined,
         }); }}>{whirlwind ? `Roll Whirlwind ${maneuver.name.toLowerCase()}` : buttonName} ({signed(modifier)})</button>}
+        {dirtyTrick && speedyTrick && <button type="button" disabled={Boolean(actionRestriction || trickRestriction)}
+          onClick={() => speedyTrick.onRoll({
+            id: maneuver.id, name: rollName, modifier: modifier + speedyTrick.offset, targetDefense, dirtyTrick,
+            masterAction: { label: `Speedy Tricks · attack ${speedyTrick.number}` },
+          })}>
+          Replace attack {speedyTrick.number} with Speedy Tricks ({signed(modifier + speedyTrick.offset)})
+        </button>}
       </div>
+      {trickRestriction && <p className="hint">{trickRestriction}</p>}
       {startingGrapple && <label className="attack-damage-toggle">
         <input type="checkbox" checked={handsOccupied} onChange={(event) => setHandsOccupied(event.target.checked)} />
         Humanoid without two free hands (−4)
