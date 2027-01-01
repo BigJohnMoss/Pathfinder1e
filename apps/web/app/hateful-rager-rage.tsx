@@ -1,9 +1,10 @@
 import { useState } from "react";
-import type { HatefulRage } from "../../../packages/types/src/index.js";
+import type { BarbarianRage } from "../../../packages/types/src/index.js";
 import type { FavoredEnemy } from "./hateful-rager-enemies";
 
-export type HatefulRageControls = {
-  rage?: HatefulRage;
+export type BarbarianRageControls = {
+  label: string;
+  rage?: BarbarianRage;
   remaining: number;
   canFeed: boolean;
   hasAmplifiedByHate: boolean;
@@ -14,21 +15,21 @@ export type HatefulRageControls = {
   onWillOutcome: (success: boolean) => void;
 };
 
-export function HatefulRagerRage({ rage, remaining, canFeed, startRestriction, onStart, onEnd, onFeed, enemy }: HatefulRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, canFeed, startRestriction, onStart, onEnd, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
   const creature = defeated.trim().toLowerCase();
   const alreadyDefeated = rage?.defeated.includes(creature);
   return <fieldset>
-    <legend>Hateful Rager Rage</legend>
+    <legend>{label}</legend>
     <p>Daily Rage rounds remaining <output aria-label="Daily Rage rounds remaining">{remaining}</output></p>
     {!rage ? <>
-      <button type="button" disabled={Boolean(startRestriction) || remaining < 1} onClick={onStart}>Start Hateful Rage</button>
+      <button type="button" disabled={Boolean(startRestriction) || remaining < 1} onClick={onStart}>Start {label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
-      <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End Hateful Rage</button>
+      <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {label}</button>
       {canFeed && <>
         <p>Feed the Rage rounds remaining <output aria-label="Feed the Rage rounds remaining">{rage.extraRounds}</output></p>
         {enemy && <div className="effect-form">

@@ -54,10 +54,10 @@ import type { ConditionalSkillModifier } from "../../../packages/engine/src/inde
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
 import type { FavoredEnemy } from "./hateful-rager-enemies";
-import { AmplifiedByHate, HatefulRagerRage, type HatefulRageControls } from "./hateful-rager-rage";
+import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { deepwaterBreathId, StrongLungs, type StrongLungsControls } from "./strong-lungs";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
-import { hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
+import { isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { dazzlingRetryPrefix, DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
@@ -217,7 +217,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -325,7 +325,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   skillCheckRules?: SkillCheckRule[];
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   favoredEnemies?: FavoredEnemy[];
-  hatefulRage?: HatefulRageControls;
+  barbarianRage?: BarbarianRageControls;
   trapSenseArmorClass?: number;
   strongLungs?: Omit<StrongLungsControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   deepwaterGrapple?: { constricts: boolean };
@@ -475,9 +475,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [targetBlocksFavoredEnemy, setTargetBlocksFavoredEnemy] = useState(false);
   const favoredEnemy = favoredEnemies.find(({ id }) => id === favoredEnemyId);
   const favoredEnemyBonus = favoredEnemy?.bonus ?? 0;
-  const isHatefulRaging = Boolean(hatefulRage?.rage);
-  const hatefulWillOutcome = hatefulRage?.rage?.canAttackOtherTargets;
-  const mustCheckHatefulWill = isHatefulRaging && favoredEnemies.length > 0 && awareOfFavoredEnemy && !favoredEnemy && !targetBlocksFavoredEnemy;
+  const isBarbarianRaging = Boolean(barbarianRage?.rage);
+  const hatefulWillOutcome = barbarianRage?.rage?.canAttackOtherTargets;
+  const mustCheckHatefulWill = isBarbarianRaging && favoredEnemies.length > 0 && awareOfFavoredEnemy && !favoredEnemy && !targetBlocksFavoredEnemy;
   const hatefulAttackRestriction = mustCheckHatefulWill && hatefulWillOutcome !== true
     ? hatefulWillOutcome === false ? "Attack the favored enemy or move closer to it this round."
       : "Roll a DC 20 Will save before attacking this creature."
@@ -485,12 +485,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   useEffect(() => {
     setAwareOfFavoredEnemy(false);
     setTargetBlocksFavoredEnemy(false);
-  }, [isHatefulRaging]);
+  }, [isBarbarianRaging]);
   const favoredEnemySkillEligible = favoredEnemyBonus > 0 && (
     ["Bluff", "Perception", "Sense Motive", "Survival"].includes(selectedSkill) || selectedSkill.startsWith("Knowledge (")
   );
   const selectedSkillAbility = skills.find(({ id }) => id === selectedSkill)?.ability;
-  const rageSkillBlocked = Boolean(hatefulRage?.rage && selectedSkillAbility
+  const rageSkillBlocked = Boolean(barbarianRage?.rage && selectedSkillAbility
     && ["charisma", "dexterity", "intelligence"].includes(selectedSkillAbility)
     && !["Acrobatics", "Fly", "Intimidate", "Ride"].includes(selectedSkill));
   const [perceptionMode, setPerceptionMode] = useState("general");
@@ -862,6 +862,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       if (isSpiritPact(effect)) return advanceSpiritPact(effect, 1);
       if (isCovenantEffect(effect)) return advanceCovenantEffect(effect, 1);
       if (isEmpathicTreatment(effect)) return [advanceEmpathicTreatment(effect, 1)];
+      if (strongLungs?.breathingUnneeded && effect.id === deepwaterBreathId) return [effect];
       if (effect.untilEnded || effect.daysRemaining || effect.id === shaitanStyleId || effect.id === spiritAnimalChargeId || brineFormPaused(effect.id)) return [effect];
       if (effect.id === windStepAirborneId && windStepSustainRounds <= 1) return [];
       if (effect.startsAfterRounds) return [{ ...effect, startsAfterRounds: effect.startsAfterRounds - 1 }];
@@ -2572,8 +2573,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         <option value="">Other creature</option>
         {favoredEnemies.map(({ id, name, bonus }) => <option key={id} value={id}>{name} (+{bonus})</option>)}
       </select></label>}
-      {hatefulRage && <HatefulRagerRage {...hatefulRage} enemy={favoredEnemy} />}
-      {hatefulRage?.rage && favoredEnemies.length > 0 && <fieldset>
+      {barbarianRage && <BarbarianRageTracker {...barbarianRage} enemy={favoredEnemy} />}
+      {barbarianRage?.rage && favoredEnemies.length > 0 && <fieldset>
         <legend>Fight a favored enemy</legend>
         <label className="attack-damage-toggle">
           <input type="checkbox" checked={awareOfFavoredEnemy} onChange={(event) => setAwareOfFavoredEnemy(event.currentTarget.checked)} />
@@ -2589,13 +2590,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           if (!will) return;
           rollCheck({ ...will, name: "Hateful Rage Will save" }, "standard", false, ({ natural, total }) => {
             const success = natural === 20 || (natural !== 1 && total >= 20);
-            hatefulRage.onWillOutcome(success);
+            barbarianRage.onWillOutcome(success);
             return success ? "Success against DC 20. You can attack another creature this round."
               : "Failure against DC 20. Attack the favored enemy or move closer to it.";
           });
         }}>Roll Hateful Rage Will save</button>}
       </fieldset>}
-      {hatefulRage?.rage && hatefulRage.hasAmplifiedByHate && favoredEnemy && <AmplifiedByHate enemyBonus={favoredEnemyBonus}
+      {barbarianRage?.rage && barbarianRage.hasAmplifiedByHate && favoredEnemy && <AmplifiedByHate enemyBonus={favoredEnemyBonus}
         onSave={(dc, modifier) => {
           const result = rollD20Check(modifier);
           const success = resolveAttackRoll(result, dc).hit;
@@ -3171,7 +3172,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </button>}
       {effect.d20Check && effect.id !== deepwaterBreathId && !effect.id.startsWith(deepwaterReleasePrefix) && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       {effect.id === spiritAnimalChargeId && <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== spiritAnimalChargeId))}>Deliver held spell</button>}
-      {!effect.id.startsWith(guardianFelinePrefix) && effect.id !== hatefulRageId && <button type="button"
+      {!effect.id.startsWith(guardianFelinePrefix) && !isBarbarianRageId(effect.id) && <button type="button"
         aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}
         onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>
         {effect.id.startsWith(trapSaboteurPrefix) ? "End suppression (free)" : "Remove"}
