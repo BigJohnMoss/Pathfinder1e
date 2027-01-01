@@ -246,6 +246,11 @@ export function weaponProficiencyStatus({
     }
   }
 
+  for (const { id, compositeBow } of weaponItems) {
+    if (!compositeBow) continue;
+    if (proficient.has(compositeBow.baseWeaponId)) proficient.add(id);
+    if (proficient.has(id)) proficient.add(compositeBow.baseWeaponId);
+  }
   return {
     nonproficientWeaponIds: new Set(complete ? weaponItems.filter(({ id }) => !proficient.has(id) && !bludgeoningOnly.has(id)).map(({ id }) => id) : []),
     bludgeoningOnlyWeaponIds: new Set(complete ? [...bludgeoningOnly].filter((id) => !proficient.has(id)) : []),

@@ -932,9 +932,13 @@ for (const url of await jsonFiles("equipment/")) {
         errors.push(`${file}:${item.id} has invalid physical damage types`);
       if (item.rangedStrengthDamage !== undefined && (!item.ranged || !["full", "penalty-only"].includes(item.rangedStrengthDamage)))
         errors.push(`${file}:${item.id} has invalid ranged Strength damage`);
+      if (item.compositeBow !== undefined && (!item.ranged || !item.compositeBow
+        || !["longbow", "shortbow"].includes(item.compositeBow.baseWeaponId)
+        || !Number.isInteger(item.compositeBow.costPerRating) || item.compositeBow.costPerRating <= 0))
+        errors.push(`${file}:${item.id} has invalid composite bow metadata`);
       if (item.weaponThrown !== undefined && (typeof item.weaponThrown !== "boolean" || (item.weaponThrown && !item.range)))
         errors.push(`${file}:${item.id} has invalid thrown weapon metadata`);
-    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage, item.monkWeapon, item.nonlethal, item.weaponDamageTypes].some(value => value !== undefined)) {
+    } else if ([item.weaponProficiency, item.weaponHandling, item.weaponThrown, item.smallDamage, item.rangedStrengthDamage, item.compositeBow, item.monkWeapon, item.nonlethal, item.weaponDamageTypes].some(value => value !== undefined)) {
       errors.push(`${file}:${item.id} lists weapon details on a non-weapon`);
     }
   }

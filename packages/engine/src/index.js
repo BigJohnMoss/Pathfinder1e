@@ -1620,6 +1620,8 @@ export function normalizeCharacterDraft(
             quantity: Math.min(999, entry.quantity),
             equipped: entry.equipped === true,
             ...(entry.broken === true ? { broken: true } : {}),
+            ...(Number.isInteger(entry.strengthRating) && entry.strengthRating > 0
+              ? { strengthRating: Math.min(99, entry.strengthRating) } : {}),
             ...(Array.isArray(entry.absorptionExpended) ? {
               absorptionExpended: entry.absorptionExpended.slice(0, Math.min(999, entry.quantity))
                 .map((used) => Number.isInteger(used) ? Math.max(0, Math.min(999, used)) : 0),
