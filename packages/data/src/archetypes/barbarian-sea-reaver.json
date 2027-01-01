@@ -63,8 +63,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Sea%20Reaver"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Marine Terror tracks its extended breath reserve, exertion, and rising Constitution checks. Terrain, cover, and weather retain their rules text."
+    "The tracker applies the extended breath reserve, shallow-water movement, cover and weather exceptions, and the Savage Sailor skill bonus. Sure-Footed resolves movement over slick ground using the normal land speed."
   ]
 }

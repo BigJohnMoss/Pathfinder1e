@@ -10,11 +10,11 @@
     {
       "archetypeId": "barbarian-sea-reaver",
       "skillBonusAdjustments": [
-        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Acrobatics", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline" },
-        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Climb", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline" },
-        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Profession (sailor)", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline" },
-        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Survival", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline" },
-        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Swim", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline" }
+        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Acrobatics", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline", "checkLabel": "Savage Sailor" },
+        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Climb", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline", "checkLabel": "Savage Sailor" },
+        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Profession (sailor)", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline", "checkLabel": "Savage Sailor", "trainedOnly": true },
+        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Survival", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline", "checkLabel": "Savage Sailor" },
+        { "sourceFeatureId": "barbarian-sea-reaver-savage-sailor-ex-3", "skill": "Swim", "minimumLevel": 3, "base": 1, "perInterval": 1, "interval": 3, "condition": "in aquatic terrain, aboard a ship, or along a shoreline", "checkLabel": "Savage Sailor" }
       ]
     },
     {
