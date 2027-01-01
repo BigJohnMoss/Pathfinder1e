@@ -225,6 +225,7 @@ import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } fro
 import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
+import { hideFromConstructsActionId, hideFromConstructsId } from "../../../packages/engine/src/hide-from-constructs.js";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
   alternateFavoredClassRewards,
@@ -4979,7 +4980,7 @@ export default function Home() {
     if (resourceClassId === "barbarian") {
       setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
         && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId
-        && !id.startsWith("drunken-rage-")));
+        && id !== hideFromConstructsId && id !== hideFromConstructsActionId && !id.startsWith("drunken-rage-")));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
@@ -5312,28 +5313,39 @@ export default function Home() {
     count: tacticianCount, range: tacticianRange,
     feats: knownFeatureFeats.filter(({ type, types }) => type === "teamwork" || types?.includes("teamwork")),
   } : undefined;
+  const hasHideFromConstructs = numerianLiberatorLevel >= 14;
+  const hideFromConstructs = hasHideFromConstructs ? activeEffects.find(({ id }) => id === hideFromConstructsId) : undefined;
+  const endHideFromConstructs = () => setActiveEffects((current) => current.filter(({ id }) => id !== hideFromConstructsId));
   const rousedAnger = animistConditions.fatigued && effectiveSelectedOptionIds.includes("roused-anger");
   const barbarianRageRestriction = unconsciousForRage ? "Rage requires consciousness."
     : deadCalmCooldown ? `Dead Calm recovery lasts ${deadCalmCooldown} more ${deadCalmCooldown === 1 ? "round" : "rounds"}.`
     : (animistConditions.fatigued && !rousedAnger) || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
     : animistConditions.actionRestriction;
-  const advanceBarbarianRage = () => {
-    if (!barbarianRage || !barbarianRagePool || !barbarianRageId) return;
-    const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
-    if (!barbarianRage.extraRounds && !useDrunkenRound && !barbarianRageRemaining) {
-      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion));
-      return;
+  const advanceRagePool = () => {
+    if (!barbarianRagePool || !barbarianRageId) return;
+    let spent = 0;
+    if (barbarianRage) {
+      const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
+      const paidDaily = !barbarianRage.extraRounds && !useDrunkenRound;
+      if (paidDaily && !barbarianRageRemaining) {
+        setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion));
+      } else {
+        spent = Number(paidDaily);
+        setActiveEffects((current) => (useDrunkenRound ? changeDrunkenRage(current, (state) => ({
+          ...state, reserve: state.reserve.slice(1),
+        })) : current).map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
+          ...effect,
+          barbarianRage: { ...effect.barbarianRage, roundsSpent: effect.barbarianRage.roundsSpent + 1,
+            extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined,
+            brutePaidDaily: hasRagingDrunk && paidDaily ? true : undefined },
+        } : effect));
+      }
     }
-    const paidDaily = !barbarianRage.extraRounds && !useDrunkenRound;
-    if (paidDaily) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
-    setActiveEffects((current) => (useDrunkenRound ? changeDrunkenRage(current, (state) => ({
-      ...state, reserve: state.reserve.slice(1),
-    })) : current).map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
-      ...effect,
-      barbarianRage: { ...effect.barbarianRage, roundsSpent: effect.barbarianRage.roundsSpent + 1,
-        extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined,
-        brutePaidDaily: hasRagingDrunk && paidDaily ? true : undefined },
-    } : effect));
+    if (hideFromConstructs) {
+      if (unconsciousForRage || barbarianRageRemaining <= spent) endHideFromConstructs();
+      else spent += 1;
+    }
+    if (spent) barbarianRagePool.onUsedChange(barbarianRagePool.used + spent);
   };
   const spiritMagic = useMemo(() => {
     if (!spiritShaman || activeSpellClassId !== "shaman") return undefined;
@@ -7658,6 +7670,26 @@ export default function Home() {
                   disruptorBonus: Math.min(4, Math.floor(numerianLiberatorLevel / 5)),
                   disruptiveRage: Boolean(barbarianRage && effectiveSelectedOptionIds.includes("disruptive-rage")),
                 } : undefined}
+                constructHiding={hasHideFromConstructs && barbarianRagePool ? {
+                  dc: 10 + Math.floor(numerianLiberatorLevel / 2) + combat.abilityModifiers.constitution,
+                  active: hideFromConstructs,
+                  canStart: !unconsciousForRage && barbarianRageRemaining > 0,
+                  remaining: barbarianRageRemaining,
+                  onStart: () => {
+                    if (hideFromConstructs || unconsciousForRage || !barbarianRageRemaining
+                      || activeEffects.some(({ id }) => id === hideFromConstructsActionId)) return;
+                    barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+                    setActiveEffects((current) => [...current, {
+                      id: hideFromConstructsId, name: "Hide from Constructs", target: "self", bonus: 0, roundsRemaining: 1,
+                      untilEnded: true, constructDetection: [],
+                      description: "Nonintelligent constructs fail to detect you. Each intelligent construct can attempt one Will save.",
+                    }, {
+                      id: hideFromConstructsActionId, name: "Hide from Constructs activation", target: "self", bonus: 0,
+                      roundsRemaining: 1, description: "You spent your standard action activating Hide from Constructs.",
+                    }]);
+                  },
+                  onEnd: endHideFromConstructs,
+                } : undefined}
                 brutishSwamper={brutishSwamperLevel ? {
                   terrain: swamperTerrain, landSpeed: grappled || pinned ? 0 : landSpeed.speed,
                   stubbornPenalty: Math.floor(brutishSwamperLevel / 3) * 2,
@@ -7956,7 +7988,7 @@ export default function Home() {
                 } : undefined}
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
-                  advanceBarbarianRage();
+                  advanceRagePool();
                   advanceHeldBreath();
                   if (hasRiverStride) setSelectedOptions((options) => startRiverStrideTurn(options, riverStrideFamiliar));
                   advanceSpindleRecovery(1);

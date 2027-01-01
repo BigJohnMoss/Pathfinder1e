@@ -47,6 +47,7 @@ import { drunkenRageStateId, drunkenSwingId, normalizeDrunkenRage } from "./drun
 import { isBarbarianRageId, normalizeBarbarianRage } from "./barbarian-rage.js";
 import { isHeldBreathEffect, normalizeDeepwaterBreath } from "./deepwater-breath.js";
 import { normalizeSharptoothBleed, sharptoothBleedPrefix } from "./sharptooth-bleed.js";
+import { hideFromConstructsId, normalizeConstructDetection } from "./hide-from-constructs.js";
 import { inferArchetypeNatureBondRules, inferredArchetypeNatureBondDetails } from "./archetype-nature-bond.js";
 import { inferArchetypeOmissions, inferredArchetypeOmissionDetails } from "./archetype-omissions.js";
 export { animalCompanionProgression, familiarProgression, normalizeCompanionState } from "./companions.js";
@@ -1397,6 +1398,8 @@ export function normalizeCharacterDraft(
               ? { barbarianRage: normalizeBarbarianRage(effect.barbarianRage ?? effect.hatefulRage) } : {}),
             ...(effect.id.startsWith(sharptoothBleedPrefix) && effect.target === "enemy" && effect.untilEnded === true && effect.bonus > 0
               ? { sharptoothBleed: normalizeSharptoothBleed(effect.sharptoothBleed) } : {}),
+            ...(effect.id === hideFromConstructsId && effect.target === "self" && effect.untilEnded === true
+              ? { constructDetection: normalizeConstructDetection(effect.constructDetection) } : {}),
             ...(isHeldBreathEffect(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { deepwaterBreath: normalizeDeepwaterBreath(effect.deepwaterBreath) } : {}),
             ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)
