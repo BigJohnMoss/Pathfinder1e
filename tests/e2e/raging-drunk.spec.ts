@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+
+test("Drunken Brute sustains Rage with alcohol and remains nauseated even with Tireless Rage", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-drunken-brute");
+  await page.getByLabel("Constitution base score", { exact: true }).fill("10");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("17");
+  await tab("Actions");
+
+  const daily = page.getByLabel("Daily Rage rounds remaining", { exact: true });
+  const drinks = page.getByLabel("Alcoholic drinks this Rage", { exact: true });
+  const available = page.getByRole("checkbox", { name: "I have the selected drink available", exact: true });
+  const ale = button("Drink alcohol to sustain Rage");
+  const attack = button("Roll Unarmed strike attack");
+  const start = button("Start Barbarian Rage");
+  const nausea = page.getByText("Nauseated after Raging Drunk", { exact: true });
+  await start.click();
+  await expect(daily).toHaveText("35");
+  await available.check();
+  await ale.click();
+  await expect(drinks).toHaveText("1");
+  await expect(daily).toHaveText("36");
+  await expect(attack).toBeEnabled();
+  await available.check();
+  await expect(ale).toBeDisabled();
+  await button("Next round").click();
+  await ale.click();
+  await expect(drinks).toHaveText("2");
+  await expect(daily).toHaveText("36");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await expect(drinks).toHaveText("2");
+  await available.check();
+  await expect(ale).toBeDisabled();
+
+  await button("Next round").click();
+  await combo("Drink").selectOption("potion");
+  await available.check();
+  await button("Drink potion as a move action").click();
+  await expect(drinks).toHaveText("2");
+  await expect(daily).toHaveText("35");
+  await button("End Barbarian Rage").click();
+  await expect(nausea).toBeVisible();
+  await expect(page.getByText("Fatigued after Rage", { exact: true })).toHaveCount(0);
+  await expect(start).toBeDisabled();
+  await expect(attack).toBeDisabled();
+  await button("Next round").click();
+  await expect(nausea).toBeVisible();
+  await button("Next round").click();
+  await expect(nausea).toHaveCount(0);
+  await expect(start).toBeEnabled();
+});
+
+test("Internal Fortitude cancels Raging Drunk nausea and ordinary Rage fatigue still applies", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-drunken-brute");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("8");
+  await tab("Features");
+  await combo("Rage Power level 8").selectOption("internal-fortitude");
+  await tab("Actions");
+  await button("Start Barbarian Rage").click();
+  await page.getByRole("checkbox", { name: "I have the selected drink available", exact: true }).check();
+  await button("Drink alcohol to sustain Rage").click();
+  await button("End Barbarian Rage").click();
+  await expect(page.getByText("Nauseated after Raging Drunk", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Fatigued after Rage", { exact: true })).toBeVisible();
+});

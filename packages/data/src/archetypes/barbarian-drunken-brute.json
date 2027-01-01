@@ -24,5 +24,8 @@
     "page": null,
     "url": "https://legacy.aonprd.com/advancedPlayersGuide/coreClasses/barbarian.html"
   },
-  "mechanicalCoverage": "full"
+  "mechanicalCoverage": "full",
+  "mechanicalNotes": [
+    "Raging Drunk records a move-action drink and alcohol-funded Rage rounds. The nausea lasts one round per alcoholic drink, including with Tireless Rage, and Internal Fortitude prevents it. Confirm the serving and resolve normal potion effects at the table."
+  ]
 }
