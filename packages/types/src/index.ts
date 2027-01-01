@@ -186,6 +186,7 @@ export interface ActiveEffect {
   drunkenSwingDoubled?: true;
   deepwaterBreath?: DeepwaterBreath;
   sharptoothBleed?: { target: string; ticked?: true };
+  constructDetection?: Array<{ name: string; detects: boolean }>;
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };

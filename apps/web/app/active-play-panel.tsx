@@ -59,6 +59,8 @@ import { BreathTracker, type BreathControls } from "./strong-lungs";
 import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
 import { BrutishSwamper, stubbornAttitudeId, type BrutishSwamperControls } from "./brutish-swamper";
 import { DefensiveCasting, type NumerianLiberatorControls } from "./numerian-liberator";
+import { HideFromConstructs, type HideFromConstructsControls } from "./hide-from-constructs";
+import { hideFromConstructsActionId, hideFromConstructsId } from "../../../packages/engine/src/hide-from-constructs.js";
 import { applySharptoothBleed } from "../../../packages/engine/src/sharptooth-bleed.js";
 import { isHeldBreathEffect } from "../../../packages/engine/src/deepwater-breath.js";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
@@ -229,7 +231,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, brutishSwamper, numerianLiberator, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, brutishSwamper, numerianLiberator, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -345,6 +347,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   seaReaver?: SeaReaverControls;
   brutishSwamper?: BrutishSwamperControls;
   numerianLiberator?: NumerianLiberatorControls;
+  constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
   spiralingCharge?: ChargeMovement[];
@@ -592,6 +595,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
   const [chargeTurnUsed, setChargeTurnUsed] = useState(false);
   const ragingDrunkMoveSpent = effects.some(({ id }) => id === ragingDrunkMoveId);
+  const constructHidingActivationSpent = effects.some(({ id }) => id === hideFromConstructsActionId);
   const drunkenDrinkSpent = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenDrinkId));
   const drunkenSwing = drunkenRage ? effects.find(({ id }) => id === drunkenSwingId) : undefined;
   const drunkenSpeedActive = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenSpeedId));
@@ -1429,8 +1433,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (spiralingChargeSpent || conditionActionRestriction) return;
     const standardManeuver = !counterThrowSlam && !flurryManeuver && !hurricaneManeuver && grappleAction !== "counter-throw"
       && maintenanceTiming !== "swift" && maintenanceTiming !== "move";
-    if ((drunkenDrinkSpent && standardManeuver) || (ragingDrunkMoveSpent && maintenanceTiming === "move")) return;
-    if (spiralingCharge || (drunkenRage && standardManeuver)) setChargeTurnUsed(true);
+    if (((drunkenDrinkSpent || constructHidingActivationSpent) && standardManeuver) || (ragingDrunkMoveSpent && maintenanceTiming === "move")) return;
+    if (spiralingCharge || ((drunkenRage || constructHiding) && standardManeuver)) setChargeTurnUsed(true);
     if (grappleAction === "escape" && treetopFreedomActive) {
       escapeWithFreedom(escapeArtist);
       return;
@@ -1478,6 +1482,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       return;
     }
     if (whirlwindTargets?.length && !masterFlurry?.whirlwind?.remaining) return;
+    if (constructHiding?.active && (grappleAction !== "escape" || takeControl)) constructHiding.onEnd();
     if (treetop?.canLunge && !escapeArtist) treetop.onAttack();
     const { result, rolls, formula } = rollManeuverCheck(modifier + useSpeakerRollBonus(escapeArtist ? "skill" : "attack"), !escapeArtist);
     if (whirlwindTargets?.length) {
@@ -1691,8 +1696,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const charging = felineCharge || spiralingChargeDistance !== undefined;
     const reactiveAttack = defenseReaction || options.counterMissChance !== undefined;
     if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction
-      || ((spiralingChargeSpent || drunkenDrinkSpent) && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
-    if ((spiralingCharge || drunkenRage) && !reactiveAttack) setChargeTurnUsed(true);
+      || ((spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent) && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
+    if ((spiralingCharge || drunkenRage || constructHiding) && !reactiveAttack) setChargeTurnUsed(true);
+    if (constructHiding?.active) constructHiding.onEnd();
     if (drunkenRage?.raging && drunkenSwing && drunkenSwing.bonus > 0 && attack.range === undefined) {
       if (!attack.broken) {
         const critical = drunkenSwingCritical(attack.critical, drunkenSwing.bonus,
@@ -1969,9 +1975,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction || hatefulAttackRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
-    || spiralingChargeSpent || drunkenDrinkSpent || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+    || spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = conditionFullRoundRestriction
     ?? (ragingDrunkMoveSpent ? "Drinking used your move action this turn." : undefined)
+    ?? (constructHidingActivationSpent ? "Hide from Constructs used your standard action this turn." : undefined)
     ?? (currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
       : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot take a full-round action."
@@ -2592,9 +2599,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     {treetop?.canUseFreedom && <button type="button" disabled={swiftMaintenanceSpent || treetop.ki.remaining < 1} onClick={activateTreetopFreedom}>
       Activate Treetop Freedom of Movement (1 ki, swift)
     </button>}
-    {(onAdvanceDailyUses || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect) || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId || isPatronInvocation(effect) || isRaptureTimer(effect))) && <button type="button" className="secondary-button"
+    {(onAdvanceDailyUses || constructHiding?.active || effects.some((effect) => effect.daysRemaining || effect.blight || effect.hoarfrost || effect.hagsEye || effect.weatherControl || isCovenAid(effect) || isVainGlamour(effect) || isSpiritPact(effect) || isShelteredSoul(effect) || effect.id === witchHutId || effect.id === eternalSlumberDoseId || conduitSurgeEffect(effect) || isCovenantEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isBreathSiphonEffect(effect) || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId || isPatronInvocation(effect) || isRaptureTimer(effect))) && <button type="button" className="secondary-button"
       onClick={() => {
         onAdvanceDailyUses?.();
+        if (constructHiding?.active) constructHiding.onEnd();
         onEffectsChange((current) => current.flatMap((effect) => {
           if (effect.id.startsWith(ritualHexFatiguePrefix) || effect.id.startsWith(primalBlessingEffectPrefix) || isHerbalSuppression(effect) || conduitSurgeEffect(effect) || isFrostfoot(effect) || isJinxTrackingEffect(effect) || isStoneSpiritEffect(effect) || isAshiftahBattleEffect(effect) || isDimensionalContact(effect) || effect.id === coralImmovabilityEffectId || isBeckoningChill(effect) || isMistShroud(effect) || isWaterSightDailyEffect(effect) || isBreathSiphonEffect(effect) || effect.id === symbiosisFlightId || effect.id === soulWalkerEffectId || effect.id === hagCronyEffectId || effect.id === sunderHopeEffectId || isPatronInvocation(effect) || effect.id === invokePatronActionId) return [];
           if (effect.hagsEye || effect.naturalDisaster || isCovenAid(effect) || isVainGlamour(effect) || isShelteredSoul(effect)
@@ -2740,6 +2748,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
               onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== effect.id))}>Stop {bleed.target} bleeding</button>
           </div>)}
       </fieldset>}
+      {constructHiding && <HideFromConstructs {...constructHiding}
+        canStart={constructHiding.canStart && !conditionActionRestriction && !concealedRewind
+          && !constructHidingActivationSpent && !chargeTurnUsed && !fullAttackTurn && !plantTrampleUsed}
+        onCheck={(name, intelligent, modifier) => {
+          const dc = constructHiding.dc;
+          const roll = intelligent ? rollD20Check(modifier) : undefined;
+          const detects = roll ? resolveAttackRoll(roll, dc).hit : false;
+          onEffectsChange((current) => current.map((effect) => {
+            if (effect.id !== hideFromConstructsId) return effect;
+            const checks = effect.constructDetection ?? [];
+            if (checks.some((check) => check.name.toLowerCase() === name.toLowerCase())) return effect;
+            return { ...effect, constructDetection: [...checks, { name, detects }] };
+          }));
+          if (roll) recordRoll({ label: `${name} detection save`, formula: `Will · DC ${dc}`, rolls: roll.rolls,
+            total: roll.total, outcome: roll.outcome, verdict: detects ? "The construct detects you." : "You remain hidden from this construct.",
+          });
+        }}
+      />}
       {ragingDrunk && <RagingDrunk {...ragingDrunk} disabled={Boolean(ragingDrunkMoveSpent || conditionActionRestriction
         || unconsciousFromNonlethal || concealedRewind || grappleCondition === "pinned" || fullAttackTurn?.committed || plantTrampleUsed)} />}
       {drunkenRage && <DrunkenRage {...drunkenRage}
@@ -3404,7 +3430,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </button>}
       {effect.d20Check && !isHeldBreathEffect(effect.id) && !effect.id.startsWith(deepwaterReleasePrefix) && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       {effect.id === spiritAnimalChargeId && <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== spiritAnimalChargeId))}>Deliver held spell</button>}
-      {!effect.id.startsWith(guardianFelinePrefix) && !isBarbarianRageId(effect.id) && effect.id !== drunkenSwingId && effect.id !== drunkenDrinkId && effect.id !== ragingDrunkMoveId && <button type="button"
+      {!effect.id.startsWith(guardianFelinePrefix) && !isBarbarianRageId(effect.id) && effect.id !== drunkenSwingId && effect.id !== drunkenDrinkId && effect.id !== ragingDrunkMoveId && effect.id !== hideFromConstructsActionId && <button type="button"
         aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}
         onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>
         {effect.id.startsWith(trapSaboteurPrefix) ? "End suppression (free)" : "Remove"}

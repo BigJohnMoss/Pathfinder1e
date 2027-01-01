@@ -57,8 +57,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Numerian%20Liberator"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Hard Hitter reduces target hardness on weapon damage and sunder attempts. Disruptor tracks the higher defensive casting DC and its interaction with the Disruptive rage power. Hide from Constructs retains its rules text."
+    "Hard Hitter reduces target hardness on weapon damage and sunder attempts. Disruptor tracks the higher defensive casting DC and its interaction with the Disruptive rage power. Hide from Constructs spends from the same Rage pool and tracks each construct’s detection result."
   ]
 }
