@@ -57,6 +57,8 @@ import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { deepwaterBreathId, StrongLungs, type StrongLungsControls } from "./strong-lungs";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
+import { DrunkenRage, type DrunkenRageControls } from "./drunken-rage";
+import { changeDrunkenRage, drunkenDrinkId, drunkenRageDuration, drunkenSpeedId, tickDrunkenRage } from "../../../packages/engine/src/drunken-rage.js";
 import { SpiralingCharge, type ChargeMovement, type SpiralingChargeAttack } from "./spiraling-charge";
 import { isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
@@ -219,7 +221,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -328,6 +330,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   conditionalSkillModifiers?: ConditionalSkillModifier[];
   favoredEnemies?: FavoredEnemy[];
   barbarianRage?: BarbarianRageControls;
+  drunkenRage?: DrunkenRageControls;
   trapSenseArmorClass?: number;
   strongLungs?: Omit<StrongLungsControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   deepwaterGrapple?: { constricts: boolean };
@@ -560,6 +563,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
   const [chargeTurnUsed, setChargeTurnUsed] = useState(false);
+  const drunkenDrinkSpent = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenDrinkId));
+  const drunkenSpeedActive = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenSpeedId));
   const spiralingChargeSpent = effects.some(({ id }) => id === spiralingChargePenaltyId);
   const [grabReady, setGrabReady] = useState(false);
   const [grappleStartedThisRound, setGrappleStartedThisRound] = useState(false);
@@ -861,6 +866,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const ancestralWeaponVanishing = effects.some(({ id, roundsRemaining }) => id === ancestralWeaponReleasedId && roundsRemaining <= 1);
     onEffectsChange(effects.flatMap((effect) => {
       if (ancestralWeaponVanishing && effect.id === ancestralWeaponEffectId) return [];
+      if (effect.drunkenRage) return changeDrunkenRage([effect], (state) => tickDrunkenRage(state, 1));
       if (effect.hagsEye) return advanceHagsEye(effect);
       if (effect.hoarfrost) return [advanceHoarfrost(effect, 1)];
       if (effect.deathCurse) return [advanceDeathCurse(effect)];
@@ -1386,9 +1392,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   };
   const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets, dirtyTrick }: ManeuverRollInput) => {
     if (hatefulAttackRestriction && grappleAction !== "escape") return;
-    if (spiralingChargeSpent) return;
-    if (spiralingCharge) setChargeTurnUsed(true);
-    if (conditionActionRestriction) return;
+    if (spiralingChargeSpent || conditionActionRestriction) return;
+    const standardManeuver = !counterThrowSlam && !flurryManeuver && !hurricaneManeuver && grappleAction !== "counter-throw"
+      && maintenanceTiming !== "swift" && maintenanceTiming !== "move";
+    if (drunkenDrinkSpent && standardManeuver) return;
+    if (spiralingCharge || (drunkenRage && standardManeuver)) setChargeTurnUsed(true);
     if (grappleAction === "escape" && treetopFreedomActive) {
       escapeWithFreedom(escapeArtist);
       return;
@@ -1648,8 +1656,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const charging = felineCharge || spiralingChargeDistance !== undefined;
     const reactiveAttack = defenseReaction || options.counterMissChance !== undefined;
     if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction
-      || (spiralingChargeSpent && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
-    if (spiralingCharge && !reactiveAttack) setChargeTurnUsed(true);
+      || ((spiralingChargeSpent || drunkenDrinkSpent) && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
+    if ((spiralingCharge || drunkenRage) && !reactiveAttack) setChargeTurnUsed(true);
     if (ghostwalkActive) onEffectsChange((current) => current.filter(({ id }) => id !== ghostwalkEffectId));
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
@@ -1912,7 +1920,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction || hatefulAttackRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
-    || spiralingChargeSpent || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+    || spiralingChargeSpent || drunkenDrinkSpent || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = conditionFullRoundRestriction ?? (currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
       : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot take a full-round action."
@@ -2616,6 +2624,33 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         {favoredEnemies.map(({ id, name, bonus }) => <option key={id} value={id}>{name} (+{bonus})</option>)}
       </select></label>}
       {barbarianRage && <BarbarianRageTracker {...barbarianRage} enemy={favoredEnemy} />}
+      {drunkenRage && <DrunkenRage {...drunkenRage}
+        canAct={!conditionActionRestriction && !unconsciousFromNonlethal && !concealedRewind}
+        canDrink={!conditionActionRestriction && !unconsciousFromNonlethal && !concealedRewind && grappleCondition !== "pinned"
+          && !drunkenDrinkSpent && !chargeTurnUsed && !fullAttackTurn && !plantTrampleUsed}
+        canUseSpeed={drunkenRage.canUseSpeed && !drunkenSpeedActive}
+        onDrink={() => {
+          onEffectsChange((current) => [...changeDrunkenRage(current, (state) => ({
+            ...state, points: [...state.points, drunkenRageDuration],
+          })), {
+            id: drunkenDrinkId, name: "Drank for Drunken Rage", target: "self", bonus: 0, roundsRemaining: 1,
+            description: "Used a standard action without provoking attacks of opportunity.",
+          }]);
+        }}
+        onSpend={(benefit) => {
+          const speed: ActiveEffect = {
+            id: drunkenSpeedId, name: "Drunken Rage speed", target: "landSpeed", bonus: 20, roundsRemaining: 1,
+          };
+          onEffectsChange((current) => {
+            const updated = changeDrunkenRage(current, (state) => ({
+              points: state.points.slice(1),
+              reserve: benefit === "rage" ? [...state.reserve, drunkenRageDuration] : state.reserve,
+            }));
+            return benefit === "speed" ? [...updated, speed] : updated;
+          });
+        }}
+        onTimePass={(rounds) => onEffectsChange((current) => changeDrunkenRage(current, (state) => tickDrunkenRage(state, rounds)))}
+      />}
       {barbarianRage?.rage && favoredEnemies.length > 0 && <fieldset>
         <legend>Fight a favored enemy</legend>
         <label className="attack-damage-toggle">

@@ -169,6 +169,7 @@ export type BlightEffect =
   | { kind: "land"; dc: number; days: number; radius: number };
 
 export type BarbarianRage = { roundsSpent: number; extraRounds: number; defeated: string[]; canAttackOtherTargets?: boolean; roused?: true; sympathetic?: true };
+export type DrunkenRageState = { points: number[]; reserve: number[] };
 export type DeepwaterSuffocation = "unconscious" | "dying" | "dead";
 export type DeepwaterBreath = { phase?: DeepwaterSuffocation; checked?: true; unconsciousCheck?: true };
 
@@ -180,6 +181,7 @@ export interface ActiveEffect {
   roundsRemaining: number;
   untilEnded?: boolean;
   barbarianRage?: BarbarianRage;
+  drunkenRage?: DrunkenRageState;
   deepwaterBreath?: DeepwaterBreath;
   fortuneSpent?: true;
   agonyDc?: number;

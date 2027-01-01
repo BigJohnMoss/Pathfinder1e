@@ -43,6 +43,7 @@ import { characterAlignmentLabel, characterAlignments, inferArchetypeAllowedAlig
 import { characterPrecisionDamageRules, inferArchetypePrecisionDamageAdjustments, inferredArchetypePrecisionDamageDetails, precisionDamageAtLevel } from "./archetype-precision-damage.js";
 import { calculateFavoredTerrainBonuses, inferArchetypeFavoredTerrainChoices, inferredArchetypeFavoredTerrainChoiceDetails } from "./archetype-favored-terrain.js";
 import { inferArchetypeFavoredEnemyChoices, inferredArchetypeFavoredEnemyChoiceDetails } from "./archetype-favored-enemy.js";
+import { drunkenRageStateId, normalizeDrunkenRage } from "./drunken-rage.js";
 import { isBarbarianRageId, normalizeBarbarianRage } from "./barbarian-rage.js";
 import { deepwaterBreathId, normalizeDeepwaterBreath } from "./deepwater-breath.js";
 import { inferArchetypeNatureBondRules, inferredArchetypeNatureBondDetails } from "./archetype-nature-bond.js";
@@ -1385,6 +1386,8 @@ export function normalizeCharacterDraft(
             bonus: effect.bonus,
             roundsRemaining: Math.min(99999, effect.roundsRemaining),
             ...(effect.untilEnded === true ? { untilEnded: true } : {}),
+            ...(effect.id === drunkenRageStateId && effect.target === "self" && effect.untilEnded === true
+              ? { drunkenRage: normalizeDrunkenRage(effect.drunkenRage) } : {}),
             ...(isBarbarianRageId(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { barbarianRage: normalizeBarbarianRage(effect.barbarianRage ?? effect.hatefulRage) } : {}),
             ...(effect.id === deepwaterBreathId && effect.target === "self" && effect.untilEnded === true

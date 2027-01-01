@@ -6,6 +6,7 @@ export type BarbarianRageControls = {
   label: string;
   rage?: BarbarianRage;
   remaining: number;
+  reserve?: number;
   canFeed: boolean;
   hasAmplifiedByHate: boolean;
   startRestriction?: string;
@@ -16,7 +17,7 @@ export type BarbarianRageControls = {
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, canFeed, startRestriction, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
@@ -26,7 +27,7 @@ export function BarbarianRageTracker({ label, rage, remaining, canFeed, startRes
     <legend>{label}</legend>
     <p>Daily Rage rounds remaining <output aria-label="Daily Rage rounds remaining">{remaining}</output></p>
     {!rage ? <>
-      <button type="button" disabled={Boolean(startRestriction) || remaining < 1} onClick={onStart}>Start {label}</button>
+      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={onStart}>Start {label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
