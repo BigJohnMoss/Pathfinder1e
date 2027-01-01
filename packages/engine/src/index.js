@@ -44,6 +44,7 @@ import { characterPrecisionDamageRules, inferArchetypePrecisionDamageAdjustments
 import { calculateFavoredTerrainBonuses, inferArchetypeFavoredTerrainChoices, inferredArchetypeFavoredTerrainChoiceDetails } from "./archetype-favored-terrain.js";
 import { inferArchetypeFavoredEnemyChoices, inferredArchetypeFavoredEnemyChoiceDetails } from "./archetype-favored-enemy.js";
 import { isBarbarianRageId, normalizeBarbarianRage } from "./barbarian-rage.js";
+import { deepwaterBreathId, normalizeDeepwaterBreath } from "./deepwater-breath.js";
 import { inferArchetypeNatureBondRules, inferredArchetypeNatureBondDetails } from "./archetype-nature-bond.js";
 import { inferArchetypeOmissions, inferredArchetypeOmissionDetails } from "./archetype-omissions.js";
 export { animalCompanionProgression, familiarProgression, normalizeCompanionState } from "./companions.js";
@@ -1386,6 +1387,8 @@ export function normalizeCharacterDraft(
             ...(effect.untilEnded === true ? { untilEnded: true } : {}),
             ...(isBarbarianRageId(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { barbarianRage: normalizeBarbarianRage(effect.barbarianRage ?? effect.hatefulRage) } : {}),
+            ...(effect.id === deepwaterBreathId && effect.target === "self" && effect.untilEnded === true
+              ? { deepwaterBreath: normalizeDeepwaterBreath(effect.deepwaterBreath) } : {}),
             ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)
               && effect.summonedHitPoints >= 0 && effect.summonedHitPoints <= 9999 ? { summonedHitPoints: effect.summonedHitPoints } : {}),
             ...(effect.fortuneSpent === true ? { fortuneSpent: true } : {}),
