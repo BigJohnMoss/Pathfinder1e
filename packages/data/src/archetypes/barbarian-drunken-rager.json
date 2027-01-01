@@ -57,8 +57,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Drunken%20Rager"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Drunken Rage tracks a scaling point pool and expiring bonus Rage rounds. Confirm the alcohol serving at the table. The point balance also controls Evasion, Improved Evasion, and the situational Tolerance saves. Drunken Swing retains its rules text."
+    "Drunken Rage tracks a scaling point pool and expiring bonus Rage rounds. Confirm the alcohol serving at the table. The point balance also controls Evasion, Improved Evasion, and the situational Tolerance saves. Drunken Swing uses a swift action and applies the larger critical threat range to the next melee attack this round."
   ]
 }

@@ -182,6 +182,7 @@ export interface ActiveEffect {
   untilEnded?: boolean;
   barbarianRage?: BarbarianRage;
   drunkenRage?: DrunkenRageState;
+  drunkenSwingDoubled?: true;
   deepwaterBreath?: DeepwaterBreath;
   fortuneSpent?: true;
   agonyDc?: number;
