@@ -55,6 +55,24 @@
       ]
     }
   ],
+  "saveBonusAdjustments": [
+    {
+      "sourceFeatureId": "barbarian-jungle-rager-jungle-endurance-ex-3",
+      "label": "Fortitude saves",
+      "saveTargets": ["fortitude"],
+      "condition": "against hot weather and disease",
+      "minimumLevel": 3,
+      "base": 1,
+      "bonusByLevel": [
+        { "level": 3, "bonus": 1 },
+        { "level": 6, "bonus": 2 },
+        { "level": 9, "bonus": 3 },
+        { "level": 12, "bonus": 4 },
+        { "level": 15, "bonus": 5 },
+        { "level": 18, "bonus": 6 }
+      ]
+    }
+  ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
@@ -62,6 +80,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Jungle Endurance provides a dedicated Fortitude roll. Damage reduction starts at 8th level, scales with effective Barbarian level, and doubles against swarm damage. Home Ground Advantage and Supremacy still use rules text."
   ]
 }
