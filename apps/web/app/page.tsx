@@ -223,6 +223,7 @@ import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
 import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterBreathId, deepwaterSpeechOptionId } from "./strong-lungs";
+import { prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
   alternateFavoredClassRewards,
   alternateRewardValue,
@@ -338,6 +339,7 @@ import { hauntedCurseSpells, oracleCurseBenefits } from "../../../packages/engin
 import { oracleCureInflictSpells } from "../../../packages/engine/src/oracle-spellcasting.js";
 import type {
   ActiveEffect,
+  DeepwaterSuffocation,
   GrappleCondition,
   GrabHold,
   QuiveringPalmMark,
@@ -3074,11 +3076,59 @@ export default function Home() {
   const fullLungsActive = Boolean(deepwaterRagerLevel && barbarianRage
     && progression.features.some(({ id }) => id === "barbarian-deepwater-rager-full-lungs-ex-17"));
   const deepwaterBreath = hasStrongLungs ? activeEffects.find(({ id }) => id === deepwaterBreathId) : undefined;
+  const deepwaterSuffocation = deepwaterBreath?.deepwaterBreath?.phase;
+  const deepwaterBreathingRestriction = deepwaterSuffocation === "dead" ? "The character dies from suffocation."
+    : deepwaterSuffocation ? "Suffocation prevents actions." : undefined;
   const deepwaterCapacity = Math.max(1, combatAbilities.constitution) * 4;
+  const unconsciousWithoutAir = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage)
+    || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath;
   const deepwaterSpeechBlocked = Boolean(deepwaterBreath || animistConditions.paralyzed || animistConditions.actionRestriction
-    || isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage)
-    || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath);
+    || unconsciousWithoutAir);
   const canSpeakWithStrongLungs = hasStrongLungs && !deepwaterSpeechBlocked && selectedOptions[deepwaterSpeechOptionId] !== "blocked";
+  useEffect(() => {
+    if (!deepwaterBreath || fullLungsActive || !unconsciousWithoutAir || deepwaterSuffocation
+      || deepwaterBreath.deepwaterBreath?.unconsciousCheck || (deepwaterBreath.untilEnded && !deepwaterBreath.d20Check)) return;
+    setActiveEffects((current) => current.map((effect) => effect.id !== deepwaterBreathId ? effect : effect.d20Check
+      ? { ...effect, deepwaterBreath: { ...effect.deepwaterBreath, unconsciousCheck: true } }
+      : prepareDeepwaterCheck(effect, combat.abilityModifiers.constitution, true)));
+  }, [combat.abilityModifiers.constitution, deepwaterBreath, deepwaterSuffocation, fullLungsActive, unconsciousWithoutAir]);
+  const startDeepwaterBreathing = () => {
+    const effect: ActiveEffect = {
+      id: deepwaterBreathId, name: "Deepwater Rager held breath", target: "self", bonus: 0,
+      description: "Breath reserve during rounds without air.", roundsRemaining: deepwaterCapacity,
+    };
+    setActiveEffects((current) => current.some(({ id }) => id === deepwaterBreathId) ? current
+      : [...current, unconsciousWithoutAir ? prepareDeepwaterCheck(effect, combat.abilityModifiers.constitution, true) : effect]);
+  };
+  const advanceDeepwaterSuffocation = (phase: DeepwaterSuffocation, alreadyUnconscious = false) => {
+    setActiveEffects((current) => current.map((effect) => effect.id === deepwaterBreathId ? setDeepwaterSuffocation(effect, phase) : effect));
+    const hpLimit = phase === "unconscious" ? 0 : phase === "dying" ? -1 : -Math.max(1, deathThresholdConstitution);
+    updateCurrentHitPoints((hp) => Math.max(-9999, Math.min(hpLimit, hp - (alreadyUnconscious ? 1 : 0))), "manual");
+    setHitPointState((current) => current.stable ? { ...current, stable: false } : current);
+  };
+  const resolveDeepwaterCheck = (dc: number, success: boolean) => {
+    if (!deepwaterBreath || fullLungsActive || deepwaterBreath.deepwaterBreath?.checked || deepwaterBreath.d20Check?.targetDc !== dc) return;
+    if (!success) {
+      advanceDeepwaterSuffocation(unconsciousWithoutAir ? "dying" : "unconscious", unconsciousWithoutAir);
+      return;
+    }
+    setActiveEffects((current) => current.map((effect) => effect.id === deepwaterBreathId && effect.d20Check?.targetDc === dc ? {
+      ...effect, d20Check: { ...effect.d20Check, targetDc: Math.min(999, dc + 1) },
+      deepwaterBreath: { ...effect.deepwaterBreath, checked: true },
+    } : effect));
+  };
+  const advanceDeepwaterBreathing = () => {
+    if (!deepwaterBreath || fullLungsActive) return;
+    if (deepwaterSuffocation === "unconscious" || deepwaterSuffocation === "dying") {
+      advanceDeepwaterSuffocation(deepwaterSuffocation === "unconscious" ? "dying" : "dead");
+    } else if (deepwaterBreath.deepwaterBreath?.checked) {
+      setActiveEffects((current) => current.map((effect) => effect.id === deepwaterBreathId
+        ? { ...effect, deepwaterBreath: { ...effect.deepwaterBreath, checked: undefined } } : effect));
+    } else if (!deepwaterBreath.untilEnded && deepwaterBreath.roundsRemaining === 1) {
+      setActiveEffects((current) => [...current.filter(({ id }) => id !== deepwaterBreathId),
+        prepareDeepwaterCheck(deepwaterBreath, combat.abilityModifiers.constitution, unconsciousWithoutAir)]);
+    }
+  };
   const skillEntries = displayedSkills.map((skill) => {
     const ranks = skillRanks[skill.name] ?? 0;
     const effectiveRanks = effectiveSkillRanks[skill.name] ?? 0;
@@ -5167,7 +5217,7 @@ export default function Home() {
     bondedObject: missingBondedObjectConcentration(castingClass, spellcastingLevel, ability),
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
-  const unconsciousForRage = unconsciousFromNonlethal || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath;
+  const unconsciousForRage = unconsciousWithoutAir || Boolean(deepwaterSuffocation);
   const tirelessBarbarianRage = progression.features.some(({ id }) => id === "tireless-rage-17");
   const hatefulTrapSense = progression.features.some(({ id }) => id === "trap-sense-3")
     ? Math.floor(hatefulRagerLevel / 3) - Number(hatefulRagerLevel >= 9) : 0;
@@ -5272,6 +5322,7 @@ export default function Home() {
     if (possessionBody === "vessel") return () => "Your spirit is in the vessel and cannot cast from your body.";
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
     if (ferocityDeathRestriction) return () => ferocityDeathRestriction;
+    if (deepwaterBreathingRestriction) return () => deepwaterBreathingRestriction;
     if (barbarianRage) return () => "Rage prevents spellcasting.";
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
@@ -7507,16 +7558,9 @@ export default function Home() {
                   breathingUnneeded: fullLungsActive,
                   canSpeak: canSpeakWithStrongLungs, speechBlocked: deepwaterSpeechBlocked,
                   onSpeech: (canSpeak) => setSelectedOptions((options) => ({ ...options, [deepwaterSpeechOptionId]: canSpeak ? "" : "blocked" })),
-                  onStart: () => setActiveEffects((current) => current.some(({ id }) => id === deepwaterBreathId) ? current : [...current, {
-                    id: deepwaterBreathId, name: "Deepwater Rager held breath", target: "self", bonus: 0,
-                    description: "Breath reserve during rounds without air.", roundsRemaining: deepwaterCapacity,
-                  }]),
+                  onStart: startDeepwaterBreathing,
                   onStop: () => setActiveEffects((current) => current.filter(({ id }) => id !== deepwaterBreathId)),
-                  onCheckResult: (dc, success) => setActiveEffects((current) => current.map((effect) => {
-                    if (effect.id !== deepwaterBreathId || effect.d20Check?.targetDc !== dc) return effect;
-                    return success ? { ...effect, d20Check: { ...effect.d20Check, targetDc: Math.min(999, dc + 1) } }
-                      : { ...effect, description: "The Constitution check failed. Begin resolving suffocation.", d20Check: undefined };
-                  })),
+                  onCheckResult: resolveDeepwaterCheck,
                 } : undefined}
                 trapSenseArmorClass={hatefulTrapSense ? combat.armorClass.normal
                   + (deniedDexterityToAc || immobilizedOrHelpless ? 0 : hatefulTrapSense) : undefined}
@@ -7565,8 +7609,8 @@ export default function Home() {
                   })),
                 } : undefined}
                 nonlethalDamage={nonlethalDamage}
-                conditionActionRestriction={ferocityDeathRestriction ?? animistConditions.actionRestriction ?? possessionAttackRestriction}
-                conditionFullRoundRestriction={ferocityDeathRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
+                conditionActionRestriction={deepwaterBreathingRestriction ?? ferocityDeathRestriction ?? animistConditions.actionRestriction ?? possessionAttackRestriction}
+                conditionFullRoundRestriction={deepwaterBreathingRestriction ?? ferocityDeathRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 planarForm={planarTravel ? (etherealTravel ? "Ethereal" : "Astral") : undefined}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
                 dazzlingDisplaySize={shamanPassives.intimidatingDisplay ? combatManeuverSize(combatSize).effectiveSize : undefined}
@@ -7761,13 +7805,7 @@ export default function Home() {
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
                   advanceBarbarianRage();
-                  if (deepwaterBreath && !fullLungsActive && !deepwaterBreath.untilEnded && deepwaterBreath.roundsRemaining === 1) {
-                    setActiveEffects((current) => [...current.filter(({ id }) => id !== deepwaterBreathId), {
-                      ...deepwaterBreath, untilEnded: true,
-                      description: "Breath reserve spent. Roll a Constitution check each round without air.",
-                      d20Check: { label: "Strong Lungs Constitution check", modifier: combat.abilityModifiers.constitution, targetDc: 10 },
-                    }]);
-                  }
+                  advanceDeepwaterBreathing();
                   if (hasRiverStride) setSelectedOptions((options) => startRiverStrideTurn(options, riverStrideFamiliar));
                   advanceSpindleRecovery(1);
                   if (greenWhispersContact) {

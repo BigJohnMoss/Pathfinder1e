@@ -1,7 +1,6 @@
-import { useState } from "react";
 import type { ActiveEffect } from "../../../packages/types/src/index.js";
 
-export const deepwaterBreathId = "barbarian-deepwater-rager-held-breath";
+export { deepwaterBreathId } from "../../../packages/engine/src/deepwater-breath.js";
 export const deepwaterSpeechOptionId = "barbarian-deepwater-rager-speech";
 
 export type StrongLungsControls = {
@@ -18,9 +17,9 @@ export type StrongLungsControls = {
 };
 
 export function StrongLungs({ breath, capacity, constitutionModifier, breathingUnneeded, canSpeak, speechBlocked,
-  onSpeech, onStart, onStop, onCheck, round }: StrongLungsControls & { round: number }) {
-  const [checkedRound, setCheckedRound] = useState<number>();
+  onSpeech, onStart, onStop, onCheck }: StrongLungsControls) {
   const dc = breath?.d20Check?.targetDc;
+  const suffocation = breath?.deepwaterBreath?.phase;
   return <fieldset>
     <legend>Strong Lungs</legend>
     <p>Breath reserve {capacity} rounds</p>
@@ -30,16 +29,17 @@ export function StrongLungs({ breath, capacity, constitutionModifier, breathingU
       Able to speak for Strong Lungs
     </label>
     {canSpeak && <p>Constitution adds {constitutionModifier < 0 ? "" : "+"}{constitutionModifier} to Intimidate.</p>}
-    {!breath ? <button type="button" disabled={breathingUnneeded} onClick={() => { setCheckedRound(undefined); onStart(); }}>Hold breath</button> : <>
+    {!breath ? <button type="button" disabled={breathingUnneeded} onClick={onStart}>Hold breath</button> : <>
       <p>Breath rounds remaining <output aria-label="Strong Lungs breath remaining">{breath.untilEnded ? 0 : breath.roundsRemaining}</output></p>
       {dc !== undefined && <>
         <p>Constitution check DC <output aria-label="Strong Lungs Constitution DC">{dc}</output></p>
-        <button type="button" disabled={breathingUnneeded || checkedRound === round} onClick={() => { setCheckedRound(round); onCheck(dc); }}>
+        <button type="button" disabled={breathingUnneeded || Boolean(breath.deepwaterBreath?.checked)} onClick={() => onCheck(dc)}>
           Roll Strong Lungs Constitution check
         </button>
       </>}
-      {breath.untilEnded && dc === undefined && !breathingUnneeded && <p>Resolve suffocation after the failed Constitution check.</p>}
-      <button type="button" onClick={onStop}>Resume breathing</button>
+      {suffocation && <p role="status">{breath.description}</p>}
+      {breath.untilEnded && dc === undefined && !suffocation && !breathingUnneeded && <p>Resolve suffocation after the failed Constitution check.</p>}
+      <button type="button" onClick={onStop}>{suffocation === "dead" ? "Clear suffocation tracker" : "Resume breathing"}</button>
     </>}
   </fieldset>;
 }

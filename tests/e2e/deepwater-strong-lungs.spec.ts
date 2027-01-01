@@ -51,7 +51,7 @@ test("Deepwater Rager tracks Strong Lungs reserves and ability checks while reta
   await button("Next round").click();
   await page.evaluate(() => { Math.random = () => 0; });
   await check.click();
-  await expect(lungs).toContainText("Resolve suffocation after the failed Constitution check.");
+  await expect(lungs).toContainText("The character falls unconscious from suffocation.");
   await expect(dc).toHaveCount(0);
   await button("Resume breathing").click();
   await expect(remaining).toHaveCount(0);

@@ -66,6 +66,6 @@
   },
   "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Strong Lungs tracks breath and adds Constitution to Intimidate while the Rager can speak. Spiraling Charge checks a declared route and applies the attack or bull rush bonus and temporary AC penalty. Disorienting Grapple applies sickened and checks Acrobatics on release. Crushing Grapple rolls unarmed constrict damage on successful grapples. Full Lungs suspends breath expenditure while raging and retains standard fatigue after Rage."
+    "Strong Lungs tracks breath, escalating Constitution checks, and suffocation stages. Constitution boosts Intimidate while the Rager can speak. Spiraling Charge checks a declared route and applies its attack and Armor Class modifiers. Disorienting Grapple applies sickened and checks Acrobatics on release. Crushing Grapple rolls unarmed constrict damage on successful grapples. Full Lungs suspends breath expenditure while raging."
   ]
 }

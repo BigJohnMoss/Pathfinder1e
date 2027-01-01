@@ -479,6 +479,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const favoredEnemy = favoredEnemies.find(({ id }) => id === favoredEnemyId);
   const favoredEnemyBonus = favoredEnemy?.bonus ?? 0;
   const isBarbarianRaging = Boolean(barbarianRage?.rage);
+  const suffocationPhase = strongLungs?.breath?.deepwaterBreath?.phase;
   const hatefulWillOutcome = barbarianRage?.rage?.canAttackOtherTargets;
   const mustCheckHatefulWill = isBarbarianRaging && favoredEnemies.length > 0 && awareOfFavoredEnemy && !favoredEnemy && !targetBlocksFavoredEnemy;
   const hatefulAttackRestriction = mustCheckHatefulWill && hatefulWillOutcome !== true
@@ -835,17 +836,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     const atNormalDeathThreshold = Boolean(stabilization && currentHitPoints <= -stabilization.constitution);
     const atDeathThresholdWhileSuppressed = atNormalDeathThreshold && Boolean(regenerationSuppression);
-    const suppressRegeneration = Boolean(regenerationSuppression?.nextRound || atDeathThresholdWhileSuppressed);
+    const suppressRegeneration = Boolean(regenerationSuppression?.nextRound || atDeathThresholdWhileSuppressed || suffocationPhase === "dead");
     // Fast healing works below 0, but not after death. Keep death adjudication at
     // the table, and preserve the exception for functioning regeneration.
-    const pauseAutomaticHealing = atNormalDeathThreshold && (currentRegeneration === 0 || suppressRegeneration);
+    const pauseAutomaticHealing = suffocationPhase === "dead" || (atNormalDeathThreshold && (currentRegeneration === 0 || suppressRegeneration));
     if (regenerationSuppression) {
       onRegenerationSuppressionChange?.(suppressRegeneration ? { currentRound: true } : undefined);
     }
     const missingHp = Math.max(0, maximumHitPoints - currentHitPoints);
     const healed = pauseAutomaticHealing ? 0 : Math.min(currentFastHealing, missingHp);
     const regenerated = suppressRegeneration ? 0 : Math.min(currentRegeneration, missingHp - healed);
-    const ferocityLoss = stabilization?.ferocity && currentHitPoints < 0 && !atNormalDeathThreshold ? 1 : 0;
+    const ferocityLoss = stabilization?.ferocity && currentHitPoints < 0 && !atNormalDeathThreshold && !suffocationPhase ? 1 : 0;
     const hitPointChange = healed + regenerated - ferocityLoss;
     if (hitPointChange !== 0) onCurrentHitPointsChange(currentHitPoints + hitPointChange, hitPointChange > 0 ? "healing" : "damage");
     if (regenerated > 0 && nonlethalDamage > 0) onNonlethalDamageChange(Math.max(0, nonlethalDamage - regenerated));
@@ -2317,12 +2318,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </div>
     {deathReleaseActive && <p className="death-release-action-lock" role="status">Death&apos;s Release is active. This spirit can only cast legal spells; other Actions controls are locked until it ends.</p>}
     <fieldset className="active-play-body" aria-label="Active play controls" disabled={deathReleaseActive}>
-    {strongLungs && <StrongLungs {...strongLungs} round={combatRound} onCheck={(dc) => {
+    {strongLungs && <StrongLungs {...strongLungs} onCheck={(dc) => {
       const { constitutionModifier } = strongLungs;
       const result = rollD20Check(constitutionModifier);
       const success = result.total >= dc;
       recordRoll({ label: "Strong Lungs Constitution check", formula: `1d20 ${constitutionModifier < 0 ? "−" : "+"} ${Math.abs(constitutionModifier)} · DC ${dc}`,
-        rolls: result.rolls, total: result.total, verdict: success ? `Success against DC ${dc}` : `Failure against DC ${dc}. Begin resolving suffocation.` });
+        rolls: result.rolls, total: result.total, verdict: success ? `Success against DC ${dc}` : `Failure against DC ${dc}. The character begins to suffocate.` });
       strongLungs.onCheckResult(dc, success);
     }} />}
     {fortune && <label className="attack-damage-toggle"><input type="checkbox" checked={fortuneArmed}
@@ -2348,8 +2349,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       <label>Nonlethal damage<input aria-label="Nonlethal damage" type="number" min="0" max="9999" value={nonlethalDamage} onChange={event => onNonlethalDamageChange(Math.max(0, Math.min(9999, Number(event.target.value) || 0)), "damage")} /></label>
       <button type="button" onClick={() => { onCurrentHitPointsChange(maximumHitPoints, "healing"); onTemporaryHitPointsChange(0); if (sourcedTemporaryHp) sourcedTemporaryHp.spend(sourcedTemporaryHp.points); onNonlethalDamageChange(0); }}>Heal to full</button>
     </div>
-    {currentHitPoints === 0 && stabilization?.ferocity && <p className="hint" role="status">Ferocity keeps you conscious and staggered at 0 HP.</p>}
-    {currentHitPoints < 0 && (stabilization?.ferocity && currentHitPoints > -stabilization.constitution
+    {!suffocationPhase && currentHitPoints === 0 && stabilization?.ferocity && <p className="hint" role="status">Ferocity keeps you conscious and staggered at 0 HP.</p>}
+    {!suffocationPhase && currentHitPoints < 0 && (stabilization?.ferocity && currentHitPoints > -stabilization.constitution
       ? <p className="hint" role="status">Ferocity keeps you conscious and staggered. Lose 1 HP each round until healed or at the death threshold.</p>
       : regenerationWorking
       ? <p className="hint" role="status">Below 0 HP. Unconscious under the normal rules; active regeneration prevents death.</p>
@@ -3097,7 +3098,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <option value="opposed">Opposed check</option>
         </select></label>}
         {rageSkillBlocked && <p className="hint">Rage prevents this skill check.</p>}
-        <button type="button" disabled={!selectedSkill || Boolean(concealedRewind) || rageSkillBlocked} onClick={() => {
+        <button type="button" disabled={!selectedSkill || Boolean(concealedRewind || suffocationPhase) || rageSkillBlocked} onClick={() => {
           const skill = skills.find((item) => item.id === selectedSkill);
           if (!skill) return;
           if (sensoryPerception && ((perceptionMode === "sight" && blinded) || (perceptionMode === "sound" && conditionSenses?.deafened))) {
