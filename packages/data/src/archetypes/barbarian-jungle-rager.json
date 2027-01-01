@@ -78,8 +78,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Jungle%20Rager"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Jungle Endurance provides a dedicated Fortitude roll. Damage reduction starts at 8th level, scales with effective Barbarian level, and doubles against swarm damage. Home Ground Advantage and Supremacy still use rules text."
+    "Jungle Endurance provides a dedicated Fortitude roll. Damage reduction starts at 8th level, scales with effective Barbarian level, and doubles against swarm damage. Home Ground Advantage tracks the selected terrain, cover bonuses, and incoming concealment. Supremacy adds the stronger cover bonus and checks movement through natural undergrowth in the chosen terrain."
   ]
 }

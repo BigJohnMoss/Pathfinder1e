@@ -60,6 +60,7 @@ import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
 import { TightTunnels, type TightTunnelsMovement } from "./tight-tunnels";
 import { GiantBaiter, type GiantBaiterControls } from "./giant-baiter";
 import { GiantUnderfoot } from "./giant-underfoot";
+import { JungleHomeGround, type JungleHomeGroundControls } from "./jungle-home-ground";
 import { giantUnderfootId } from "../../../packages/engine/src/giant-underfoot.js";
 import { advanceGiantBaiter, changeGiantBaiter, giantBaiterEffectId, readGiantBaiter } from "../../../packages/engine/src/giant-baiter.js";
 import { BrutishSwamper, stubbornAttitudeId, type BrutishSwamperControls } from "./brutish-swamper";
@@ -236,7 +237,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, numerianLiberator, giantBaiter, giantUnderfoot, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -353,6 +354,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   seaReaver?: SeaReaverControls;
   tightTunnels?: TightTunnelsMovement;
   brutishSwamper?: BrutishSwamperControls;
+  jungleHomeGround?: JungleHomeGroundControls & { reflexModifier: number };
   numerianLiberator?: NumerianLiberatorControls;
   giantBaiter?: GiantBaiterControls;
   giantUnderfoot?: { raging: boolean; size: CreatureSize };
@@ -2422,6 +2424,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       breathControl.onCheckResult(dc, success);
     }} />}
     {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
+    {jungleHomeGround && <JungleHomeGround {...jungleHomeGround}
+      onRollReflex={(bonus) => rollCheck({
+        id: "jungle-cover-reflex", name: "Reflex save with cover", modifier: jungleHomeGround.reflexModifier + bonus,
+      })}
+      onRollConcealment={(chance) => {
+        const roll = rollDice(1, 100);
+        recordRoll({ label: "Incoming concealment", formula: "1d100 · " + chance + "% miss chance",
+          rolls: roll.rolls, total: roll.total, verdict: roll.total <= chance ? "The attack misses because of concealment."
+            : "The attack gets through concealment.",
+        });
+      }}
+    />}
     {tightTunnels && <TightTunnels {...tightTunnels}
       moveBlocked={Boolean(conditionActionRestriction || concealedRewind || unconsciousFromNonlethal)}
       runBlocked={Boolean(fullRoundHpRestriction)} />}
