@@ -52,7 +52,7 @@ These rule-text signals are multi-label: one archetype can contribute to several
 
 | Candidate subsystem | Partial archetypes |
 |---|---:|
-| Resources and limited uses | 504 |
+| Resources and limited uses | 505 |
 | Companions, mounts, familiars, and eidolons | 168 |
 | Spell lists, slots, and casting | 480 |
 | Selectable progressions and dependent choices | 595 |

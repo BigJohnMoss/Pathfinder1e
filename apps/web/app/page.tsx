@@ -222,7 +222,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
@@ -1469,16 +1469,16 @@ export default function Home() {
   const swampHomeBonus = brutishSwamperLevel >= 2 && (swamperTerrain === "swamp" || swamperTerrain === "magic-swamp")
     ? Math.min(8, 2 + Math.floor((brutishSwamperLevel - 2) / 3)) : 0;
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
-  const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId
+  const dreadnought = barbarianFeatures?.some(({ id }) => id === "barbarian-dreadnought-dead-calm-ex-1") && Boolean(classLevelMap.barbarian);
+  const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : dreadnought ? dreadnoughtRageId
     : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
   const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
-  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : "Barbarian Rage";
-  const rageAbilityBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
-  const rageArmorPenalty = barbarianRage ? 2 : 0;
-  const hitPointAdjustment = invocationHitPointBonus + level * (rageAbilityBonus / 2) - spiritHpPenalty;
-  const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
-  const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
+  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : "Barbarian Rage";
+  const deadCalmActive = Boolean(dreadnought && barbarianRage);
+  const fullRageBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
+  const rageAbilityBonus = deadCalmActive ? fullRageBonus / 2 : fullRageBonus;
+  const rageArmorPenalty = barbarianRage && !deadCalmActive ? 2 : 0;
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -1521,6 +1521,12 @@ export default function Home() {
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? beastShape?.constitution ?? 0;
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
+  const ragingConstitution = abilities.constitution + formConstitution;
+  const rageHitPointBonus = level * (Math.floor((ragingConstitution - 10) / 2)
+    - Math.floor((ragingConstitution - rageAbilityBonus - 10) / 2));
+  const hitPointAdjustment = invocationHitPointBonus + rageHitPointBonus - spiritHpPenalty;
+  const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
+  const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
   const animistConditions = useMemo(() => {
     const otherConditions = empathicConditions(activeEffects);
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageFatigueId)) otherConditions.push("Fatigued");
@@ -2406,7 +2412,7 @@ export default function Home() {
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           Math.max(equipmentBonuses.saves.will, invocationBonuses.resistance) + iounCompetence +
-          activeBonus("will") + rageAbilityBonus / 2 + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
+          activeBonus("will") + Math.floor(rageAbilityBonus / 2) + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
       },
       armorClass: {
         normal:
@@ -4965,7 +4971,7 @@ export default function Home() {
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
       setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
-        && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId
+        && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId
         && !id.startsWith("drunken-rage-")));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
@@ -5270,15 +5276,17 @@ export default function Home() {
     && !suffocation && (currentHitPoints ?? combat.averageHitPoints) > -deathThresholdConstitution);
   const hasRagingDrunk = progression.features.some(({ id }) => id === "drunken-brute-raging-drunk-1");
   const internalFortitude = effectiveSelectedOptionIds.includes("internal-fortitude");
+  const instantDispassion = progression.features.some(({ id }) => id === "barbarian-dreadnought-instant-dispassion-ex-17");
+  const deadCalmCooldown = dreadnought && !instantDispassion ? activeEffects.find(({ id }) => id === deadCalmCooldownId)?.roundsRemaining : undefined;
   const tirelessBarbarianRage = progression.features.some(({ id }) => id === "tireless-rage-17");
   const hatefulTrapSense = progression.features.some(({ id }) => id === "trap-sense-3")
     ? Math.floor(hatefulRagerLevel / 3) - Number(hatefulRagerLevel >= 9) : 0;
   useEffect(() => {
     if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
     if (barbarianRage && barbarianRageId && unconsciousForRage && !maintainingSympatheticRage) {
-      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude));
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion));
     }
-  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasSelectedArchetype, internalFortitude, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
+  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasSelectedArchetype, instantDispassion, internalFortitude, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
   const barbarianRagePool = barbarianRageId
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
@@ -5299,13 +5307,14 @@ export default function Home() {
   } : undefined;
   const rousedAnger = animistConditions.fatigued && effectiveSelectedOptionIds.includes("roused-anger");
   const barbarianRageRestriction = unconsciousForRage ? "Rage requires consciousness."
+    : deadCalmCooldown ? `Dead Calm recovery lasts ${deadCalmCooldown} more ${deadCalmCooldown === 1 ? "round" : "rounds"}.`
     : (animistConditions.fatigued && !rousedAnger) || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
     : animistConditions.actionRestriction;
   const advanceBarbarianRage = () => {
     if (!barbarianRage || !barbarianRagePool || !barbarianRageId) return;
     const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
     if (!barbarianRage.extraRounds && !useDrunkenRound && !barbarianRageRemaining) {
-      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude));
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion));
       return;
     }
     const paidDaily = !barbarianRage.extraRounds && !useDrunkenRound;
@@ -5397,7 +5406,7 @@ export default function Home() {
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
     if (ferocityDeathRestriction) return () => ferocityDeathRestriction;
     if (suffocationRestriction) return () => suffocationRestriction;
-    if (barbarianRage) return () => "Rage prevents spellcasting.";
+    if (barbarianRage && !deadCalmActive) return () => "Rage prevents spellcasting.";
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
     const beastRestriction = beastShape && !maneuverFeatIds.has("natural-spell");
@@ -5877,6 +5886,7 @@ export default function Home() {
     wildShapeUsed: druidClassLevel > 0 ? wildShapeUsed : 0,
     currentHitPoints,
     ...(currentHitPoints !== null && invocationHitPointBonus > 0 ? { patronInvocationHitPoints: invocationHitPointBonus } : {}),
+    ...(currentHitPoints !== null && rageHitPointBonus > 0 ? { barbarianRageHitPoints: rageHitPointBonus } : {}),
     ...(stabilizedBelowZero && currentHitPoints !== null && currentHitPoints < 0 ? { stabilizedBelowZero: true as const } : {}),
     ...(regenerationSuppression ? { regenerationSuppression } : {}),
     temporaryHitPoints,
@@ -6880,6 +6890,7 @@ export default function Home() {
     const draftBarbarianFeatures = draftProgressionClasses.find(({ id }) => id === "barbarian")?.features;
     const draftRageId = draftBarbarianArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? hatefulRageId
       : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? deepwaterRageId
+      : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-dreadnought") ? dreadnoughtRageId
       : draftBarbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
     const draftRageBonus = draftRageId && draft.activeEffects?.some(({ id, barbarianRage }) => id === draftRageId && barbarianRage)
       ? barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0, draftBarbarianFeatures)
@@ -6887,7 +6898,7 @@ export default function Home() {
     setHitPointState({
       hp: draft.currentHitPoints === null ? null
         : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects)
-          - (draft.patronInvocationHitPoints ?? 0) - draft.level * draftRageBonus / 2,
+          - (draft.patronInvocationHitPoints ?? 0) - (draft.barbarianRageHitPoints ?? draft.level * draftRageBonus / 2),
       stable: draft.stabilizedBelowZero === true,
       nonlethalDamage: draft.nonlethalDamage ?? 0, spindleRecovery: draft.spindleRecovery ?? emptySpindleRecovery,
     });
@@ -7681,7 +7692,7 @@ export default function Home() {
                 } : undefined}
                 barbarianRage={barbarianRagePool && barbarianRageId ? {
                   label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,
-                  hasAmplifiedByHate: hatefulRagerLevel >= 9, reserve: drunkenReserve,
+                  hasAmplifiedByHate: hatefulRagerLevel >= 9, reserve: drunkenReserve, deadCalm: deadCalmActive,
                   startRestriction: barbarianRageRestriction,
                   tactician: ragingTactician,
                   onStart: (tacticianFeats) => {
@@ -7697,7 +7708,7 @@ export default function Home() {
                         ...(tacticianFeats.length ? { tacticianFeats } : {}) },
                     }]);
                   },
-                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude)),
+                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion)),
                   onSympathyChange: hasSympatheticRage ? (confirmed) => setActiveEffects((current) => current.map((effect) =>
                     effect.id === barbarianRageId && effect.barbarianRage
                       ? { ...effect, barbarianRage: { ...effect.barbarianRage, sympathetic: confirmed ? true : undefined } }
@@ -7738,7 +7749,7 @@ export default function Home() {
                   ?? animistConditions.actionRestriction ?? possessionAttackRestriction}
                 conditionFullRoundRestriction={suffocationRestriction ?? ferocityDeathRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 planarForm={planarTravel ? (etherealTravel ? "Ethereal" : "Astral") : undefined}
-                conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
+                conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted || deadCalmActive}
                 dazzlingDisplaySize={shamanPassives.intimidatingDisplay ? combatManeuverSize(combatSize).effectiveSize : undefined}
                 conditionSenses={{ blinded: animistConditions.blinded, deafened: animistConditions.deafened, canMove: landSpeed.speed > 0 && !grappled && !pinned }}
                 incorporeal={soulWalkerActive}
