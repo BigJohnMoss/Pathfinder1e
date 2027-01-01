@@ -222,7 +222,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
@@ -1486,22 +1486,31 @@ export default function Home() {
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
   const focusedRageLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-primal-hunter-focused-rage-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
+  const controlledRager = barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-controlled-rage-ex-1")
+    && Boolean(classLevelMap.barbarian);
   const dreadnought = barbarianFeatures?.some(({ id }) => id === "barbarian-dreadnought-dead-calm-ex-1") && Boolean(classLevelMap.barbarian);
   const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : dreadnought ? dreadnoughtRageId
-    : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
+    : controlledRager ? controlledRageId : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
   const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
-  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : focusedRageLevel ? "Focused Rage" : "Barbarian Rage";
+  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : controlledRager ? "Controlled Rage"
+      : focusedRageLevel ? "Focused Rage" : "Barbarian Rage";
   const deadCalmActive = Boolean(dreadnought && barbarianRage);
   const fearlessKillerFeature = "barbarian-dreadnought-fearless-killer-su-14";
   const fearlessKiller = deadCalmActive && (classLevelMap.barbarian ?? 0) >= 14
     && barbarianFeatures?.some(({ id }) => id === fearlessKillerFeature);
-  const fullRageBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
+  const rageBonusCapacity = barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures);
+  const fullRageBonus = barbarianRage ? rageBonusCapacity : 0;
   const rageAbilityBonus = deadCalmActive ? fullRageBonus / 2 : fullRageBonus;
-  const rageWillBonus = focusedRageLevel ? 0 : Math.floor(rageAbilityBonus / 2);
+  const controlledActive = controlledRager && barbarianRage
+    ? limitControlledRageAllocation(barbarianRage.controlledAllocation, rageBonusCapacity) : undefined;
+  const rageStrengthBonus = controlledActive?.strength ?? rageAbilityBonus;
+  const rageDexterityBonus = controlledActive?.dexterity ?? 0;
+  const rageConstitutionBonus = controlledActive?.constitution ?? rageAbilityBonus;
+  const rageWillBonus = focusedRageLevel || controlledActive ? 0 : Math.floor(rageAbilityBonus / 2);
   const focusedRangedBonus = barbarianRage && focusedRageLevel
     ? 2 + Number(focusedRageLevel >= 11) + Number(focusedRageLevel >= 20) : 0;
-  const rageArmorPenalty = barbarianRage && !deadCalmActive ? 2 : 0;
+  const rageArmorPenalty = barbarianRage && !deadCalmActive && !controlledActive ? 2 : 0;
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -1516,7 +1525,8 @@ export default function Home() {
             (choiceAmount && ability === humanAbility ? choiceAmount : 0) +
             abilityBoosts.filter((boost) => boost === ability).length +
             selectedArchetypeAbilityScoreBonuses[ability as keyof typeof selectedArchetypeAbilityScoreBonuses] +
-            (ability === "strength" || ability === "constitution" ? rageAbilityBonus : 0) +
+            (ability === "strength" ? rageStrengthBonus : ability === "dexterity" ? rageDexterityBonus
+              : ability === "constitution" ? rageConstitutionBonus : 0) +
             Math.max(iounBonuses.abilityEnhancements[ability as AbilityName] ?? 0,
               ironBodyActive && ability === "strength" ? 6 : 0,
               ability === "strength" ? siphonStrength : 0,
@@ -1528,7 +1538,7 @@ export default function Home() {
       ) as typeof baseAbilities;
       return ironBodyActive ? { ...scores, dexterity: Math.max(1, scores.dexterity - 6) } : scores;
     },
-    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, invocationBonuses.constitution, invocationBonuses.dexterity, invocationBonuses.strength, rageAbilityBonus, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
+    [abilityBoosts, activeEffects, baseAbilities, choiceAmount, fixedModifiers, humanAbility, iounBonuses, ironBodyActive, invocationBonuses.constitution, invocationBonuses.dexterity, invocationBonuses.strength, rageStrengthBonus, rageDexterityBonus, rageConstitutionBonus, selectedArchetypeAbilityScoreBonuses, siphonStrength, spiritWarrior],
   );
   const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
@@ -1546,7 +1556,7 @@ export default function Home() {
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const ragingConstitution = abilities.constitution + formConstitution;
   const rageHitPointBonus = level * (Math.floor((ragingConstitution - 10) / 2)
-    - Math.floor((ragingConstitution - rageAbilityBonus - 10) / 2));
+    - Math.floor((ragingConstitution - rageConstitutionBonus - 10) / 2));
   const hitPointAdjustment = invocationHitPointBonus + rageHitPointBonus - spiritHpPenalty;
   const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
   const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
@@ -6934,10 +6944,12 @@ export default function Home() {
     const draftRageId = draftBarbarianArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? hatefulRageId
       : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? deepwaterRageId
       : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-dreadnought") ? dreadnoughtRageId
+      : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-urban-barbarian") ? controlledRageId
       : draftBarbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
-    const draftRageBonus = draftRageId && draft.activeEffects?.some(({ id, barbarianRage }) => id === draftRageId && barbarianRage)
-      ? barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0, draftBarbarianFeatures)
-      : 0;
+    const draftRage = draft.activeEffects?.find(({ id }) => id === draftRageId)?.barbarianRage;
+    const draftRageCapacity = barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0, draftBarbarianFeatures);
+    const draftRageBonus = !draftRage ? 0 : draftRageId === controlledRageId
+      ? limitControlledRageAllocation(draftRage.controlledAllocation, draftRageCapacity).constitution : draftRageCapacity;
     setHitPointState({
       hp: draft.currentHitPoints === null ? null
         : draft.currentHitPoints + 5 * spiritPactNegativeLevels(draft.activeEffects)
@@ -7777,9 +7789,10 @@ export default function Home() {
                   label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,
                   hasAmplifiedByHate: hatefulRagerLevel >= 9, reserve: drunkenReserve, deadCalm: deadCalmActive,
                   allowsStealth: focusedRageLevel > 0,
+                  controlled: controlledRager ? { bonus: rageBonusCapacity, allocation: controlledActive } : undefined,
                   startRestriction: barbarianRageRestriction,
                   tactician: ragingTactician,
-                  onStart: (tacticianFeats) => {
+                  onStart: (tacticianFeats, controlledAllocation) => {
                     if (barbarianRage || barbarianRageRestriction || (!drunkenReserve && barbarianRageRemaining < 1)) return;
                     if (!drunkenReserve) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
                     setActiveEffects((current) => [
@@ -7789,7 +7802,8 @@ export default function Home() {
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
                       barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [],
                         ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && !drunkenReserve ? { brutePaidDaily: true } : {}),
-                        ...(tacticianFeats.length ? { tacticianFeats } : {}) },
+                        ...(tacticianFeats.length ? { tacticianFeats } : {}),
+                        ...(controlledRager && controlledAllocation ? { controlledAllocation } : {}) },
                     }]);
                   },
                   onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion)),

@@ -170,7 +170,20 @@ export type BlightEffect =
   | { kind: "creature"; dc: number; days: number; lastSaveDay: number; constitutionDamage: number }
   | { kind: "land"; dc: number; days: number; radius: number };
 
-export type BarbarianRage = { roundsSpent: number; extraRounds: number; defeated: string[]; canAttackOtherTargets?: boolean; roused?: true; sympathetic?: true; brutePaidDaily?: true; bruteDrinks?: number; tacticianFeats?: string[] };
+export type ControlledRageAllocation = Pick<AbilityScores, "strength" | "dexterity" | "constitution">;
+
+export type BarbarianRage = {
+  roundsSpent: number;
+  extraRounds: number;
+  defeated: string[];
+  canAttackOtherTargets?: boolean;
+  roused?: true;
+  sympathetic?: true;
+  brutePaidDaily?: true;
+  bruteDrinks?: number;
+  tacticianFeats?: string[];
+  controlledAllocation?: ControlledRageAllocation;
+};
 export type DrunkenRageState = { points: number[]; reserve: number[] };
 export type DeepwaterSuffocation = "unconscious" | "dying" | "dead";
 export type DeepwaterBreath = { phase?: DeepwaterSuffocation; checked?: true; unconsciousCheck?: true };

@@ -1,5 +1,7 @@
 import { roundsPerMinute } from "./resist-energy.js";
 
+export const controlledRageId = "barbarian-urban-controlled-rage";
+export const controlledRageAbilities = ["strength", "dexterity", "constitution"];
 export const dreadnoughtRageId = "barbarian-dreadnought-rage";
 export const deadCalmCooldownId = "barbarian-dreadnought-cooldown";
 export const ordinaryRageId = "barbarian-rage";
@@ -9,11 +11,37 @@ export const barbarianRageFatigueId = "barbarian-hateful-rager-fatigue";
 export const barbarianRageExhaustionId = "barbarian-hateful-rager-exhaustion";
 export const ragingDrunkNauseaId = "barbarian-raging-drunk-nausea";
 export const ragingDrunkMoveId = "barbarian-raging-drunk-move";
-export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId || id === dreadnoughtRageId;
+export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId || id === dreadnoughtRageId || id === controlledRageId;
 export function barbarianRageAbilityBonus(level, features = []) {
   if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;
   if (level >= 11 && features.some(({ id }) => id === "greater-rage-11")) return 6;
   return level >= 1 ? 4 : 0;
+}
+
+export function controlledRageAllocations(bonus) {
+  if (![4, 6, 8].includes(bonus)) return [];
+  const allocations = [];
+  for (let strength = bonus; strength >= 0; strength -= 2) {
+    for (let dexterity = bonus - strength; dexterity >= 0; dexterity -= 2) {
+      allocations.push({ strength, dexterity, constitution: bonus - strength - dexterity });
+    }
+  }
+  return allocations;
+}
+
+export function limitControlledRageAllocation(allocation, bonus) {
+  if (!allocation) return { strength: bonus, dexterity: 0, constitution: 0 };
+  const strength = Math.min(allocation.strength, bonus);
+  const dexterity = Math.min(allocation.dexterity, bonus - strength);
+  const constitution = Math.min(allocation.constitution, bonus - strength - dexterity);
+  return { strength, dexterity, constitution };
+}
+
+function normalizeControlledRageAllocation(value) {
+  if (!value || !controlledRageAbilities.every((ability) => Number.isInteger(value[ability])
+    && value[ability] >= 0 && value[ability] <= 8 && value[ability] % 2 === 0)) return undefined;
+  const { strength, dexterity, constitution } = value;
+  return [4, 6, 8].includes(strength + dexterity + constitution) ? { strength, dexterity, constitution } : undefined;
 }
 
 export function normalizeBarbarianRage(value) {
@@ -23,11 +51,13 @@ export function normalizeBarbarianRage(value) {
     typeof id === "string" && /^[a-z0-9-]{1,100}$/.test(id)))].slice(0, 3) : [];
   const defeated = [...new Set(value.defeated.slice(0, 250).flatMap((name) =>
     typeof name === "string" && name.trim() ? [name.trim().toLowerCase().slice(0, 60)] : []))];
+  const controlledAllocation = normalizeControlledRageAllocation(value.controlledAllocation);
   return {
     roundsSpent: Math.min(9999, value.roundsSpent),
     extraRounds: Math.min(defeated.length, value.extraRounds),
     defeated,
     ...(tacticianFeats.length ? { tacticianFeats } : {}),
+    ...(controlledAllocation ? { controlledAllocation } : {}),
     ...(typeof value.canAttackOtherTargets === "boolean" ? { canAttackOtherTargets: value.canAttackOtherTargets } : {}),
     ...(value.roused === true ? { roused: true } : {}),
     ...(value.sympathetic === true ? { sympathetic: true } : {}),

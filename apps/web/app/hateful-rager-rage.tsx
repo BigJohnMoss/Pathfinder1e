@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { BarbarianRage } from "../../../packages/types/src/index.js";
+import { controlledRageAbilities, controlledRageAllocations } from "../../../packages/engine/src/barbarian-rage.js";
+import type { BarbarianRage, ControlledRageAllocation } from "../../../packages/types/src/index.js";
 import type { FavoredEnemy } from "./hateful-rager-enemies";
 
 export type BarbarianRageControls = {
@@ -11,20 +12,24 @@ export type BarbarianRageControls = {
   hasAmplifiedByHate: boolean;
   deadCalm?: boolean;
   allowsStealth?: boolean;
+  controlled?: { bonus: number; allocation?: ControlledRageAllocation };
   startRestriction?: string;
   tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
-  onStart: (feats: string[]) => void;
+  onStart: (feats: string[], allocation?: ControlledRageAllocation) => void;
   onEnd: () => void;
   onSympathyChange?: (confirmed: boolean) => void;
   onFeed: (defeated: string) => void;
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, tactician, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
   const [chosenFeats, setChosenFeats] = useState<string[]>([]);
+  const [chosenAllocation, setChosenAllocation] = useState("");
+  const allocations = controlled && !rage ? controlledRageAllocations(controlled.bonus) : [];
+  const allocation = allocations.find((candidate) => controlledAllocationKey(candidate) === chosenAllocation) ?? allocations[0];
   const eligibleFeats = tactician?.feats ?? [];
   const featIds = eligibleFeats.map(({ id }) => id);
   const planned = [...new Set([...chosenFeats.filter((id) => featIds.includes(id)), ...featIds])].slice(0, tactician?.count ?? 0);
@@ -46,10 +51,18 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
           </select>
         </label>)}
       </fieldset>}
-      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => onStart(planned)}>Start {label}</button>
+      {allocation && <label>Controlled Rage allocation
+        <select value={controlledAllocationKey(allocation)} onChange={(event) => setChosenAllocation(event.currentTarget.value)}>
+          {allocations.map((option) => <option key={controlledAllocationKey(option)} value={controlledAllocationKey(option)}>
+            {describeControlledAllocation(option)}
+          </option>)}
+        </select>
+      </label>}
+      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => onStart(planned, allocation)}>Start {label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
       {deadCalm && <p>During Dead Calm you can use skills and concentrate. Running and charging are unavailable.</p>}
+      {controlled?.allocation && <p>Active bonuses <output aria-label="Controlled Rage active bonuses">{describeControlledAllocation(controlled.allocation)}</output></p>}
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
       <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {label}</button>
       {tactician && shared.length > 0 && <TacticianSharing feats={shared} range={tactician.range} />}
@@ -70,6 +83,15 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
       </>}
     </>}
   </fieldset>;
+}
+
+function controlledAllocationKey(allocation: ControlledRageAllocation) {
+  return controlledRageAbilities.map((ability) => allocation[ability]).join("-");
+}
+
+function describeControlledAllocation(allocation: ControlledRageAllocation) {
+  return controlledRageAbilities.filter((ability) => allocation[ability] > 0)
+    .map((ability) => ability[0].toUpperCase() + ability.slice(1) + " +" + allocation[ability]).join(" · ");
 }
 
 function TacticianSharing({ feats, range }: { feats: string[]; range: number }) {

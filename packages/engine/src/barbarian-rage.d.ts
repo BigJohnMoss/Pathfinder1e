@@ -1,4 +1,6 @@
-import type { ActiveEffect, BarbarianRage } from "../../types/src/index.js";
+import type { ActiveEffect, BarbarianRage, ControlledRageAllocation } from "../../types/src/index.js";
+export const controlledRageId: string;
+export const controlledRageAbilities: readonly ["strength", "dexterity", "constitution"];
 export const dreadnoughtRageId: string;
 export const deadCalmCooldownId: string;
 export const ordinaryRageId: string;
@@ -10,5 +12,7 @@ export const ragingDrunkNauseaId: string;
 export const ragingDrunkMoveId: string;
 export function isBarbarianRageId(id: string): boolean;
 export function barbarianRageAbilityBonus(level: number, features?: readonly { id: string }[]): number;
+export function controlledRageAllocations(bonus: number): ControlledRageAllocation[];
+export function limitControlledRageAllocation(allocation: ControlledRageAllocation | undefined, bonus: number): ControlledRageAllocation;
 export function normalizeBarbarianRage(value: unknown): BarbarianRage | undefined;
 export function endBarbarianRage(effects: ActiveEffect[], rageId: string, tireless: boolean, internalFortitude?: boolean, instantDispassion?: boolean): ActiveEffect[];
