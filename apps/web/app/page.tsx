@@ -221,7 +221,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterBreathId, deepwaterSpeechOptionId } from "./strong-lungs";
 import { prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
@@ -1460,10 +1460,12 @@ export default function Home() {
     - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
   const hatefulRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? classLevelMap.barbarian ?? 0 : 0;
   const deepwaterRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? classLevelMap.barbarian ?? 0 : 0;
-  const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : undefined;
+  const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
+  const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId
+    : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
-  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : "Deepwater Rage";
-  const rageAbilityBonus = barbarianRage ? barbarianRageAbilityBonus(hatefulRagerLevel || deepwaterRagerLevel) : 0;
+  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : "Barbarian Rage";
+  const rageAbilityBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
   const rageArmorPenalty = barbarianRage ? 2 : 0;
   const hitPointAdjustment = invocationHitPointBonus + level * (rageAbilityBonus / 2) - spiritHpPenalty;
   const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
@@ -5218,12 +5220,19 @@ export default function Home() {
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
   const unconsciousForRage = unconsciousWithoutAir || Boolean(deepwaterSuffocation);
+  const sympatheticRageFeature = "barbarian-pack-hunter-sympathetic-rage-ex-6";
+  const hasSympatheticRage = progression.features.some(({ id }) => id === sympatheticRageFeature);
+  const maintainingSympatheticRage = Boolean(hasSympatheticRage && barbarianRage?.sympathetic && unconsciousForRage
+    && !deepwaterSuffocation && (currentHitPoints ?? combat.averageHitPoints) > -deathThresholdConstitution);
   const tirelessBarbarianRage = progression.features.some(({ id }) => id === "tireless-rage-17");
   const hatefulTrapSense = progression.features.some(({ id }) => id === "trap-sense-3")
     ? Math.floor(hatefulRagerLevel / 3) - Number(hatefulRagerLevel >= 9) : 0;
   useEffect(() => {
-    if (barbarianRage && barbarianRageId && unconsciousForRage) setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
-  }, [barbarianRage, barbarianRageId, tirelessBarbarianRage, unconsciousForRage]);
+    if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
+    if (barbarianRage && barbarianRageId && unconsciousForRage && !maintainingSympatheticRage) {
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
+    }
+  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasSelectedArchetype, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
   const barbarianRagePool = barbarianRageId
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
@@ -6800,10 +6809,12 @@ export default function Home() {
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
     const draftBarbarianArchetypes = draftArchetypes("barbarian");
+    const draftBarbarianFeatures = draftProgressionClasses.find(({ id }) => id === "barbarian")?.features;
     const draftRageId = draftBarbarianArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? hatefulRageId
-      : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? deepwaterRageId : undefined;
+      : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? deepwaterRageId
+      : draftBarbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
     const draftRageBonus = draftRageId && draft.activeEffects?.some(({ id, barbarianRage }) => id === draftRageId && barbarianRage)
-      ? barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0)
+      ? barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0, draftBarbarianFeatures)
       : 0;
     setHitPointState({
       hp: draft.currentHitPoints === null ? null
@@ -7578,6 +7589,10 @@ export default function Home() {
                     }]);
                   },
                   onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage)),
+                  onSympathyChange: hasSympatheticRage ? (confirmed) => setActiveEffects((current) => current.map((effect) =>
+                    effect.id === barbarianRageId && effect.barbarianRage
+                      ? { ...effect, barbarianRage: { ...effect.barbarianRage, sympathetic: confirmed ? true : undefined } }
+                      : effect)) : undefined,
                   onFeed: (defeated) => setActiveEffects((current) => current.map((effect) => {
                     const rage = effect.id === hatefulRageId ? effect.barbarianRage : undefined;
                     if (!rage || rage.defeated.includes(defeated) || rage.defeated.length >= 250) return effect;
@@ -7609,7 +7624,9 @@ export default function Home() {
                   })),
                 } : undefined}
                 nonlethalDamage={nonlethalDamage}
-                conditionActionRestriction={deepwaterBreathingRestriction ?? ferocityDeathRestriction ?? animistConditions.actionRestriction ?? possessionAttackRestriction}
+                conditionActionRestriction={deepwaterBreathingRestriction ?? ferocityDeathRestriction
+                  ?? (maintainingSympatheticRage ? "Sympathetic Rage continues while you are unconscious." : undefined)
+                  ?? animistConditions.actionRestriction ?? possessionAttackRestriction}
                 conditionFullRoundRestriction={deepwaterBreathingRestriction ?? ferocityDeathRestriction ?? animistConditions.fullRoundRestriction ?? possessionAttackRestriction}
                 planarForm={planarTravel ? (etherealTravel ? "Ethereal" : "Astral") : undefined}
                 conditionPreventsCharge={animistConditions.fatigued || animistConditions.exhausted}
@@ -8923,6 +8940,7 @@ export default function Home() {
                     : characterClass.name
                 }
                 features={progression.features.map((feature) => feature.id === treetopFreedomFeatureId || animistPlanarFeatures.has(feature.id)
+                  || (barbarianRagePool && feature.id === sympatheticRageFeature)
                   ? { ...feature, resourceActions: [] }
                   : feature)}
                 dailyResources={classDailyResources}

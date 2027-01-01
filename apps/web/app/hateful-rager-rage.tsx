@@ -11,11 +11,12 @@ export type BarbarianRageControls = {
   startRestriction?: string;
   onStart: () => void;
   onEnd: () => void;
+  onSympathyChange?: (confirmed: boolean) => void;
   onFeed: (defeated: string) => void;
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, canFeed, startRestriction, onStart, onEnd, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, canFeed, startRestriction, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
@@ -30,6 +31,10 @@ export function BarbarianRageTracker({ label, rage, remaining, canFeed, startRes
     </> : <>
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
       <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {label}</button>
+      {onSympathyChange && <label>
+        <input type="checkbox" checked={rage.sympathetic === true} onChange={(event) => onSympathyChange(event.currentTarget.checked)} />
+        An ally within 30 feet is raging or bloodraging
+      </label>}
       {canFeed && <>
         <p>Feed the Rage rounds remaining <output aria-label="Feed the Rage rounds remaining">{rage.extraRounds}</output></p>
         {enemy && <div className="effect-form">
