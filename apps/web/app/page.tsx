@@ -1522,6 +1522,8 @@ export default function Home() {
   const focusedRangedBonus = barbarianRage && focusedRageLevel
     ? 2 + Number(focusedRageLevel >= 11) + Number(focusedRageLevel >= 20) : 0;
   const rageArmorPenalty = barbarianRage && !deadCalmActive && !controlledActive ? 2 : 0;
+  const giantDefenseBonus = harangueGiant && effectiveSelectedOptionIds.includes("giant-stalker-defense") ? rageArmorPenalty : 0;
+  const toppleGiant = Boolean(harangueGiant && barbarianRage && effectiveSelectedOptionIds.includes("topple-giant"));
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -7723,6 +7725,12 @@ export default function Home() {
                 }} /> You know Giant outside Rage</label>
                 {barbarianRage && !suffocation && <p role="status">You can speak Giant during this Rage.</p>}
               </fieldset>}
+              {giantDefenseBonus > 0 && <fieldset>
+                <legend>Giant Stalker Defense</legend>
+                <p>Against attacks from giants, AC <output aria-label="AC against giant attacks">{combat.armorClass.normal + giantDefenseBonus}</output>
+                  {" · "}touch AC <output aria-label="Touch AC against giant attacks">{combat.armorClass.touch + giantDefenseBonus}</output>.
+                </p>
+              </fieldset>}
               {hasCrowdControl && <CrowdControl adjacent={crowdControlAttackBonus > 0}
                 landSpeed={grappled || pinned || unconsciousForRage ? 0 : landSpeed.speed}
                 onAdjacentChange={(adjacent) => setSelectedOptions((options) => ({
@@ -7748,7 +7756,7 @@ export default function Home() {
                 } : undefined}
                 giantBaiter={progression.features.some(({ id }) => id === "barbarian-giant-stalker-giant-baiter-su-3") ? {
                   level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
-                  raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal,
+                  raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
                 } : undefined}
                 constructHiding={hasHideFromConstructs && barbarianRagePool ? {
@@ -8111,6 +8119,7 @@ export default function Home() {
                   maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3") ? {
                     attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   } : undefined,
+                  toppleGiant,
                   trip: combatManeuverSize(combatSize, progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-trip-ex-1")
                     ? Math.floor(monkClassLevel / 4) : 0),
                   baseAttackBonus: combat.baseAttackBonus,

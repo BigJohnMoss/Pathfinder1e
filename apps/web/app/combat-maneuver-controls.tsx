@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
 import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
+import { creatureSizes } from "../../../packages/engine/src/index.js";
 import { TripTargetControls, useTripTarget, type TripSize } from "./trip-target-controls";
 import { ManeuverDefenseControls, newWhirlwindTarget, WhirlwindTargets, type IncomingManeuver, type WhirlwindTarget } from "./maneuver-master-controls";
 import { SidestepDefense } from "./sidestep-defense";
@@ -107,6 +108,7 @@ export type ManeuverStats = {
   selfFlatFooted?: boolean;
   whirlingHoldRounds?: number;
   trip?: TripSize;
+  toppleGiant?: boolean;
   maneuverDefense?: { attacksPerRound: number };
   sidestep?: SidestepDefense;
   dirtyFighter?: { conditionLimit: number; speedy: boolean };
@@ -222,7 +224,15 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
   const whirlwind = Boolean(masterFlurry?.whirlwind && action === "whirlwind");
-  const trip = maneuver.id === "trip" ? stats.trip : undefined;
+  const ordinaryTrip = maneuver.id === "trip" ? stats.trip : undefined;
+  const canToppleGiant = Boolean(ordinaryTrip && stats.toppleGiant && !whirlwind);
+  const usesToppleGiant = canToppleGiant && opponentType === "giant";
+  const trip = ordinaryTrip && usesToppleGiant ? {
+    ...ordinaryTrip,
+    largestTarget: creatureSizes[Math.min(creatureSizes.length - 1, Math.max(
+      creatureSizes.indexOf(ordinaryTrip.largestTarget), creatureSizes.indexOf(ordinaryTrip.effectiveSize) + 2,
+    ))],
+  } : ordinaryTrip;
   const tripTarget = useTripTarget(trip?.largestTarget);
   const availableGrappleActions = grappleActions.filter(({ id }) =>
     (id !== "sleeper-hold" || stats.sleeperHold) && (id !== "neckbreaker" || stats.neckbreaker) && (id !== "grab" || stats.tetoriGrab)
@@ -442,9 +452,9 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         }}>
           {availableGrappleActions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>}
-        {(defensiveTraining || deepWarrior) && <label>Opponent type<select value={opponentType} onChange={(event) => setOpponentType(event.target.value)}>
+        {(defensiveTraining || deepWarrior || canToppleGiant) && <label>Opponent type<select value={opponentType} onChange={(event) => setOpponentType(event.target.value)}>
           <option value="other">Other</option>
-          {defensiveTraining && <option value="giant">Giant subtype</option>}
+          {(defensiveTraining || canToppleGiant) && <option value="giant">Giant subtype</option>}
           {deepWarrior && <option value="aberration">Aberration</option>}
         </select></label>}
         {whirlwind ? <WhirlwindTargets targets={whirlwindTargets} trip={maneuver.id === "trip"} sunder={maneuver.id === "sunder"}
@@ -452,6 +462,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           <label>Opponent CMD<input type="number" min="1" max="999" value={targetDefense}
             onChange={(event) => setTargetDefense(boundedInteger(event.target.value, 1, 999))} /></label>
           {trip && <TripTargetControls prefix="Trip" trip={trip} target={tripTarget} />}
+          {usesToppleGiant && <p>Topple Giant prevents provoking an attack of opportunity for this trip.</p>}
         </>}
         {dirtyFighter && <>
           <label>Dirty trick target<input value={dirtyTrickTarget} maxLength={40}
