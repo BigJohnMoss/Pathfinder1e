@@ -10,28 +10,46 @@ export type BarbarianRageControls = {
   canFeed: boolean;
   hasAmplifiedByHate: boolean;
   startRestriction?: string;
-  onStart: () => void;
+  tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
+  onStart: (feats: string[]) => void;
   onEnd: () => void;
   onSympathyChange?: (confirmed: boolean) => void;
   onFeed: (defeated: string) => void;
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, tactician, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
+  const [chosenFeats, setChosenFeats] = useState<string[]>([]);
+  const eligibleFeats = tactician?.feats ?? [];
+  const featIds = eligibleFeats.map(({ id }) => id);
+  const planned = [...new Set([...chosenFeats.filter((id) => featIds.includes(id)), ...featIds])].slice(0, tactician?.count ?? 0);
+  const shared = (rage?.tacticianFeats ?? []).flatMap((id) => eligibleFeats.find((feat) => feat.id === id)?.name ?? []);
   const creature = defeated.trim().toLowerCase();
   const alreadyDefeated = rage?.defeated.includes(creature);
   return <fieldset>
     <legend>{label}</legend>
     <p>Daily Rage rounds remaining <output aria-label="Daily Rage rounds remaining">{remaining}</output></p>
     {!rage ? <>
-      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={onStart}>Start {label}</button>
+      {planned.length > 0 && <fieldset>
+        <legend>Raging Tactician</legend>
+        {planned.map((id, index) => <label key={index}>Raging Tactician feat {index + 1}
+          <select value={id} onChange={(event) => {
+            const value = event.currentTarget.value;
+            setChosenFeats(planned.map((current, position) => position === index ? value : current));
+          }}>
+            {eligibleFeats.map((feat) => <option key={feat.id} value={feat.id} disabled={feat.id !== id && planned.includes(feat.id)}>{feat.name}</option>)}
+          </select>
+        </label>)}
+      </fieldset>}
+      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => onStart(planned)}>Start {label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
       <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {label}</button>
+      {tactician && shared.length > 0 && <TacticianSharing feats={shared} range={tactician.range} />}
       {onSympathyChange && <label>
         <input type="checkbox" checked={rage.sympathetic === true} onChange={(event) => onSympathyChange(event.currentTarget.checked)} />
         An ally within 30 feet is raging or bloodraging
@@ -48,6 +66,23 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
         </div>}
       </>}
     </>}
+  </fieldset>;
+}
+
+function TacticianSharing({ feats, range }: { feats: string[]; range: number }) {
+  const [distance, setDistance] = useState("30");
+  const [canSeeHear, setCanSeeHear] = useState(false);
+  const withinRange = distance !== "" && Number(distance) >= 0 && Number(distance) <= range;
+  return <fieldset>
+    <legend>Raging Tactician</legend>
+    <p>Shared within {range} ft. <output aria-label="Raging Tactician shared feats">{feats.join(", ")}</output></p>
+    <label>Ally distance in feet<input type="number" min="0" max="9999" value={distance}
+      onChange={(event) => setDistance(event.currentTarget.value)} /></label>
+    <label><input type="checkbox" checked={canSeeHear} onChange={(event) => setCanSeeHear(event.currentTarget.checked)} />
+      This ally can see and hear you
+    </label>
+    <output aria-label="Raging Tactician ally feats">{!withinRange ? "Outside sharing range" : canSeeHear
+      ? feats.join(", ") : "Awaiting sight and hearing confirmation"}</output>
   </fieldset>;
 }
 

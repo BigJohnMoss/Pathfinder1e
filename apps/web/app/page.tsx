@@ -5254,6 +5254,20 @@ export default function Home() {
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
   const barbarianRageRemaining = Math.max(0, (barbarianRagePool?.maximum ?? 0) - (barbarianRagePool?.used ?? 0));
+  const knownFeatureFeats = useMemo(() => [...new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds])].flatMap((id) => {
+    const feat = feats.find((candidate) => candidate.id === id);
+    return feat ? [{ id: feat.id, name: feat.name, type: feat.type, types: feat.types }] : [];
+  }), [selectedFeatIds, selectedClassFeatIds, activeTemporaryFeatIds, feats]);
+  const ragingTacticianFeatureId = "barbarian-pack-rager-raging-tactician-7";
+  const ragingTacticianAction = progression.features.find(({ id }) => id === ragingTacticianFeatureId)
+    ?.resourceActions?.find(({ featSelection }) => featSelection?.featType === "teamwork");
+  const barbarianLevel = classLevelMap.barbarian ?? 0;
+  const tacticianCount = ragingTacticianAction?.featSelection?.countByLevel.filter(({ level }) => level <= barbarianLevel).at(-1)?.count;
+  const tacticianRange = ragingTacticianAction?.activeEffect?.rangeByLevel?.filter(({ level }) => level <= barbarianLevel).at(-1)?.feet;
+  const ragingTactician = tacticianCount && tacticianRange ? {
+    count: tacticianCount, range: tacticianRange,
+    feats: knownFeatureFeats.filter(({ type, types }) => type === "teamwork" || types?.includes("teamwork")),
+  } : undefined;
   const rousedAnger = animistConditions.fatigued && effectiveSelectedOptionIds.includes("roused-anger");
   const barbarianRageRestriction = unconsciousForRage ? "Rage requires consciousness."
     : (animistConditions.fatigued && !rousedAnger) || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
@@ -7627,7 +7641,8 @@ export default function Home() {
                   label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,
                   hasAmplifiedByHate: hatefulRagerLevel >= 9, reserve: drunkenReserve,
                   startRestriction: barbarianRageRestriction,
-                  onStart: () => {
+                  tactician: ragingTactician,
+                  onStart: (tacticianFeats) => {
                     if (barbarianRage || barbarianRageRestriction || (!drunkenReserve && barbarianRageRemaining < 1)) return;
                     if (!drunkenReserve) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
                     setActiveEffects((current) => [
@@ -7636,7 +7651,8 @@ export default function Home() {
                       id: barbarianRageId, name: barbarianRageLabel, description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
                       barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [],
-                        ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && !drunkenReserve ? { brutePaidDaily: true } : {}) },
+                        ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && !drunkenReserve ? { brutePaidDaily: true } : {}),
+                        ...(tacticianFeats.length ? { tacticianFeats } : {}) },
                     }]);
                   },
                   onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude)),
@@ -8999,7 +9015,7 @@ export default function Home() {
                     : characterClass.name
                 }
                 features={progression.features.map((feature) => feature.id === treetopFreedomFeatureId || animistPlanarFeatures.has(feature.id)
-                  || (barbarianRagePool && feature.id === sympatheticRageFeature)
+                  || (barbarianRagePool && (feature.id === sympatheticRageFeature || (ragingTactician && feature.id === ragingTacticianFeatureId)))
                   ? { ...feature, resourceActions: [] }
                   : feature)}
                 dailyResources={classDailyResources}
@@ -9014,7 +9030,7 @@ export default function Home() {
                 casterLevels={casterLevelsForActions}
                 selectedOptionIds={effectiveSelectedOptionIds}
                 selectedOptions={selectedOptions}
-                selectedFeats={[...new Set([...selectedFeatIds, ...selectedClassFeatIds, ...activeTemporaryFeatIds])].flatMap((id) => { const feat = feats.find((candidate) => candidate.id === id); return feat ? [{ id: feat.id, name: feat.name, type: feat.type, types: feat.types }] : []; })}
+                selectedFeats={knownFeatureFeats}
                 featCatalogue={feats}
                 featEligibility={(featId, additionallySelectedIds) => { const feat = feats.find((candidate) => candidate.id === featId); return Boolean(feat && prerequisitesMet(feat.prerequisites, { ...featContext, candidateId: feat.id, selectedIds: [...selectedFeatIds, ...selectedClassFeatIds, ...additionallySelectedIds] })); }}
                 activeEffects={activeEffects}
