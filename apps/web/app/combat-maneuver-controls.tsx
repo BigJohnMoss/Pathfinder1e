@@ -92,7 +92,7 @@ export type ManeuverStats = {
   strengthOfStone?: boolean;
   stoneStability?: boolean;
   coralImmovability?: number;
-  grappleAdjustments?: { check: number; defense: number; escape: number; constrict?: boolean; strangleDice?: number };
+  grappleAdjustments?: { check: number; defense: number; damage?: number; escape: number; constrict?: boolean; strangleDice?: number };
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
   tetoriGrab?: { remaining: number; spend: (points: number) => void };
@@ -682,6 +682,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
         {canChooseMaintenanceTiming && hasRapidGrappler && (rapidGrapplerReady
           ? " Rapid Grappler’s swift check is available at −5 CMB."
           : " Rapid Grappler requires a successful move-action check this round and an unused swift action.")}
+        {grappling && Boolean(stats.grappleAdjustments?.damage) && " Wrastlin’ adds +2 to damage rolled on a successful grapple check."}
         {grappling && !escaping && stats.grappleAdjustments?.constrict && " Constrict deals unarmed strike damage on success."}
         {grabMaintenance && ` Grab adds +4 CMB to maintain this hold${grabMaintenance === "one-limb" ? " with the −20 one-limb penalty" : ""}.`}
         {unarmedDisarmPenalty > 0 && " Unarmed disarm takes a −4 penalty."}

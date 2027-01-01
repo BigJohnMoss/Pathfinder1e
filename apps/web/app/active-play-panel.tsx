@@ -57,6 +57,7 @@ import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { BreathTracker, type BreathControls } from "./strong-lungs";
 import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
+import { BrutishSwamper, stubbornAttitudeId, type BrutishSwamperControls } from "./brutish-swamper";
 import { applySharptoothBleed } from "../../../packages/engine/src/sharptooth-bleed.js";
 import { isHeldBreathEffect } from "../../../packages/engine/src/deepwater-breath.js";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
@@ -226,7 +227,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, brutishSwamper, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -340,6 +341,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   trapSenseArmorClass?: number;
   breathControl?: Omit<BreathControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   seaReaver?: SeaReaverControls;
+  brutishSwamper?: BrutishSwamperControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
   spiralingCharge?: ChargeMovement[];
@@ -1161,9 +1163,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       verdict: `Shaken for 1 hour. Lost ${lostKi} ki.` });
   };
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
+    const wrastlin = maneuvers?.grappleAdjustments?.damage ?? 0;
+    const bonus = attack.damageBonus + wrastlin;
     const result = /^\d+$/.test(attack.damage)
-      ? { modifier: attack.damageBonus, rolls: [], total: Number(attack.damage) + attack.damageBonus }
-      : rollDiceExpression(attack.damage, attack.damageBonus);
+      ? { modifier: bonus, rolls: [], total: Number(attack.damage) + bonus }
+      : rollDiceExpression(attack.damage, bonus);
     const modifier = result.modifier;
     const insight = attack.reckoning ? result.rolls.length : 0;
     const total = result.total + insight;
@@ -1173,7 +1177,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       formula: `${attack.damage}${modifier ? ` ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}` : ""} · ${attack.name}${doubleDamage ? " · Pinning Knockout ×2" : ""}${damageReduction ? ` · DR ${damageReduction}` : ""}`,
       rolls: result.rolls,
       total: damage,
-      verdict: [insight ? `Reckoning +${insight} insight` : "",
+      verdict: [insight ? `Reckoning +${insight} insight` : "", wrastlin ? `Wrastlin’ +${wrastlin} damage` : "",
         nonlethal || attack.nonlethal || total < 1 ? "Nonlethal damage" : ""].filter(Boolean).join(" · ") || undefined,
     });
     return damage;
@@ -1661,8 +1665,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       }
       if (strangleDice) {
         const damage = rollDice(strangleDice, 6);
-        recordRoll({ label: "Strangle damage", formula: `${strangleDice}d6 precision`, rolls: damage.rolls,
-          total: damage.total, verdict: nonlethalGrappleDamage ? "Nonlethal damage" : undefined });
+        const wrastlin = maneuvers?.grappleAdjustments?.damage ?? 0;
+        recordRoll({ label: "Strangle damage", formula: `${strangleDice}d6 precision${wrastlin ? ` + ${wrastlin} Wrastlin’` : ""}`, rolls: damage.rolls,
+          total: damage.total + wrastlin, verdict: nonlethalGrappleDamage ? "Nonlethal damage" : undefined });
       }
       if (grappleAction !== "escape" || takeControl) {
         if (plantGrabActive) recordPlantConstrict();
@@ -2378,6 +2383,28 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       breathControl.onCheckResult(dc, success);
     }} />}
     {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
+    {brutishSwamper && <BrutishSwamper {...brutishSwamper}
+      attitudeChanged={effects.some(({ id }) => id === stubbornAttitudeId)}
+      onCheck={({ skill, modifier, dc, changesAttitude }) => {
+        const adjusted = modifier - brutishSwamper.stubbornPenalty;
+        const roll = rollD20Check(adjusted);
+        const success = roll.total >= dc;
+        const spent = changesAttitude && effects.some(({ id }) => id === stubbornAttitudeId);
+        if (success && changesAttitude && !spent) {
+          onEffectsChange((current) => current.some(({ id }) => id === stubbornAttitudeId) ? current : [...current, {
+            id: stubbornAttitudeId, name: "Stubborn attitude change", target: "self", bonus: 0, roundsRemaining: 1, daysRemaining: 1,
+            description: "The character has already changed attitude one step in this 24-hour period.",
+          }]);
+        }
+        recordRoll({ label: `Stubborn ${skill} check`,
+          formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)} − ${brutishSwamper.stubbornPenalty} · DC ${dc}`,
+          rolls: roll.rolls, total: roll.total, outcome: roll.outcome,
+          verdict: !success ? `Failure against DC ${dc}.`
+            : spent ? "The 24-hour attitude change has already been used."
+              : changesAttitude ? "Success. Change the character’s attitude one step." : `Success against DC ${dc}.`,
+        });
+      }}
+    />}
     {fortune && <label className="attack-damage-toggle"><input type="checkbox" checked={fortuneArmed}
       disabled={Boolean(fortune.fortuneSpent) || Boolean(concealedRewind)} onChange={(event) => setFortuneReady(event.target.checked)} />
       {fortune.fortuneSpent ? "Fortune used this round" : "Use Fortune on the next eligible roll"}</label>}
