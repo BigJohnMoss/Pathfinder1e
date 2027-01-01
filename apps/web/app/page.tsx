@@ -227,6 +227,7 @@ import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
 import { CrowdControl, crowdControlOptionId } from "./crowd-control";
+import { jungleHomeOptionId, junglePlaneOptionId, jungleTerrainOptionId } from "./jungle-home-ground";
 import { hideFromConstructsActionId, hideFromConstructsId } from "../../../packages/engine/src/hide-from-constructs.js";
 import { endGiantBaiterTargets } from "../../../packages/engine/src/giant-baiter.js";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
@@ -2630,6 +2631,11 @@ export default function Home() {
   const magicDamageReduction = Math.max(brineDragon?.dr ?? 0, ...selectedArchetypeDefenses
     .filter(({ kind, qualifier, condition }) => !condition && kind === "damageReduction" && qualifier === "magic")
     .map(({ value }) => value));
+  const jungleTerrains = optionGroups.find(({ id }) => id === "ranger-favored-terrains")?.options ?? [];
+  const jungleTerrain = jungleTerrains.find(({ id }) => id === selectedOptions[jungleTerrainOptionId])?.id ?? "";
+  const junglePlane = selectedOptions[junglePlaneOptionId] ?? "";
+  const inJungleHome = Boolean(jungleTerrain && (jungleTerrain !== "ranger-terrain-planes" || junglePlane.trim())
+    && selectedOptions[jungleHomeOptionId] === "yes");
   const jungleDamageReduction = progression.features.some(({ id }) => id === "barbarian-jungle-rager-damage-reduction-ex-8")
     ? Math.max(0, Math.floor(((classLevelMap.barbarian ?? 0) - 5) / 3)) : 0;
   const hasPlanarOracleCapstone = progression.features.some(({ id }) => id === "oracle-planar-oracle-final-revelation-20");
@@ -7929,6 +7935,21 @@ export default function Home() {
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
                 jungleDamageReduction={jungleDamageReduction}
+                jungleHomeGround={progression.features.some(({ id }) => id === "barbarian-jungle-rager-home-ground-advantage-ex-2") ? {
+                  terrain: jungleTerrain, terrains: jungleTerrains, plane: junglePlane, atHome: inJungleHome,
+                  supremacy: progression.features.some(({ id }) => id === "barbarian-jungle-rager-home-ground-supremacy-ex-5"),
+                  armorClass: combat.armorClass, reflexModifier: combat.saves.reflex,
+                  landSpeed: grappled || pinned || unconsciousForRage ? 0 : landSpeed.speed,
+                  onTerrainChange: (terrain) => setSelectedOptions((options) => ({
+                    ...options, [jungleTerrainOptionId]: terrain, [jungleHomeOptionId]: "",
+                  })),
+                  onPlaneChange: (plane) => setSelectedOptions((options) => ({
+                    ...options, [junglePlaneOptionId]: plane, [jungleHomeOptionId]: "",
+                  })),
+                  onHomeChange: (home) => setSelectedOptions((options) => ({
+                    ...options, [jungleHomeOptionId]: home ? "yes" : "",
+                  })),
+                } : undefined}
                 magicDamageReduction={Math.max(magicDamageReduction, spiritDamageReduction("magic"))}
                 adamantineDamageReduction={Math.max(spiritDamageReduction("adamantine"), crystalResonanceDr)}
                 energyImmunities={incomingEnergyImmunities}
