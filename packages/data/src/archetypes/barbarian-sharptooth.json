@@ -16,9 +16,9 @@
       ],
       "features": [
         {
-          "id": "barbarian-sharptooth-swim-like-a-fish-ex-5",
+          "id": "barbarian-sharptooth-swim-like-a-fish-ex-1",
           "name": "Swim Like a Fish (Ex)",
-          "level": 5,
+          "level": 1,
           "type": "archetype",
           "summary": "A sharptooth gains a swim speed of 10 feet. At 5th level and every 5 levels thereafter, her swim speed increases by 5 feet. This replaces fast movement."
         },
@@ -60,6 +60,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Ocean Breath tracks effective Constitution, the level-based check bonus, exertion, and suffocation. Blood in the Water retains its rules text."
+    "Ocean Breath tracks effective Constitution, the level-based check bonus, exertion, and suffocation. Swim Like a Fish grants its scaling speed and the Swim checks associated with a swim speed. Scent of Blood tracks scent and underwater keen scent. Blood in the Water retains its rules text."
   ]
 }
