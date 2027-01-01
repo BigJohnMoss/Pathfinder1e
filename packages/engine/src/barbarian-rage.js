@@ -1,9 +1,14 @@
+export const ordinaryRageId = "barbarian-rage";
 export const hatefulRageId = "barbarian-hateful-rager-rage";
 export const deepwaterRageId = "barbarian-deepwater-rager-rage";
 export const barbarianRageFatigueId = "barbarian-hateful-rager-fatigue";
 export const barbarianRageExhaustionId = "barbarian-hateful-rager-exhaustion";
-export const isBarbarianRageId = (id) => id === hatefulRageId || id === deepwaterRageId;
-export const barbarianRageAbilityBonus = (level) => level >= 20 ? 8 : level >= 11 ? 6 : level >= 1 ? 4 : 0;
+export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId;
+export function barbarianRageAbilityBonus(level, features = []) {
+  if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;
+  if (level >= 11 && features.some(({ id }) => id === "greater-rage-11")) return 6;
+  return level >= 1 ? 4 : 0;
+}
 
 export function normalizeBarbarianRage(value) {
   if (!Number.isSafeInteger(value?.roundsSpent) || value.roundsSpent < 1
@@ -16,6 +21,7 @@ export function normalizeBarbarianRage(value) {
     defeated,
     ...(typeof value.canAttackOtherTargets === "boolean" ? { canAttackOtherTargets: value.canAttackOtherTargets } : {}),
     ...(value.roused === true ? { roused: true } : {}),
+    ...(value.sympathetic === true ? { sympathetic: true } : {}),
   };
 }
 

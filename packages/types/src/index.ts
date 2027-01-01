@@ -168,7 +168,7 @@ export type BlightEffect =
   | { kind: "creature"; dc: number; days: number; lastSaveDay: number; constitutionDamage: number }
   | { kind: "land"; dc: number; days: number; radius: number };
 
-export type BarbarianRage = { roundsSpent: number; extraRounds: number; defeated: string[]; canAttackOtherTargets?: boolean; roused?: true };
+export type BarbarianRage = { roundsSpent: number; extraRounds: number; defeated: string[]; canAttackOtherTargets?: boolean; roused?: true; sympathetic?: true };
 export type DeepwaterSuffocation = "unconscious" | "dying" | "dead";
 export type DeepwaterBreath = { phase?: DeepwaterSuffocation; checked?: true; unconsciousCheck?: true };
 
