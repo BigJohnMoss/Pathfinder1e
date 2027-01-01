@@ -2573,12 +2573,15 @@ export default function Home() {
   const bestClimbSpeed = meldedMovement.climb === undefined ? normalClimbSpeed : Math.max(meldedMovement.climb, normalClimbSpeed ?? 0);
   const climbSpeed = bestClimbSpeed === undefined ? undefined
     : conditionAdjustedSpeed(bestClimbSpeed + (hasteActive ? hasteMovementBonus(bestClimbSpeed) : 0));
+  const sharptoothLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-sharptooth") ? classLevelMap.barbarian ?? 0 : 0;
+  const sharptoothSwimSpeed = sharptoothLevel ? 10 + Math.floor(sharptoothLevel / 5) * 5 : undefined;
   const normalSwimSpeed = greaterSpirits.grantsSwim
     ? Math.max(gearMelded ? 0 : (humanoidShape ? humanoidShape.swim : ancestry.swimSpeed) ?? 0, (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0))
     : gearMelded ? undefined : humanoidShape ? humanoidShape.swim : ancestry.swimSpeed;
   const deepHeart = deepShaman && effectiveSelectedOptionIds.includes("shaman-deep-hex-deep-heart");
   const formSwimSpeed = brineDragon ? 60 : deepHeart ? Math.max(racialBaseSpeed, normalSwimSpeed ?? 0) : normalSwimSpeed;
-  const baseSwimSpeed = meldedMovement.swim === undefined ? formSwimSpeed : Math.max(meldedMovement.swim, formSwimSpeed ?? 0);
+  const swimSources = [formSwimSpeed, meldedMovement.swim, sharptoothSwimSpeed].filter((speed): speed is number => speed !== undefined);
+  const baseSwimSpeed = swimSources.length ? Math.max(...swimSources) : undefined;
   const swimSpeed = baseSwimSpeed === undefined ? undefined
     : conditionAdjustedSpeed(baseSwimSpeed + (hasteActive ? hasteMovementBonus(baseSwimSpeed) : 0));
   const activeFlightHexes = activeEffects.filter(({ id }) =>
@@ -3089,8 +3092,7 @@ export default function Home() {
   const witchHexIntelligence = combat.abilityModifiers.intelligence + fierceIntelligence / 2;
   const hasStrongLungs = progression.features.some(({ id }) => id === "barbarian-deepwater-rager-strong-lungs-ex-1");
   const seaReaverLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-sea-reaver") ? classLevelMap.barbarian ?? 0 : 0;
-  const oceanBreathBonus = allSelectedArchetypes.some(({ id }) => id === "barbarian-sharptooth")
-    ? Math.min(6, Math.floor((classLevelMap.barbarian ?? 0) / 3)) : 0;
+  const oceanBreathBonus = Math.min(6, Math.floor(sharptoothLevel / 3));
   const breathFeature = hasStrongLungs ? { id: deepwaterBreathId, label: "Strong Lungs", multiplier: 4 }
     : seaReaverLevel ? { id: marineTerrorBreathId, label: "Marine Terror", multiplier: 4 }
       : oceanBreathBonus ? { id: oceanBreathId, label: "Ocean Breath", multiplier: 2 } : undefined;
@@ -3187,7 +3189,8 @@ export default function Home() {
     const pastFocusBonus = shamanClassLevel >= 20 || effectiveRanks >= 10 ? 6 : 3;
     const focusIncrease = pastScrolls?.focusedSkills.has(skill.name) ? pastFocusBonus - permanentFocusBonus : 0;
     const racialBonus = effectiveRacialTraits.reduce((bonus, trait) => bonus + (trait.skillBonuses?.[skill.name] ?? 0), 0);
-    const flightSwimBonus = skill.name === "Swim" && (shamanPassives.flight || witchFlight) ? Math.max(racialBonus, 4) - racialBonus : 0;
+    const swimRacialAdjustment = skill.name === "Swim"
+      ? Math.max(racialBonus, shamanPassives.flight || witchFlight ? 4 : 0, sharptoothSwimSpeed ? 8 : 0) - racialBonus : 0;
     const wingFlyPenalty = skill.name === "Fly" && !flightHexSpeed && wingFlySpeed && !improvedWings ? -4 : 0;
     const cauldronInsightBonus = skill.name === "Craft (alchemy)" && cauldronActive ? 4 : 0;
     return {
@@ -3203,7 +3206,7 @@ export default function Home() {
         (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         racialBonus + Math.max(iounCompetence, skill.name === "Acrobatics" ? invocationBonuses.competence : 0)
-        + flightSwimBonus + cauldronInsightBonus + wingFlyPenalty + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
+        + swimRacialAdjustment + cauldronInsightBonus + wingFlyPenalty + (skill.name === "Fly" ? flightHexSkillBonus : 0) +
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) + (alleyCitySkills.includes(skill.name) ? cityBonus : 0) +
@@ -7171,6 +7174,8 @@ export default function Home() {
       range, source: hagboundShape ? "Vain Glamour" : "Shapeshift",
     })) : ancestrySenses),
     ...selectedArchetypeSenses.filter(({ sense, source }) => sense !== "tremorsense" || source !== "Student of Stone"),
+    ...(sharptoothLevel >= 5 ? [{ sense: "keen-scent", label: "Keen Scent", operation: "grant" as const, range: 180,
+      condition: "Underwater. Detect blood in the water up to 1 mile away.", source: "Scent of Blood" }] : []),
     ...oracleCurse.senses,
     ...(meldedFamiliar && symbiosisFamiliar ? symbiosisSenses(symbiosisFamiliar, witchClassLevel) : []),
     ...(trueSeeingActive ? [{ sense: "true-seeing", label: "True Seeing", range: 120, operation: "grant" as const, source: "Time Sight" }] : []),
