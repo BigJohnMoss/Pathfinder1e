@@ -2630,6 +2630,8 @@ export default function Home() {
   const magicDamageReduction = Math.max(brineDragon?.dr ?? 0, ...selectedArchetypeDefenses
     .filter(({ kind, qualifier, condition }) => !condition && kind === "damageReduction" && qualifier === "magic")
     .map(({ value }) => value));
+  const jungleDamageReduction = progression.features.some(({ id }) => id === "barbarian-jungle-rager-damage-reduction-ex-8")
+    ? Math.max(0, Math.floor(((classLevelMap.barbarian ?? 0) - 5) / 3)) : 0;
   const hasPlanarOracleCapstone = progression.features.some(({ id }) => id === "oracle-planar-oracle-final-revelation-20");
   const associatedPlane = optionGroups.find(({ id }) => id === "planar-oracle-planes")?.options
     .find(({ id }) => id === selectedOptions["oracle-planar-oracle-associated-plane-1"]);
@@ -7636,6 +7638,11 @@ export default function Home() {
                 defenses={[
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
                   ...iounBonuses.itemDefenses,
+                  ...(jungleDamageReduction > 0 ? [
+                    { kind: "damageReduction" as const, value: jungleDamageReduction, qualifier: "—", source: "Jungle Rager" },
+                    { kind: "damageReduction" as const, value: jungleDamageReduction * 2, qualifier: "—",
+                      condition: "against swarm damage", source: "Jungle Rager" },
+                  ] : []),
                   ...(flowerForm?.resistedElements ?? []).map((qualifier) => ({ kind: "energyResistance" as const, qualifier, value: 20, source: "Flower’s Form" })),
                   ...(plantPreset?.vulnerability ? [{ kind: "vulnerability" as const, qualifier: plantPreset.vulnerability, value: 50, source: "Flower’s Form" }] : []),
                   ...(flowerForm?.damageReduction ? [{ kind: "damageReduction" as const, qualifier: flowerForm.damageReduction.bypass.join(" or "),
@@ -7921,6 +7928,7 @@ export default function Home() {
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
                 passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
+                jungleDamageReduction={jungleDamageReduction}
                 magicDamageReduction={Math.max(magicDamageReduction, spiritDamageReduction("magic"))}
                 adamantineDamageReduction={Math.max(spiritDamageReduction("adamantine"), crystalResonanceDr)}
                 energyImmunities={incomingEnergyImmunities}
