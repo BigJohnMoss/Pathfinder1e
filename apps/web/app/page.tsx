@@ -2683,6 +2683,7 @@ export default function Home() {
   const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
   const eligibleDrunkenSpeed = Boolean(drunkenRagerLevel && armorCategory !== "heavy"
     && equipmentLoad !== "heavy" && equipmentLoad !== "overloaded");
+  const barbarianFastMovement = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "fast-movement-1"));
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
     const enhancement = Math.max(primalEnhancement, monkFastMovement);
@@ -2701,6 +2702,7 @@ export default function Home() {
         beforeReductionBonus: kiSpeedBonus ? { bonus: kiSpeedBonus, source: "Ki speed" } : undefined,
         situationalBeforeReductionBonus: sprinting ? { bonus: 10, source: "Sprinter" } : undefined,
         haste: hasteActive,
+        barbarianFastMovement,
       },
     );
     const adjusted = calculate(false);
@@ -2719,7 +2721,7 @@ export default function Home() {
     if (animistConditions.movementBlocked) adjustments.push({ label: "Movement prevented", bonus: -fatigueSpeed(speed), source: "Transferred condition" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed, barbarianFastMovement]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],

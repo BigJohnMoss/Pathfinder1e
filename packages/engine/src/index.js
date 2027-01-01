@@ -676,6 +676,7 @@ export function hasteMovementBonus(normalSpeed) {
 
 export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "light", archetypes = [], classLevels = {}, lameCurseLevel = 0, {
   ignoreArmorAndLoadReduction = false, ignoreArmorReduction = false, enhancement, beforeReductionBonus, situationalBeforeReductionBonus, haste = false,
+  barbarianFastMovement = false,
 } = {}) {
   if (!Number.isInteger(baseSpeed) || baseSpeed < 0)
     throw new RangeError("Base land speed must be a non-negative integer.");
@@ -689,6 +690,9 @@ export function characterLandSpeed(baseSpeed, armorCategory = "none", load = "li
       .map((adjustment) => ({ ...adjustment, bonus: adjustment.bonusByLevel?.filter((step) => step.level <= level).sort((left, right) => left.level - right.level).at(-1)?.bonus ?? adjustment.bonus, source: archetype.name }));
   });
   if (load === "overloaded") return { speed: 0, baseSpeed, armorCategory, load, adjustments: [], slowedByEquipment: true };
+  if (barbarianFastMovement && armorCategory !== "heavy" && load !== "heavy") adjustments.push({
+    timing: "beforeReduction", bonus: 10, label: "+10 ft.", source: "Barbarian Fast Movement",
+  });
   if (enhancement && enhancement.bonus > 0) adjustments.push({
     timing: "beforeReduction", bonusType: "enhancement", bonus: enhancement.bonus,
     label: `+${enhancement.bonus} ft.`, source: enhancement.source,
