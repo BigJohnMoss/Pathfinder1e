@@ -1471,18 +1471,23 @@ export default function Home() {
   const swampHomeBonus = brutishSwamperLevel >= 2 && (swamperTerrain === "swamp" || swamperTerrain === "magic-swamp")
     ? Math.min(8, 2 + Math.floor((brutishSwamperLevel - 2) / 3)) : 0;
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
+  const focusedRageLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-primal-hunter-focused-rage-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
   const dreadnought = barbarianFeatures?.some(({ id }) => id === "barbarian-dreadnought-dead-calm-ex-1") && Boolean(classLevelMap.barbarian);
   const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : dreadnought ? dreadnoughtRageId
     : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
   const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
-  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : "Barbarian Rage";
+  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : focusedRageLevel ? "Focused Rage" : "Barbarian Rage";
   const deadCalmActive = Boolean(dreadnought && barbarianRage);
   const fearlessKillerFeature = "barbarian-dreadnought-fearless-killer-su-14";
   const fearlessKiller = deadCalmActive && (classLevelMap.barbarian ?? 0) >= 14
     && barbarianFeatures?.some(({ id }) => id === fearlessKillerFeature);
   const fullRageBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
   const rageAbilityBonus = deadCalmActive ? fullRageBonus / 2 : fullRageBonus;
+  const rageWillBonus = focusedRageLevel ? 0 : Math.floor(rageAbilityBonus / 2);
+  const focusedRangedBonus = barbarianRage && focusedRageLevel
+    ? 2 + Number(focusedRageLevel >= 11) + Number(focusedRageLevel >= 20) : 0;
   const rageArmorPenalty = barbarianRage && !deadCalmActive ? 2 : 0;
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
@@ -2418,7 +2423,7 @@ export default function Home() {
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           Math.max(equipmentBonuses.saves.will, invocationBonuses.resistance) + iounCompetence +
-          activeBonus("will") + Math.floor(rageAbilityBonus / 2) + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
+          activeBonus("will") + rageWillBonus + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
       },
       armorClass: {
         normal:
@@ -2459,7 +2464,7 @@ export default function Home() {
   }, [
     activeEffects,
     animistConditions,
-    rageAbilityBonus,
+    rageWillBonus,
     rageArmorPenalty,
     tenetPenalty,
     heavensManifestation,
@@ -6155,7 +6160,7 @@ export default function Home() {
     };
   }) : []), ...plantAttacks];
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
-    || dazzledAttackPenalty || dayrunnerAttackPenalty || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
+    || dazzledAttackPenalty || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
@@ -6164,9 +6169,9 @@ export default function Home() {
           || (reckoningTier >= 3 && parseCriticalThreatRange(attack.critical).minimum === 20);
         const existingInsight = attack.insightAttackBonus ?? 0;
         const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
-        const rangedPenalty = attack.range === undefined ? 0 : dayrunnerAttackPenalty;
+        const rangedModifier = attack.range === undefined ? 0 : dayrunnerAttackPenalty + focusedRangedBonus;
         const feralBonus = attack.range === undefined ? feralMeleeBonus : 0;
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + dazzledAttackPenalty + rangedPenalty + feralBonus + insightAttackBonus - existingInsight,
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + dazzledAttackPenalty + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus,
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
@@ -7737,6 +7742,7 @@ export default function Home() {
                 barbarianRage={barbarianRagePool && barbarianRageId ? {
                   label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,
                   hasAmplifiedByHate: hatefulRagerLevel >= 9, reserve: drunkenReserve, deadCalm: deadCalmActive,
+                  allowsStealth: focusedRageLevel > 0,
                   startRestriction: barbarianRageRestriction,
                   tactician: ragingTactician,
                   onStart: (tacticianFeats) => {

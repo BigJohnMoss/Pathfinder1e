@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+test("Primal Hunter Focused Rage scales ranged accuracy and preserves Stealth and Rage powers", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-primal-hunter");
+  await level.fill("1");
+  await page.getByLabel("Strength base score", { exact: true }).fill("14");
+  await tab("Storage");
+  await combo("Equipment catalogue").selectOption("longbow");
+  await page.getByRole("article").filter({ hasText: "Longbow" }).getByRole("checkbox", { name: "Equipped", exact: true }).check();
+  await tab("Actions");
+  const wisdomSave = page.getByRole("button", { name: /^Will roll, modifier / });
+  const skill = combo("Skill to roll");
+  const skillRoll = button("Roll selected skill");
+  const start = button("Start Focused Rage");
+  const end = button("End Focused Rage");
+  const attack = async (name: string) => {
+    await button("Roll " + name + " attack").click();
+    return Number(await page.getByLabel(name + " attack total", { exact: true }).first().textContent());
+  };
+  const will = await wisdomSave.getAttribute("aria-label");
+  const normalBow = await attack("Longbow");
+  const normalMelee = await attack("Unarmed strike");
+  await start.click();
+  await expect(wisdomSave).toHaveAttribute("aria-label", will ?? "");
+  expect(await attack("Longbow")).toBe(normalBow + 2);
+  expect(await attack("Unarmed strike")).toBe(normalMelee + 2);
+  await skill.selectOption("Stealth");
+  await expect(skillRoll).toBeEnabled();
+  await skill.selectOption("Disable Device");
+  await expect(skillRoll).toBeDisabled();
+
+  await level.fill("11");
+  await tab("Features");
+  await expect(combo("Rage Power level 2")).toBeVisible();
+  await expect(combo("Rage Power level 10")).toBeVisible();
+  await tab("Actions");
+  const greaterBow = await attack("Longbow");
+  await end.click();
+  for (let round = 0; round < 2; round++) await button("Next round").click();
+  expect(await attack("Longbow")).toBe(greaterBow - 3);
+  await expect(start).toBeEnabled();
+
+  await level.fill("20");
+  const mightyBaseline = await attack("Longbow");
+  await start.click();
+  expect(await attack("Longbow")).toBe(mightyBaseline + 4);
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  expect(await attack("Longbow")).toBe(mightyBaseline + 4);
+  await end.click();
+  await expect(start).toBeEnabled();
+});

@@ -517,7 +517,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const selectedSkillAbility = skills.find(({ id }) => id === selectedSkill)?.ability;
   const rageSkillBlocked = Boolean(barbarianRage?.rage && !barbarianRage.deadCalm && selectedSkillAbility
     && ["charisma", "dexterity", "intelligence"].includes(selectedSkillAbility)
-    && !["Acrobatics", "Fly", "Intimidate", "Ride"].includes(selectedSkill));
+    && !["Acrobatics", "Fly", "Intimidate", "Ride"].includes(selectedSkill)
+    && !(barbarianRage?.allowsStealth && selectedSkill === "Stealth"));
   const [perceptionMode, setPerceptionMode] = useState("general");
   const [weatherPerceptionPenalty, setWeatherPerceptionPenalty] = useState(0);
   const usesWeatherPerception = Boolean(seaReaver?.eyesOfTheStorm && selectedSkill === "Perception");
