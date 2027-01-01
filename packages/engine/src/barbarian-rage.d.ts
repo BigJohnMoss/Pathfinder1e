@@ -1,4 +1,6 @@
 import type { ActiveEffect, BarbarianRage } from "../../types/src/index.js";
+export const dreadnoughtRageId: string;
+export const deadCalmCooldownId: string;
 export const ordinaryRageId: string;
 export const hatefulRageId: string;
 export const deepwaterRageId: string;
@@ -9,4 +11,4 @@ export const ragingDrunkMoveId: string;
 export function isBarbarianRageId(id: string): boolean;
 export function barbarianRageAbilityBonus(level: number, features?: readonly { id: string }[]): number;
 export function normalizeBarbarianRage(value: unknown): BarbarianRage | undefined;
-export function endBarbarianRage(effects: ActiveEffect[], rageId: string, tireless: boolean, internalFortitude?: boolean): ActiveEffect[];
+export function endBarbarianRage(effects: ActiveEffect[], rageId: string, tireless: boolean, internalFortitude?: boolean, instantDispassion?: boolean): ActiveEffect[];

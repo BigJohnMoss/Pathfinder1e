@@ -111,6 +111,7 @@ export interface CharacterDraftV1 {
   currentHitPoints: number | null;
   stabilizedBelowZero?: true;
   patronInvocationHitPoints?: number;
+  barbarianRageHitPoints?: number;
   regenerationSuppression?: { currentRound?: true; nextRound?: true };
   temporaryHitPoints: number;
   nonlethalDamage?: number;

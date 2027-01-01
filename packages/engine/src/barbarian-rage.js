@@ -1,3 +1,7 @@
+import { roundsPerMinute } from "./resist-energy.js";
+
+export const dreadnoughtRageId = "barbarian-dreadnought-rage";
+export const deadCalmCooldownId = "barbarian-dreadnought-cooldown";
 export const ordinaryRageId = "barbarian-rage";
 export const hatefulRageId = "barbarian-hateful-rager-rage";
 export const deepwaterRageId = "barbarian-deepwater-rager-rage";
@@ -5,7 +9,7 @@ export const barbarianRageFatigueId = "barbarian-hateful-rager-fatigue";
 export const barbarianRageExhaustionId = "barbarian-hateful-rager-exhaustion";
 export const ragingDrunkNauseaId = "barbarian-raging-drunk-nausea";
 export const ragingDrunkMoveId = "barbarian-raging-drunk-move";
-export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId;
+export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId || id === dreadnoughtRageId;
 export function barbarianRageAbilityBonus(level, features = []) {
   if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;
   if (level >= 11 && features.some(({ id }) => id === "greater-rage-11")) return 6;
@@ -33,7 +37,7 @@ export function normalizeBarbarianRage(value) {
   };
 }
 
-export function endBarbarianRage(effects, rageId, tireless, internalFortitude = false) {
+export function endBarbarianRage(effects, rageId, tireless, internalFortitude = false, instantDispassion = false) {
   const rage = effects.find(({ id }) => id === rageId)?.barbarianRage;
   if (!rage) return effects;
   const remaining = effects.filter(({ id }) => id !== rageId);
@@ -48,7 +52,13 @@ export function endBarbarianRage(effects, rageId, tireless, internalFortitude = 
     if (existing < 0) remaining.push(nausea);
     else remaining[existing] = nausea;
   }
-  if (tireless && !roused) return remaining;
+  if (rageId === dreadnoughtRageId && !instantDispassion && !remaining.some(({ id }) => id === deadCalmCooldownId)) {
+    remaining.push({
+      id: deadCalmCooldownId, name: "Dead Calm recovery", target: "self", bonus: 0,
+      roundsRemaining: roundsPerMinute, description: "Wait one minute before entering Dead Calm again.",
+    });
+  }
+  if ((tireless || rageId === dreadnoughtRageId) && !roused) return remaining;
   return [...remaining.filter(({ id }) => id !== barbarianRageFatigueId && id !== barbarianRageExhaustionId), {
     id: roused ? barbarianRageExhaustionId : barbarianRageFatigueId,
     name: roused ? "Exhausted after Roused Anger" : "Fatigued after Rage",

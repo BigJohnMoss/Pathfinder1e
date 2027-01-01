@@ -9,6 +9,7 @@ export type BarbarianRageControls = {
   reserve?: number;
   canFeed: boolean;
   hasAmplifiedByHate: boolean;
+  deadCalm?: boolean;
   startRestriction?: string;
   tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
   onStart: (feats: string[]) => void;
@@ -18,7 +19,7 @@ export type BarbarianRageControls = {
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, tactician, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, tactician, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
@@ -47,6 +48,7 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
       <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => onStart(planned)}>Start {label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
+      {deadCalm && <p>During Dead Calm you can use skills and concentrate. Running and charging are unavailable.</p>}
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
       <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {label}</button>
       {tactician && shared.length > 0 && <TacticianSharing feats={shared} range={tactician.range} />}
