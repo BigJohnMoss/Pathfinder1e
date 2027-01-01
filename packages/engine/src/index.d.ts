@@ -138,6 +138,7 @@ export function characterLandSpeed(
     ignoreArmorAndLoadReduction?: boolean; ignoreArmorReduction?: boolean;
     enhancement?: { bonus: number; source: string }; beforeReductionBonus?: { bonus: number; source: string };
     situationalBeforeReductionBonus?: { bonus: number; source: string }; haste?: boolean;
+    barbarianFastMovement?: boolean;
   },
 ): { speed: number; baseSpeed: number; armorCategory: string; load: string; adjustments: Array<{ label: string; bonus: number; source: string }>; slowedByEquipment: boolean };
 export function spellIsAvailableToAncestry(spell: { requiredAncestryIds?: string[] }, ancestry: { id: string; subtypes: string[] }): boolean;

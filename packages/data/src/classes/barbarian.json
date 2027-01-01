@@ -33,7 +33,7 @@
       "name": "Fast Movement",
       "level": 1,
       "type": "core",
-      "summary": "Gain increased land speed while unencumbered.",
+      "summary": "Gain 10 feet of land speed before armor and load adjustments. Heavy armor or a heavy load disables the bonus.",
       "choiceRequired": false,
       "optionGroupId": null,
       "progressionKey": null,
