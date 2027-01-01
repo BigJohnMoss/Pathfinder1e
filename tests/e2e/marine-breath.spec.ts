@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+test("Marine Terror preserves Sea Reaver breath, exertion and suffocation through saves", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.6; });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-sea-reaver");
+  await page.getByLabel("Constitution base score", { exact: true }).fill("7");
+  await actions.click();
+
+  const breath = page.getByRole("group", { name: "Marine Terror", exact: true });
+  const remaining = page.getByLabel("Marine Terror breath remaining", { exact: true });
+  const dc = page.getByLabel("Marine Terror Constitution DC", { exact: true });
+  const check = button("Roll Marine Terror Constitution check");
+  const next = button("Next round");
+  await expect(breath).toContainText("Breath reserve 28 rounds");
+  await expect(page.getByRole("checkbox", { name: "Able to speak for Strong Lungs" })).toHaveCount(0);
+  await button("Hold breath").click();
+  await button("Spend breath for a standard or full-round action").click();
+  await expect(remaining).toHaveText("27");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await actions.click();
+  await expect(remaining).toHaveText("27");
+  for (let round = 0; round < 27; round++) await next.click();
+  await expect(dc).toHaveText("10");
+  await expect(next).toBeDisabled();
+  await check.click();
+  await expect(dc).toHaveText("11");
+  await next.click();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await check.click();
+  await expect(breath).toContainText("The character falls unconscious from suffocation.");
+  await next.click();
+  await expect(breath).toContainText("The character is dying from suffocation.");
+  await button("Resume breathing").click();
+  await expect(button("Roll to stabilize")).toBeVisible();
+});
+
+test("Sharptooth Ocean Breath uses effective Constitution and the level-scaled check bonus", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.2; });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-sharptooth");
+  await page.getByLabel("Constitution base score", { exact: true }).fill("10");
+  await level.fill("2");
+  await page.getByRole("tab", { name: "Actions", exact: true }).click();
+  const breath = page.getByRole("group", { name: "Ocean Breath", exact: true });
+  await expect(breath).toHaveCount(0);
+  await level.fill("3");
+  await expect(breath).toContainText("Breath reserve 22 rounds");
+  await level.fill("18");
+  await expect(breath).toContainText("Breath reserve 32 rounds");
+  await button("Hold breath").click();
+  for (let round = 0; round < 32; round++) await button("Next round").click();
+  await button("Roll Ocean Breath Constitution check").click();
+  await expect(page.getByLabel("Ocean Breath Constitution DC", { exact: true })).toHaveText("11");
+  await expect(page.getByLabel("Ocean Breath Constitution check total", { exact: true })).toHaveText("11");
+});
