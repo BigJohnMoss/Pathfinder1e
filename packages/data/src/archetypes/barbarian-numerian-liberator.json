@@ -59,6 +59,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Hard Hitter reduces target hardness on weapon damage and sunder attempts. Disruptor tracks the higher defensive casting DC and its interaction with the Disruptive rage power. Hide from Constructs retains its rules text."
   ]
 }

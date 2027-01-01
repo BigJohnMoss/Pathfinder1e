@@ -1461,6 +1461,7 @@ export default function Home() {
   const invocationHitPointBonus = level * Math.floor(Math.max(0, invocationBonuses.constitution
     - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
   const hatefulRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? classLevelMap.barbarian ?? 0 : 0;
+  const numerianLiberatorLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-numerian-liberator") ? classLevelMap.barbarian ?? 0 : 0;
   const deepwaterRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? classLevelMap.barbarian ?? 0 : 0;
   const brutishSwamperLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-brutish-swamper") ? classLevelMap.barbarian ?? 0 : 0;
   const selectedSwampTerrain = selectedOptions[swamperTerrainOptionId];
@@ -7651,6 +7652,11 @@ export default function Home() {
                 deepwaterGrapple={progression.features.some(({ id }) => id === "barbarian-deepwater-rager-disorienting-grapple-ex-5") ? {
                   constricts: progression.features.some(({ id }) => id === "barbarian-deepwater-rager-crushing-grapple-ex-14"),
                 } : undefined}
+                numerianLiberator={numerianLiberatorLevel >= 2 ? {
+                  hardnessBypass: Math.floor(numerianLiberatorLevel / 2),
+                  disruptorBonus: Math.min(4, Math.floor(numerianLiberatorLevel / 5)),
+                  disruptiveRage: Boolean(barbarianRage && effectiveSelectedOptionIds.includes("disruptive-rage")),
+                } : undefined}
                 brutishSwamper={brutishSwamperLevel ? {
                   terrain: swamperTerrain, landSpeed: grappled || pinned ? 0 : landSpeed.speed,
                   stubbornPenalty: Math.floor(brutishSwamperLevel / 3) * 2,
@@ -8007,6 +8013,7 @@ export default function Home() {
                   stoneStability: stoneStabilityActive,
                   coralImmovability: coralImmovability ? witchClassLevel : undefined,
                   steadGait,
+                  hardnessBypass: Math.floor(numerianLiberatorLevel / 2),
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice || wrastlinBonus ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: (gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0) + wrastlinBonus,

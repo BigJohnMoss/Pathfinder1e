@@ -72,6 +72,7 @@ export type ManeuverRollInput = {
   flurryManeuver?: { strike: number; hardness: number };
   hurricanePunch?: { extraDistance: number; followLimit: number };
   masterAction?: { label: string; hardness?: number };
+  sunderHardness?: number;
   whirlwindTargets?: WhirlwindTarget[];
   dirtyTrick?: { target: string; conditions: DirtyTrickCondition[] };
 };
@@ -93,6 +94,7 @@ export type ManeuverStats = {
   stoneStability?: boolean;
   coralImmovability?: number;
   steadGait?: number;
+  hardnessBypass?: number;
   grappleAdjustments?: { check: number; defense: number; damage?: number; escape: number; constrict?: boolean; strangleDice?: number };
   sleeperHold?: { dc: number; remaining: number; spend: () => void };
   neckbreaker?: { dc: number; action: "standard" | "move" };
@@ -466,7 +468,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
             </select>
           </label>)}
         </>}
-        {(flurryActive || sweeping) && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
+        {(flurryActive || sweeping || Boolean(stats.hardnessBypass)) && maneuver.id === "sunder" && <label>Maneuver target item hardness<input type="number" min="0" max="999" value={itemHardness}
           onChange={(event) => setItemHardness(boundedInteger(event.target.value, 0, 999))} /></label>}
         <label>{escapeArtist ? "Situational skill modifier" : "Situational CMB modifier"}<input type="number" min="-99" max="99" value={situational}
           onChange={(event) => setSituational(boundedInteger(event.target.value, -99, 99))} /></label>
@@ -519,6 +521,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
           whirlingHoldImmune: usingWhirlingHold ? whirlingHoldImmune : undefined,
           whirlwindTargets: whirlwind ? whirlwindTargets : undefined,
           dirtyTrick,
+          sunderHardness: stats.hardnessBypass && maneuver.id === "sunder" ? itemHardness : undefined,
           masterAction: flurryActive || sweeping ? {
             label: sweeping ? `Sweeping Maneuver ${sweep.checks + 1} · ${sweepingTarget} · standard action`
               : flurryBonus ? `Flurry bonus maneuver ${flurry.bonus + 1}` : `Flurry replacement attack ${flurry.replacement + 1}`,
