@@ -7494,6 +7494,11 @@ export default function Home() {
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
                 favoredEnemies={hatefulEnemies.enemies}
+                spiralingCharge={progression.features.some(({ id }) => id === "barbarian-deepwater-rager-spiraling-charge-ex-2") ? [
+                  { id: "land", label: "Land", speed: landSpeed.speed },
+                  { id: "swim", label: "Swim", speed: swimSpeed ?? 0 },
+                  { id: "fly", label: "Fly", speed: flySpeed ?? 0 },
+                ].filter(({ speed }) => speed > 0) : undefined}
                 deepwaterGrapple={progression.features.some(({ id }) => id === "barbarian-deepwater-rager-disorienting-grapple-ex-5") ? {
                   constricts: progression.features.some(({ id }) => id === "barbarian-deepwater-rager-crushing-grapple-ex-14"),
                 } : undefined}

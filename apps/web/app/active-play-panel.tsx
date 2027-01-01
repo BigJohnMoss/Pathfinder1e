@@ -57,6 +57,7 @@ import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { deepwaterBreathId, StrongLungs, type StrongLungsControls } from "./strong-lungs";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
+import { SpiralingCharge, type ChargeMovement, type SpiralingChargeAttack } from "./spiraling-charge";
 import { isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
@@ -127,7 +128,8 @@ type StunningFistAttempt = {
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
-type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; fullAttackNumber?: number };
+type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; spiralingChargeDistance?: number; fullAttackNumber?: number };
+const spiralingChargePenaltyId = "deepwater-spiraling-charge-ac";
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
   favoredEnemyBonus?: number;
@@ -217,7 +219,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -329,6 +331,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   trapSenseArmorClass?: number;
   strongLungs?: Omit<StrongLungsControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   deepwaterGrapple?: { constricts: boolean };
+  spiralingCharge?: ChargeMovement[];
   precisionDamageRules?: PrecisionDamageRule[];
   attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
@@ -541,20 +544,22 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [visualConcealment, setVisualConcealment] = useState(false);
   const [fogConcealment, setFogConcealment] = useState(false);
   const trackConcealment = Boolean(precisionDamageRules.length || attackVision);
-  const attackConcealment = (attack: EquipmentAttack) => resolveAttackConcealment(
+  const attackConcealment = (attack: EquipmentAttack, distance = targetDistance) => resolveAttackConcealment(
     blinded ? "total" : trackConcealment ? targetConcealment : "none",
     {
       melee: attack.range === undefined,
       feats: attackVision?.feats,
       precisionThroughTotal: attackVision?.precisionThroughTotal,
-      bypass: Boolean((attackVision?.blindsightRange && targetDistance <= attackVision.blindsightRange)
-        || (!blinded && visualConcealment && attackVision?.trueSeeingRange && targetDistance <= attackVision.trueSeeingRange)
+      bypass: Boolean((attackVision?.blindsightRange && distance <= attackVision.blindsightRange)
+        || (!blinded && visualConcealment && attackVision?.trueSeeingRange && distance <= attackVision.trueSeeingRange)
         || (!blinded && fogConcealment && attackVision?.fogSight)),
     },
   );
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
   const [effectCheckDcs, setEffectCheckDcs] = useState<Record<string, number>>({});
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
+  const [chargeTurnUsed, setChargeTurnUsed] = useState(false);
+  const spiralingChargeSpent = effects.some(({ id }) => id === spiralingChargePenaltyId);
   const [grabReady, setGrabReady] = useState(false);
   const [grappleStartedThisRound, setGrappleStartedThisRound] = useState(false);
   const [opportunityAttacksSpent, setOpportunityAttacksSpent] = useState(0);
@@ -789,6 +794,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const wardDamageReduction = wardApplies && !damageReductionBypass.adamantine ? stoneWardDr : 0;
   const previewDr = Math.max(currentDamageReduction, damageFromAttack ? wardDamageReduction : 0);
   const resetRoundActions = (reserveSwift = false) => {
+    setChargeTurnUsed(false);
     setFullAttackTurn(undefined);
     setPreparedElementalFist(undefined);
     setEarthblastUsed(false);
@@ -1379,6 +1385,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   };
   const rollManeuver = ({ id, name, modifier, targetDefense, weapon, grappleAction, escapeArtist, takeControl, damageWeapon, nonlethalGrappleDamage, strangleDice, targetFortitude, pinningKnockout, pinningRend, grabKiCost, grabWithOneLimb, grappleBlockedByFreedom, maintenanceTiming, hazardousLanding, chokeholdConstitution, savageSlamSolidLanding, jointLockPainImmune, counterThrowSlam, overheadFlipFortitude, savageLeapMove, savageLeapFearImmune, slamDamageReduction, whirlingHoldImmune, flurryManeuver, hurricanePunch: hurricaneManeuver, masterAction, whirlwindTargets, dirtyTrick }: ManeuverRollInput) => {
     if (hatefulAttackRestriction && grappleAction !== "escape") return;
+    if (spiralingChargeSpent) return;
+    if (spiralingCharge) setChargeTurnUsed(true);
     if (conditionActionRestriction) return;
     if (grappleAction === "escape" && treetopFreedomActive) {
       escapeWithFreedom(escapeArtist);
@@ -1635,8 +1643,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
   };
   const rollAttack = (attack: EquipmentAttack, options: AttackOptions = {}) => {
-    const { felineCharge, flurryStrike, defenseReaction } = options;
-    if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction || (!felineCharge && outOfMeleeReach(attack))) return;
+    const { felineCharge, flurryStrike, defenseReaction, spiralingChargeDistance } = options;
+    const charging = felineCharge || spiralingChargeDistance !== undefined;
+    const reactiveAttack = defenseReaction || options.counterMissChance !== undefined;
+    if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction
+      || (spiralingChargeSpent && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
+    if (spiralingCharge && !reactiveAttack) setChargeTurnUsed(true);
     if (ghostwalkActive) onEffectsChange((current) => current.filter(({ id }) => id !== ghostwalkEffectId));
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
@@ -1649,7 +1661,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const attackModifier = attack.attack + favoredEnemyBonus + (flurryStrike?.attackAdjustment ?? 0) + (felineCharge ? 2 : 0)
+    const attackModifier = attack.attack + favoredEnemyBonus + (flurryStrike?.attackAdjustment ?? 0) + (charging ? 2 : 0)
       + (ghostwalkActive && !opponentSeesGhostwalk ? 2 : 0) + useSpeakerRollBonus("attack", attack.insightAttackBonus);
     const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
     if (fortuneReady) return resolve(rollFortunateCheck(attackModifier));
@@ -1657,10 +1669,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     return resolve(rollD20Check(attackModifier));
   };
   const resolveRolledAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike,
-    defenseReaction, felineCharge, fullAttackNumber }: AttackOptions, attackModifier: number,
+    defenseReaction, felineCharge, fullAttackNumber, spiralingChargeDistance }: AttackOptions, attackModifier: number,
     result: ReturnType<typeof rollD20Check>, fistEnergy: FistEnergy | undefined) => {
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
-    const vision = attackConcealment(attack);
+    const vision = attackConcealment(attack, spiralingChargeDistance);
     const missChance = Math.max(vision.missChance, counterMissChance ?? 0);
     const firstConcealmentRoll = resolution.hit && missChance ? rollDice(1, 100).total : undefined;
     const rerolledConcealment = firstConcealmentRoll !== undefined && firstConcealmentRoll <= missChance
@@ -1680,6 +1692,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
     recordRoll({
       label: fullAttackNumber ? `Full attack ${fullAttackNumber} · ${attack.name} attack`
+        : spiralingChargeDistance !== undefined ? `Spiraling Charge · ${attack.name} attack`
         : flurryStrike ? `Flurry attack ${flurryStrike.number} · ${attack.name}`
         : palmAttempt ? `${palmAttempt.name} attack`
         : stunningAttempt ? `${stunningAttemptName(stunningAttempt)} attack`
@@ -1696,6 +1709,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
         attack.nonlethal ? "Nonlethal attack" : undefined,
         felineCharge ? "Pounce (+2 charge)" : undefined,
+        spiralingChargeDistance !== undefined ? "Spiraling Charge (+2 charge)" : undefined,
         rerolledConcealment ? `Blind-Fight reroll ${firstConcealmentRoll} → ${concealment} against ${missChance}%` : undefined,
         firstConcealmentRoll !== undefined && !rerolledConcealment && !concealmentMiss
           ? `Concealment passed (${firstConcealmentRoll} against ${missChance}%)` : undefined,
@@ -1897,12 +1911,39 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction || hatefulAttackRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
-    || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+    || spiralingChargeSpent || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = conditionFullRoundRestriction ?? (currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
       : nonlethalDamage > currentHitPoints ? "You are unconscious from nonlethal damage and cannot take a full-round action."
         : currentHitPoints === 0 ? "You are disabled at 0 HP and cannot take a full-round action."
           : "You are staggered from nonlethal damage and cannot take a full-round action.");
+  const chargeRestriction = conditionActionRestriction ?? hatefulAttackRestriction
+    ?? (chargeTurnUsed || spiralingChargeSpent || fullAttackTurn || plantTrampleUsed ? "You already attacked this round."
+      : concealedRewind || unconsciousFromNonlethal || grappleCondition !== "none" || grabHold || conditionPreventsCharge
+        ? "Your current condition prevents charging." : undefined);
+  const spiralingChargeWeapons = spiralingCharge ? activeAttacks.filter(({ range, rake }) => range === undefined && !rake) : [];
+  const charge = (input: SpiralingChargeAttack) => {
+    if (!spiralingCharge || chargeRestriction || !maneuvers) return;
+    if (input.kind === "weapon") {
+      const weapon = spiralingChargeWeapons.find(({ id }) => id === input.weaponId);
+      if (!weapon) return;
+      rollAttack(weapon, { spiralingChargeDistance: input.distance });
+    } else {
+      const bonus = maneuvers.bonus + maneuvers.attackModifier + meleeManeuverBonus
+        + maneuverFeatBonus(maneuvers.featIds, "bull-rush", "improved") + maneuverFeatBonus(maneuvers.featIds, "bull-rush", "greater")
+        + (maneuvers.maneuverTraining.get("bull-rush") ?? 0) + (maneuvers.impactBullRushBonus ?? 0)
+        + Number(Boolean(maneuvers.strengthOfStone))
+        + (input.grounded && maneuvers.ancestryTraitIds.has("dwarf-relentless") ? 2 : 0);
+      rollManeuver({ id: "bull-rush", name: "Spiraling Charge bull rush", modifier: bonus + input.situational + 2,
+        targetDefense: input.targetDefense, masterAction: { label: "+2 charge" } });
+    }
+    setTargetDistance(input.distance);
+    setFullAttackTurn({ weaponId: "", strikeIds: [], committed: true, ended: true });
+    onEffectsChange((current) => [...current.filter(({ id }) => id !== spiralingChargePenaltyId), {
+      id: spiralingChargePenaltyId, name: "Spiraling Charge penalty", target: "armorClass", bonus: -2,
+      roundsRemaining: 1, description: "−2 AC until the start of your next turn.",
+    }]);
+  };
   const fullAttackAllowed = Boolean(fullAttackWeapon && !primaryAttackBlocked(fullAttackWeapon)
     && !fullRoundHpRestriction && !fullAttackTurn?.ended);
   const speedyAttack = maneuvers?.dirtyFighter?.speedy && !fullAttackTurn?.ended && !concealedRewind
@@ -2605,6 +2646,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
             rolls: result.rolls, total: result.total, outcome: result.outcome, verdict: `${success ? "Success" : "Failure"} against DC ${dc}` });
         }} />}
       {trapSenseArmorClass !== undefined && <p>AC against trap attacks <output aria-label="AC against trap attacks">{trapSenseArmorClass}</output></p>}
+      {spiralingCharge && <SpiralingCharge movements={spiralingCharge} standardOnly={Boolean(fullRoundHpRestriction)}
+        weapons={spiralingChargeWeapons.map((weapon) => ({
+          id: weapon.id, name: weapon.name, minimumReach: weapon.meleeReach ?? 5, maximumReach: meleeReach(weapon),
+        }))} restriction={chargeRestriction} onCharge={charge} />}
       {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
         riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
@@ -2915,7 +2960,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       turn={flurryTurn} hasteAttack={Boolean(hasteAttackEffect)} fullRoundHpRestriction={fullRoundHpRestriction}
       unconsciousFromNonlethal={unconsciousFromNonlethal}
       conditionRestriction={conditionActionRestriction}
-      targetAttackRestriction={hatefulAttackRestriction}
+      targetAttackRestriction={hatefulAttackRestriction ?? (spiralingChargeSpent ? "You already charged this round." : undefined)}
       standardTrickBlocked={Boolean(maneuvers.dirtyFighter?.speedy && fullAttackTurn)}
       speedyTrick={speedyAttack ? {
         number: (fullAttackTurn?.strikeIds.length ?? 0) + 1,
