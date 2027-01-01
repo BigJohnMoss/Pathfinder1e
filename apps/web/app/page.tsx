@@ -6094,7 +6094,10 @@ export default function Home() {
           ...(reckoningTier ? { reckoning: true } : {}),
           ...(reckoningTier >= 2 ? { criticalConfirmationBonus: (attack.criticalConfirmationBonus ?? 0) + 4 } : {}),
           ...(heavensManifestation ? { automaticallyConfirmsCriticals: true } : {}),
-          ...(expanded ? { critical: warriorImprovedCritical(attack.critical) } : {}) };
+          ...(expanded ? {
+            critical: warriorImprovedCritical(attack.critical),
+            criticalMinimumBeforeExpansion: parseCriticalThreatRange(attack.critical).minimum,
+          } : {}) };
       })
     : spiritAttacks;
   const precisionDamageRules = characterPrecisionDamageRules(progressionClasses, classLevelMap);
@@ -7594,6 +7597,7 @@ export default function Home() {
                 drunkenRage={drunkenRagerLevel ? {
                   points: drunkenPoints, maximum: Math.ceil(drunkenRagerLevel / 2),
                   reserve: drunkenReserve, raging: Boolean(barbarianRage), canUseSpeed: eligibleDrunkenSpeed,
+                  swingLimit: drunkenRagerLevel >= 12 ? 1 + Math.floor((drunkenRagerLevel - 12) / 4) : 0,
                 } : undefined}
                 barbarianRage={barbarianRagePool && barbarianRageId ? {
                   label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,

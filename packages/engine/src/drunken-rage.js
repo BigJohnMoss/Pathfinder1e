@@ -1,6 +1,9 @@
+import { parseCriticalThreatRange } from "./dice.js";
+
 export const drunkenRageStateId = "drunken-rage-timers";
 export const drunkenDrinkId = "drunken-rage-drank";
 export const drunkenSpeedId = "drunken-rage-speed";
+export const drunkenSwingId = "drunken-rage-swing";
 export const drunkenRageDuration = 600;
 
 export function normalizeDrunkenRage(value) {
@@ -16,6 +19,14 @@ export function tickDrunkenRage(state, elapsed) {
     points: state.points.flatMap((rounds) => rounds > elapsed ? [rounds - elapsed] : []),
     reserve: state.reserve.flatMap((rounds) => rounds > elapsed ? [rounds - elapsed] : []),
   };
+}
+
+export function drunkenSwingCritical(critical, points, baseMinimum, doubled) {
+  const { minimum, multiplier } = parseCriticalThreatRange(critical);
+  const original = baseMinimum ?? minimum;
+  const doubledMinimum = doubled ? 2 * original - 21 : minimum;
+  const threat = Math.max(2, Math.min(minimum, original - points, doubledMinimum));
+  return `${threat}–20/×${multiplier}`;
 }
 
 export function changeDrunkenRage(effects, update) {

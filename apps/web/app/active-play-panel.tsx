@@ -58,7 +58,7 @@ import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } fro
 import { deepwaterBreathId, StrongLungs, type StrongLungsControls } from "./strong-lungs";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
 import { DrunkenRage, type DrunkenRageControls } from "./drunken-rage";
-import { changeDrunkenRage, drunkenDrinkId, drunkenRageDuration, drunkenSpeedId, tickDrunkenRage } from "../../../packages/engine/src/drunken-rage.js";
+import { changeDrunkenRage, drunkenDrinkId, drunkenRageDuration, drunkenSpeedId, drunkenSwingCritical, drunkenSwingId, tickDrunkenRage } from "../../../packages/engine/src/drunken-rage.js";
 import { SpiralingCharge, type ChargeMovement, type SpiralingChargeAttack } from "./spiraling-charge";
 import { isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
@@ -130,7 +130,7 @@ type StunningFistAttempt = {
   immune: boolean;
 } & ({ effect: typeof stunningFistConditions[number]; debilitatingBlows?: DebilitatingBlows } | { neckbreaker: NeckbreakerTarget });
 type PalmAttempt = { name: string; mark: QuiveringPalmMark; immune: boolean; sequence: number };
-type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; spiralingChargeDistance?: number; fullAttackNumber?: number };
+type AttackOptions = { counterMissChance?: number; stunningAttempt?: StunningFistAttempt; palmAttempt?: PalmAttempt; flurryStrike?: FlurryStrike; defenseReaction?: boolean; felineCharge?: boolean; spiralingChargeDistance?: number; fullAttackNumber?: number; drunkenSwingProfile?: string };
 const spiralingChargePenaltyId = "deepwater-spiraling-charge-ac";
 type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   multiplier: number;
@@ -564,6 +564,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [successfulMeleeAttackIds, setSuccessfulMeleeAttackIds] = useState<string[]>([]);
   const [chargeTurnUsed, setChargeTurnUsed] = useState(false);
   const drunkenDrinkSpent = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenDrinkId));
+  const drunkenSwing = drunkenRage ? effects.find(({ id }) => id === drunkenSwingId) : undefined;
   const drunkenSpeedActive = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenSpeedId));
   const spiralingChargeSpent = effects.some(({ id }) => id === spiralingChargePenaltyId);
   const [grabReady, setGrabReady] = useState(false);
@@ -610,7 +611,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [useCatsLuckForDamage, setUseCatsLuckForDamage] = useState(false);
   const [dispelUsedThisRound, setDispelUsedThisRound] = useState(false);
   const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
-  const swiftMaintenanceSpent = swiftActionUsed || Boolean(activeManeuverFocus);
+  const swiftMaintenanceSpent = swiftActionUsed || Boolean(activeManeuverFocus || drunkenSwing);
   const [nextSwiftReason, setNextSwiftReason] = useState<"Savage Slam" | "Calming Strike" | "Defensive Aid">();
   const swiftReservedForNextRound = Boolean(nextSwiftReason);
   const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
@@ -1658,6 +1659,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction
       || ((spiralingChargeSpent || drunkenDrinkSpent) && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
     if ((spiralingCharge || drunkenRage) && !reactiveAttack) setChargeTurnUsed(true);
+    if (drunkenRage?.raging && drunkenSwing && drunkenSwing.bonus > 0 && attack.range === undefined) {
+      if (!attack.broken) {
+        const critical = drunkenSwingCritical(attack.critical, drunkenSwing.bonus,
+          attack.criticalMinimumBeforeExpansion, drunkenSwing.drunkenSwingDoubled);
+        attack = { ...attack, critical };
+        options = { ...options, drunkenSwingProfile: critical };
+      }
+      onEffectsChange((current) => current.map((effect) => effect.id === drunkenSwingId ? {
+        ...effect, bonus: 0, description: "Drunken Swing was used this turn.",
+      } : effect));
+    }
     if (ghostwalkActive) onEffectsChange((current) => current.filter(({ id }) => id !== ghostwalkEffectId));
     if (treetop?.canLunge) treetop.onAttack();
     const fistEnergy = attack.id === "unarmed-strike" && preparedElementalFist && elementalFist
@@ -1678,7 +1690,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     return resolve(rollD20Check(attackModifier));
   };
   const resolveRolledAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike,
-    defenseReaction, felineCharge, fullAttackNumber, spiralingChargeDistance }: AttackOptions, attackModifier: number,
+    defenseReaction, felineCharge, fullAttackNumber, spiralingChargeDistance, drunkenSwingProfile }: AttackOptions, attackModifier: number,
     result: ReturnType<typeof rollD20Check>, fistEnergy: FistEnergy | undefined) => {
     const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
     const vision = attackConcealment(attack, spiralingChargeDistance);
@@ -1717,6 +1729,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         flurryStrike ? palmAttempt?.name : undefined,
         fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
         attack.nonlethal ? "Nonlethal attack" : undefined,
+        drunkenSwingProfile ? `Drunken Swing (${drunkenSwingProfile})` : undefined,
         felineCharge ? "Pounce (+2 charge)" : undefined,
         spiralingChargeDistance !== undefined ? "Spiraling Charge (+2 charge)" : undefined,
         rerolledConcealment ? `Blind-Fight reroll ${firstConcealmentRoll} → ${concealment} against ${missChance}%` : undefined,
@@ -2630,6 +2643,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         canDrink={!conditionActionRestriction && !unconsciousFromNonlethal && !concealedRewind && grappleCondition !== "pinned"
           && !drunkenDrinkSpent && !chargeTurnUsed && !fullAttackTurn && !plantTrampleUsed}
         canUseSpeed={drunkenRage.canUseSpeed && !drunkenSpeedActive}
+        swingPrepared={drunkenSwing?.bonus ?? 0}
+        swingDoubled={drunkenSwing?.drunkenSwingDoubled === true}
+        canSwing={!swiftMaintenanceSpent}
+        onSwing={(cost, doubled) => {
+          onEffectsChange((current) => [...changeDrunkenRage(current, (state) => ({
+            ...state, points: state.points.slice(cost),
+          })), {
+            id: drunkenSwingId, name: "Drunken Swing", target: "self", bonus: cost, roundsRemaining: 1,
+            description: "Expand the critical threat range of the next melee attack this round.",
+            ...(doubled ? { drunkenSwingDoubled: true } : {}),
+          }]);
+          setSwiftMaintenanceSpent(true);
+        }}
         onDrink={() => {
           onEffectsChange((current) => [...changeDrunkenRage(current, (state) => ({
             ...state, points: [...state.points, drunkenRageDuration],
@@ -3254,7 +3280,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </button>}
       {effect.d20Check && effect.id !== deepwaterBreathId && !effect.id.startsWith(deepwaterReleasePrefix) && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       {effect.id === spiritAnimalChargeId && <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== spiritAnimalChargeId))}>Deliver held spell</button>}
-      {!effect.id.startsWith(guardianFelinePrefix) && !isBarbarianRageId(effect.id) && <button type="button"
+      {!effect.id.startsWith(guardianFelinePrefix) && !isBarbarianRageId(effect.id) && effect.id !== drunkenSwingId && effect.id !== drunkenDrinkId && <button type="button"
         aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}
         onClick={() => onEffectsChange(effects.filter(item => item.id !== effect.id))}>
         {effect.id.startsWith(trapSaboteurPrefix) ? "End suppression (free)" : "Remove"}
