@@ -45,7 +45,7 @@ import { calculateFavoredTerrainBonuses, inferArchetypeFavoredTerrainChoices, in
 import { inferArchetypeFavoredEnemyChoices, inferredArchetypeFavoredEnemyChoiceDetails } from "./archetype-favored-enemy.js";
 import { drunkenRageStateId, drunkenSwingId, normalizeDrunkenRage } from "./drunken-rage.js";
 import { isBarbarianRageId, normalizeBarbarianRage } from "./barbarian-rage.js";
-import { deepwaterBreathId, normalizeDeepwaterBreath } from "./deepwater-breath.js";
+import { isHeldBreathEffect, normalizeDeepwaterBreath } from "./deepwater-breath.js";
 import { inferArchetypeNatureBondRules, inferredArchetypeNatureBondDetails } from "./archetype-nature-bond.js";
 import { inferArchetypeOmissions, inferredArchetypeOmissionDetails } from "./archetype-omissions.js";
 export { animalCompanionProgression, familiarProgression, normalizeCompanionState } from "./companions.js";
@@ -1392,7 +1392,7 @@ export function normalizeCharacterDraft(
               ? { drunkenSwingDoubled: true } : {}),
             ...(isBarbarianRageId(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { barbarianRage: normalizeBarbarianRage(effect.barbarianRage ?? effect.hatefulRage) } : {}),
-            ...(effect.id === deepwaterBreathId && effect.target === "self" && effect.untilEnded === true
+            ...(isHeldBreathEffect(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { deepwaterBreath: normalizeDeepwaterBreath(effect.deepwaterBreath) } : {}),
             ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)
               && effect.summonedHitPoints >= 0 && effect.summonedHitPoints <= 9999 ? { summonedHitPoints: effect.summonedHitPoints } : {}),
