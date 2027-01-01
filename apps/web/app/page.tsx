@@ -7487,6 +7487,9 @@ export default function Home() {
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
                 favoredEnemies={hatefulEnemies.enemies}
+                deepwaterGrapple={progression.features.some(({ id }) => id === "barbarian-deepwater-rager-disorienting-grapple-ex-5") ? {
+                  constricts: progression.features.some(({ id }) => id === "barbarian-deepwater-rager-crushing-grapple-ex-14"),
+                } : undefined}
                 strongLungs={hasStrongLungs ? {
                   breath: deepwaterBreath, capacity: deepwaterCapacity, constitutionModifier: combat.abilityModifiers.constitution,
                   canSpeak: canSpeakWithStrongLungs, speechBlocked: deepwaterSpeechBlocked,
