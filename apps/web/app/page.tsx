@@ -7619,6 +7619,8 @@ export default function Home() {
                 deepwaterGrapple={progression.features.some(({ id }) => id === "barbarian-deepwater-rager-disorienting-grapple-ex-5") ? {
                   constricts: progression.features.some(({ id }) => id === "barbarian-deepwater-rager-crushing-grapple-ex-14"),
                 } : undefined}
+                seaReaver={seaReaverLevel ? { eyesOfTheStorm: seaReaverLevel >= 2, sureFooted: seaReaverLevel >= 5,
+                  landSpeed: grappled || pinned ? 0 : landSpeed.speed } : undefined}
                 breathControl={breathFeature ? {
                   label: breathFeature.label, breath: heldBreath, capacity: breathCapacity, constitutionModifier: breathCheckModifier,
                   breathingUnneeded: fullLungsActive,

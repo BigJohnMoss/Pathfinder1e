@@ -29,8 +29,8 @@ Manual-review rules remain visibly locked in the builder. They are not silently 
 
 | Coverage | Count |
 |---|---:|
-| Fully automated | 332 |
-| Partially automated | 863 |
+| Fully automated | 333 |
+| Partially automated | 862 |
 | Rules reference only | 0 |
 
 ### Structured automation
@@ -56,8 +56,8 @@ These rule-text signals are multi-label: one archetype can contribute to several
 | Companions, mounts, familiars, and eidolons | 168 |
 | Spell lists, slots, and casting | 480 |
 | Selectable progressions and dependent choices | 595 |
-| Combat statistics and proficiencies | 692 |
-| Skills | 511 |
+| Combat statistics and proficiencies | 691 |
+| Skills | 510 |
 | Feats | 401 |
 | Narrative or uncategorized effects | 2 |
 

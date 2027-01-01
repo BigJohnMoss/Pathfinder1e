@@ -56,6 +56,7 @@ import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, t
 import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { BreathTracker, type BreathControls } from "./strong-lungs";
+import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
 import { isHeldBreathEffect } from "../../../packages/engine/src/deepwater-breath.js";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
 import { DrunkenRage, type DrunkenRageControls } from "./drunken-rage";
@@ -223,7 +224,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -336,6 +337,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   ragingDrunk?: RagingDrunkControls;
   trapSenseArmorClass?: number;
   breathControl?: Omit<BreathControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
+  seaReaver?: SeaReaverControls;
   deepwaterGrapple?: { constricts: boolean };
   spiralingCharge?: ChargeMovement[];
   precisionDamageRules?: PrecisionDamageRule[];
@@ -506,6 +508,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     && ["charisma", "dexterity", "intelligence"].includes(selectedSkillAbility)
     && !["Acrobatics", "Fly", "Intimidate", "Ride"].includes(selectedSkill));
   const [perceptionMode, setPerceptionMode] = useState("general");
+  const [weatherPerceptionPenalty, setWeatherPerceptionPenalty] = useState(0);
+  const usesWeatherPerception = Boolean(seaReaver?.eyesOfTheStorm && selectedSkill === "Perception");
   const selfSkillChecks = conditionalSkillModifiers.filter(({ selfCheck }) => selfCheck?.skill === selectedSkill);
   const [craftingSkillId, setCraftingSkillId] = useState(skills.find((skill) => skill.id.toLowerCase() === "spellcraft")?.id ?? skills[0]?.id ?? "");
   const [craftingSpellSchool, setCraftingSpellSchool] = useState("");
@@ -520,7 +524,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [evilEyeTargetKey, setEvilEyeTargetKey] = useState("");
   const eyeTargets = evilEyeArmorTargets(effects);
   const eyeTarget = eyeTargets.find(({ key }) => key === evilEyeTargetKey);
-  const targetArmorClass = Math.max(1, baseTargetArmorClass + (eyeTarget?.penalty ?? 0));
+  const [waterCoverBonus, setWaterCoverBonus] = useState(0);
+  const ignoredWaterCover = seaReaver ? waterCoverBonus : 0;
+  const targetArmorClass = Math.max(1, baseTargetArmorClass + (eyeTarget?.penalty ?? 0) - ignoredWaterCover);
   const [incorporealOpponent, setIncorporealOpponent] = useState(false);
   const [materialOpponent, setMaterialOpponent] = useState(false);
   const planarTargetRestriction = planarForm && materialOpponent
@@ -552,7 +558,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const sensoryPerception = selectedSkill === "Perception" && (blinded || conditionSenses?.deafened);
   const [visualConcealment, setVisualConcealment] = useState(false);
   const [fogConcealment, setFogConcealment] = useState(false);
-  const trackConcealment = Boolean(precisionDamageRules.length || attackVision);
+  const [weatherConcealment, setWeatherConcealment] = useState(false);
+  const trackConcealment = Boolean(precisionDamageRules.length || attackVision || seaReaver?.eyesOfTheStorm);
   const attackConcealment = (attack: EquipmentAttack, distance = targetDistance) => resolveAttackConcealment(
     blinded ? "total" : trackConcealment ? targetConcealment : "none",
     {
@@ -561,7 +568,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       precisionThroughTotal: attackVision?.precisionThroughTotal,
       bypass: Boolean((attackVision?.blindsightRange && distance <= attackVision.blindsightRange)
         || (!blinded && visualConcealment && attackVision?.trueSeeingRange && distance <= attackVision.trueSeeingRange)
-        || (!blinded && fogConcealment && attackVision?.fogSight)),
+        || (!blinded && fogConcealment && attackVision?.fogSight)
+        || (!blinded && targetConcealment === "partial" && weatherConcealment && seaReaver?.eyesOfTheStorm)),
     },
   );
   const [enabledPrecisionDamageIds, setEnabledPrecisionDamageIds] = useState<string[]>([]);
@@ -2356,6 +2364,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         rolls: result.rolls, total: result.total, verdict: success ? `Success against DC ${dc}` : `Failure against DC ${dc}. The character begins to suffocate.` });
       breathControl.onCheckResult(dc, success);
     }} />}
+    {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
     {fortune && <label className="attack-damage-toggle"><input type="checkbox" checked={fortuneArmed}
       disabled={Boolean(fortune.fortuneSpent) || Boolean(concealedRewind)} onChange={(event) => setFortuneReady(event.target.checked)} />
       {fortune.fortuneSpent ? "Fortune used this round" : "Use Fortune on the next eligible roll"}</label>}
@@ -2634,9 +2643,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <option value="">No Evil Eye penalty</option>
           {eyeTargets.map(({ key, name, penalty }) => <option key={key} value={key}>{name} ({penalty} AC)</option>)}
         </select></label>
-        {eyeTarget && <output aria-label="Effective target Armor Class">AC {targetArmorClass}</output>}
       </div>}
+      {(eyeTarget || ignoredWaterCover > 0) && <output aria-label="Effective target Armor Class">AC {targetArmorClass}</output>}
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={baseTargetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
+      {seaReaver && <label>Water cover included in target AC
+        <select value={waterCoverBonus} onChange={(event) => setWaterCoverBonus(Number(event.currentTarget.value))}>
+          <option value="0">None</option>
+          <option value="4">+4 cover from partial immersion</option>
+          <option value="8">+8 improved cover from partial immersion</option>
+        </select>
+      </label>}
       {favoredEnemies.length > 0 && <label>Favored enemy target<select value={favoredEnemyBonus ? favoredEnemyId : ""} onChange={(event) => {
         setFavoredEnemyId(event.currentTarget.value);
         setFavoredEnemySkill(false);
@@ -2909,6 +2925,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <option value="total">Total concealment (50%)</option>
         </select>
       </label>}
+      {seaReaver?.eyesOfTheStorm && !blinded && targetConcealment === "partial" && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={weatherConcealment} onChange={(event) => setWeatherConcealment(event.currentTarget.checked)} />
+        Only weather conceals this target
+      </label>}
       {attackVision?.fogSight && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={fogConcealment} onChange={(event) => setFogConcealment(event.target.checked)} />
         Only fog or mist conceals the target and there is enough light to see
@@ -3169,6 +3189,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <option value="sound">Relies on hearing</option>
           <option value="opposed">Opposed check</option>
         </select></label>}
+        {usesWeatherPerception && <label>Weather penalty to Perception
+          <input type="number" min="0" max="99" step="1" value={weatherPerceptionPenalty} onChange={(event) =>
+            setWeatherPerceptionPenalty(Math.max(0, Math.min(99, Math.trunc(Number(event.currentTarget.value)) || 0)))} />
+          <small>Eyes of the Storm reduces the penalty to {Math.floor(weatherPerceptionPenalty / 2)}.</small>
+        </label>}
         {rageSkillBlocked && <p className="hint">Rage prevents this skill check.</p>}
         <button type="button" disabled={!selectedSkill || Boolean(concealedRewind || suffocationPhase) || rageSkillBlocked} onClick={() => {
           const skill = skills.find((item) => item.id === selectedSkill);
@@ -3180,6 +3205,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           }
           const opposedPenalty = sensoryPerception && perceptionMode === "opposed" ? -4 * (Number(blinded) + Number(Boolean(conditionSenses?.deafened))) : 0;
           rollCheck({ ...skill, modifier: skill.modifier + opposedPenalty
+            - (usesWeatherPerception ? Math.floor(weatherPerceptionPenalty / 2) : 0)
             + (favoredEnemySkillEligible && favoredEnemySkill ? favoredEnemyBonus : 0) }, "skill");
         }}>Roll selected skill</button>
       </div>
