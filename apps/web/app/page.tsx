@@ -213,6 +213,7 @@ import { activeGuardianFeline, guardianFelineFeatureId, guardianFelinePrefix } f
 import { ActivePlayPanel, monkKiDodgeId, monkKiSpeedId, savageLeapFlatFootedId, type IncomingEnergyResistances } from "./active-play-panel";
 import { honeBodyWardIds } from "./disciple-wholeness-controls";
 import { otherworldlyResilienceId, spiritSenseEffectId } from "./soul-shepherd-controls";
+import { changeDrunkenRage, drunkenRageStateId, drunkenSpeedId } from "../../../packages/engine/src/drunken-rage.js";
 import { treetopFreedomFeatureId, woodAffinityItemPrefix } from "./treetop-monk-controls";
 import { bonesOfStoneChaoticId, bonesOfStoneMagicId, shaitanStyleId, soulOfStoneId } from "./student-of-stone-controls";
 import { tenetOfLifeEffectId } from "./softstrike-controls";
@@ -2137,6 +2138,11 @@ export default function Home() {
     () => archetypeSenses(allSelectedArchetypes, classLevelMap),
     [allSelectedArchetypes, classLevelMap],
   );
+  const drunkenRagerLevel = progression.features.some(({ id }) => id === "barbarian-drunken-rager-drunken-rage-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
+  const drunkenRageState = drunkenRagerLevel ? activeEffects.find(({ id }) => id === drunkenRageStateId)?.drunkenRage : undefined;
+  const drunkenPoints = drunkenRageState?.points.length ?? 0;
+  const drunkenReserve = drunkenRageState?.reserve.length ?? 0;
   const armorCategory = useMemo(() => equippedArmorCategory(effectiveInventory), [effectiveInventory]);
   const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
   const shieldBonus = useMemo(() => equippedShieldBonus(effectiveInventory, undefined, shieldArmorClass), [effectiveInventory, shieldArmorClass]);
@@ -2591,6 +2597,8 @@ export default function Home() {
   const availableFlySpeeds = [flightHexSpeed, wingFlySpeed, shapeshiftFlySpeed, meldedFly].filter((speed): speed is number => speed !== undefined);
   const flySpeed = availableFlySpeeds.length ? Math.max(...availableFlySpeeds) : undefined;
   const burrowSpeed = stoneSelf ? conditionAdjustedSpeed(20 + (hasteActive ? hasteMovementBonus(20) : 0)) : undefined;
+  const eligibleDrunkenSpeed = Boolean(drunkenRagerLevel && armorCategory !== "heavy"
+    && equipmentLoad !== "heavy" && equipmentLoad !== "overloaded");
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
     const enhancement = Math.max(primalEnhancement, monkFastMovement);
@@ -2612,7 +2620,8 @@ export default function Home() {
       },
     );
     const adjusted = calculate(false);
-    const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed" && effect.id !== primalBlessingSpeedId)
+    const activeSpeedBonus = activeEffects.filter((effect) => effect.target === "landSpeed" && effect.id !== primalBlessingSpeedId
+      && (effect.id !== drunkenSpeedId || eligibleDrunkenSpeed))
       .reduce((total, effect) => total + effect.bonus, 0);
     const speed = adjusted.speed + activeSpeedBonus;
     const ironSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
@@ -2626,7 +2635,7 @@ export default function Home() {
     if (animistConditions.movementBlocked) adjustments.push({ label: "Movement prevented", bonus: -fatigueSpeed(speed), source: "Transferred condition" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -4922,7 +4931,8 @@ export default function Home() {
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
-      setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId && id !== barbarianRageExhaustionId));
+      setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
+        && id !== barbarianRageExhaustionId && !id.startsWith("drunken-rage-")));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
@@ -5243,12 +5253,15 @@ export default function Home() {
     : animistConditions.actionRestriction;
   const advanceBarbarianRage = () => {
     if (!barbarianRage || !barbarianRagePool || !barbarianRageId) return;
-    if (!barbarianRage.extraRounds && !barbarianRageRemaining) {
+    const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
+    if (!barbarianRage.extraRounds && !useDrunkenRound && !barbarianRageRemaining) {
       setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
       return;
     }
-    if (!barbarianRage.extraRounds) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
-    setActiveEffects((current) => current.map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
+    if (!barbarianRage.extraRounds && !useDrunkenRound) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+    setActiveEffects((current) => (useDrunkenRound ? changeDrunkenRage(current, (state) => ({
+      ...state, reserve: state.reserve.slice(1),
+    })) : current).map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
       ...effect,
       barbarianRage: { ...effect.barbarianRage, roundsSpent: effect.barbarianRage.roundsSpent + 1,
         extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined },
@@ -7575,14 +7588,20 @@ export default function Home() {
                 } : undefined}
                 trapSenseArmorClass={hatefulTrapSense ? combat.armorClass.normal
                   + (deniedDexterityToAc || immobilizedOrHelpless ? 0 : hatefulTrapSense) : undefined}
+                drunkenRage={drunkenRagerLevel ? {
+                  points: drunkenPoints, maximum: Math.ceil(drunkenRagerLevel / 2),
+                  reserve: drunkenReserve, raging: Boolean(barbarianRage), canUseSpeed: eligibleDrunkenSpeed,
+                } : undefined}
                 barbarianRage={barbarianRagePool && barbarianRageId ? {
                   label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,
-                  hasAmplifiedByHate: hatefulRagerLevel >= 9,
+                  hasAmplifiedByHate: hatefulRagerLevel >= 9, reserve: drunkenReserve,
                   startRestriction: barbarianRageRestriction,
                   onStart: () => {
-                    if (barbarianRage || barbarianRageRestriction || barbarianRageRemaining < 1) return;
-                    barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
-                    setActiveEffects((current) => [...current.filter(({ id }) => !isBarbarianRageId(id)), {
+                    if (barbarianRage || barbarianRageRestriction || (!drunkenReserve && barbarianRageRemaining < 1)) return;
+                    if (!drunkenReserve) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+                    setActiveEffects((current) => [
+                      ...(drunkenReserve ? changeDrunkenRage(current, (state) => ({ ...state, reserve: state.reserve.slice(1) })) : current)
+                        .filter(({ id }) => !isBarbarianRageId(id)), {
                       id: barbarianRageId, name: barbarianRageLabel, description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
                       barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [], ...(rousedAnger ? { roused: true } : {}) },
