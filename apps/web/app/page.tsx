@@ -225,6 +225,7 @@ import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } fro
 import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
+import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
 import { hideFromConstructsActionId, hideFromConstructsId } from "../../../packages/engine/src/hide-from-constructs.js";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
@@ -1086,6 +1087,16 @@ export default function Home() {
       ),
     [classLevels],
   );
+  const caveDwellerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-cave-dweller") ? classLevelMap.barbarian ?? 0 : 0;
+  const sunWalkerBonus = caveDwellerLevel >= 7 ? 1 + Math.floor((caveDwellerLevel - 7) / 3) : 0;
+  const brightLightPenalties = {
+    attack: readBrightLightPenalty(selectedOptions, "attack"),
+    save: readBrightLightPenalty(selectedOptions, "save"),
+    skill: readBrightLightPenalty(selectedOptions, "skill"),
+  };
+  const remainingLightPenalty = (magnitude: number) => sunWalkerBonus ? -Math.max(0, magnitude - sunWalkerBonus) : 0;
+  const brightLightSavingThrowPenalty = remainingLightPenalty(brightLightPenalties.save);
+  const brightLightSkillPenalty = remainingLightPenalty(brightLightPenalties.skill);
   const guardianFelineLevel = progressionClasses.some(({ id, features }) => id === "monk"
     && features.some(({ id }) => id === guardianFelineFeatureId)) ? classLevelMap.monk ?? 0 : 0;
   const guardianFelineForm = activeGuardianFeline(activeEffects, guardianFelineLevel);
@@ -1307,12 +1318,14 @@ export default function Home() {
   const hasOrcFerocity = effectiveRacialTraits.some(({ id }) => id === "orc-ferocity");
   const hasLightSensitivity = effectiveRacialTraits.some(({ id }) => id === "orc-light-sensitivity" || id === "kobold-light-sensitivity");
   const lightSensitivityDazzled = hasLightSensitivity && selectedOptions["ancestry-bright-light"] === "yes";
-  const dazzledAttackPenalty = Math.min(shadowboundAttackPenalty, lightSensitivityDazzled ? -1 : 0);
+  const lightSensitivityPenalty = Math.min(0, sunWalkerBonus - Number(lightSensitivityDazzled));
+  const brightLightAttackPenalty = Math.min(0, Math.min(shadowboundAttackPenalty, -Number(lightSensitivityDazzled)) + sunWalkerBonus)
+    + remainingLightPenalty(brightLightPenalties.attack);
   const dayrunnerAttackPenalty = effectiveAlternateRacialTraits.some(({ id }) => id === "orc-dayrunner") ? -2 : 0;
   const feralOrc = effectiveAlternateRacialTraits.some(({ id }) => id === "orc-feral");
-  const lightSensitivityCheck = lightSensitivityDazzled ? [{
+  const lightSensitivityCheck = lightSensitivityPenalty < 0 ? [{
     label: "Light Sensitivity (Perception)", condition: "Sight-based Perception in bright sunlight or Daylight",
-    bonus: -1, source: ancestry.name,
+    bonus: lightSensitivityPenalty, source: ancestry.name,
     selfCheck: { id: "ancestry-light-sensitivity", skill: "Perception", label: "Sight-based Perception (Light Sensitivity)" },
   }] : [];
   const racialBaseSpeed = effectiveAlternateRacialTraits.find((trait) => trait.baseSpeed !== undefined)?.baseSpeed ?? ancestry.speed;
@@ -2409,21 +2422,21 @@ export default function Home() {
           selectedFeatBonuses.saves.fortitude +
           selectedArchetypeSavingThrowBonuses.fortitude +
           Math.max(equipmentBonuses.saves.fortitude, invocationBonuses.resistance) + iounCompetence +
-          activeBonus("fortitude") + tenetPenalty + heavensSaveBonus + animistConditions.checkPenalty,
+          activeBonus("fortitude") + tenetPenalty + heavensSaveBonus + animistConditions.checkPenalty + brightLightSavingThrowPenalty,
         reflex:
           baseCombat.saves.reflex +
           selectedTraitBonuses.saves.reflex +
           selectedFeatBonuses.saves.reflex +
           selectedArchetypeSavingThrowBonuses.reflex +
           Math.max(equipmentBonuses.saves.reflex, invocationBonuses.resistance) + iounCompetence +
-          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight + animistConditions.checkPenalty,
+          activeBonus("reflex") + tenetPenalty + hasteDodgeBonus + heavensSaveBonus + foresightInsight + animistConditions.checkPenalty + brightLightSavingThrowPenalty,
         will:
           baseCombat.saves.will +
           selectedTraitBonuses.saves.will +
           selectedFeatBonuses.saves.will +
           selectedArchetypeSavingThrowBonuses.will +
           Math.max(equipmentBonuses.saves.will, invocationBonuses.resistance) + iounCompetence +
-          activeBonus("will") + rageWillBonus + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty,
+          activeBonus("will") + rageWillBonus + tenetPenalty + (willAbility && willAbility !== "wisdom" ? heavensSaveBonus : 0) + animistConditions.checkPenalty + brightLightSavingThrowPenalty,
       },
       armorClass: {
         normal:
@@ -2454,7 +2467,7 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty
-        + animistConditions.checkPenalty - Number(lightSensitivityDazzled),
+        + animistConditions.checkPenalty + brightLightAttackPenalty,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus
         + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
         - (animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
@@ -2485,7 +2498,8 @@ export default function Home() {
     monkArmorBonus,
     kiDodgeBonus,
     hasteDodgeBonus,
-    lightSensitivityDazzled,
+    brightLightAttackPenalty,
+    brightLightSavingThrowPenalty,
     grappleAttackPenalty,
     deniedDexterityToAc,
     penalizedWhilePinned,
@@ -3230,7 +3244,7 @@ export default function Home() {
       isClassSkill: result.isClassSkill || scrollsSkill,
       usableUntrained: scrollsSkill,
       total:
-        result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
+        result.total + scrollsSacredBonus + scrollsClassBonus + focusIncrease + tenetPenalty + animistConditions.checkPenalty + brightLightSkillPenalty + (skill.name === "Climb" && feline?.climb ? 8 : 0) +
         (animistConditions.blinded && (ability === "strength" || ability === "dexterity") ? -4 : 0) +
         (ability === "strength" || ability === "dexterity" ? armorLimits.armorCheckPenalty : 0) +
         racialBonus + Math.max(iounCompetence, skill.name === "Acrobatics" ? invocationBonuses.competence : 0)
@@ -6010,9 +6024,9 @@ export default function Home() {
   } : undefined;
   const rangedTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.dexterity + combatSizeModifier(combatSize)
     + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty
-    + animistConditions.checkPenalty + dazzledAttackPenalty + dayrunnerAttackPenalty;
+    + animistConditions.checkPenalty + brightLightAttackPenalty + dayrunnerAttackPenalty;
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + dazzledAttackPenalty;
+    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + brightLightAttackPenalty;
   const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
@@ -6165,7 +6179,7 @@ export default function Home() {
     };
   }) : []), ...plantAttacks];
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
-    || dazzledAttackPenalty || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
+    || brightLightAttackPenalty || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
@@ -6176,7 +6190,7 @@ export default function Home() {
         const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
         const rangedModifier = attack.range === undefined ? 0 : dayrunnerAttackPenalty + focusedRangedBonus;
         const feralBonus = attack.range === undefined ? feralMeleeBonus : 0;
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + dazzledAttackPenalty + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + brightLightAttackPenalty + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus,
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
@@ -7661,7 +7675,16 @@ export default function Home() {
                   onChange={(event) => setSelectedOptions((options) => ({ ...options, "ancestry-bright-light": event.target.checked ? "yes" : "" }))} />
                 In bright sunlight or a Daylight spell
               </label>}
-              {lightSensitivityDazzled && <p className="hint" role="status">Dazzled by Light Sensitivity.</p>}
+              {lightSensitivityDazzled && <p className="hint" role="status">Dazzled by Light Sensitivity.
+                {sunWalkerBonus > 0 && " Sun Walker offsets its roll penalties."}
+              </p>}
+              {sunWalkerBonus > 0 && <SunWalker bonus={sunWalkerBonus}
+                armorClass={combat.armorClass} dodgeAllowed={!deniedDexterityToAc && !immobilizedOrHelpless}
+                penalties={brightLightPenalties}
+                onPenaltyChange={(kind, penalty) => setSelectedOptions((options) => ({
+                  ...options, [sunWalkerOptionIds[kind]]: penalty > 0 ? String(penalty) : "",
+                }))}
+              />}
               {mutagenDurationMinutes > 0 && <MutagenDuration durationMinutes={mutagenDurationMinutes}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
@@ -8837,7 +8860,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 size={ancestry.size}
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
-                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty}
+                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty + brightLightAttackPenalty}
                 grappled={grappled}
                 weaponBonuses={equipmentWeaponBonuses}
                 finesse={finesse}
@@ -9143,7 +9166,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 sizeModifier={combatSizeModifier(ancestry.size)}
                 equipmentAttackPenalty={equipmentAttackPenalty}
-                staticAttackBonus={iounCompetence + furyBonus}
+                staticAttackBonus={iounCompetence + furyBonus + brightLightAttackPenalty}
                 classLevels={classLevelMap}
                 casterLevels={casterLevelsForActions}
                 selectedOptionIds={effectiveSelectedOptionIds}
