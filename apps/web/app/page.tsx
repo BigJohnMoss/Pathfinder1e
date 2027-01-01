@@ -2193,9 +2193,9 @@ export default function Home() {
           sourceFeatureId !== "monk-disciple-of-wholeness-hone-body-su-5"
           && sourceFeatureId !== "monk-disciple-of-wholeness-greater-hone-body-su-11"
           && sourceFeatureId !== "monk-student-of-stone-bones-of-stone-su-7"
-          && sourceFeatureId !== fearlessKillerFeature
           && !selectedArchetypeArmorBenefits.handledFeatureIds.includes(sourceFeatureId)
-        )),
+        )).map((defense) => defense.sourceFeatureId === fearlessKillerFeature && fearlessKiller
+          ? { ...defense, condition: undefined } : defense),
       ...selectedArchetypeArmorBenefits.defenses,
       ...activeEffects.filter((effect) => effect.id === selfMistShroudId).map(
         (effect): ReturnType<typeof archetypeDefenses>[number] => ({
@@ -2210,7 +2210,7 @@ export default function Home() {
         }),
       ),
     ],
-    [activeEffects, allSelectedArchetypes, classLevelMap, selectedClassOptionIds, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds, fearlessKillerFeature],
+    [activeEffects, allSelectedArchetypes, classLevelMap, selectedClassOptionIds, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds, fearlessKiller, fearlessKillerFeature],
   );
   const uncannyDodge = progression.features.some(({ name }) => /^Uncanny Dodge(?: \(Ex\))?$/.test(name))
     || selectedArchetypeDefenses.some(({ kind, condition }) => kind === "uncannyDodge" && !condition);
@@ -7566,7 +7566,6 @@ export default function Home() {
                 defenses={[
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
                   ...iounBonuses.itemDefenses,
-                  ...(fearlessKiller ? [{ kind: "immunity" as const, value: 0, qualifier: "fear effects", source: "Fearless Killer" }] : []),
                   ...(flowerForm?.resistedElements ?? []).map((qualifier) => ({ kind: "energyResistance" as const, qualifier, value: 20, source: "Flower’s Form" })),
                   ...(plantPreset?.vulnerability ? [{ kind: "vulnerability" as const, qualifier: plantPreset.vulnerability, value: 50, source: "Flower’s Form" }] : []),
                   ...(flowerForm?.damageReduction ? [{ kind: "damageReduction" as const, qualifier: flowerForm.damageReduction.bypass.join(" or "),
