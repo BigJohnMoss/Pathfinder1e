@@ -517,7 +517,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     ["Bluff", "Perception", "Sense Motive", "Survival"].includes(selectedSkill) || selectedSkill.startsWith("Knowledge (")
   );
   const selectedSkillAbility = skills.find(({ id }) => id === selectedSkill)?.ability;
-  const rageSkillBlocked = Boolean(barbarianRage?.rage && !barbarianRage.deadCalm && selectedSkillAbility
+  const rageSkillBlocked = Boolean(barbarianRage?.rage && !barbarianRage.deadCalm && !barbarianRage.controlled && selectedSkillAbility
     && ["charisma", "dexterity", "intelligence"].includes(selectedSkillAbility)
     && !["Acrobatics", "Fly", "Intimidate", "Ride"].includes(selectedSkill)
     && !(barbarianRage?.allowsStealth && selectedSkill === "Stealth"));
