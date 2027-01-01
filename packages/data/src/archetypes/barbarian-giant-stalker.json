@@ -57,8 +57,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Giant%20Stalker"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Harangue Giant tracks Giant speech during Rage and offers a conditional Intimidate roll for characters who know the language. Smell Giants grants a restricted scent at 2nd level. Giant Baiter tracks target saves, timed compulsion, a per-target dodge bonus, and 24-hour immunity. Giant Stalker Defense restores AC against giants during Rage, and Topple Giant raises the legal trip size for giants. Underfoot still uses rules text."
+    "Harangue Giant tracks Giant speech during Rage and offers a conditional Intimidate roll for characters who know the language. Smell Giants grants a restricted scent at 2nd level. Giant Baiter tracks target saves, timed compulsion, a per-target dodge bonus, and 24-hour immunity. Giant Stalker Defense restores AC against giants during Rage, and Topple Giant raises the legal trip size for giants. Underfoot resolves a move-action combat maneuver and applies the giant's flat-footed AC for the remainder of the turn."
   ]
 }

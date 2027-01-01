@@ -1,5 +1,6 @@
 import { roundsPerMinute } from "./resist-energy.js";
 import { endGiantBaiterTargets } from "./giant-baiter.js";
+import { giantUnderfootId } from "./giant-underfoot.js";
 
 export const controlledRageId = "barbarian-urban-controlled-rage";
 export const controlledRageAbilities = ["strength", "dexterity", "constitution"];
@@ -71,7 +72,8 @@ export function normalizeBarbarianRage(value) {
 export function endBarbarianRage(effects, rageId, tireless, internalFortitude = false, instantDispassion = false) {
   const rage = effects.find(({ id }) => id === rageId)?.barbarianRage;
   if (!rage) return effects;
-  const remaining = endGiantBaiterTargets(effects.filter(({ id }) => id !== rageId));
+  const remaining = endGiantBaiterTargets(effects.filter(({ id }) => id !== rageId))
+    .map((effect) => effect.id === giantUnderfootId ? { ...effect, giantUnderfoot: undefined } : effect);
   const { roused, roundsSpent, bruteDrinks } = rage;
   if (bruteDrinks && !internalFortitude) {
     const existing = remaining.findIndex(({ id }) => id === ragingDrunkNauseaId);

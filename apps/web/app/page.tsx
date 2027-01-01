@@ -1524,6 +1524,7 @@ export default function Home() {
   const rageArmorPenalty = barbarianRage && !deadCalmActive && !controlledActive ? 2 : 0;
   const giantDefenseBonus = harangueGiant && effectiveSelectedOptionIds.includes("giant-stalker-defense") ? rageArmorPenalty : 0;
   const toppleGiant = Boolean(harangueGiant && barbarianRage && effectiveSelectedOptionIds.includes("topple-giant"));
+  const knowsGiantUnderfoot = harangueGiant && effectiveSelectedOptionIds.includes("giant-stalker-underfoot");
   const arcaneSpellFailureChance = (entry: CharacterClass, classLevel: number) =>
     spellcastingTradition(entry) === "arcane" ? Math.max(ironBodyActive ? 35 : 0,
       equippedArcaneSpellFailureChance(effectiveInventory, entry.arcaneSpellFailure ?? entry.spellcasting?.arcaneSpellFailure, classLevel),
@@ -7758,6 +7759,9 @@ export default function Home() {
                   level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
+                } : undefined}
+                giantUnderfoot={knowsGiantUnderfoot ? {
+                  raging: Boolean(barbarianRage), size: combatManeuverSize(combatSize).effectiveSize,
                 } : undefined}
                 constructHiding={hasHideFromConstructs && barbarianRagePool ? {
                   dc: 10 + Math.floor(numerianLiberatorLevel / 2) + combat.abilityModifiers.constitution,
