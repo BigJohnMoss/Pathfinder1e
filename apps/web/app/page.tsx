@@ -367,6 +367,10 @@ const labels = {
   wisdom: "Wisdom",
   charisma: "Charisma",
 };
+const harangueGiantFeatureId = "barbarian-giant-stalker-harangue-giant-ex-1";
+const giantLanguageOptionId = "barbarian-giant-stalker-knows-giant";
+const harangueGiantCheckId = "barbarian-giant-stalker:" + harangueGiantFeatureId + ":Intimidate";
+
 const defaultAbilities = {
   strength: 10,
   dexterity: 10,
@@ -1496,6 +1500,8 @@ export default function Home() {
   const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : dreadnought ? dreadnoughtRageId
     : controlledRager ? controlledRageId : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
+  const harangueGiant = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === harangueGiantFeatureId));
+  const knowsGiant = harangueGiant && selectedOptions[giantLanguageOptionId] === "yes";
   const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
   const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : controlledRager ? "Controlled Rage"
       : focusedRageLevel ? "Focused Rage" : "Barbarian Rage";
@@ -7708,6 +7714,14 @@ export default function Home() {
                   ...options, [sunWalkerOptionIds[kind]]: penalty > 0 ? String(penalty) : "",
                 }))}
               />}
+              {harangueGiant && <fieldset>
+                <legend>Harangue Giant</legend>
+                <label><input type="checkbox" checked={knowsGiant} onChange={(event) => {
+                  const value = event.currentTarget.checked ? "yes" : "";
+                  setSelectedOptions((options) => ({ ...options, [giantLanguageOptionId]: value }));
+                }} /> You know Giant outside Rage</label>
+                {barbarianRage && !suffocation && <p role="status">You can speak Giant during this Rage.</p>}
+              </fieldset>}
               {hasCrowdControl && <CrowdControl adjacent={crowdControlAttackBonus > 0}
                 landSpeed={grappled || pinned || unconsciousForRage ? 0 : landSpeed.speed}
                 onAdjacentChange={(adjacent) => setSelectedOptions((options) => ({
@@ -8198,7 +8212,11 @@ export default function Home() {
                   speedRestricted: landSpeed.slowedByEquipment || landSpeed.speed <= 0,
                 }}
                 effects={activeEffects}
-                conditionalSkillModifiers={[...ancestryConditionalSkills, ...lightSensitivityCheck, ...shamanConditionalSkills, ...selectedArchetypeSkillBonuses.conditionalModifiers]}
+                conditionalSkillModifiers={[
+                  ...ancestryConditionalSkills, ...lightSensitivityCheck, ...shamanConditionalSkills,
+                  ...selectedArchetypeSkillBonuses.conditionalModifiers.filter(({ selfCheck }) => selfCheck?.id !== harangueGiantCheckId
+                    || (knowsGiant && Boolean(barbarianRage) && !suffocation)),
+                ]}
                 regenerationSuppression={regenerationSuppression}
                 onRegenerationSuppressionChange={setRegenerationSuppression}
                 recurringHealing={selectedArchetypeDefenses.filter((defense) => defense.kind === "fastHealing" || defense.kind === "regeneration").map((defense, index) => ({
