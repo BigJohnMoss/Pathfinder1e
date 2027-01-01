@@ -226,6 +226,7 @@ import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFati
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
+import { CrowdControl, crowdControlOptionId } from "./crowd-control";
 import { hideFromConstructsActionId, hideFromConstructsId } from "../../../packages/engine/src/hide-from-constructs.js";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
@@ -1486,6 +1487,9 @@ export default function Home() {
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
   const focusedRageLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-primal-hunter-focused-rage-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
+  const hasCrowdControl = Boolean(classLevelMap.barbarian)
+    && barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-crowd-control-ex-1");
+  const crowdControlAttackBonus = Number(hasCrowdControl && selectedOptions[crowdControlOptionId] === "yes");
   const controlledRager = barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-controlled-rage-ex-1")
     && Boolean(classLevelMap.barbarian);
   const dreadnought = barbarianFeatures?.some(({ id }) => id === "barbarian-dreadnought-dead-calm-ex-1") && Boolean(classLevelMap.barbarian);
@@ -2292,6 +2296,7 @@ export default function Home() {
   const penalizedWhilePinned = pinned && stranglerLevel < 9;
   const savageLeapFlatFooted = !uncannyDodge && !foresightActive && activeEffects.some(({ id }) => id === savageLeapFlatFootedId);
   const deniedDexterityToAc = animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted || (pinning && !gracefulGrapplerImprovement && stranglerLevel < 2);
+  const crowdControlDodge = deniedDexterityToAc || immobilizedOrHelpless ? 0 : crowdControlAttackBonus;
   const foresightInsight = foresightActive && !deniedDexterityToAc ? 2 : 0;
   const armorInsightBonus = Math.max(iounBonuses.armorClassInsight, glimpseArmor ? 2 : 0, foresightInsight);
   const furyBonus = selfFuryBonus(activeEffects);
@@ -2456,7 +2461,8 @@ export default function Home() {
           equipmentBonuses.armorClass.normal +
           selectedFeatBonuses.armorClass.normal +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
-          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty
+          + crowdControlDodge,
         touch:
           baseCombat.armorClass.touch +
           selectedArchetypeCombatBonuses.armorClass.touch +
@@ -2464,7 +2470,8 @@ export default function Home() {
           equipmentBonuses.armorClass.touch +
           selectedFeatBonuses.armorClass.touch +
           kensaiCannyDefense + monkArmorBonus + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus +
-          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty,
+          activeBonus("armorClass") - dexterityReduction - lostDexterityToAc - lostDodgeFromFeats - pinnedArmorPenalty + animistConditions.armorPenalty - rageArmorPenalty
+          + crowdControlDodge,
         flatFooted:
           baseCombat.armorClass.flatFooted + formNaturalArmor +
           selectedArchetypeCombatBonuses.armorClass.flatFooted +
@@ -2477,9 +2484,9 @@ export default function Home() {
       combatManeuverBonus:
         baseCombat.combatManeuverBonus +
         selectedArchetypeCombatBonuses.combatManeuverBonus + agileManeuverAdjustment + monkManeuverTraining + grappleAttackPenalty + tenetPenalty
-        + animistConditions.checkPenalty + brightLightAttackPenalty,
+        + animistConditions.checkPenalty + brightLightAttackPenalty + crowdControlAttackBonus,
       combatManeuverDefense: maneuverDefense + kensaiCannyDefense + brawlerArmorBonus + kiDodgeBonus + hasteDodgeBonus
-        + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats
+        + selectedFeatBonuses.combatManeuverDefense.normal - lostDodgeFromFeats + crowdControlDodge
         - (animistConditions.deniesDexterity || penalizedWhilePinned || savageLeapFlatFooted ? Math.max(0, baseCombat.abilityModifiers.dexterity) : 0),
       flatFootedManeuverDefense: maneuverDefense - Math.max(0, baseCombat.abilityModifiers.dexterity)
         + selectedFeatBonuses.combatManeuverDefense.flatFooted,
@@ -2510,6 +2517,8 @@ export default function Home() {
     hasteDodgeBonus,
     brightLightAttackPenalty,
     brightLightSavingThrowPenalty,
+    crowdControlAttackBonus,
+    crowdControlDodge,
     grappleAttackPenalty,
     deniedDexterityToAc,
     penalizedWhilePinned,
@@ -6034,9 +6043,10 @@ export default function Home() {
   } : undefined;
   const rangedTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.dexterity + combatSizeModifier(combatSize)
     + selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty
-    + animistConditions.checkPenalty + brightLightAttackPenalty + dayrunnerAttackPenalty;
+    + animistConditions.checkPenalty + brightLightAttackPenalty + dayrunnerAttackPenalty + crowdControlAttackBonus;
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
-    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty + brightLightAttackPenalty;
+    + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty
+    + brightLightAttackPenalty + crowdControlAttackBonus;
   const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
@@ -6189,7 +6199,7 @@ export default function Home() {
     };
   }) : []), ...plantAttacks];
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
-    || brightLightAttackPenalty || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
+    || brightLightAttackPenalty || crowdControlAttackBonus || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
           ? attack.id.slice(ancestralWeaponAttackPrefix.length) : attack.id;
@@ -6200,7 +6210,8 @@ export default function Home() {
         const insightAttackBonus = Math.max(existingInsight, invocationBonuses.revelation);
         const rangedModifier = attack.range === undefined ? 0 : dayrunnerAttackPenalty + focusedRangedBonus;
         const feralBonus = attack.range === undefined ? feralMeleeBonus : 0;
-        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + brightLightAttackPenalty + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
+        return { ...attack, attack: attack.attack + animistConditions.checkPenalty + brightLightAttackPenalty + crowdControlAttackBonus
+          + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
           damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus,
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
@@ -7697,6 +7708,12 @@ export default function Home() {
                   ...options, [sunWalkerOptionIds[kind]]: penalty > 0 ? String(penalty) : "",
                 }))}
               />}
+              {hasCrowdControl && <CrowdControl adjacent={crowdControlAttackBonus > 0}
+                landSpeed={grappled || pinned || unconsciousForRage ? 0 : landSpeed.speed}
+                onAdjacentChange={(adjacent) => setSelectedOptions((options) => ({
+                  ...options, [crowdControlOptionId]: adjacent ? "yes" : "",
+                }))}
+              />}
               {mutagenDurationMinutes > 0 && <MutagenDuration durationMinutes={mutagenDurationMinutes}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               <ActivePlayPanel
@@ -8874,7 +8891,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 size={ancestry.size}
                 wornArmorWeightMultiplier={wornArmorWeightMultiplier}
-                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty + brightLightAttackPenalty}
+                equipmentAttackPenalty={equipmentAttackPenalty + grappleAttackPenalty + tenetPenalty + brightLightAttackPenalty + crowdControlAttackBonus}
                 grappled={grappled}
                 weaponBonuses={equipmentWeaponBonuses}
                 finesse={finesse}
@@ -9180,7 +9197,7 @@ export default function Home() {
                 baseAttackBonus={progression.baseAttackBonus}
                 sizeModifier={combatSizeModifier(ancestry.size)}
                 equipmentAttackPenalty={equipmentAttackPenalty}
-                staticAttackBonus={iounCompetence + furyBonus + brightLightAttackPenalty}
+                staticAttackBonus={iounCompetence + furyBonus + brightLightAttackPenalty + crowdControlAttackBonus}
                 classLevels={classLevelMap}
                 casterLevels={casterLevelsForActions}
                 selectedOptionIds={effectiveSelectedOptionIds}

@@ -51,13 +51,24 @@
   ],
   "classSkillAdditions": ["Diplomacy", "Knowledge (local)", "Knowledge (nobility)", "Linguistics", "Profession"],
   "classSkillRemovals": ["Handle Animal", "Knowledge (nature)", "Survival"],
+  "skillBonusAdjustments": [
+    {
+      "sourceFeatureId": "barbarian-urban-barbarian-crowd-control-ex-1",
+      "skill": "Intimidate",
+      "minimumLevel": 2,
+      "base": 0,
+      "levelDivisor": 2,
+      "condition": "to influence crowds",
+      "checkLabel": "Crowd Control"
+    }
+  ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Urban%20Barbarian"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Controlled Rage allocates its morale bonuses when activated and uses the regular Rage pool. Class skills and armor proficiency are applied. Crowd Control remains descriptive."
+    "Controlled Rage allocates its morale bonuses when activated and uses the regular Rage pool. Class skills and armor proficiency are applied. Crowd Control applies the attack and dodge bonuses when adjacent to at least two enemies, checks movement through crowds, and provides a level-based Intimidate roll for influencing crowds."
   ]
 }
