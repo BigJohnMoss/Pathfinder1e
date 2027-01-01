@@ -66,6 +66,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Strong Lungs tracks the extended breath reserve, Constitution checks after it runs out, and Constitution on Intimidate while able to speak. Retains the standard Rage pool. Spiraling Charge, Disorienting Grapple, Crushing Grapple, and Full Lungs retain their tabletop instructions."
+    "Strong Lungs tracks breath and adds Constitution to Intimidate while the Rager can speak. Disorienting Grapple applies sickened and checks Acrobatics on release. Crushing Grapple rolls unarmed constrict damage on successful grapples. Spiraling Charge and Full Lungs use tabletop resolution."
   ]
 }

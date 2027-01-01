@@ -56,6 +56,7 @@ import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, t
 import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, HatefulRagerRage, type HatefulRageControls } from "./hateful-rager-rage";
 import { deepwaterBreathId, StrongLungs, type StrongLungsControls } from "./strong-lungs";
+import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
 import { hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
@@ -216,7 +217,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, trapSenseArmorClass, strongLungs, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], hatefulRage, trapSenseArmorClass, strongLungs, deepwaterGrapple, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -327,6 +328,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   hatefulRage?: HatefulRageControls;
   trapSenseArmorClass?: number;
   strongLungs?: Omit<StrongLungsControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
+  deepwaterGrapple?: { constricts: boolean };
   precisionDamageRules?: PrecisionDamageRule[];
   attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
@@ -566,6 +568,21 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [felineRakeUsed, setFelineRakeUsed] = useState(false);
   const [naturalRiderHits, setNaturalRiderHits] = useState<string[]>([]);
   const plantGrabActive = Boolean(plantFormCombat?.constrict);
+  const deepwaterHold = deepwaterGrapple ? effects.find(({ id }) => id === deepwaterHoldId) : undefined;
+  const deepwaterGrappleEnded = (grappleCondition === "none" && !grabHold) || grappleCondition === "pinned";
+  const deepwaterGrappleDefense = maneuvers?.defense;
+  useEffect(() => {
+    if (!deepwaterHold || !deepwaterGrappleEnded || deepwaterGrappleDefense === undefined) return;
+    const releaseId = deepwaterReleasePrefix + (globalThis.crypto?.randomUUID?.() ?? Date.now());
+    onEffectsChange((current) => current.some(({ id }) => id === deepwaterHoldId)
+      ? [...current.filter(({ id }) => id !== deepwaterHoldId), {
+        id: releaseId, name: "Disorienting Grapple release", target: "enemy", bonus: 0,
+        roundsRemaining: 1, untilEnded: true, description: "The released opponent must check Acrobatics or fall prone.",
+        d20Check: { label: "Disorienting Grapple Acrobatics", modifier: 0,
+          targetDc: Math.max(1, Math.min(999, deepwaterGrappleDefense)) },
+      }]
+      : current);
+  }, [deepwaterGrappleDefense, deepwaterGrappleEnded, deepwaterHold, onEffectsChange]);
   const previousPlantGrab = useRef(plantGrabActive);
   useEffect(() => {
     if (previousPlantGrab.current && !plantGrabActive) {
@@ -1107,7 +1124,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       verdict: `Shaken for 1 hour. Lost ${lostKi} ki.` });
   };
   const recordGrappleDamage = (attack: EquipmentAttack, label: string, nonlethal = false, doubleDamage = false, damageReduction = 0) => {
-    const result = rollDiceExpression(attack.damage, attack.damageBonus);
+    const result = /^\d+$/.test(attack.damage)
+      ? { modifier: attack.damageBonus, rolls: [], total: Number(attack.damage) + attack.damageBonus }
+      : rollDiceExpression(attack.damage, attack.damageBonus);
     const modifier = result.modifier;
     const insight = attack.reckoning ? result.rolls.length : 0;
     const total = result.total + insight;
@@ -1121,6 +1140,19 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         nonlethal || attack.nonlethal || total < 1 ? "Nonlethal damage" : ""].filter(Boolean).join(" · ") || undefined,
     });
     return damage;
+  };
+  const markDisorientingGrapple = () => onEffectsChange((current) => current.some(({ id }) => id === deepwaterHoldId)
+    ? current : [...current, {
+      id: deepwaterHoldId, name: "Disorienting Grapple", target: "enemy", bonus: -2,
+      roundsRemaining: 1, untilEnded: true, description: "The grappled opponent is sickened.",
+    }]);
+  const applyDeepwaterGrapple = () => {
+    if (!deepwaterGrapple) return;
+    markDisorientingGrapple();
+    if (deepwaterGrapple.constricts) {
+      const unarmed = activeAttacks.find(({ id }) => id === "unarmed-strike");
+      if (unarmed) recordGrappleDamage({ ...unarmed, nonlethal: false }, "Crushing Grapple constrict damage");
+    }
   };
   const addTrackedCondition = (name: string, description: string, rounds: number, {
     target = "enemy", id = `${name.toLowerCase().replaceAll(" ", "-")}-${Date.now()}-${rollSequence.current}`, heldOpponent, startsAfterRounds,
@@ -1249,6 +1281,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     recordRoll({ label: "Joint Lock ended", formula: "Grapple ended", rolls: [], total: jointLockFatigueRounds, verdict: description });
   };
   const releaseGrapple = (targetDead = false) => {
+    if (targetDead && deepwaterGrapple) onEffectsChange((current) => current.filter(({ id }) => id !== deepwaterHoldId));
     endJointLock(targetDead);
     unlinkWhirlingHold(targetDead);
     setCounterThrowStatus((current) => current === "follow-up" ? "spent" : current);
@@ -1493,6 +1526,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     if (!success && endsHoldOnFailure) releaseGrapple();
     if (success && grappleAction) {
+      if (grappleAction !== "escape" || takeControl) applyDeepwaterGrapple();
       if (usingSavageSlam) {
         const unarmedStrike = activeAttacks.find(({ id }) => id === "unarmed-strike");
         const damage = savageSlamSolidLanding && unarmedStrike ? recordGrappleDamage(unarmedStrike, "Savage Slam damage", false, false, slamDamageReduction) : 0;
@@ -1797,6 +1831,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       verdict: success ? (grab ? "The opponent is grappled." : "The opponent falls prone.")
         : grab ? "Grab fails." : "Trip fails. You remain standing.",
     });
+    if (success && grab) applyDeepwaterGrapple();
     if (success && grab && form.title === "Plant") recordPlantConstrict();
     if (success && grab && form.title === "Symbiosis" && symbiosisConstrict)
       recordGrappleDamage(symbiosisConstrict, "Symbiosis constrict damage");
@@ -2473,6 +2508,32 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         <option value="pinned" disabled={treetopFreedomActive && grappleCondition !== "pinned"}>Pinned</option>
       </select></label>
       {inGrapple && <p className="hint">Grappling restricts movement{grappleDexterityPenalty ? ` and reduces Dexterity by ${grappleDexterityPenalty}` : ""}.</p>}
+      {deepwaterGrapple && !deepwaterGrappleEnded && (deepwaterHold ? <>
+        <label className="attack-damage-toggle">
+          <input type="checkbox" checked={deepwaterHold.bonus === 0} onChange={(event) => {
+            const immune = event.currentTarget.checked;
+            onEffectsChange((current) => current.map((effect) => effect.id === deepwaterHoldId ? {
+              ...effect, bonus: immune ? 0 : -2,
+              description: immune ? "The opponent is immune to sickened." : "The grappled opponent is sickened.",
+            } : effect));
+          }} /> Held opponent is immune to sickened
+        </label>
+        <button type="button" onClick={() => releaseGrapple()}>Release Disorienting Grapple</button>
+      </> : <button type="button" onClick={markDisorientingGrapple}>Mark opponent held by Disorienting Grapple</button>)}
+      {deepwaterGrapple && effects.flatMap((effect) => effect.id.startsWith(deepwaterReleasePrefix) && effect.d20Check ? [
+        <DisorientingGrappleCheck key={effect.id} dc={effect.d20Check.targetDc} onResolve={(modifier) => {
+          const dc = effect.d20Check?.targetDc ?? 1;
+          const result = rollD20Check(modifier);
+          const success = result.total >= dc;
+          recordRoll({ label: "Disorienting Grapple Acrobatics", formula: `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)} · DC ${dc}`,
+            total: result.total, rolls: result.rolls,
+            verdict: success ? `Success against DC ${dc}` : `Failure against DC ${dc}. The opponent falls prone.` });
+          onEffectsChange((current) => current.flatMap((item) => item.id !== effect.id ? [item] : success ? [] : [{
+            ...item, name: "Disorienting Grapple prone", description: "The released opponent is prone until they stand.",
+            d20Check: undefined,
+          }]));
+        }} />,
+      ] : [])}
       {grabHold && <>
         <p className="hint">{grabHold === "one-limb" ? "Holding an opponent with one limb." : "Holding an opponent with Grab."}</p>
         <button type="button" className="secondary-button" onClick={() => releaseGrapple()}>Release Grab hold</button>
@@ -2887,12 +2948,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       escapeArtistModifier={escapeArtist ? escapeArtist.modifier + escapeArtistBonus : undefined}
       onOpponentEscape={({ modifier, defense, escapeArtist, automatic }) => {
         setHazardEscapePending(false);
-        const roll = automatic ? undefined : rollD20Check(modifier);
+        const adjustedModifier = modifier + (deepwaterHold?.bonus ?? 0);
+        const roll = automatic ? undefined : rollD20Check(adjustedModifier);
         const success = automatic || Boolean(roll && (escapeArtist ? roll.total >= defense
           : roll.natural === 20 || (roll.natural !== 1 && roll.total >= defense)));
         recordRoll({
           label: escapeArtist ? "Opponent Escape Artist" : "Opponent grapple escape",
-          formula: automatic ? "Freedom of Movement" : `1d20 ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)}`,
+          formula: automatic ? "Freedom of Movement" : `1d20 ${adjustedModifier < 0 ? "−" : "+"} ${Math.abs(adjustedModifier)}`,
           rolls: roll?.rolls ?? [],
           total: roll?.total ?? 0,
           outcome: escapeArtist ? undefined : roll?.outcome,
@@ -3107,7 +3169,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         onClick={() => onEffectsChange((current) => current.map((item) => item.id === effect.id ? { ...item, roundsRemaining: 1 } : item))}>
         End concentration on {effect.name}
       </button>}
-      {effect.d20Check && effect.id !== deepwaterBreathId && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
+      {effect.d20Check && effect.id !== deepwaterBreathId && !effect.id.startsWith(deepwaterReleasePrefix) && <div className="effect-check"><label>Target DC<input aria-label={`${effect.name} target DC`} type="number" min="1" max="999" value={effectCheckDcs[effect.id] ?? effect.d20Check.targetDc} onChange={(event) => setEffectCheckDcs((current) => ({ ...current, [effect.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label><button type="button" onClick={() => resolveEffectCheck(effect)}>Roll {effect.d20Check.label}</button></div>}
       {effect.id === spiritAnimalChargeId && <button type="button" onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== spiritAnimalChargeId))}>Deliver held spell</button>}
       {!effect.id.startsWith(guardianFelinePrefix) && effect.id !== hatefulRageId && <button type="button"
         aria-label={effect.id.startsWith(trapSaboteurPrefix) ? `End ${effect.name} (free action)` : `Remove ${effect.name}`}

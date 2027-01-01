@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+test("Deepwater Rager sickens held foes, checks release, and adds constrict at level fourteen", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-deepwater-rager");
+  await level.fill("5");
+  await tab("Actions");
+
+  const openGrapple = async () => {
+    await page.getByText("Combat maneuvers", { exact: true }).click();
+    await combo("Maneuver").selectOption("grapple");
+    await page.getByLabel("Opponent CMD", { exact: true }).fill("10");
+  };
+  const start = page.getByRole("button", { name: /^Roll grapple \(/ });
+  const release = button("Release Disorienting Grapple");
+  const check = page.getByRole("button", { name: /^Roll Disorienting Grapple Acrobatics \(DC / });
+  const constrict = page.getByLabel("Crushing Grapple constrict damage total", { exact: true });
+  const effects = page.locator(".active-effect-list");
+  await openGrapple();
+  await start.click();
+  await expect(effects).toContainText("The grappled opponent is sickened.");
+  await expect(constrict).toHaveCount(0);
+  const immune = page.getByRole("checkbox", { name: "Held opponent is immune to sickened", exact: true });
+  await immune.check();
+  await expect(effects).toContainText("The opponent is immune to sickened.");
+  await immune.uncheck();
+  await release.click();
+  await expect(effects).not.toContainText("The grappled opponent is sickened.");
+  await expect(check).toBeVisible();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await tab("Actions");
+  await check.click();
+  await expect(effects).toContainText("The released opponent is prone until they stand.");
+  await expect(check).toHaveCount(0);
+  await button("Remove Disorienting Grapple prone").click();
+
+  await level.fill("14");
+  await page.getByRole("button", { name: /^Roll Unarmed strike damage$/i }).click();
+  const unarmed = page.getByLabel(/Unarmed strike damage total/i);
+  const unarmedDamage = await unarmed.first().textContent();
+  await openGrapple();
+  await start.click();
+  await expect(constrict.first()).toHaveText(unarmedDamage ?? "");
+  await button("Next round").click();
+  await combo("Grapple action").selectOption("maintain");
+  await page.getByRole("button", { name: /^Roll grapple maintenance/ }).click();
+  await expect(constrict).toHaveCount(2);
+  await release.click();
+  await page.getByLabel("Released opponent Acrobatics modifier", { exact: true }).fill("30");
+  await check.click();
+  await expect(check).toHaveCount(0);
+  await expect(page.getByText("Disorienting Grapple prone", { exact: true })).toHaveCount(0);
+});
