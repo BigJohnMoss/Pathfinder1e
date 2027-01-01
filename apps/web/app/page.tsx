@@ -1476,6 +1476,9 @@ export default function Home() {
   const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
   const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : dreadnought ? "Dead Calm" : "Barbarian Rage";
   const deadCalmActive = Boolean(dreadnought && barbarianRage);
+  const fearlessKillerFeature = "barbarian-dreadnought-fearless-killer-su-14";
+  const fearlessKiller = deadCalmActive && (classLevelMap.barbarian ?? 0) >= 14
+    && barbarianFeatures?.some(({ id }) => id === fearlessKillerFeature);
   const fullRageBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
   const rageAbilityBonus = deadCalmActive ? fullRageBonus / 2 : fullRageBonus;
   const rageArmorPenalty = barbarianRage && !deadCalmActive ? 2 : 0;
@@ -1534,13 +1537,13 @@ export default function Home() {
     if (barbarianRageId && activeEffects.some(({ id }) => id === ragingDrunkNauseaId)) otherConditions.push("Nauseated");
     if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
-    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused });
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused, immuneToFear: fearlessKiller });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, level, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, fearlessKiller, level, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -2191,7 +2194,8 @@ export default function Home() {
           && sourceFeatureId !== "monk-disciple-of-wholeness-greater-hone-body-su-11"
           && sourceFeatureId !== "monk-student-of-stone-bones-of-stone-su-7"
           && !selectedArchetypeArmorBenefits.handledFeatureIds.includes(sourceFeatureId)
-        )),
+        )).map((defense) => defense.sourceFeatureId === fearlessKillerFeature && fearlessKiller
+          ? { ...defense, condition: undefined } : defense),
       ...selectedArchetypeArmorBenefits.defenses,
       ...activeEffects.filter((effect) => effect.id === selfMistShroudId).map(
         (effect): ReturnType<typeof archetypeDefenses>[number] => ({
@@ -2206,7 +2210,7 @@ export default function Home() {
         }),
       ),
     ],
-    [activeEffects, allSelectedArchetypes, classLevelMap, selectedClassOptionIds, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds],
+    [activeEffects, allSelectedArchetypes, classLevelMap, selectedClassOptionIds, selectedArchetypeArmorBenefits.defenses, selectedArchetypeArmorBenefits.handledFeatureIds, fearlessKiller, fearlessKillerFeature],
   );
   const uncannyDodge = progression.features.some(({ name }) => /^Uncanny Dodge(?: \(Ex\))?$/.test(name))
     || selectedArchetypeDefenses.some(({ kind, condition }) => kind === "uncannyDodge" && !condition);
@@ -2662,6 +2666,8 @@ export default function Home() {
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
   );
+  const steadGait = selectedArchetypeConditionalModifiers.find(({ source, condition }) =>
+    source === "Dreadnought" && condition === "against slowing or immobilizing effects")?.bonus ?? 0;
   const scarabAvailable = shamanClassLevel >= 4 && spiritShaman?.features.some(({ id }) => id === secondThroneScarabFeatureId);
   const scarabMaximumHp = Math.max(1, Math.floor(combat.averageHitPoints / 2));
   const scarab = scarabAvailable ? readSecondThroneScarab(selectedOptions, scarabMaximumHp) : undefined;
@@ -8000,6 +8006,7 @@ export default function Home() {
                   strengthOfStone: groundedStone,
                   stoneStability: stoneStabilityActive,
                   coralImmovability: coralImmovability ? witchClassLevel : undefined,
+                  steadGait,
                   grappleAdjustments: gracefulGrappler || breakFree || strangleDice || wrastlinBonus ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
                     defense: (gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0) + wrastlinBonus,

@@ -44,13 +44,22 @@
       ]
     }
   ],
+  "saveBonusAdjustments": [{
+    "sourceFeatureId": "barbarian-dreadnought-stead-gait-ex-1",
+    "label": "Saving throws",
+    "saveTargets": ["fortitude", "reflex", "will"],
+    "condition": "against slowing or immobilizing effects",
+    "minimumLevel": 1,
+    "base": 1,
+    "bonusByLevel": [{ "level": 1, "bonus": 1 }, { "level": 11, "bonus": 2 }, { "level": 20, "bonus": 3 }]
+  }],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Dreadnought"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Dead Calm uses the regular Rage pool and level breakpoints, halves the bonuses, and retains skill and concentration access. Instant Dispassion removes the reentry delay. Stead Gait and Fearless Killer retain their rules text."
+    "Dead Calm uses the regular Rage pool and level breakpoints, halves the bonuses, and retains skill and concentration access. Instant Dispassion removes the reentry delay. Stead Gait scales saving throws and CMD against slowing and immobilization. Fearless Killer supplies fear immunity during Dead Calm."
   ]
 }

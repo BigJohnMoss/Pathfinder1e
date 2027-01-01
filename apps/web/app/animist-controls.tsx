@@ -14,11 +14,14 @@ const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
 export const isWrangledCondition = ({ id }: Pick<ActiveEffect, "id">) => id.startsWith(conditionPrefix);
 
-export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[]; ignoreFatigue?: boolean } = {}) {
+export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[]; ignoreFatigue?: boolean; immuneToFear?: boolean } = {}) {
   const active = new Set([
     ...effects.filter((effect) => isWrangledCondition(effect) && effect.roundsRemaining > 0).map(({ name }) => name),
     ...(options.otherConditions ?? []),
   ]);
+  if (options.immuneToFear) {
+    for (const fear of ["Shaken", "Frightened", "Panicked"]) active.delete(fear);
+  }
   const sickened = active.has("Sickened");
   const afraid = active.has("Shaken") || active.has("Frightened");
   const exhausted = active.has("Exhausted");
