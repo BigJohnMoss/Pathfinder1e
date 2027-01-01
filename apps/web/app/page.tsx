@@ -221,7 +221,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { endHatefulRage, hatefulRageAbilityBonus, hatefulRageExhaustionId, hatefulRageFatigueId, hatefulRageId } from "../../../packages/engine/src/hateful-rager.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterBreathId, deepwaterSpeechOptionId } from "./strong-lungs";
 import {
   alternateFavoredClassRewards,
@@ -1457,9 +1457,12 @@ export default function Home() {
   const invocationHitPointBonus = level * Math.floor(Math.max(0, invocationBonuses.constitution
     - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
   const hatefulRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? classLevelMap.barbarian ?? 0 : 0;
-  const hatefulRage = hatefulRagerLevel ? activeEffects.find(({ id }) => id === hatefulRageId)?.hatefulRage : undefined;
-  const rageAbilityBonus = hatefulRage ? hatefulRageAbilityBonus(hatefulRagerLevel) : 0;
-  const rageArmorPenalty = hatefulRage ? 2 : 0;
+  const deepwaterRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? classLevelMap.barbarian ?? 0 : 0;
+  const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : undefined;
+  const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
+  const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : "Deepwater Rage";
+  const rageAbilityBonus = barbarianRage ? barbarianRageAbilityBonus(hatefulRagerLevel || deepwaterRagerLevel) : 0;
+  const rageArmorPenalty = barbarianRage ? 2 : 0;
   const hitPointAdjustment = invocationHitPointBonus + level * (rageAbilityBonus / 2) - spiritHpPenalty;
   const currentHitPoints = unadjustedHitPoints === null ? null : unadjustedHitPoints + hitPointAdjustment;
   const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
@@ -1507,17 +1510,17 @@ export default function Home() {
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
   const animistConditions = useMemo(() => {
     const otherConditions = empathicConditions(activeEffects);
-    if (hatefulRagerLevel && activeEffects.some(({ id }) => id === hatefulRageFatigueId)) otherConditions.push("Fatigued");
-    if (hatefulRagerLevel && activeEffects.some(({ id }) => id === hatefulRageExhaustionId)) otherConditions.push("Exhausted");
+    if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageFatigueId)) otherConditions.push("Fatigued");
+    if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageExhaustionId)) otherConditions.push("Exhausted");
     if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
-    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: hatefulRage?.roused });
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, ferocityStaggered, hatefulRage?.roused, hatefulRagerLevel, level, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, level, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -3068,6 +3071,8 @@ export default function Home() {
   ];
   const witchHexIntelligence = combat.abilityModifiers.intelligence + fierceIntelligence / 2;
   const hasStrongLungs = progression.features.some(({ id }) => id === "barbarian-deepwater-rager-strong-lungs-ex-1");
+  const fullLungsActive = Boolean(deepwaterRagerLevel && barbarianRage
+    && progression.features.some(({ id }) => id === "barbarian-deepwater-rager-full-lungs-ex-17"));
   const deepwaterBreath = hasStrongLungs ? activeEffects.find(({ id }) => id === deepwaterBreathId) : undefined;
   const deepwaterCapacity = Math.max(1, combatAbilities.constitution) * 4;
   const deepwaterSpeechBlocked = Boolean(deepwaterBreath || animistConditions.paralyzed || animistConditions.actionRestriction
@@ -4865,7 +4870,7 @@ export default function Home() {
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
-      setActiveEffects((current) => current.filter(({ id }) => id !== hatefulRageId && id !== hatefulRageFatigueId && id !== hatefulRageExhaustionId));
+      setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId && id !== barbarianRageExhaustionId));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
@@ -5163,31 +5168,31 @@ export default function Home() {
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints ?? combat.averageHitPoints, nonlethalDamage);
   const unconsciousForRage = unconsciousFromNonlethal || (currentHitPoints !== null && currentHitPoints < 0 && !hasOrcFerocity) || ferocityDeath;
-  const tirelessHatefulRage = progression.features.some(({ id }) => id === "tireless-rage-17");
+  const tirelessBarbarianRage = progression.features.some(({ id }) => id === "tireless-rage-17");
   const hatefulTrapSense = progression.features.some(({ id }) => id === "trap-sense-3")
     ? Math.floor(hatefulRagerLevel / 3) - Number(hatefulRagerLevel >= 9) : 0;
   useEffect(() => {
-    if (hatefulRage && unconsciousForRage) setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage));
-  }, [hatefulRage, tirelessHatefulRage, unconsciousForRage]);
-  const hatefulRagePool = hatefulRagerLevel
+    if (barbarianRage && barbarianRageId && unconsciousForRage) setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
+  }, [barbarianRage, barbarianRageId, tirelessBarbarianRage, unconsciousForRage]);
+  const barbarianRagePool = barbarianRageId
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
-  const hatefulRageRemaining = Math.max(0, (hatefulRagePool?.maximum ?? 0) - (hatefulRagePool?.used ?? 0));
+  const barbarianRageRemaining = Math.max(0, (barbarianRagePool?.maximum ?? 0) - (barbarianRagePool?.used ?? 0));
   const rousedAnger = animistConditions.fatigued && effectiveSelectedOptionIds.includes("roused-anger");
-  const hatefulRageRestriction = unconsciousForRage ? "Rage requires consciousness."
+  const barbarianRageRestriction = unconsciousForRage ? "Rage requires consciousness."
     : (animistConditions.fatigued && !rousedAnger) || animistConditions.exhausted ? "You cannot start Rage while fatigued or exhausted."
     : animistConditions.actionRestriction;
-  const advanceHatefulRage = () => {
-    if (!hatefulRage || !hatefulRagePool) return;
-    if (!hatefulRage.extraRounds && !hatefulRageRemaining) {
-      setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage));
+  const advanceBarbarianRage = () => {
+    if (!barbarianRage || !barbarianRagePool || !barbarianRageId) return;
+    if (!barbarianRage.extraRounds && !barbarianRageRemaining) {
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
       return;
     }
-    if (!hatefulRage.extraRounds) hatefulRagePool.onUsedChange(hatefulRagePool.used + 1);
-    setActiveEffects((current) => current.map((effect) => effect.id === hatefulRageId && effect.hatefulRage ? {
+    if (!barbarianRage.extraRounds) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+    setActiveEffects((current) => current.map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
       ...effect,
-      hatefulRage: { ...effect.hatefulRage, roundsSpent: effect.hatefulRage.roundsSpent + 1,
-        extraRounds: Math.max(0, effect.hatefulRage.extraRounds - 1), canAttackOtherTargets: undefined },
+      barbarianRage: { ...effect.barbarianRage, roundsSpent: effect.barbarianRage.roundsSpent + 1,
+        extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined },
     } : effect));
   };
   const spiritMagic = useMemo(() => {
@@ -5267,7 +5272,7 @@ export default function Home() {
     if (possessionBody === "vessel") return () => "Your spirit is in the vessel and cannot cast from your body.";
     if (possessionBody === "object") return () => "While possessing an object, you cannot speak or cast spells.";
     if (ferocityDeathRestriction) return () => ferocityDeathRestriction;
-    if (hatefulRage) return () => "Rage prevents spellcasting.";
+    if (barbarianRage) return () => "Rage prevents spellcasting.";
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
     const beastRestriction = beastShape && !maneuverFeatIds.has("natural-spell");
@@ -6743,9 +6748,11 @@ export default function Home() {
         ? 0
         : Math.min(draft.wildShapeUsed, draftWildShapeMaximum),
     );
-    const draftRageBonus = draftArchetypes("barbarian").some(({ id }) => id === "barbarian-hateful-rager")
-      && draft.activeEffects?.some(({ id, hatefulRage }) => id === hatefulRageId && hatefulRage)
-      ? hatefulRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0)
+    const draftBarbarianArchetypes = draftArchetypes("barbarian");
+    const draftRageId = draftBarbarianArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? hatefulRageId
+      : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? deepwaterRageId : undefined;
+    const draftRageBonus = draftRageId && draft.activeEffects?.some(({ id, barbarianRage }) => id === draftRageId && barbarianRage)
+      ? barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0)
       : 0;
     setHitPointState({
       hp: draft.currentHitPoints === null ? null
@@ -7492,6 +7499,7 @@ export default function Home() {
                 } : undefined}
                 strongLungs={hasStrongLungs ? {
                   breath: deepwaterBreath, capacity: deepwaterCapacity, constitutionModifier: combat.abilityModifiers.constitution,
+                  breathingUnneeded: fullLungsActive,
                   canSpeak: canSpeakWithStrongLungs, speechBlocked: deepwaterSpeechBlocked,
                   onSpeech: (canSpeak) => setSelectedOptions((options) => ({ ...options, [deepwaterSpeechOptionId]: canSpeak ? "" : "blocked" })),
                   onStart: () => setActiveEffects((current) => current.some(({ id }) => id === deepwaterBreathId) ? current : [...current, {
@@ -7507,27 +7515,27 @@ export default function Home() {
                 } : undefined}
                 trapSenseArmorClass={hatefulTrapSense ? combat.armorClass.normal
                   + (deniedDexterityToAc || immobilizedOrHelpless ? 0 : hatefulTrapSense) : undefined}
-                hatefulRage={hatefulRagePool ? {
-                  rage: hatefulRage, remaining: hatefulRageRemaining, canFeed: hatefulRagerLevel >= 5,
+                barbarianRage={barbarianRagePool && barbarianRageId ? {
+                  label: barbarianRageLabel, rage: barbarianRage, remaining: barbarianRageRemaining, canFeed: hatefulRagerLevel >= 5,
                   hasAmplifiedByHate: hatefulRagerLevel >= 9,
-                  startRestriction: hatefulRageRestriction,
+                  startRestriction: barbarianRageRestriction,
                   onStart: () => {
-                    if (hatefulRage || hatefulRageRestriction || hatefulRageRemaining < 1) return;
-                    hatefulRagePool.onUsedChange(hatefulRagePool.used + 1);
-                    setActiveEffects((current) => [...current.filter(({ id }) => id !== hatefulRageId), {
-                      id: hatefulRageId, name: "Hateful Rage", description: "Rage is active.", target: "self",
+                    if (barbarianRage || barbarianRageRestriction || barbarianRageRemaining < 1) return;
+                    barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+                    setActiveEffects((current) => [...current.filter(({ id }) => !isBarbarianRageId(id)), {
+                      id: barbarianRageId, name: barbarianRageLabel, description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
-                      hatefulRage: { roundsSpent: 1, extraRounds: 0, defeated: [], ...(rousedAnger ? { roused: true } : {}) },
+                      barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [], ...(rousedAnger ? { roused: true } : {}) },
                     }]);
                   },
-                  onEnd: () => setActiveEffects((current) => endHatefulRage(current, tirelessHatefulRage)),
+                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage)),
                   onFeed: (defeated) => setActiveEffects((current) => current.map((effect) => {
-                    const rage = effect.id === hatefulRageId ? effect.hatefulRage : undefined;
+                    const rage = effect.id === hatefulRageId ? effect.barbarianRage : undefined;
                     if (!rage || rage.defeated.includes(defeated) || rage.defeated.length >= 250) return effect;
-                    return { ...effect, hatefulRage: { ...rage, extraRounds: rage.extraRounds + 1, defeated: [...rage.defeated, defeated] } };
+                    return { ...effect, barbarianRage: { ...rage, extraRounds: rage.extraRounds + 1, defeated: [...rage.defeated, defeated] } };
                   })),
-                  onWillOutcome: (success) => setActiveEffects((current) => current.map((effect) => effect.id === hatefulRageId && effect.hatefulRage
-                    ? { ...effect, hatefulRage: { ...effect.hatefulRage, canAttackOtherTargets: success } }
+                  onWillOutcome: (success) => setActiveEffects((current) => current.map((effect) => effect.id === hatefulRageId && effect.barbarianRage
+                    ? { ...effect, barbarianRage: { ...effect.barbarianRage, canAttackOtherTargets: success } }
                     : effect)),
                 } : undefined}
                 maximumHitPoints={combat.averageHitPoints}
@@ -7747,8 +7755,8 @@ export default function Home() {
                 } : undefined}
                 onRoundReset={() => { setStunningFistSpentThisRound(false); setWoodLungeAttackStarted(false); setElementalFistSpentThisRound(false); }}
                 onAdvanceRound={() => {
-                  advanceHatefulRage();
-                  if (deepwaterBreath && !deepwaterBreath.untilEnded && deepwaterBreath.roundsRemaining === 1) {
+                  advanceBarbarianRage();
+                  if (deepwaterBreath && !fullLungsActive && !deepwaterBreath.untilEnded && deepwaterBreath.roundsRemaining === 1) {
                     setActiveEffects((current) => [...current.filter(({ id }) => id !== deepwaterBreathId), {
                       ...deepwaterBreath, untilEnded: true,
                       description: "Breath reserve spent. Roll a Constitution check each round without air.",
@@ -7838,7 +7846,7 @@ export default function Home() {
                     modifier: combat.saves.reflex + hatefulTrapSense,
                   }] : []),
                   { id: "will", name: "Will save", modifier: combat.saves.will },
-                  ...(hatefulRage && progression.features.some(({ id }) => id === "indomitable-will-14") ? [{
+                  ...(barbarianRage && progression.features.some(({ id }) => id === "indomitable-will-14") ? [{
                     id: "conditional-save-indomitable-will", name: "Will save against enchantment (Indomitable Will)",
                     modifier: combat.saves.will + 4,
                   }] : []),

@@ -3,10 +3,23 @@ import assert from "node:assert/strict";
 import archetypes from "../generated/pf1e-archetypes.mjs";
 import feats from "../generated/pf1e-feats.mjs";
 import data from "../generated/pf1e-data.mjs";
-import { apgClassResourceMaximums, applyArchetype, applyArchetypeResourceAdjustments, archetypeAutomationSummary, inferArchetypeFavoredEnemyChoices, normalizeClassResourcesByClass } from "../packages/engine/src/index.js";
+import { apgClassResourceMaximums, applyArchetype, applyArchetypeResourceAdjustments, archetypeAutomationSummary, inferArchetypeFavoredEnemyChoices, normalizeCharacterDraft, normalizeClassResourcesByClass } from "../packages/engine/src/index.js";
 
 const archetype = (id) => archetypes.find((item) => item.id === id);
 const choices = (id) => inferArchetypeFavoredEnemyChoices(archetype(id));
+
+test("saved Hateful Rage reloads through the shared Barbarian tracker", () => {
+  const savedRage = { roundsSpent: 3, extraRounds: 1, defeated: ["Skeleton"], canAttackOtherTargets: false };
+  const draft = normalizeCharacterDraft({
+    version: 1, level: 9, classId: "barbarian", ancestryId: "half-orc",
+    baseAbilities: { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 },
+    activeEffects: [{
+      id: "barbarian-hateful-rager-rage", name: "Hateful Rage", description: "Active Rage.",
+      target: "self", roundsRemaining: 1, untilEnded: true, bonus: 0, hatefulRage: savedRage,
+    }],
+  }, { classIds: ["barbarian"], ancestryIds: ["half-orc"] });
+  assert.deepEqual(draft?.activeEffects?.[0]?.barbarianRage, { ...savedRage, defeated: ["skeleton"] });
+});
 
 test("Hateful Rager changes Rage growth and keeps its other Barbarian features", () => {
   const hatefulRager = archetype("barbarian-hateful-rager");

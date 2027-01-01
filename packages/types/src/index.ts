@@ -168,7 +168,7 @@ export type BlightEffect =
   | { kind: "creature"; dc: number; days: number; lastSaveDay: number; constitutionDamage: number }
   | { kind: "land"; dc: number; days: number; radius: number };
 
-export type HatefulRage = { roundsSpent: number; extraRounds: number; defeated: string[]; canAttackOtherTargets?: boolean; roused?: true };
+export type BarbarianRage = { roundsSpent: number; extraRounds: number; defeated: string[]; canAttackOtherTargets?: boolean; roused?: true };
 
 export interface ActiveEffect {
   id: string;
@@ -177,7 +177,7 @@ export interface ActiveEffect {
   bonus: number;
   roundsRemaining: number;
   untilEnded?: boolean;
-  hatefulRage?: HatefulRage;
+  barbarianRage?: BarbarianRage;
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
