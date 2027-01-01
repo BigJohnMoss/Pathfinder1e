@@ -57,6 +57,7 @@ import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { BreathTracker, type BreathControls } from "./strong-lungs";
 import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
+import { TightTunnels, type TightTunnelsMovement } from "./tight-tunnels";
 import { BrutishSwamper, stubbornAttitudeId, type BrutishSwamperControls } from "./brutish-swamper";
 import { DefensiveCasting, type NumerianLiberatorControls } from "./numerian-liberator";
 import { HideFromConstructs, type HideFromConstructsControls } from "./hide-from-constructs";
@@ -231,7 +232,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, brutishSwamper, numerianLiberator, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, numerianLiberator, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -345,6 +346,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   trapSenseArmorClass?: number;
   breathControl?: Omit<BreathControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   seaReaver?: SeaReaverControls;
+  tightTunnels?: TightTunnelsMovement;
   brutishSwamper?: BrutishSwamperControls;
   numerianLiberator?: NumerianLiberatorControls;
   constructHiding?: HideFromConstructsControls;
@@ -2401,6 +2403,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       breathControl.onCheckResult(dc, success);
     }} />}
     {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
+    {tightTunnels && <TightTunnels {...tightTunnels}
+      moveBlocked={Boolean(conditionActionRestriction || concealedRewind || unconsciousFromNonlethal)}
+      runBlocked={Boolean(fullRoundHpRestriction)} />}
     {brutishSwamper && <BrutishSwamper {...brutishSwamper}
       attitudeChanged={effects.some(({ id }) => id === stubbornAttitudeId)}
       onCheck={({ skill, modifier, dc, changesAttitude }) => {

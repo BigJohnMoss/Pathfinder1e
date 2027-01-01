@@ -56,6 +56,18 @@
   ],
   "classSkillAdditions": ["Stealth"],
   "classSkillRemovals": ["Ride"],
+  "skillBonusAdjustments": [
+    {
+      "sourceFeatureId": "barbarian-cave-dweller-tunnel-vision-ex-3",
+      "skill": "Perception",
+      "minimumLevel": 3,
+      "base": 1,
+      "perInterval": 1,
+      "interval": 3,
+      "condition": "to detect ambushes, movement, or sound in darkness",
+      "checkLabel": "Tunnel Vision"
+    }
+  ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
@@ -63,6 +75,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Tight Tunnels checks running and squeezing distances. Tunnel Vision grants darkvision and a scaling conditional Perception roll. Sun Walker remains descriptive."
   ]
 }
