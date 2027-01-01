@@ -59,6 +59,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Drunken Rage tracks a scaling point pool and expiring bonus Rage rounds. Confirm the alcohol serving at the table. The other features retain their conditional rules text."
+    "Drunken Rage tracks a scaling point pool and expiring bonus Rage rounds. Confirm the alcohol serving at the table. The point balance also controls Evasion, Improved Evasion, and the situational Tolerance saves. Drunken Swing retains its rules text."
   ]
 }

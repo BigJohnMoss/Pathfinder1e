@@ -263,7 +263,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   plantFormCombat?: { size: CreatureSize; strength: number; constrict?: string; trample?: { damage: string; dc: number }; canMove: boolean };
   defensiveAid?: { remaining: number; spend: () => void; allowedArmor: boolean; canReact: boolean;
     mastery: boolean; ki?: { remaining: number; spend: (points: number) => void } };
-  evasion?: { canEvade: boolean; reflex: number };
+  evasion?: { canEvade: boolean; improved?: boolean; reflex: number };
   ignoresFlatFooted?: boolean;
   attacks: EquipmentAttack[];
   pathfindersPastAttack?: boolean;
@@ -2217,10 +2217,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       "standard", useLuck, (roll) => {
         const success = resolveAttackRoll(roll, reflexDamageDc).hit;
         const evaded = success && evasion.canEvade;
-        const damage = evaded ? 0 : success ? Math.floor(adjustment / 2) : adjustment;
+        const improved = !success && evasion.canEvade && evasion.improved;
+        const damage = evaded ? 0 : success || improved ? Math.floor(adjustment / 2) : adjustment;
         if (damage) takeDamage(damage, false, true);
         return `${success ? "Success" : "Failure"} against DC ${reflexDamageDc}. ${evaded
-          ? "Evasion avoids all damage." : `${damage} damage before other reductions.`}`;
+          ? "Evasion avoids all damage." : `${improved ? "Improved Evasion halves the damage. " : ""}${damage} damage before other reductions.`}`;
       });
     if (useLuck) setUseCatsLuckForDamage(false);
   };

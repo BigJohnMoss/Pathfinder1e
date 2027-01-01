@@ -2143,6 +2143,9 @@ export default function Home() {
   const drunkenRageState = drunkenRagerLevel ? activeEffects.find(({ id }) => id === drunkenRageStateId)?.drunkenRage : undefined;
   const drunkenPoints = drunkenRageState?.points.length ?? 0;
   const drunkenReserve = drunkenRageState?.reserve.length ?? 0;
+  const drunkenEvasion = drunkenRagerLevel >= 2 && drunkenPoints >= 1;
+  const drunkenImprovedEvasion = drunkenRagerLevel >= 5 && drunkenPoints >= 2;
+  const drunkenTolerance = drunkenPoints > 0 ? Math.floor(drunkenRagerLevel / 3) : 0;
   const armorCategory = useMemo(() => equippedArmorCategory(effectiveInventory), [effectiveInventory]);
   const shieldArmorClass = selectedFeatBonuses.shieldArmorClass;
   const shieldBonus = useMemo(() => equippedShieldBonus(effectiveInventory, undefined, shieldArmorClass), [effectiveInventory, shieldArmorClass]);
@@ -7700,8 +7703,10 @@ export default function Home() {
                   mastery: monkClassLevel >= 5,
                   ki: monkKi,
                 } : undefined}
-                evasion={evasion ? {
-                  canEvade: (armorCategory === "none" || armorCategory === "light") && !immobilizedOrHelpless,
+                evasion={evasion || drunkenEvasion ? {
+                  canEvade: (armorCategory === "none" || armorCategory === "light") && !immobilizedOrHelpless
+                    && !unconsciousWithoutAir && !deepwaterSuffocation && !animistConditions.paralyzed,
+                  improved: drunkenImprovedEvasion,
                   reflex: combat.saves.reflex,
                 } : undefined}
                 catsLuck={hasCatsLuck ? { used: catsLuckUsed, spend: () => setCatsLuckUsed(true), refresh: () => setCatsLuckUsed(false) } : undefined}
@@ -7929,6 +7934,12 @@ export default function Home() {
                     id: "conditional-save-indomitable-will", name: "Will save against enchantment (Indomitable Will)",
                     modifier: combat.saves.will + 4,
                   }] : []),
+                  ...(drunkenTolerance ? (["fortitude", "reflex", "will"] as const).map((save) => ({
+                    id: `drunken-tolerance-${save}`,
+                    name: `${save[0].toUpperCase()}${save.slice(1)} save with Tolerance`,
+                    modifier: combat.saves[save] + drunkenTolerance,
+                    description: "Against nausea, poison, sickening, or harmful effects of alcohol.",
+                  })) : []),
                   ...(maskWorn ? (["fortitude", "reflex", "will"] as const).map((save) => ({
                     id: `fetish-mask-${save}`, name: `${save[0].toUpperCase()}${save.slice(1)} save against pain (Fetish Mask)`,
                     modifier: combat.saves[save] + 2, description: "Fetish Mask bonus against pain",
