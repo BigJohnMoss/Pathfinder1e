@@ -10,6 +10,7 @@ export type BarbarianRageControls = {
   canFeed: boolean;
   hasAmplifiedByHate: boolean;
   deadCalm?: boolean;
+  allowsStealth?: boolean;
   startRestriction?: string;
   tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
   onStart: (feats: string[]) => void;
