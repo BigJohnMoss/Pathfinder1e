@@ -228,6 +228,7 @@ import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
 import { CrowdControl, crowdControlOptionId } from "./crowd-control";
 import { hideFromConstructsActionId, hideFromConstructsId } from "../../../packages/engine/src/hide-from-constructs.js";
+import { endGiantBaiterTargets } from "../../../packages/engine/src/giant-baiter.js";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
   alternateFavoredClassRewards,
@@ -5022,9 +5023,9 @@ export default function Home() {
   </>;
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
-      setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
+      setActiveEffects((current) => endGiantBaiterTargets(current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
         && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId
-        && id !== hideFromConstructsId && id !== hideFromConstructsActionId && !id.startsWith("drunken-rage-")));
+        && id !== hideFromConstructsId && id !== hideFromConstructsActionId && !id.startsWith("drunken-rage-"))));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
@@ -7745,6 +7746,11 @@ export default function Home() {
                   disruptorBonus: Math.min(4, Math.floor(numerianLiberatorLevel / 5)),
                   disruptiveRage: Boolean(barbarianRage && effectiveSelectedOptionIds.includes("disruptive-rage")),
                 } : undefined}
+                giantBaiter={progression.features.some(({ id }) => id === "barbarian-giant-stalker-giant-baiter-su-3") ? {
+                  level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
+                  raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal,
+                  canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
+                } : undefined}
                 constructHiding={hasHideFromConstructs && barbarianRagePool ? {
                   dc: 10 + Math.floor(numerianLiberatorLevel / 2) + combat.abilityModifiers.constitution,
                   active: hideFromConstructs,
@@ -7827,8 +7833,9 @@ export default function Home() {
                     if (barbarianRage || barbarianRageRestriction || (!drunkenReserve && barbarianRageRemaining < 1)) return;
                     if (!drunkenReserve) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
                     setActiveEffects((current) => [
-                      ...(drunkenReserve ? changeDrunkenRage(current, (state) => ({ ...state, reserve: state.reserve.slice(1) })) : current)
-                        .filter(({ id }) => !isBarbarianRageId(id)), {
+                      ...endGiantBaiterTargets(drunkenReserve ? changeDrunkenRage(current, (state) => ({
+                        ...state, reserve: state.reserve.slice(1),
+                      })) : current).filter(({ id }) => !isBarbarianRageId(id)), {
                       id: barbarianRageId, name: barbarianRageLabel, description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
                       barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [],
