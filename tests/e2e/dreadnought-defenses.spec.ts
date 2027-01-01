@@ -40,8 +40,10 @@ test("Fearless Killer suppresses a fear condition only during Dead Calm", async 
 
   const will = async () => Number((await page.getByRole("button", { name: /^Will roll, modifier / }).getAttribute("aria-label"))?.split(" ").at(-1));
   const base = await will();
-  const defense = page.getByText("Immune to fear effects", { exact: true });
-  await expect(defense).toHaveCount(0);
+  const defenses = page.getByRole("region", { name: "Special defenses" });
+  const defense = defenses.getByText("Immune to fear effects", { exact: true });
+  await expect(defense).toBeVisible();
+  await expect(defenses.getByText(/while in rage/i)).toBeVisible();
   await combo("Target condition").selectOption("Shaken");
   await page.getByLabel("Condition rounds remaining", { exact: true }).fill("5");
   await page.evaluate(() => { Math.random = () => 0; });
@@ -50,8 +52,9 @@ test("Fearless Killer suppresses a fear condition only during Dead Calm", async 
 
   await button("Start Dead Calm").click();
   await expect(defense).toBeVisible();
+  await expect(defenses.getByText(/while in rage/i)).toHaveCount(0);
   expect(await will()).toBe(base + 1);
   await button("End Dead Calm").click();
-  await expect(defense).toHaveCount(0);
+  await expect(defenses.getByText(/while in rage/i)).toBeVisible();
   expect(await will()).toBe(base - 2);
 });
