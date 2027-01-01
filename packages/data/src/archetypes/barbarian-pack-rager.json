@@ -41,8 +41,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Pack%20Rager"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Combat teamwork bonus feats retain their normal prerequisites. Raging Tactician locks known teamwork feats when Rage starts, applies the level-based feat and range limits, and checks whether an ally can see and hear the rager."
   ]
 }

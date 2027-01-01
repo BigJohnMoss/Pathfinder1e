@@ -15,12 +15,15 @@ export function barbarianRageAbilityBonus(level, features = []) {
 export function normalizeBarbarianRage(value) {
   if (!Number.isSafeInteger(value?.roundsSpent) || value.roundsSpent < 1
     || !Number.isSafeInteger(value.extraRounds) || value.extraRounds < 0 || !Array.isArray(value.defeated)) return undefined;
+  const tacticianFeats = Array.isArray(value.tacticianFeats) ? [...new Set(value.tacticianFeats.filter((id) =>
+    typeof id === "string" && /^[a-z0-9-]{1,100}$/.test(id)))].slice(0, 3) : [];
   const defeated = [...new Set(value.defeated.slice(0, 250).flatMap((name) =>
     typeof name === "string" && name.trim() ? [name.trim().toLowerCase().slice(0, 60)] : []))];
   return {
     roundsSpent: Math.min(9999, value.roundsSpent),
     extraRounds: Math.min(defeated.length, value.extraRounds),
     defeated,
+    ...(tacticianFeats.length ? { tacticianFeats } : {}),
     ...(typeof value.canAttackOtherTargets === "boolean" ? { canAttackOtherTargets: value.canAttackOtherTargets } : {}),
     ...(value.roused === true ? { roused: true } : {}),
     ...(value.sympathetic === true ? { sympathetic: true } : {}),
