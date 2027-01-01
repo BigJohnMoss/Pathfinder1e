@@ -184,6 +184,7 @@ export interface ActiveEffect {
   drunkenRage?: DrunkenRageState;
   drunkenSwingDoubled?: true;
   deepwaterBreath?: DeepwaterBreath;
+  sharptoothBleed?: { target: string; ticked?: true };
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };

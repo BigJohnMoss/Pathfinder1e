@@ -57,6 +57,7 @@ import type { FavoredEnemy } from "./hateful-rager-enemies";
 import { AmplifiedByHate, BarbarianRageTracker, type BarbarianRageControls } from "./hateful-rager-rage";
 import { BreathTracker, type BreathControls } from "./strong-lungs";
 import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
+import { applySharptoothBleed } from "../../../packages/engine/src/sharptooth-bleed.js";
 import { isHeldBreathEffect } from "../../../packages/engine/src/deepwater-breath.js";
 import { deepwaterHoldId, deepwaterReleasePrefix, DisorientingGrappleCheck } from "./deepwater-grapple";
 import { DrunkenRage, type DrunkenRageControls } from "./drunken-rage";
@@ -143,6 +144,7 @@ type PendingDamage = Omit<AttackOptions, "counterMissChance"> & {
   concealmentAllowsPrecision?: boolean;
   strikeDamage?: Pick<EquipmentAttack, "damage" | "nonlethal" | "physicalDamageType">;
   lifeGivingTarget?: LifeGivingTarget;
+  sharptoothBleed?: { target: string; damage: number };
 };
 const stunningAttemptName = (attempt: StunningFistAttempt) => "neckbreaker" in attempt ? "Neckbreaker" : "Stunning Fist";
 export const savageLeapFlatFootedId = "savage-leap-flat-footed";
@@ -224,7 +226,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -338,6 +340,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   trapSenseArmorClass?: number;
   breathControl?: Omit<BreathControls, "onCheck"> & { onCheckResult: (dc: number, success: boolean) => void };
   seaReaver?: SeaReaverControls;
+  sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
   spiralingCharge?: ChargeMovement[];
   precisionDamageRules?: PrecisionDamageRule[];
@@ -518,6 +521,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [customSides, setCustomSides] = useState(20);
   const [customModifier, setCustomModifier] = useState(0);
   const [baseTargetArmorClass, setTargetArmorClass] = useState(10);
+  const [bleedTarget, setBleedTarget] = useState("");
+  const [canTargetBleed, setCanTargetBleed] = useState(false);
+  const ongoingBleed = effects.flatMap((effect) => effect.sharptoothBleed ? [{ effect, bleed: effect.sharptoothBleed }] : []);
+  const otherActiveEffects = effects.filter(({ sharptoothBleed }) => !sharptoothBleed);
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -881,6 +888,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const ancestralWeaponVanishing = effects.some(({ id, roundsRemaining }) => id === ancestralWeaponReleasedId && roundsRemaining <= 1);
     onEffectsChange(effects.flatMap((effect) => {
       if (ancestralWeaponVanishing && effect.id === ancestralWeaponEffectId) return [];
+      if (effect.sharptoothBleed) return [{ ...effect, sharptoothBleed: { target: effect.sharptoothBleed.target } }];
       if (effect.drunkenRage) return changeDrunkenRage([effect], (state) => tickDrunkenRage(state, 1));
       if (effect.hagsEye) return advanceHagsEye(effect);
       if (effect.hoarfrost) return [advanceHoarfrost(effect, 1)];
@@ -1806,7 +1814,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       setPendingDamage((current) => ({ ...current, [attack.id]: [
         ...(current[attack.id] ?? []),
         { multiplier, favoredEnemyBonus, reckoning: attack.reckoning, stunningAttempt, palmAttempt, flurryStrike, strikeDamage, lifeGivingTarget: selectedLifeGivingTarget,
-          elementalExecution: executionApplies, concealmentAllowsPrecision: vision.allowsPrecision },
+          elementalExecution: executionApplies, concealmentAllowsPrecision: vision.allowsPrecision,
+          sharptoothBleed: sharptoothBleed && canTargetBleed && bleedTarget.trim()
+            ? { target: bleedTarget.trim(), damage: sharptoothBleed } : undefined },
       ] }));
       if (attack.id === "unarmed-strike" && selectedLifeGivingTarget &&
         (selectedLifeGivingTarget.kind === "undead" || lifeGivingBlows?.constructs)) setLifeGivingHit(selectedLifeGivingTarget);
@@ -2043,6 +2053,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       ? baseDamageRolls.reduce((sum, roll) => sum + roll.rolls.length, precisionResult.rolls.length) : 0;
     const total = baseDamageRolls.reduce((sum, roll) => sum + roll.total, precisionDamage + reckoningBonus);
     const immuneToNonlethal = (nonlethal || total < 1) && lifeGivingTarget && !lifeGivingEffect(lifeGivingTarget);
+    const bleed = immuneToNonlethal ? undefined : pending[0]?.sharptoothBleed;
+    if (bleed) onEffectsChange((current) => applySharptoothBleed(current, bleed.target, bleed.damage));
     const damageNotes = [
       flurryStrike ? `Flurry strike ${flurryStrike.number}` : "",
       pressuringDice ? `Pressuring Strikes +${pressuringDice}d6` : "",
@@ -2052,6 +2064,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       precision.map((rule) => rule.label).join(" + "),
       executionHit && precisionDice > 0 ? `Elemental Execution halves sneak attack damage to ${precisionDamage}` : "",
       physicalDamageType ? `${physicalDamageType} damage` : "",
+      bleed ? `Blood in the Water inflicts ${bleed.damage} bleed on ${bleed.target}.` : "",
       total < 1 ? "1 nonlethal damage" : nonlethal ? "Nonlethal damage" : "",
       immuneToNonlethal ? `${lifeGivingTarget.name} is immune to nonlethal damage` : "",
     ].filter(Boolean).join(" · ");
@@ -2662,6 +2675,30 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         {favoredEnemies.map(({ id, name, bonus }) => <option key={id} value={id}>{name} (+{bonus})</option>)}
       </select></label>}
       {barbarianRage && <BarbarianRageTracker {...barbarianRage} enemy={favoredEnemy} />}
+      {(sharptoothBleed > 0 || ongoingBleed.length > 0) && <fieldset>
+        <legend>Blood in the Water</legend>
+        {sharptoothBleed > 0 && <>
+          <p>Raging attacks inflict {sharptoothBleed} bleed on eligible targets.</p>
+          <label>Bleed target<input value={bleedTarget} maxLength={50} onChange={(event) => {
+            setBleedTarget(event.currentTarget.value);
+            setCanTargetBleed(false);
+          }} /></label>
+          <label><input type="checkbox" checked={canTargetBleed} disabled={!bleedTarget.trim()}
+            onChange={(event) => setCanTargetBleed(event.currentTarget.checked)} />
+            The target is living and can bleed
+          </label>
+        </>}
+        {ongoingBleed.map(({ effect, bleed }) => <div key={effect.id}>
+            <p>{bleed.target} takes <output aria-label={`${bleed.target} bleed per turn`}>{effect.bonus}</output> bleed at the start of its turn.</p>
+            <button type="button" disabled={bleed.ticked === true} onClick={() => {
+              recordRoll({ label: `${bleed.target} bleed damage`, formula: "Blood in the Water", rolls: [], total: effect.bonus });
+              onEffectsChange((current) => current.map((entry) => entry.id === effect.id
+                ? { ...entry, sharptoothBleed: { ...bleed, ticked: true } } : entry));
+            }}>Record bleed for {bleed.target}</button>
+            <button type="button" title="After magical healing or a successful DC 15 Heal check"
+              onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== effect.id))}>Stop {bleed.target} bleeding</button>
+          </div>)}
+      </fieldset>}
       {ragingDrunk && <RagingDrunk {...ragingDrunk} disabled={Boolean(ragingDrunkMoveSpent || conditionActionRestriction
         || unconsciousFromNonlethal || concealedRewind || grappleCondition === "pinned" || fullAttackTurn?.committed || plantTrampleUsed)} />}
       {drunkenRage && <DrunkenRage {...drunkenRage}
@@ -3302,7 +3339,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </div>
       <p className="hint">Enter whole minutes. Other effects and the combat round are unchanged.</p>
     </div>}
-    {effects.length > 0 ? <ul className="active-effect-list">{effects.map(effect => <li key={effect.id}>
+    {otherActiveEffects.length > 0 ? <ul className="active-effect-list">{otherActiveEffects.map(effect => <li key={effect.id}>
       <div><strong>{effect.name}</strong><span>{effect.description ?? `${effect.bonus >= 0 ? "+" : ""}${effect.bonus} ${effectTargetName(effect.target)}`} · {effect.id.startsWith(magicalExpertiseStudyPrefix) ? "Expertise study" : effect.id === spiritAnimalChargeId ? "Until delivered or another spell is cast" : effect.untilEnded || effect.id === shaitanStyleId ? "Until ended" : effect.daysRemaining
         ? `${effect.daysRemaining} day${effect.daysRemaining === 1 ? "" : "s"}`
         : brineFormPaused(effect.id) ? "Underwater" : `${effect.roundsRemaining} round${effect.roundsRemaining === 1 ? "" : "s"}`}
