@@ -65,8 +65,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Brutish%20Swamper"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Marsh March resolves natural swamp movement, and Home applies to initiative and the four listed skills in a declared swamp. Stubborn handles opposing social checks and the daily attitude limit. Wrastlin’ adjusts grapple CMD and damage during Rage."
   ]
 }

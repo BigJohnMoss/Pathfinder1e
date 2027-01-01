@@ -224,6 +224,7 @@ import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
 import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
+import { swamperTerrainOptionId } from "./brutish-swamper";
 import { deepwaterBreathId, marineTerrorBreathId, oceanBreathId, prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
   alternateFavoredClassRewards,
@@ -1461,10 +1462,17 @@ export default function Home() {
     - Math.max(iounBonuses.abilityEnhancements.constitution ?? 0, spiritWarrior ? 4 : 0)) / 2);
   const hatefulRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-hateful-rager") ? classLevelMap.barbarian ?? 0 : 0;
   const deepwaterRagerLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? classLevelMap.barbarian ?? 0 : 0;
+  const brutishSwamperLevel = allSelectedArchetypes.some(({ id }) => id === "barbarian-brutish-swamper") ? classLevelMap.barbarian ?? 0 : 0;
+  const selectedSwampTerrain = selectedOptions[swamperTerrainOptionId];
+  const swamperTerrain = selectedSwampTerrain === "swamp" || selectedSwampTerrain === "magic-swamp" || selectedSwampTerrain === "bog"
+    ? selectedSwampTerrain : "outside";
+  const swampHomeBonus = brutishSwamperLevel >= 2 && (swamperTerrain === "swamp" || swamperTerrain === "magic-swamp")
+    ? Math.min(8, 2 + Math.floor((brutishSwamperLevel - 2) / 3)) : 0;
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
   const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId
     : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
+  const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
   const barbarianRageLabel = hatefulRagerLevel ? "Hateful Rage" : deepwaterRagerLevel ? "Deepwater Rage" : "Barbarian Rage";
   const rageAbilityBonus = barbarianRage ? barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures) : 0;
   const rageArmorPenalty = barbarianRage ? 2 : 0;
@@ -2373,7 +2381,7 @@ export default function Home() {
         baseCombat.initiative +
         selectedTraitBonuses.initiative +
         selectedFeatBonuses.initiative +
-        selectedArchetypeInitiativeBonus + cityBonus +
+        selectedArchetypeInitiativeBonus + cityBonus + swampHomeBonus +
         (iaijutsu ? kensaiIntelligenceBonus : 0) +
         oracleCurse.initiative +
         activeBonus("initiative") + tenetPenalty + animistConditions.initiativePenalty + iounCompetence,
@@ -2474,6 +2482,7 @@ export default function Home() {
     oracleCurse.initiative,
     selectedArchetypeInitiativeBonus,
     cityBonus,
+    swampHomeBonus,
     selectedArchetypeArmorBenefits.armorClass,
     selectedArchetypeCombatBonuses,
     selectedArchetypeSavingThrowBonuses,
@@ -3210,6 +3219,7 @@ export default function Home() {
         (selectedTraitBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedFeatBonuses.skillBonuses[skill.name] ?? 0) +
         (selectedArchetypeSkillBonuses.skillBonuses[skill.name] ?? 0) + (alleyCitySkills.includes(skill.name) ? cityBonus : 0) +
+        (["Knowledge (geography)", "Perception", "Stealth", "Survival"].includes(skill.name) ? swampHomeBonus : 0) +
         (skill.name === "Intimidate" && canSpeakWithStrongLungs ? combat.abilityModifiers.constitution : 0) +
         (maskWorn && (skill.name === "Heal" || skill.name === "Intimidate") ? 2 : 0) +
         (specificPatron?.id === "celestial-agenda" && ["Bluff", "Intimidate", "Sleight of Hand"].includes(skill.name) ? -2 : 0) +
@@ -7624,6 +7634,11 @@ export default function Home() {
                 deepwaterGrapple={progression.features.some(({ id }) => id === "barbarian-deepwater-rager-disorienting-grapple-ex-5") ? {
                   constricts: progression.features.some(({ id }) => id === "barbarian-deepwater-rager-crushing-grapple-ex-14"),
                 } : undefined}
+                brutishSwamper={brutishSwamperLevel ? {
+                  terrain: swamperTerrain, landSpeed: grappled || pinned ? 0 : landSpeed.speed,
+                  stubbornPenalty: Math.floor(brutishSwamperLevel / 3) * 2,
+                  onTerrain: (terrain) => setSelectedOptions((options) => ({ ...options, [swamperTerrainOptionId]: terrain })),
+                } : undefined}
                 sharptoothBleed={barbarianRage && sharptoothLevel >= 6
                   ? Math.max(3, sharptoothLevel >= 12 ? combat.abilityModifiers.constitution : 0) : 0}
                 seaReaver={seaReaverLevel ? { eyesOfTheStorm: seaReaverLevel >= 2, sureFooted: seaReaverLevel >= 5,
@@ -7974,9 +7989,10 @@ export default function Home() {
                   strengthOfStone: groundedStone,
                   stoneStability: stoneStabilityActive,
                   coralImmovability: coralImmovability ? witchClassLevel : undefined,
-                  grappleAdjustments: gracefulGrappler || breakFree || strangleDice ? {
+                  grappleAdjustments: gracefulGrappler || breakFree || strangleDice || wrastlinBonus ? {
                     check: gracefulGrappler ? monkBabAdjustment - monkManeuverTraining : 0,
-                    defense: gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0,
+                    defense: (gracefulGrappler && !maneuverFeatIds.has("defensive-combat-training") ? monkBabAdjustment : 0) + wrastlinBonus,
+                    damage: wrastlinBonus,
                     escape: breakFree,
                     constrict: gracefulGrappler && monkClassLevel >= 15,
                     strangleDice,
