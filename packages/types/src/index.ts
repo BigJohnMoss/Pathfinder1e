@@ -208,6 +208,7 @@ export interface ActiveEffect {
   sharptoothBleed?: { target: string; ticked?: true };
   constructDetection?: Array<{ name: string; detects: boolean }>;
   giantBaiter?: GiantBaiterState;
+  giantUnderfoot?: { name: string; armorClass: number };
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };

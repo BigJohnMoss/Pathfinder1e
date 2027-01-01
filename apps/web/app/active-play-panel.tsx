@@ -59,6 +59,8 @@ import { BreathTracker, type BreathControls } from "./strong-lungs";
 import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
 import { TightTunnels, type TightTunnelsMovement } from "./tight-tunnels";
 import { GiantBaiter, type GiantBaiterControls } from "./giant-baiter";
+import { GiantUnderfoot } from "./giant-underfoot";
+import { giantUnderfootId } from "../../../packages/engine/src/giant-underfoot.js";
 import { advanceGiantBaiter, changeGiantBaiter, giantBaiterEffectId, readGiantBaiter } from "../../../packages/engine/src/giant-baiter.js";
 import { BrutishSwamper, stubbornAttitudeId, type BrutishSwamperControls } from "./brutish-swamper";
 import { DefensiveCasting, type NumerianLiberatorControls } from "./numerian-liberator";
@@ -234,7 +236,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, numerianLiberator, giantBaiter, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, numerianLiberator, giantBaiter, giantUnderfoot, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -352,6 +354,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   brutishSwamper?: BrutishSwamperControls;
   numerianLiberator?: NumerianLiberatorControls;
   giantBaiter?: GiantBaiterControls;
+  giantUnderfoot?: { raging: boolean; size: CreatureSize };
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
@@ -541,7 +544,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [bleedTarget, setBleedTarget] = useState("");
   const [canTargetBleed, setCanTargetBleed] = useState(false);
   const ongoingBleed = effects.flatMap((effect) => effect.sharptoothBleed ? [{ effect, bleed: effect.sharptoothBleed }] : []);
-  const otherActiveEffects = effects.filter(({ id, sharptoothBleed }) => !sharptoothBleed && id !== giantBaiterEffectId);
+  const otherActiveEffects = effects.filter(({ id, sharptoothBleed }) => !sharptoothBleed && id !== giantBaiterEffectId && id !== giantUnderfootId);
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -550,7 +553,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const eyeTarget = eyeTargets.find(({ key }) => key === evilEyeTargetKey);
   const [waterCoverBonus, setWaterCoverBonus] = useState(0);
   const ignoredWaterCover = seaReaver ? waterCoverBonus : 0;
-  const targetArmorClass = Math.max(1, baseTargetArmorClass + (eyeTarget?.penalty ?? 0) - ignoredWaterCover);
+  const underfootEffect = effects.find(({ id }) => id === giantUnderfootId);
+  const underfootPosition = giantUnderfoot?.raging ? underfootEffect?.giantUnderfoot : undefined;
+  const [attackGiantUnderfoot, setAttackGiantUnderfoot] = useState(true);
+  const underfootTarget = attackGiantUnderfoot ? underfootPosition : undefined;
+  const targetArmorClass = Math.max(1, (underfootTarget?.armorClass ?? baseTargetArmorClass) + (eyeTarget?.penalty ?? 0) - ignoredWaterCover);
   const [incorporealOpponent, setIncorporealOpponent] = useState(false);
   const [materialOpponent, setMaterialOpponent] = useState(false);
   const planarTargetRestriction = planarForm && materialOpponent
@@ -603,6 +610,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const ragingDrunkMoveSpent = effects.some(({ id }) => id === ragingDrunkMoveId);
   const giantBaiterState = readGiantBaiter(effects);
   const giantBaiterMoveSpent = giantBaiterState.action === "move";
+  const moveActionSpent = ragingDrunkMoveSpent || giantBaiterMoveSpent || Boolean(underfootEffect);
   const constructHidingActivationSpent = effects.some(({ id }) => id === hideFromConstructsActionId);
   const drunkenDrinkSpent = Boolean(drunkenRage && effects.some(({ id }) => id === drunkenDrinkId));
   const drunkenSwing = drunkenRage ? effects.find(({ id }) => id === drunkenSwingId) : undefined;
@@ -861,6 +869,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setPlantTrampleUsed(false);
     setFelineRakeUsed(false);
     setNaturalRiderHits([]);
+    setAttackGiantUnderfoot(true);
     setCounterThrowStatus("available");
     setDramaticSlamReady(false);
     setHazardEscapePending(false);
@@ -1442,7 +1451,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (spiralingChargeSpent || conditionActionRestriction) return;
     const standardManeuver = !counterThrowSlam && !flurryManeuver && !hurricaneManeuver && grappleAction !== "counter-throw"
       && maintenanceTiming !== "swift" && maintenanceTiming !== "move";
-    if (((drunkenDrinkSpent || constructHidingActivationSpent) && standardManeuver) || ((ragingDrunkMoveSpent || giantBaiterMoveSpent) && maintenanceTiming === "move")) return;
+    if (((drunkenDrinkSpent || constructHidingActivationSpent) && standardManeuver) || (moveActionSpent && maintenanceTiming === "move")) return;
     if (spiralingCharge || ((drunkenRage || constructHiding) && standardManeuver)) setChargeTurnUsed(true);
     if (grappleAction === "escape" && treetopFreedomActive) {
       escapeWithFreedom(escapeArtist);
@@ -1988,6 +1997,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const fullRoundHpRestriction = conditionFullRoundRestriction
     ?? (ragingDrunkMoveSpent ? "Drinking used your move action this turn." : undefined)
     ?? (giantBaiterMoveSpent ? "Giant Baiter used your move action this turn." : undefined)
+    ?? (underfootEffect ? "Underfoot used your move action this turn." : undefined)
     ?? (constructHidingActivationSpent ? "Hide from Constructs used your standard action this turn." : undefined)
     ?? (currentHitPoints > nonlethalDamage ? undefined
     : currentHitPoints < 0 ? "You cannot take a full-round action below 0 HP."
@@ -2716,7 +2726,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           {eyeTargets.map(({ key, name, penalty }) => <option key={key} value={key}>{name} ({penalty} AC)</option>)}
         </select></label>
       </div>}
-      {(eyeTarget || ignoredWaterCover > 0) && <output aria-label="Effective target Armor Class">AC {targetArmorClass}</output>}
+      {underfootPosition && <div>
+        <label><input type="checkbox" checked={attackGiantUnderfoot} onChange={(event) => setAttackGiantUnderfoot(event.currentTarget.checked)} />
+          Attacking {underfootPosition.name} while in its space
+        </label>
+        <p>{underfootPosition.name} is flat-footed against your attacks from inside its space.</p>
+      </div>}
+      {(eyeTarget || ignoredWaterCover > 0 || underfootTarget) && <output aria-label="Effective target Armor Class">AC {targetArmorClass}</output>}
       <div className="combat-attacks-heading"><div><h4 id="combat-attacks-heading">Equipped attacks</h4><p>Attack values include abilities, enhancement bonuses, and supported feat modifiers.</p></div><label>Target AC<input aria-label="Target Armor Class" type="number" min="1" max="999" value={baseTargetArmorClass} onChange={event => setTargetArmorClass(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></label></div>
       {numerianLiberator && <label>Weapon target hardness<input type="number" min="0" max="999" step="1" value={targetHardness}
         onChange={(event) => setTargetHardness(Math.max(0, Math.min(999, Math.trunc(Number(event.currentTarget.value)) || 0)))} />
@@ -2762,6 +2778,27 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
               onClick={() => onEffectsChange((current) => current.filter(({ id }) => id !== effect.id))}>Stop {bleed.target} bleeding</button>
           </div>)}
       </fieldset>}
+      {giantUnderfoot && maneuvers && <GiantUnderfoot size={giantUnderfoot.size}
+        unavailable={!giantUnderfoot.raging ? "Start Rage to use Underfoot."
+          : conditionActionRestriction || (unconsciousFromNonlethal || concealedRewind || grappleCondition !== "none"
+            ? "You cannot enter the giant’s space now."
+            : moveActionSpent || fullAttackTurn?.committed ? "Your move action is spent." : undefined)}
+        onEnter={(name, cmd, armorClass) => {
+          const modifier = maneuvers.bonus + maneuvers.attackModifier + meleeManeuverBonus + useSpeakerRollBonus("attack");
+          const { result, rolls, formula } = rollManeuverCheck(modifier);
+          const { success: entered } = resolveCombatManeuver(result, cmd, "underfoot");
+          setAttackGiantUnderfoot(true);
+          onEffectsChange((current) => [...current, {
+            id: giantUnderfootId, name: "Underfoot move action", target: "self", bonus: 0, roundsRemaining: 1,
+            description: "You spent a move action attempting to enter a giant’s space.",
+            ...(entered ? { giantUnderfoot: { name, armorClass } } : {}),
+          }]);
+          recordRoll({ label: "Underfoot against " + name, formula: formula + " · CMD " + cmd, rolls,
+            total: result.total, outcome: result.outcome, verdict: entered ? "You enter the giant’s space until the end of this turn."
+              : "You stay outside the giant’s space.",
+          });
+        }}
+      />}
       {giantBaiter && (() => {
         const { level, constitution, raging, armorClass, canDodge } = giantBaiter;
         const action = level >= 15 ? "free" : level >= 9 ? "swift" : "move";
@@ -2770,7 +2807,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         const duration = Math.max(0, constitution);
         const unavailable = !raging ? "Start Rage to use Giant Baiter."
           : conditionActionRestriction || (unconsciousFromNonlethal || concealedRewind ? "You cannot act now." : undefined)
-            || (action === "move" && (giantBaiterMoveSpent || ragingDrunkMoveSpent || fullAttackTurn?.committed)
+            || (action === "move" && (moveActionSpent || fullAttackTurn?.committed)
               ? "Your move action is spent." : action === "swift" && swiftMaintenanceSpent ? "Your swift action is spent." : undefined);
         return <GiantBaiter dc={dc} limit={limit} bonus={canDodge ? Math.min(6, Math.floor(level / 3)) : 0}
           action={action} armorClass={armorClass} state={giantBaiterState} unavailable={unavailable}
@@ -2813,7 +2850,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           });
         }}
       />}
-      {ragingDrunk && <RagingDrunk {...ragingDrunk} disabled={Boolean(ragingDrunkMoveSpent || giantBaiterMoveSpent || conditionActionRestriction
+      {ragingDrunk && <RagingDrunk {...ragingDrunk} disabled={Boolean(moveActionSpent || conditionActionRestriction
         || unconsciousFromNonlethal || concealedRewind || grappleCondition === "pinned" || fullAttackTurn?.committed || plantTrampleUsed)} />}
       {drunkenRage && <DrunkenRage {...drunkenRage}
         canAct={!conditionActionRestriction && !unconsciousFromNonlethal && !concealedRewind}
