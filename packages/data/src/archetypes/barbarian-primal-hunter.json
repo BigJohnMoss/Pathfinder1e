@@ -41,8 +41,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Primal%20Hunter"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Focused Rage changes ranged attack rolls, Will saves, and Stealth from 1st level. Exceptional Pull is granted at 1st level. Rated weapon attack and damage adjustments remain descriptive."
+    "Focused Rage changes ranged attack rolls, Will saves, and Stealth from 1st level. Exceptional Pull is granted at 1st level, increases the rating of proficient composite bows, and removes their low-Strength attack penalty. Ratings increase again at 11th and 20th levels."
   ]
 }

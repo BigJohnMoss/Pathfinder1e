@@ -5998,6 +5998,10 @@ export default function Home() {
     allSelectedArchetypes.some(({ id }) => id === "fighter-two-handed-fighter"),
   );
   const equipmentWeaponBonuses = withFighterWeaponTraining(selectedFeatBonuses.weaponBonuses, trainingByWeapon);
+  const ratedWeaponTraining = {
+    exceptionalPull: knownFeatureFeats.some(({ id }) => id === "exceptional-pull"),
+    archetypeBonus: Number(focusedRageLevel >= 11) + Number(focusedRageLevel >= 20),
+  };
   const meleeAttackModifier = selectedArchetypeCombatBonuses.attackRolls + equipmentAttackPenalty;
   const finesse = maneuverFeatIds.has("weapon-finesse") ? {
     attack: Math.max(0, combat.abilityModifiers.dexterity - combat.abilityModifiers.strength + armorLimits.finesseShieldPenalty),
@@ -6035,7 +6039,7 @@ export default function Home() {
   const ancestralAttacks = heldAncestralWeapon && !gearMelded ? equippedWeaponAttacks([
     { itemId: heldAncestralWeapon.id, quantity: 1, equipped: true, enhancementBonus: ancestralProfile.enhancement },
   ], combat.baseAttackBonus, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity,
-  equipmentWeaponBonuses, {}, combatSize, undefined, finesse).map((attack) => ({
+  equipmentWeaponBonuses, {}, combatSize, undefined, finesse, ratedWeaponTraining).map((attack) => ({
     ...attack, id: ancestralWeaponAttackPrefix + attack.id, name: `Ancestral ${attack.name}`, ghostTouch: ancestralProfile.ghostTouch,
     attack: attack.attack + ancestralAttackBonus + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone)
       + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
@@ -6105,6 +6109,7 @@ export default function Home() {
     combatSize,
     nonproficientWeaponIds,
     finesse,
+    ratedWeaponTraining,
   ).map((attack) => {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
@@ -8833,6 +8838,7 @@ export default function Home() {
                 minimumWeaponEnhancements={intrinsicWeaponEnhancements}
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
                 nonproficientWeaponIds={nonproficientWeaponIds}
+                ratedWeaponTraining={ratedWeaponTraining}
                 inventory={inventory}
                 temporarilySoundItemIds={temporarilySoundItemIds}
                 coins={coins}

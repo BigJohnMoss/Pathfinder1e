@@ -127,6 +127,7 @@ export interface CharacterDraftV1 {
     quantity: number;
     equipped: boolean;
     enhancementBonus?: number;
+    strengthRating?: number;
     broken?: boolean;
     absorptionExpended?: number[];
     iounSkillTraining?: Array<IounSkillTraining | null>;

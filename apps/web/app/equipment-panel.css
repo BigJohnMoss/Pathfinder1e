@@ -3,6 +3,10 @@
   grid-template-columns: minmax(0, 1fr) 5rem auto auto auto auto;
 }
 
+.weapon-strength-rating {
+  width: min(9rem, 100%);
+}
+
 @media (max-width: 700px) {
   .storage-workspace,
   .equipment-panel {
