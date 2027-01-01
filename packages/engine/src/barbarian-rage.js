@@ -3,6 +3,8 @@ export const hatefulRageId = "barbarian-hateful-rager-rage";
 export const deepwaterRageId = "barbarian-deepwater-rager-rage";
 export const barbarianRageFatigueId = "barbarian-hateful-rager-fatigue";
 export const barbarianRageExhaustionId = "barbarian-hateful-rager-exhaustion";
+export const ragingDrunkNauseaId = "barbarian-raging-drunk-nausea";
+export const ragingDrunkMoveId = "barbarian-raging-drunk-move";
 export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId;
 export function barbarianRageAbilityBonus(level, features = []) {
   if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;
@@ -22,14 +24,27 @@ export function normalizeBarbarianRage(value) {
     ...(typeof value.canAttackOtherTargets === "boolean" ? { canAttackOtherTargets: value.canAttackOtherTargets } : {}),
     ...(value.roused === true ? { roused: true } : {}),
     ...(value.sympathetic === true ? { sympathetic: true } : {}),
+    ...(value.brutePaidDaily === true ? { brutePaidDaily: true } : {}),
+    ...(Number.isSafeInteger(value.bruteDrinks) && value.bruteDrinks > 0
+      ? { bruteDrinks: Math.min(9999, value.bruteDrinks, value.roundsSpent) } : {}),
   };
 }
 
-export function endBarbarianRage(effects, rageId, tireless) {
+export function endBarbarianRage(effects, rageId, tireless, internalFortitude = false) {
   const rage = effects.find(({ id }) => id === rageId)?.barbarianRage;
   if (!rage) return effects;
   const remaining = effects.filter(({ id }) => id !== rageId);
-  const { roused, roundsSpent } = rage;
+  const { roused, roundsSpent, bruteDrinks } = rage;
+  if (bruteDrinks && !internalFortitude) {
+    const existing = remaining.findIndex(({ id }) => id === ragingDrunkNauseaId);
+    const nausea = {
+      id: ragingDrunkNauseaId, name: "Nauseated after Raging Drunk", target: "self", bonus: 0,
+      roundsRemaining: Math.max(bruteDrinks, remaining[existing]?.roundsRemaining ?? 0),
+      description: "You can take only one move action each turn.",
+    };
+    if (existing < 0) remaining.push(nausea);
+    else remaining[existing] = nausea;
+  }
   if (tireless && !roused) return remaining;
   return [...remaining.filter(({ id }) => id !== barbarianRageFatigueId && id !== barbarianRageExhaustionId), {
     id: roused ? barbarianRageExhaustionId : barbarianRageFatigueId,

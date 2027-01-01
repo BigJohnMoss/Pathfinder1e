@@ -222,7 +222,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, deepwaterRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterBreathId, deepwaterSpeechOptionId } from "./strong-lungs";
 import { prepareDeepwaterCheck, setDeepwaterSuffocation } from "../../../packages/engine/src/deepwater-breath.js";
 import {
@@ -1517,6 +1517,7 @@ export default function Home() {
     const otherConditions = empathicConditions(activeEffects);
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageFatigueId)) otherConditions.push("Fatigued");
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageExhaustionId)) otherConditions.push("Exhausted");
+    if (barbarianRageId && activeEffects.some(({ id }) => id === ragingDrunkNauseaId)) otherConditions.push("Nauseated");
     if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
     const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused });
@@ -4935,7 +4936,8 @@ export default function Home() {
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
       setActiveEffects((current) => current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
-        && id !== barbarianRageExhaustionId && !id.startsWith("drunken-rage-")));
+        && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId
+        && !id.startsWith("drunken-rage-")));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
       setActiveEffects((current) => current.filter(({ id }) => id !== crystalSightUsedId(resourceClassId)
@@ -5237,15 +5239,17 @@ export default function Home() {
   const hasSympatheticRage = progression.features.some(({ id }) => id === sympatheticRageFeature);
   const maintainingSympatheticRage = Boolean(hasSympatheticRage && barbarianRage?.sympathetic && unconsciousForRage
     && !deepwaterSuffocation && (currentHitPoints ?? combat.averageHitPoints) > -deathThresholdConstitution);
+  const hasRagingDrunk = progression.features.some(({ id }) => id === "drunken-brute-raging-drunk-1");
+  const internalFortitude = effectiveSelectedOptionIds.includes("internal-fortitude");
   const tirelessBarbarianRage = progression.features.some(({ id }) => id === "tireless-rage-17");
   const hatefulTrapSense = progression.features.some(({ id }) => id === "trap-sense-3")
     ? Math.floor(hatefulRagerLevel / 3) - Number(hatefulRagerLevel >= 9) : 0;
   useEffect(() => {
     if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
     if (barbarianRage && barbarianRageId && unconsciousForRage && !maintainingSympatheticRage) {
-      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude));
     }
-  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasSelectedArchetype, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
+  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasSelectedArchetype, internalFortitude, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
   const barbarianRagePool = barbarianRageId
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
@@ -5258,16 +5262,18 @@ export default function Home() {
     if (!barbarianRage || !barbarianRagePool || !barbarianRageId) return;
     const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
     if (!barbarianRage.extraRounds && !useDrunkenRound && !barbarianRageRemaining) {
-      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage));
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude));
       return;
     }
-    if (!barbarianRage.extraRounds && !useDrunkenRound) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+    const paidDaily = !barbarianRage.extraRounds && !useDrunkenRound;
+    if (paidDaily) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
     setActiveEffects((current) => (useDrunkenRound ? changeDrunkenRage(current, (state) => ({
       ...state, reserve: state.reserve.slice(1),
     })) : current).map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
       ...effect,
       barbarianRage: { ...effect.barbarianRage, roundsSpent: effect.barbarianRage.roundsSpent + 1,
-        extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined },
+        extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined,
+        brutePaidDaily: hasRagingDrunk && paidDaily ? true : undefined },
     } : effect));
   };
   const spiritMagic = useMemo(() => {
@@ -7594,6 +7600,24 @@ export default function Home() {
                 } : undefined}
                 trapSenseArmorClass={hatefulTrapSense ? combat.armorClass.normal
                   + (deniedDexterityToAc || immobilizedOrHelpless ? 0 : hatefulTrapSense) : undefined}
+                ragingDrunk={hasRagingDrunk && barbarianRage && barbarianRageId && barbarianRagePool ? {
+                  drinks: barbarianRage.bruteDrinks ?? 0,
+                  onDrink: (kind) => {
+                    if (activeEffects.some(({ id }) => id === ragingDrunkMoveId)) return;
+                    if (kind === "alcohol" && barbarianRage.brutePaidDaily) {
+                      barbarianRagePool.onUsedChange(Math.max(0, barbarianRagePool.used - 1));
+                    }
+                    setActiveEffects((current) => [...current.map((effect) => kind === "alcohol"
+                      && effect.id === barbarianRageId && effect.barbarianRage ? {
+                        ...effect, barbarianRage: { ...effect.barbarianRage, brutePaidDaily: undefined,
+                          bruteDrinks: (effect.barbarianRage.bruteDrinks ?? 0) + 1 },
+                      } : effect), {
+                      id: ragingDrunkMoveId, name: kind === "alcohol" ? "Drank alcohol during Rage" : "Drank a potion during Rage",
+                      description: kind === "alcohol" ? "Alcohol sustains this round of Rage as a move action." : "Apply the potion effect. Drinking used one move action.",
+                      target: "self", bonus: 0, roundsRemaining: 1,
+                    }]);
+                  },
+                } : undefined}
                 drunkenRage={drunkenRagerLevel ? {
                   points: drunkenPoints, maximum: Math.ceil(drunkenRagerLevel / 2),
                   reserve: drunkenReserve, raging: Boolean(barbarianRage), canUseSpeed: eligibleDrunkenSpeed,
@@ -7611,10 +7635,11 @@ export default function Home() {
                         .filter(({ id }) => !isBarbarianRageId(id)), {
                       id: barbarianRageId, name: barbarianRageLabel, description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
-                      barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [], ...(rousedAnger ? { roused: true } : {}) },
+                      barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [],
+                        ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && !drunkenReserve ? { brutePaidDaily: true } : {}) },
                     }]);
                   },
-                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage)),
+                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude)),
                   onSympathyChange: hasSympatheticRage ? (confirmed) => setActiveEffects((current) => current.map((effect) =>
                     effect.id === barbarianRageId && effect.barbarianRage
                       ? { ...effect, barbarianRage: { ...effect.barbarianRage, sympathetic: confirmed ? true : undefined } }
