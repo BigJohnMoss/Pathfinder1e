@@ -188,6 +188,12 @@ export type DrunkenRageState = { points: number[]; reserve: number[] };
 export type DeepwaterSuffocation = "unconscious" | "dying" | "dead";
 export type DeepwaterBreath = { phase?: DeepwaterSuffocation; checked?: true; unconsciousCheck?: true };
 
+export type GiantBaiterState = {
+  targets: Array<{ name: string; rounds: number; giant: boolean }>;
+  immune: string[];
+  action?: "move" | "swift";
+};
+
 export interface ActiveEffect {
   id: string;
   name: string;
@@ -201,6 +207,7 @@ export interface ActiveEffect {
   deepwaterBreath?: DeepwaterBreath;
   sharptoothBleed?: { target: string; ticked?: true };
   constructDetection?: Array<{ name: string; detects: boolean }>;
+  giantBaiter?: GiantBaiterState;
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
