@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+test("Blood in the Water follows hits, keeps the strongest bleed and survives Rage and draft reloads", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.6; });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  const level = page.getByRole("spinbutton", { name: /^Level\b/ });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-sharptooth");
+  await page.getByLabel("Constitution base score", { exact: true }).fill("18");
+  await level.fill("5");
+  await actions.click();
+
+  const target = page.getByLabel("Bleed target", { exact: true });
+  const eligible = page.getByRole("checkbox", { name: "The target is living and can bleed", exact: true });
+  const armorClass = page.getByLabel("Target Armor Class", { exact: true });
+  const attack = button("Roll Unarmed strike attack");
+  const damage = button("Roll Unarmed strike damage");
+  const tracked = page.getByLabel("Reef hunter bleed per turn", { exact: true });
+  const record = button("Record bleed for Reef hunter");
+  const next = button("Next round");
+  await button("Start Barbarian Rage").click();
+  await expect(target).toHaveCount(0);
+  await level.fill("6");
+  await target.fill("Reef hunter");
+  await eligible.check();
+  await armorClass.fill("99");
+  await attack.click();
+  await damage.click();
+  await expect(tracked).toHaveCount(0);
+  await armorClass.fill("10");
+  await attack.click();
+  await damage.click();
+  await expect(tracked).toHaveText("3");
+  await attack.click();
+  await damage.click();
+  await expect(tracked).toHaveText("3");
+  await record.click();
+  await expect(page.getByLabel("Reef hunter bleed damage total", { exact: true })).toHaveText("3");
+  await expect(record).toBeDisabled();
+
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await actions.click();
+  await expect(tracked).toHaveText("3");
+  await expect(record).toBeDisabled();
+  await next.click();
+  await expect(record).toBeEnabled();
+
+  await level.fill("12");
+  await target.fill("Reef hunter");
+  await eligible.check();
+  await attack.click();
+  await damage.click();
+  await expect(tracked).toHaveText("7");
+  await button("End Barbarian Rage").click();
+  await expect(target).toHaveCount(0);
+  await expect(tracked).toHaveText("7");
+  await record.click();
+  await expect(page.getByLabel("Reef hunter bleed damage total", { exact: true })).toHaveText("7");
+  await button("Stop Reef hunter bleeding").click();
+  await expect(tracked).toHaveCount(0);
+});
