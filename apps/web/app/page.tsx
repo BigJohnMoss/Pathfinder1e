@@ -7708,6 +7708,12 @@ export default function Home() {
                   ? Math.max(3, sharptoothLevel >= 12 ? combat.abilityModifiers.constitution : 0) : 0}
                 seaReaver={seaReaverLevel ? { eyesOfTheStorm: seaReaverLevel >= 2, sureFooted: seaReaverLevel >= 5,
                   landSpeed: grappled || pinned ? 0 : landSpeed.speed } : undefined}
+                tightTunnels={progression.features.some(({ id }) => id === "barbarian-cave-dweller-tight-tunnels-ex-1") ? {
+                  landSpeed: grappled || pinned ? 0 : landSpeed.speed,
+                  runningSpeed: grappled || pinned || animistConditions.exhausted || animistConditions.fatigued || equipmentLoad === "overloaded" ? 0
+                    : (landSpeed.sprintSpeed ?? landSpeed.speed)
+                      * ((armorCategory === "heavy" || equipmentLoad === "heavy" ? 3 : 4) + Number(maneuverFeatIds.has("run"))),
+                } : undefined}
                 breathControl={breathFeature ? {
                   label: breathFeature.label, breath: heldBreath, capacity: breathCapacity, constitutionModifier: breathCheckModifier,
                   breathingUnneeded: fullLungsActive,
