@@ -1,0 +1,18 @@
+{
+  "id": "mad-dog-war-beasts",
+  "name": "Mad Dog War Beasts",
+  "classIds": ["barbarian"],
+  "inheritsOptionsFrom": "ranger-animal-companions",
+  "optionDefaults": {
+    "groupId": "mad-dog-war-beasts",
+    "classIds": ["barbarian"],
+    "minimumLevel": 1,
+    "prerequisites": [],
+    "source": {
+      "title": "Animal Archive",
+      "page": 7,
+      "url": "https://aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Mad%20Dog"
+    }
+  },
+  "options": []
+}

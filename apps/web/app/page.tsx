@@ -1532,8 +1532,10 @@ export default function Home() {
   const controlledRager = barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-controlled-rage-ex-1")
     && Boolean(classLevelMap.barbarian);
   const dreadnought = barbarianFeatures?.some(({ id }) => id === "barbarian-dreadnought-dead-calm-ex-1") && Boolean(classLevelMap.barbarian);
+  const madDogLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-mad-dog-war-beast-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
   const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : dreadnought ? dreadnoughtRageId
-    : controlledRager ? controlledRageId : classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
+    : controlledRager ? controlledRageId : classLevelMap.barbarian && (madDogLevel >= 4 || barbarianFeatures?.some(({ id }) => id === "rage-1")) ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
   const harangueGiant = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === harangueGiantFeatureId));
   const knowsGiant = harangueGiant && selectedOptions[giantLanguageOptionId] === "yes";
@@ -2300,6 +2302,8 @@ export default function Home() {
     || selectedArchetypeDefenses.some(({ kind, condition }) => kind === "uncannyDodge" && !condition);
   const otherworldlyResilience = selectedArchetypeDefenses.filter(({ sourceFeatureId }) => sourceFeatureId === otherworldlyResilienceId);
   const resilienceDr = otherworldlyResilience.find(({ kind }) => kind === "damageReduction")?.value ?? 0;
+  const madDogDamageReduction = selectedArchetypeDefenses.find(({ sourceFeatureId }) =>
+    sourceFeatureId === "barbarian-mad-dog-damage-reduction-ex-10")?.value ?? 0;
   const resilienceEnergy = resilienceDr > 0 ? {
     cold: otherworldlyResilience.find(({ qualifier }) => qualifier === "cold")?.value ?? 0,
     electricity: otherworldlyResilience.find(({ qualifier }) => qualifier === "electricity")?.value ?? 0,
@@ -4712,6 +4716,7 @@ export default function Home() {
           label: grant.optionFeatureId ? `${optionLabel(grantOptionId, grant.label)} ${grant.label}` : grant.label,
           effectiveLevel,
           bonusNaturalAttackDamage: progressionClass.id === "druid" && grant.kind === "animal" ? orcDruidDamage : undefined,
+          damageReduction: progressionClass.id === "barbarian" && grant.id === "war-beast" ? madDogDamageReduction : undefined,
           drakePowerLevels: grant.drakePowerLevels,
           drakeSizeLevels: grant.drakeSizeLevels,
           monstrousMountMastery: selectedClassFeatIds.includes("monstrous-mount-mastery") || selectedFeatIds.includes("monstrous-mount-mastery"),
@@ -4725,7 +4730,7 @@ export default function Home() {
     }
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
-  }, [allSelectedArchetypes, ancestryId, animalSpiritId, classId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  }, [allSelectedArchetypes, ancestryId, animalSpiritId, classId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, madDogDamageReduction, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -7083,7 +7088,9 @@ export default function Home() {
       : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-deepwater-rager") ? deepwaterRageId
       : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-dreadnought") ? dreadnoughtRageId
       : draftBarbarianArchetypes.some(({ id }) => id === "barbarian-urban-barbarian") ? controlledRageId
-      : draftBarbarianFeatures?.some(({ id }) => id === "rage-1") ? ordinaryRageId : undefined;
+      : draftBarbarianFeatures?.some(({ id }) => id === "rage-1")
+        || (draftBarbarianArchetypes.some(({ id }) => id === "barbarian-mad-dog")
+          && (draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0) >= 4) ? ordinaryRageId : undefined;
     const draftRage = draft.activeEffects?.find(({ id }) => id === draftRageId)?.barbarianRage;
     const draftRageCapacity = barbarianRageAbilityBonus(draft.classLevels.find(({ classId }) => classId === "barbarian")?.level ?? 0, draftBarbarianFeatures);
     const draftRageBonus = !draftRage ? 0 : draftRageId === controlledRageId
@@ -8105,7 +8112,7 @@ export default function Home() {
                   trapfindingBonus: progression.features.some(({ id }) => id === "trapfinding-1")
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
-                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr)}
+                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr, madDogDamageReduction)}
                 jungleDamageReduction={jungleDamageReduction}
                 jungleHomeGround={progression.features.some(({ id }) => id === "barbarian-jungle-rager-home-ground-advantage-ex-2") ? {
                   terrain: jungleTerrain, terrains: jungleTerrains, plane: junglePlane, atHome: inJungleHome,

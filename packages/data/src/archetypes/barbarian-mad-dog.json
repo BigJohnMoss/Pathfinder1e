@@ -13,14 +13,6 @@
         "rage-power-14",
         "rage-power-18",
         "rage-1",
-        "rage-power-4",
-        "rage-power-8",
-        "rage-power-12",
-        "rage-power-16",
-        "rage-power-20",
-        "greater-rage-11",
-        "tireless-rage-17",
-        "mighty-rage-20",
         "uncanny-dodge-2",
         "improved-uncanny-dodge-5",
         "damage-reduction-7",
@@ -33,9 +25,11 @@
       "features": [
         {
           "id": "barbarian-mad-dog-war-beast-ex-1",
-          "name": "War Beast (Ex)",
+          "name": "War Beast",
           "level": 1,
-          "type": "archetype",
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "mad-dog-war-beasts",
           "summary": "At 1st level, a mad dog gains the service of an animal companion , using the barbarian’s level as her effective druid level. This ability replaces the rage powers gained at 2nd, 6th, 10th, 14th, and 18th level."
         },
         {
@@ -83,7 +77,18 @@
       ]
     }
   ],
-  "companionGrants": [{"id":"war-beast","kind":"animal","label":"War beast","optionId":"mad-dog-war-beast","minimumLevel":1}],
+  "companionGrants": [
+    { "id": "war-beast", "kind": "animal", "label": "war beast", "optionFeatureId": "barbarian-mad-dog-war-beast-ex-1", "minimumLevel": 1 }
+  ],
+  "resourceAdjustments": [
+    { "resourceId": "rageRounds", "label": "Rage", "unit": "round", "operation": "replace", "minimumLevel": 4,
+      "base": 4, "interval": 1, "perInterval": 2, "abilityModifier": "constitution", "signedAbilityModifier": true }
+  ],
+  "defenseAdjustments": [
+    { "sourceFeatureId": "barbarian-mad-dog-damage-reduction-ex-10", "kind": "damageReduction", "label": "War Beast damage reduction",
+      "qualifier": "—", "minimumLevel": 10, "base": 1,
+      "bonusByLevel": [{ "level": 13, "bonus": 2 }, { "level": 16, "bonus": 3 }, { "level": 19, "bonus": 4 }] }
+  ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
@@ -91,6 +96,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "War Beast advances the selected animal companion at full barbarian level. Rage unlocks at 4th level with three fewer effective levels for its daily pool, and the remaining Rage Power slots are available. The barbarian and her War Beast share the scaling damage reduction. Pack Tactics, Ferocious Fetch, and Throat Cutter remain descriptive."
   ]
 }
