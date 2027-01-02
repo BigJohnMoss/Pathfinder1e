@@ -59,12 +59,13 @@ export function transferredConditionPenalties(effects: ActiveEffect[], options: 
   };
 }
 
-export function WrangleCondition({ level, diplomacy, resource, effects, restriction, onEffectsChange }: {
+export function WrangleCondition({ level, diplomacy, resource, effects, restriction, adjustSelfDuration, onEffectsChange }: {
   level: number;
   diplomacy: number;
   resource: { used: number; maximum: number | null; onUsedChange: (used: number) => void };
   effects: ActiveEffect[];
   restriction?: string;
+  adjustSelfDuration?: (condition: string, rounds: number) => number;
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [conditionName, setConditionName] = useState("Fatigued");
@@ -101,7 +102,7 @@ export function WrangleCondition({ level, diplomacy, resource, effects, restrict
       id: (involuntary ? conditionPrefix : offerPrefix) + Date.now(),
       name: condition.name,
       target: "self",
-      roundsRemaining: duration,
+      roundsRemaining: involuntary ? adjustSelfDuration?.(condition.name, duration) ?? duration : duration,
       bonus: 0,
       description: involuntary ? "You gain this condition from Wrangle Condition. The target still has it."
         : "You can choose to take this condition from the target.",
@@ -114,6 +115,7 @@ export function WrangleCondition({ level, diplomacy, resource, effects, restrict
     onEffectsChange((current) => current.flatMap((effect) => {
       if (effect.id !== offer.id) return [effect];
       return accept ? [{ ...effect, id: conditionPrefix + effect.id.slice(offerPrefix.length),
+        roundsRemaining: adjustSelfDuration?.(effect.name, effect.roundsRemaining) ?? effect.roundsRemaining,
         description: "You accepted this condition. The original target is free of it." }] : [];
     }));
     setResult(accept ? `${offer.name} ends on the target and transfers to you.` : "The condition stays on the target.");

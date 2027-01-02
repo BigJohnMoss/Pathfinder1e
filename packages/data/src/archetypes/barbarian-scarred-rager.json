@@ -62,6 +62,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Terrifying Visage provides separate social rolls and increases the saving throw DC of fear spells and other fear effects. Scarification and both Tolerance features remain descriptive."
+    "Terrifying Visage provides separate social rolls and increases the saving throw DC of fear spells and other fear effects. Tolerance records timed conditions, shortens those without saves, and permits one retry at the start of the next turn. Improved Tolerance includes the additional conditions at 5th level. Scarification remains descriptive."
   ]
 }

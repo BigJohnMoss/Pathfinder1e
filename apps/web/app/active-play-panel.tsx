@@ -60,6 +60,8 @@ import { SeaReaverTerrain, type SeaReaverControls } from "./sea-reaver";
 import { TightTunnels, type TightTunnelsMovement } from "./tight-tunnels";
 import { GiantBaiter, type GiantBaiterControls } from "./giant-baiter";
 import { GiantUnderfoot } from "./giant-underfoot";
+import { ScarredTolerance } from "./scarred-tolerance";
+import { advanceScarredCondition, isScarredCondition, makeScarredCondition, scarredToleranceConditions } from "../../../packages/engine/src/scarred-tolerance.js";
 import { JungleHomeGround, type JungleHomeGroundControls } from "./jungle-home-ground";
 import { giantUnderfootId } from "../../../packages/engine/src/giant-underfoot.js";
 import { advanceGiantBaiter, changeGiantBaiter, giantBaiterEffectId, readGiantBaiter } from "../../../packages/engine/src/giant-baiter.js";
@@ -237,7 +239,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, toleranceLevel = 0, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -358,6 +360,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   numerianLiberator?: NumerianLiberatorControls;
   giantBaiter?: GiantBaiterControls;
   giantUnderfoot?: { raging: boolean; size: CreatureSize };
+  toleranceLevel?: number;
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
@@ -548,7 +551,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [bleedTarget, setBleedTarget] = useState("");
   const [canTargetBleed, setCanTargetBleed] = useState(false);
   const ongoingBleed = effects.flatMap((effect) => effect.sharptoothBleed ? [{ effect, bleed: effect.sharptoothBleed }] : []);
-  const otherActiveEffects = effects.filter(({ id, sharptoothBleed }) => !sharptoothBleed && id !== giantBaiterEffectId && id !== giantUnderfootId);
+  const toleranceEffects = effects.filter((effect) => isScarredCondition(effect) && scarredToleranceConditions(toleranceLevel).includes(effect.name));
+  const otherActiveEffects = effects.filter((effect) => !effect.sharptoothBleed && effect.id !== giantBaiterEffectId
+    && effect.id !== giantUnderfootId && !toleranceEffects.includes(effect));
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -922,6 +927,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     onEffectsChange(effects.flatMap((effect) => {
       if (ancestralWeaponVanishing && effect.id === ancestralWeaponEffectId) return [];
       if (effect.id === giantBaiterEffectId) return changeGiantBaiter([effect], advanceGiantBaiter);
+      if (isScarredCondition(effect)) return advanceScarredCondition(effect);
       if (effect.sharptoothBleed) return [{ ...effect, sharptoothBleed: { target: effect.sharptoothBleed.target } }];
       if (effect.drunkenRage) return changeDrunkenRage([effect], (state) => tickDrunkenRage(state, 1));
       if (effect.hagsEye) return advanceHagsEye(effect);
@@ -2424,6 +2430,24 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       breathControl.onCheckResult(dc, success);
     }} />}
     {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
+    {toleranceLevel >= 2 && <ScarredTolerance level={toleranceLevel} effects={toleranceEffects}
+      rollBlocked={Boolean(concealedRewind)}
+      onRecord={(name, rounds, save) => onEffectsChange((current) => [...current, makeScarredCondition(current, name, rounds, save)])}
+      onRetry={(effect) => {
+        const save = effect.scarredToleranceSave;
+        const check = checks.find(({ id }) => id === save?.kind);
+        if (!save?.ready || !check) return;
+        rollCheck({
+          ...check, name: "Tolerance save against " + effect.name, modifier: check.modifier + save.modifier,
+        }, "standard", false, (roll) => {
+          const success = resolveAttackRoll(roll, save.dc).hit;
+          onEffectsChange((current) => current.flatMap((entry) => entry.id !== effect.id ? [entry]
+            : success ? [] : [{ ...entry, scarredToleranceSave: undefined }]));
+          return "DC " + save.dc + (success ? " · Condition removed." : " · Condition remains.");
+        });
+      }}
+      onRemove={(id) => onEffectsChange((current) => current.filter((effect) => effect.id !== id))}
+    />}
     {jungleHomeGround && <JungleHomeGround {...jungleHomeGround}
       onRollReflex={(bonus) => rollCheck({
         id: "jungle-cover-reflex", name: "Reflex save with cover", modifier: jungleHomeGround.reflexModifier + bonus,

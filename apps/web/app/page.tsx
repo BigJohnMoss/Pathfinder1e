@@ -124,6 +124,7 @@ import { SharedSubconscious, sharedSubconsciousFeatureId, sharedSubconsciousSwif
 import { SoulWalker, soulWalkerEffectId, soulWalkerFeatureId, soulWalkerResourceId } from "./witch-soul-walker";
 import { useCurdleThoughts } from "./witch-curdle-thoughts";
 import { TerrifyingVisage } from "./terrifying-visage";
+import { isScarredCondition, scarredToleranceConditions, shortenScarredDuration } from "../../../packages/engine/src/scarred-tolerance.js";
 import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { InvokePatron, invokePatronActionId, invokePatronArchetypeId, invokePatronResourceId, isPatronInvocation, patronInvocationBonuses } from "./witch-invoke-patron";
 import { Scarshield, scarshieldEffectId, scarshieldEnhancement, scarshieldFeatureId, scarshieldResourceId } from "./witch-scarshield";
@@ -1494,8 +1495,10 @@ export default function Home() {
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
   const focusedRageLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-primal-hunter-focused-rage-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
-  const hasTerrifyingVisage = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) =>
-    id === "barbarian-scarred-rager-terrifying-visage-ex-1"));
+  const scarredRagerLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-scarred-rager-terrifying-visage-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
+  const hasTerrifyingVisage = scarredRagerLevel > 0;
+  const hasScarredTolerance = scarredRagerLevel >= 2;
   const hasCrowdControl = Boolean(classLevelMap.barbarian)
     && barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-crowd-control-ex-1");
   const crowdControlAttackBonus = Number(hasCrowdControl && selectedOptions[crowdControlOptionId] === "yes");
@@ -1580,6 +1583,9 @@ export default function Home() {
   const ferocityStaggered = hasOrcFerocity && currentHitPoints !== null && currentHitPoints <= 0;
   const animistConditions = useMemo(() => {
     const otherConditions = empathicConditions(activeEffects);
+    for (const effect of activeEffects) {
+      if (isScarredCondition(effect) && scarredToleranceConditions(scarredRagerLevel).includes(effect.name)) otherConditions.push(effect.name);
+    }
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageFatigueId)) otherConditions.push("Fatigued");
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageExhaustionId)) otherConditions.push("Exhausted");
     if (barbarianRageId && activeEffects.some(({ id }) => id === ragingDrunkNauseaId)) otherConditions.push("Nauseated");
@@ -1591,7 +1597,7 @@ export default function Home() {
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, fearlessKiller, level, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, fearlessKiller, level, scarredRagerLevel, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -5353,9 +5359,9 @@ export default function Home() {
   useEffect(() => {
     if (hasSelectedArchetype && !archetypeCatalogueLoaded) return;
     if (barbarianRage && barbarianRageId && unconsciousForRage && !maintainingSympatheticRage) {
-      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion));
+      setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion, hasScarredTolerance));
     }
-  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasSelectedArchetype, instantDispassion, internalFortitude, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
+  }, [archetypeCatalogueLoaded, barbarianRage, barbarianRageId, hasScarredTolerance, hasSelectedArchetype, instantDispassion, internalFortitude, maintainingSympatheticRage, tirelessBarbarianRage, unconsciousForRage]);
   const barbarianRagePool = barbarianRageId
     ? apgDailyResources.find(({ classId, id }) => classId === "barbarian" && id === "rageRounds")
     : undefined;
@@ -5389,7 +5395,7 @@ export default function Home() {
       const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
       const paidDaily = !barbarianRage.extraRounds && !useDrunkenRound;
       if (paidDaily && !barbarianRageRemaining) {
-        setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion));
+        setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion, hasScarredTolerance));
       } else {
         spent = Number(paidDaily);
         setActiveEffects((current) => (useDrunkenRound ? changeDrunkenRage(current, (state) => ({
@@ -7785,6 +7791,7 @@ export default function Home() {
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
                 } : undefined}
+                toleranceLevel={scarredRagerLevel}
                 giantUnderfoot={knowsGiantUnderfoot ? {
                   raging: Boolean(barbarianRage), size: combatManeuverSize(combatSize).effectiveSize,
                 } : undefined}
@@ -7881,7 +7888,7 @@ export default function Home() {
                         ...(controlledRager && controlledAllocation ? { controlledAllocation } : {}) },
                     }]);
                   },
-                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion)),
+                  onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion, hasScarredTolerance)),
                   onSympathyChange: hasSympatheticRage ? (confirmed) => setActiveEffects((current) => current.map((effect) =>
                     effect.id === barbarianRageId && effect.barbarianRage
                       ? { ...effect, barbarianRage: { ...effect.barbarianRage, sympathetic: confirmed ? true : undefined } }
@@ -8887,6 +8894,8 @@ export default function Home() {
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {animistConditions.frightened && <p role="status">While frightened, flee from the source of fear if you can.</p>}
               {animistWrangle && <WrangleCondition level={shamanClassLevel} restriction={animistConditions.actionRestriction}
+                adjustSelfDuration={(condition, rounds) => scarredToleranceConditions(scarredRagerLevel).includes(condition)
+                  ? shortenScarredDuration(rounds) : rounds}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
                 resource={animistWrangle} effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {serendipityFortune && <LuckFortune resource={serendipityFortune} />}
