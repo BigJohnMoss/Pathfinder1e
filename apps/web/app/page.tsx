@@ -1357,10 +1357,12 @@ export default function Home() {
   }), [ancestry, selectedAlternateRacialTraitIds, selectedRacialTraitChoices]);
   const hasCatsLuck = effectiveRacialTraits.some(({ id }) => id === "catfolk-cats-luck");
   const hasSprinter = !gearMelded && effectiveRacialTraits.some(({ id }) => id === "catfolk-sprinter");
-  const ancestrySenses = [...effectiveRacialTraits, ...effectiveAlternateRacialTraits].flatMap(({ name, sense }) =>
-    sense ? [{ sense: sense.kind, label: sense.kind === "scent" ? "Scent" : name, operation: "grant" as const,
-      range: sense.range, source: ancestry.name }] : [],
-  );
+  const racialSenseTraits = [...effectiveRacialTraits, ...effectiveAlternateRacialTraits];
+  const ancestrySenses = racialSenseTraits.flatMap(({ name, sense }) => {
+    const kind = sense?.kind ?? (/^low-light vision$/i.test(name) ? "low-light-vision" : undefined);
+    return kind ? [{ sense: kind, label: kind === "scent" ? "Scent" : name, operation: "grant" as const,
+      range: sense?.range, source: ancestry.name }] : [];
+  });
   const ancestryEnergyDefenses = effectiveRacialTraits.flatMap(({ energyResistance }) =>
     energyResistance ? [{ kind: "energyResistance" as const, qualifier: energyResistance.energy, value: energyResistance.value, source: ancestry.name }] : [],
   );
@@ -3666,6 +3668,7 @@ export default function Home() {
                           size: ancestry.size,
                           baseAttackBonus: progression.baseAttackBonus,
                           classLevels: classLevelMap,
+                          racialTraitNames: racialSenseTraits.map(({ name }) => name),
                           featureIds: [
                             ...progression.features.map((entry) => entry.id),
                             ...selectedIds,
@@ -7442,6 +7445,17 @@ export default function Home() {
     ...(etherealTravel ? [{ sense: "material-plane-senses", label: "Sight and hearing onto the Material Plane", range: 60, operation: "grant" as const, source: planarTravel!.name }] : []),
     ...(tremorsense > 0 ? [{ sense: "tremorsense", label: "Tremorsense", range: tremorsense, operation: "grant" as const, source: stoneSelf && tremorsense === 20 ? "Stone Self" : "Soul of Stone" }] : []),
   ];
+  if (ragePowerRanks("low-light-vision") && !combatSenses.some(({ sense }) => sense === "low-light-vision")) {
+    combatSenses.push({ sense: "low-light-vision", label: "Low-Light Vision", operation: "grant", source: "Rage Power" });
+  }
+  const eligibleNightVision = ragePowerRanks("low-light-vision") || ancestrySenses.some(({ sense }) => sense === "low-light-vision");
+  if (eligibleNightVision && ragePowerRanks("night-vision")
+    && !combatSenses.some(({ sense, range }) => sense === "darkvision" && (range ?? 0) >= 60)) {
+    combatSenses.push({ sense: "darkvision", label: "Darkvision", range: 60, operation: "grant", source: "Night Vision Rage Power" });
+  }
+  if (ragePowerRanks("scent") && !combatSenses.some(({ sense }) => sense === "scent")) {
+    combatSenses.push({ sense: "scent", label: "Scent", operation: "grant", source: "Rage Power" });
+  }
   if (greaterSpirits.voidAdaptation) {
     const priorDarkvision = Math.max(0, ...combatSenses.filter(({ sense, operation }) =>
       sense === "darkvision" && operation === "grant").map(({ range }) => range ?? 0));
