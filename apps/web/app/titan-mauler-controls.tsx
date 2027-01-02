@@ -10,6 +10,7 @@ export type TitanMaulerRules = {
   touchArmorClass: number;
   dodgeAllowed: boolean;
   reachReduction: number;
+  enlargedReach?: number;
 };
 
 export function TitanMaulerControls({ rules, targetSize, inMelee, hunting, activeEvade, canEvade, distance,
@@ -34,6 +35,8 @@ export function TitanMaulerControls({ rules, targetSize, inMelee, hunting, activ
   const dodgeBonus = Number(rules.dodgeAllowed && hunting);
   return <fieldset className="precision-damage-controls">
     <legend>Titan Mauler</legend>
+    {rules.enlargedReach && <p>Titanic Rage size <output aria-label="Titanic Rage size">{rules.size}</output>
+      {" · "}Natural reach {rules.enlargedReach} ft.</p>}
     <label>Big Game Hunter target size
       <select value={targetSize} onChange={(event) => onSizeChange(event.currentTarget.value as CreatureSize)}>
         {creatureSizes.map((size) => <option value={size} key={size}>{size}</option>)}
