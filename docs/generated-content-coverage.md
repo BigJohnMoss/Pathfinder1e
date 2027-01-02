@@ -9,7 +9,7 @@ This report is generated from the application's source data by `npm run coverage
 | Classes | 46 |
 | Archetypes | 1195 |
 | Ancestries | 28 |
-| Option groups | 199 |
+| Option groups | 200 |
 | Feats | 3447 |
 | Traits | 42 |
 | Spells | 2867 |

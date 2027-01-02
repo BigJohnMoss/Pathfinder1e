@@ -14,6 +14,7 @@ export const barbarianRageFatigueId = "barbarian-hateful-rager-fatigue";
 export const barbarianRageExhaustionId = "barbarian-hateful-rager-exhaustion";
 export const ragingDrunkNauseaId = "barbarian-raging-drunk-nausea";
 export const ragingDrunkMoveId = "barbarian-raging-drunk-move";
+export const giveMeFireRoundId = "barbarian-shoanti-burn-rider-give-me-fire";
 export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId || id === dreadnoughtRageId || id === controlledRageId;
 export function barbarianRageAbilityBonus(level, features = []) {
   if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;

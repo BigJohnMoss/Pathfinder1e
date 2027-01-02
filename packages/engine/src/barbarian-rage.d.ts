@@ -10,6 +10,7 @@ export const barbarianRageFatigueId: string;
 export const barbarianRageExhaustionId: string;
 export const ragingDrunkNauseaId: string;
 export const ragingDrunkMoveId: string;
+export const giveMeFireRoundId: string;
 export function isBarbarianRageId(id: string): boolean;
 export function barbarianRageAbilityBonus(level: number, features?: readonly { id: string }[]): number;
 export function controlledRageAllocations(bonus: number): ControlledRageAllocation[];
