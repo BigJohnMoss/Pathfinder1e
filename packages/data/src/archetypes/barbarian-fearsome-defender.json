@@ -3,12 +3,13 @@
   "name": "Fearsome Defender",
   "classId": "barbarian",
   "summary": "These savage slaves feel little pain and exist only to rain terror down on the enemies of their pitiless masters.",
-  "replacesText": "Fast Movement; Uncanny Dodge; Trapsense; Improved Uncanny Dodge",
+  "replacesText": "Fast Movement; Uncanny Dodge; Trap Sense; Improved Uncanny Dodge",
   "replacements": [
     {
       "featureIds": [
         "fast-movement-1",
         "uncanny-dodge-2",
+        "trap-sense-3",
         "improved-uncanny-dodge-5"
       ],
       "features": [
@@ -17,7 +18,7 @@
           "name": "Intractable (Ex)",
           "level": 1,
           "type": "archetype",
-          "summary": "A combination of brainwashing and loyalty helps a fearsome defender resist pain and torture, enduring grueling combat or questioning without betraying her dark lord. A fearsome defender gains a +2 bonus on saving throws against painUM effects, and the DCs of checks to coerce her or demoralize her with Diplomacy or Intimidate increase by 2. Both the bonus and the increase to DCs increase by 2 when she gains greater rage and again by 2 when she gains mighty rage. This ability replaces fast movement."
+          "summary": "A combination of brainwashing and loyalty helps a fearsome defender resist pain and torture, enduring grueling combat or questioning without betraying her dark lord. A fearsome defender gains a +2 bonus on saving throws against pain effects, and the DCs of checks to coerce her or demoralize her with Diplomacy or Intimidate increase by 2. Both the bonus and the increase to DCs increase by 2 when she gains greater rage and again by 2 when she gains mighty rage. This ability replaces fast movement."
         },
         {
           "id": "barbarian-fearsome-defender-off-the-leash-ex-2",
@@ -43,13 +44,16 @@
       ]
     }
   ],
+  "saveBonusAdjustments": [
+    { "sourceFeatureId": "barbarian-fearsome-defender-intractable-ex-1", "label": "Intractable", "saveTargets": ["fortitude", "reflex", "will"], "base": 2, "condition": "against pain effects" }
+  ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Fearsome%20Defender"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Intractable scales saves against pain and social DCs with Rage upgrades. Off the Leash equips an eligible weapon when Rage begins. Silent Threat adjusts Intimidate and nearby allies' demoralize DCs. Bloodlust applies Charisma to initiative and determines surprise-round participation."
   ]
 }

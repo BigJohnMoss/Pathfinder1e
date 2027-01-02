@@ -1499,6 +1499,14 @@ export default function Home() {
     ? classLevelMap.barbarian ?? 0 : 0;
   const hasTerrifyingVisage = scarredRagerLevel > 0;
   const hasScarredTolerance = scarredRagerLevel >= 2;
+  const fearsomeDefenderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-fearsome-defender-intractable-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
+  const fearsomeBloodlust = fearsomeDefenderLevel >= 5;
+  const offLeashWeapons = fearsomeDefenderLevel >= 2 && !gearMelded ? inventory.flatMap(({ itemId, equipped, quantity }) => {
+    if (equipped || quantity < 1) return [];
+    const item = equipmentItems.find(({ id, category }) => id === itemId && category === "weapon");
+    return item ? [{ id: item.id, name: item.name }] : [];
+  }) : [];
   const hasCrowdControl = Boolean(classLevelMap.barbarian)
     && barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-crowd-control-ex-1");
   const crowdControlAttackBonus = Number(hasCrowdControl && selectedOptions[crowdControlOptionId] === "yes");
@@ -1518,6 +1526,7 @@ export default function Home() {
   const fearlessKiller = deadCalmActive && (classLevelMap.barbarian ?? 0) >= 14
     && barbarianFeatures?.some(({ id }) => id === fearlessKillerFeature);
   const rageBonusCapacity = barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures);
+  const intractableBonus = fearsomeDefenderLevel ? rageBonusCapacity - 2 : 0;
   const fullRageBonus = barbarianRage ? rageBonusCapacity : 0;
   const rageAbilityBonus = deadCalmActive ? fullRageBonus / 2 : fullRageBonus;
   const controlledActive = controlledRager && barbarianRage
@@ -2448,6 +2457,7 @@ export default function Home() {
         selectedFeatBonuses.initiative +
         selectedArchetypeInitiativeBonus + cityBonus + swampHomeBonus +
         (iaijutsu ? kensaiIntelligenceBonus : 0) +
+        (fearsomeBloodlust ? baseCombat.abilityModifiers.charisma : 0) +
         oracleCurse.initiative +
         activeBonus("initiative") + tenetPenalty + animistConditions.initiativePenalty + iounCompetence,
       saves: {
@@ -2546,6 +2556,7 @@ export default function Home() {
     iaijutsu,
     kensaiCannyDefense,
     kensaiIntelligenceBonus,
+    fearsomeBloodlust,
     level,
     maneuverFeatIds,
     monkManeuverTraining,
@@ -7792,6 +7803,12 @@ export default function Home() {
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
                 } : undefined}
                 scarredRagerLevel={scarredRagerLevel}
+                fearsomeDefender={fearsomeDefenderLevel ? {
+                  intractable: intractableBonus,
+                  demoralizeDc: 10 + level + combat.abilityModifiers.wisdom + intractableBonus,
+                  silentThreat: Math.floor(fearsomeDefenderLevel / 3),
+                  bloodlust: fearsomeBloodlust && !foresightActive,
+                } : undefined}
                 giantUnderfoot={knowsGiantUnderfoot ? {
                   raging: Boolean(barbarianRage), size: combatManeuverSize(combatSize).effectiveSize,
                 } : undefined}
@@ -7873,8 +7890,12 @@ export default function Home() {
                   controlled: controlledRager ? { bonus: rageBonusCapacity, allocation: controlledActive } : undefined,
                   startRestriction: barbarianRageRestriction,
                   tactician: ragingTactician,
-                  onStart: (tacticianFeats, controlledAllocation) => {
+                  offLeashWeapons,
+                  onStart: (tacticianFeats, controlledAllocation, drawnWeaponId) => {
                     if (barbarianRage || barbarianRageRestriction || (!drunkenReserve && barbarianRageRemaining < 1)) return;
+                    if (offLeashWeapons.some(({ id }) => id === drawnWeaponId)) {
+                      setInventory((current) => current.map((entry) => entry.itemId === drawnWeaponId ? { ...entry, equipped: true } : entry));
+                    }
                     if (!drunkenReserve) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
                     setActiveEffects((current) => [
                       ...endGiantBaiterTargets(drunkenReserve ? changeDrunkenRage(current, (state) => ({
@@ -8217,7 +8238,8 @@ export default function Home() {
                   {
                     id: "initiative", name: "Initiative", modifier: combat.initiative,
                     automaticNatural20: iaijutsuMaster,
-                    description: iaijutsuMaster ? "Iaijutsu Master" : speakerTemporalCelerity ? "Temporal Celerity" : undefined,
+                    description: [iaijutsuMaster ? "Iaijutsu Master" : speakerTemporalCelerity ? "Temporal Celerity" : undefined,
+                      fearsomeBloodlust ? "Bloodlust" : undefined].filter(Boolean).join(", ") || undefined,
                     temporalCelerity: speakerTemporalCelerity
                       ? { rolls: shamanClassLevel >= 11 ? 3 : 2, surpriseRound: shamanClassLevel >= 7 && !foresightActive } : undefined,
                   },
@@ -8259,7 +8281,8 @@ export default function Home() {
                   ...conditionalArchetypeSaves.map(({ save, condition, bonus, sources }) => ({
                     id: `conditional-save-${save}-${condition}`,
                     name: `${save[0].toUpperCase()}${save.slice(1)} save ${condition}`,
-                    modifier: combat.saves[save] + bonus,
+                    modifier: combat.saves[save] + bonus + (condition === "against pain effects" && sources.includes("Fearsome Defender")
+                      ? intractableBonus - 2 : 0),
                     description: sources.join(", "),
                   })),
                   { id: "caster-level", name: "Caster level check", modifier: Math.max(0, ...Object.values(casterLevelsForActions)) + eldritchSurgeCasterLevelBonus },
