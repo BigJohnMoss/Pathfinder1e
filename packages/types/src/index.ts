@@ -128,6 +128,8 @@ export interface CharacterDraftV1 {
     equipped: boolean;
     enhancementBonus?: number;
     strengthRating?: number;
+    jotungrip?: true;
+    weaponSizeDelta?: 1 | 2;
     broken?: boolean;
     absorptionExpended?: number[];
     iounSkillTraining?: Array<IounSkillTraining | null>;

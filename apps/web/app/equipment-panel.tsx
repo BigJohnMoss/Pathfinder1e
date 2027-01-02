@@ -1,4 +1,5 @@
 import { combatSizeModifier, encumbrance, parseCriticalThreatRange } from "../../../packages/engine/src/index.js";
+import { oversizedWeaponWeightMultiplier, titanWeaponDamage, titanWeaponGrip } from "../../../packages/engine/src/titan-mauler.js";
 import coreEquipment from "../../../packages/data/src/equipment/core-equipment.json";
 import { useMemo, useState } from "react";
 import type { AbilityName, ArcaneSpellFailureRules, CharacterDraftV1 } from "../../../packages/types/src/index.js";
@@ -69,6 +70,9 @@ export type EquipmentAttack = {
   enhancementBonus?: number;
   impact?: boolean;
   requiresTwoHands?: boolean;
+  weaponSizeDelta?: number;
+  jotungrip?: boolean;
+  gripPenalty?: number;
   oneHandedFiringPenalty?: number;
   nonproficiencyPenalty?: number;
   criticalConfirmationBonus?: number;
@@ -108,7 +112,7 @@ export function masteredWeaponAttack(attack: EquipmentAttack): EquipmentAttack {
   };
 }
 
-export const equipmentMarketPrice = (entry: InventoryEntry) => {
+export const equipmentMarketPrice = (entry: InventoryEntry, size = "medium") => {
   const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
   if (!item) return 0;
   const enhancement = Math.max(0, Math.min(5, entry.enhancementBonus ?? 0));
@@ -118,7 +122,8 @@ export const equipmentMarketPrice = (entry: InventoryEntry) => {
       ? enhancement ** 2 * 1000 + (enhancement > 0 ? 150 : 0)
       : 0;
   const strengthRatingPrice = (item.compositeBow?.costPerRating ?? 0) * (entry.strengthRating ?? 0);
-  return (item.costGp + magicPrice + strengthRatingPrice) * (entry.broken ? 0.75 : 1);
+  const sizeMultiplier = item.category === "weapon" ? Math.max(1, oversizedWeaponWeightMultiplier(size, entry.weaponSizeDelta ?? 0)) : 1;
+  return ((item.costGp + strengthRatingPrice) * sizeMultiplier + magicPrice) * (entry.broken ? 0.75 : 1);
 };
 
 const entryArmorBonus = (item: EquipmentItem, entry: InventoryEntry) =>
@@ -224,8 +229,9 @@ export const equippedArcaneSpellFailureChance = (
   }, 0));
 };
 
-function equipmentEntryWeight(item: EquipmentItem, entry: InventoryEntry, wornArmorWeightMultiplier: number) {
-  const normalWeight = item.weight * entry.quantity;
+function equipmentEntryWeight(item: EquipmentItem, entry: InventoryEntry, wornArmorWeightMultiplier: number, size: string) {
+  const sizeMultiplier = item.category === "weapon" ? oversizedWeaponWeightMultiplier(size, entry.weaponSizeDelta ?? 0) : 1;
+  const normalWeight = item.weight * entry.quantity * sizeMultiplier;
   return entry.equipped && item.category === "armor"
     ? normalWeight - item.weight * (1 - wornArmorWeightMultiplier)
     : normalWeight;
@@ -233,17 +239,17 @@ function equipmentEntryWeight(item: EquipmentItem, entry: InventoryEntry, wornAr
 
 export const equipmentEncumbrance = (strength: number, inventory: InventoryEntry[], size = "medium", wornArmorWeightMultiplier = 1) => encumbrance(strength, inventory.flatMap((entry) => {
   const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
-  return item ? [{ weight: equipmentEntryWeight(item, entry, wornArmorWeightMultiplier), quantity: 1 }] : [];
+  return item ? [{ weight: equipmentEntryWeight(item, entry, wornArmorWeightMultiplier, size), quantity: 1 }] : [];
 }), size);
 
 const signed = (value: number) => value >= 0 ? `+${value}` : `${value}`;
 
-function strengthDamageBonus(item: EquipmentItem, modifier: number) {
+function strengthDamageBonus(item: EquipmentItem, modifier: number, twoHanded = item.weaponHandling === "two-handed") {
   if (item.ranged) {
     if (item.weaponThrown || item.rangedStrengthDamage === "full") return modifier;
     return item.rangedStrengthDamage === "penalty-only" ? Math.min(0, modifier) : 0;
   }
-  return item.weaponHandling === "two-handed" && modifier > 0 ? Math.floor(modifier * 1.5) : modifier;
+  return twoHanded && modifier > 0 ? Math.floor(modifier * 1.5) : modifier;
 }
 export function flurryWeaponDamageAdjustment(attackId: string, strengthModifier: number) {
   if (attackId === "unarmed-strike") return 0;
@@ -252,8 +258,11 @@ export function flurryWeaponDamageAdjustment(attackId: string, strengthModifier:
 }
 
 const emptyWeaponIds: ReadonlySet<string> = new Set();
-const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonus: number, strengthModifier: number, dexterityModifier: number, weaponBonuses: Record<string, { attack: number; damage: number }>, minimumWeaponEnhancements: Record<string, number>, size: string, nonproficientWeaponIds: ReadonlySet<string>, finesse?: FinesseModifiers, ratedWeaponTraining?: RatedWeaponTraining): EquipmentAttack | undefined => {
+const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonus: number, strengthModifier: number, dexterityModifier: number, weaponBonuses: Record<string, { attack: number; damage: number }>, minimumWeaponEnhancements: Record<string, number>, size: string, nonproficientWeaponIds: ReadonlySet<string>, finesse?: FinesseModifiers, ratedWeaponTraining?: RatedWeaponTraining, titanMaulerLevel = 0): EquipmentAttack | undefined => {
   if (!item.damage) return undefined;
+  const weaponSizeDelta = entry.weaponSizeDelta ?? 0;
+  const grip = titanWeaponGrip({ ...item, weaponSizeDelta, jotungrip: entry.jotungrip, level: titanMaulerLevel });
+  if (!grip) return undefined;
   const featBonus = weaponBonuses[item.id] ?? weaponBonuses[item.name.toLowerCase()]
     ?? weaponBonuses[item.compositeBow?.baseWeaponId ?? ""] ?? { attack: 0, damage: 0 };
   const enhancement = Math.max(entry.enhancementBonus ?? 0, minimumWeaponEnhancements[item.id] ?? minimumWeaponEnhancements[item.name.toLowerCase()] ?? 0);
@@ -262,9 +271,10 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
   const exceptionalPull = Boolean(ratedWeaponTraining?.exceptionalPull && !nonproficiencyPenalty);
   const rating = (entry.strengthRating ?? 0) + (ratedWeaponTraining?.archetypeBonus ?? 0) + (exceptionalPull ? 2 : 0);
   const ratingPenalty = item.compositeBow && !exceptionalPull && strengthModifier < rating ? -2 : 0;
-  const strengthDamage = item.compositeBow ? Math.min(strengthModifier, rating) : strengthDamageBonus(item, strengthModifier);
-  const attackModifier = featBonus.attack + enhancement + nonproficiencyPenalty + brokenPenalty;
-  const usesFinesse = !item.ranged && (item.weaponHandling === "light" || finesseWeaponIds.has(item.id));
+  const strengthDamage = item.compositeBow ? Math.min(strengthModifier, rating) : strengthDamageBonus(item, strengthModifier,
+    weaponSizeDelta || grip.usesJotungrip ? grip.twoHanded : item.weaponHandling === "two-handed");
+  const attackModifier = featBonus.attack + enhancement + nonproficiencyPenalty + brokenPenalty - grip.penalty;
+  const usesFinesse = !item.ranged && (grip.light || (!weaponSizeDelta && finesseWeaponIds.has(item.id)));
   const finesseAttack = usesFinesse ? finesse?.attack ?? 0 : 0;
   const finesseManeuver = usesFinesse ? finesse?.maneuver ?? 0 : 0;
   return {
@@ -272,7 +282,8 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     name: `${item.name}${enhancement > 0 ? ` +${enhancement}` : ""}`,
     attack: baseAttackBonus + (item.ranged ? dexterityModifier : strengthModifier) + attackModifier + finesseAttack + combatSizeModifier(size) + ratingPenalty,
     maneuverModifier: attackModifier + finesseManeuver,
-    damage: size.toLowerCase() === "small" ? item.smallDamage ?? item.damage : item.damage,
+    damage: titanMaulerLevel || weaponSizeDelta ? titanWeaponDamage(item.damage, item.smallDamage, size, weaponSizeDelta)
+      : size.toLowerCase() === "small" ? item.smallDamage ?? item.damage : item.damage,
     damageBonus: strengthDamage + featBonus.damage + enhancement + brokenPenalty,
     critical: entry.broken ? "×2" : item.critical ?? "×2",
     range: item.ranged ? item.range : undefined,
@@ -282,16 +293,19 @@ const weaponAttack = (item: EquipmentItem, entry: InventoryEntry, baseAttackBonu
     ...(entry.broken ? { broken: true } : {}),
     ...(item.nonlethal ? { nonlethal: true } : {}),
     ...(item.weaponDamageTypes && item.weaponDamageTypes.length > 1 ? { selectableDamageTypes: item.weaponDamageTypes } : {}),
-    ...(item.requiresTwoHands || item.weaponHandling === "two-handed" ? { requiresTwoHands: true } : {}),
+    ...(grip.twoHanded ? { requiresTwoHands: true } : {}),
+    ...(weaponSizeDelta ? { weaponSizeDelta } : {}),
+    ...(grip.usesJotungrip ? { jotungrip: true } : {}),
+    ...(grip.penalty ? { gripPenalty: grip.penalty } : {}),
     ...(item.oneHandedFiringPenalty !== undefined ? { oneHandedFiringPenalty: item.oneHandedFiringPenalty } : {}),
     ...(nonproficiencyPenalty !== 0 ? { nonproficiencyPenalty } : {}),
   };
 };
 
-export const equippedWeaponAttacks = (inventory: InventoryEntry[], baseAttackBonus: number, strengthModifier: number, dexterityModifier: number, weaponBonuses: Record<string, { attack: number; damage: number }> = {}, minimumWeaponEnhancements: Record<string, number> = {}, size = "medium", nonproficientWeaponIds = emptyWeaponIds, finesse?: FinesseModifiers, ratedWeaponTraining?: RatedWeaponTraining): EquipmentAttack[] => inventory.flatMap((entry) => {
+export const equippedWeaponAttacks = (inventory: InventoryEntry[], baseAttackBonus: number, strengthModifier: number, dexterityModifier: number, weaponBonuses: Record<string, { attack: number; damage: number }> = {}, minimumWeaponEnhancements: Record<string, number> = {}, size = "medium", nonproficientWeaponIds = emptyWeaponIds, finesse?: FinesseModifiers, ratedWeaponTraining?: RatedWeaponTraining, titanMaulerLevel = 0): EquipmentAttack[] => inventory.flatMap((entry) => {
   const item = equipmentItems.find((candidate) => candidate.id === entry.itemId);
   if (!item || !entry.equipped) return [];
-  const attack = weaponAttack(item, entry, baseAttackBonus, strengthModifier, dexterityModifier, weaponBonuses, minimumWeaponEnhancements, size, nonproficientWeaponIds, finesse, ratedWeaponTraining);
+  const attack = weaponAttack(item, entry, baseAttackBonus, strengthModifier, dexterityModifier, weaponBonuses, minimumWeaponEnhancements, size, nonproficientWeaponIds, finesse, ratedWeaponTraining, titanMaulerLevel);
   return attack ? [attack] : [];
 });
 
@@ -332,7 +346,7 @@ export const unarmedStrikeAttack = (baseAttackBonus: number, strengthModifier: n
   };
 };
 
-export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, baseAttackBonus, size = "medium", wornArmorWeightMultiplier = 1, equipmentAttackPenalty = 0, grappled = false, weaponBonuses = {}, minimumWeaponEnhancements = {}, finesse, proficiencyRules = [], nonproficientWeaponIds = emptyWeaponIds, ratedWeaponTraining, inventory, temporarilySoundItemIds, coins, onInventoryChange, onCoinsChange }: {
+export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, baseAttackBonus, size = "medium", wornArmorWeightMultiplier = 1, equipmentAttackPenalty = 0, grappled = false, weaponBonuses = {}, minimumWeaponEnhancements = {}, finesse, proficiencyRules = [], nonproficientWeaponIds = emptyWeaponIds, ratedWeaponTraining, titanMaulerLevel = 0, combatWeaponSize = size, inventory, temporarilySoundItemIds, coins, onInventoryChange, onCoinsChange }: {
   strength: number;
   strengthModifier: number;
   dexterityModifier: number;
@@ -347,6 +361,8 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
   proficiencyRules?: Array<{ label: string; proficiencies: string[]; condition?: string; source: string }>;
   nonproficientWeaponIds?: ReadonlySet<string>;
   ratedWeaponTraining?: RatedWeaponTraining;
+  titanMaulerLevel?: number;
+  combatWeaponSize?: string;
   inventory: InventoryEntry[];
   temporarilySoundItemIds?: ReadonlySet<string>;
   coins: CoinPurse;
@@ -413,14 +429,33 @@ export function EquipmentPanel({ strength, strengthModifier, dexterityModifier, 
       if (!item) return null;
       const equippable = item.category !== "gear";
       const temporarilySound = Boolean(entry.broken && temporarilySoundItemIds?.has(entry.itemId));
-      const attack = weaponAttack(item, temporarilySound ? { ...entry, broken: false } : entry, baseAttackBonus, strengthModifier, dexterityModifier, weaponBonuses, minimumWeaponEnhancements, size, nonproficientWeaponIds, finesse, ratedWeaponTraining);
+      const attack = weaponAttack(item, temporarilySound ? { ...entry, broken: false } : entry, baseAttackBonus, strengthModifier, dexterityModifier, weaponBonuses, minimumWeaponEnhancements, combatWeaponSize, nonproficientWeaponIds, finesse, ratedWeaponTraining, titanMaulerLevel);
+      const canJotungrip = titanWeaponGrip({ ...item, jotungrip: true, level: titanMaulerLevel })?.usesJotungrip;
+      const availableSizes = ([1, 2] as const).filter((weaponSizeDelta) =>
+        (titanMaulerLevel >= 3 && titanWeaponGrip({ ...item, weaponSizeDelta, level: titanMaulerLevel })) || entry.weaponSizeDelta === weaponSizeDelta);
       const attackPenalty = equipmentAttackPenalty + (grappled ? attack?.oneHandedFiringPenalty ?? 0 : 0);
       const enhancement = attack?.enhancementBonus ?? Math.max(0, entry.enhancementBonus ?? 0);
       const enhanceable = ["weapon", "armor", "shield"].includes(item.category);
       return <article key={entry.itemId}>
         <div><strong>{item.name}{enhancement > 0 ? ` +${enhancement}` : ""}</strong>
-          <span>{item.category} · {equipmentEntryWeight(item, entry, wornArmorWeightMultiplier)} lb. · {equipmentMarketPrice(entry) * entry.quantity} gp{item.arcaneSpellFailure ? ` · ${item.arcaneSpellFailure}% arcane spell failure` : ""}</span>
+          <span>{item.category} · {equipmentEntryWeight(item, entry, wornArmorWeightMultiplier, size)} lb. · {equipmentMarketPrice(entry, size) * entry.quantity} gp{item.arcaneSpellFailure ? ` · ${item.arcaneSpellFailure}% arcane spell failure` : ""}</span>
           {attack && <small>Attack {signed(attack.attack + attackPenalty)} · Damage {attack.damage}{attack.damageBonus !== 0 ? ` ${signed(attack.damageBonus)}` : ""} · Critical {attack.critical}{item.range ? ` · Range ${item.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${signed(attack.nonproficiencyPenalty)}` : ""}</small>}
+          {item.category === "weapon" && (canJotungrip || availableSizes.length > 0 || entry.jotungrip) && <label className="weapon-strength-rating">
+            Weapon grip and size <select aria-label={`${item.name} grip and size`}
+              value={entry.weaponSizeDelta?.toString() ?? (entry.jotungrip ? "jotungrip" : "normal")}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                updateEntry(entry.itemId, { jotungrip: value === "jotungrip" ? true : undefined,
+                  weaponSizeDelta: value === "1" ? 1 : value === "2" ? 2 : undefined });
+              }}>
+              <option value="normal">Standard</option>
+              {(canJotungrip || entry.jotungrip) && <option value="jotungrip" disabled={!canJotungrip}>Jotungrip (one-handed)</option>}
+              {availableSizes.map((offset) => <option value={offset} key={offset}>
+                {offset === 1 ? "One size larger" : "Two sizes larger"}
+              </option>)}
+            </select>
+          </label>}
+          {entry.weaponSizeDelta && !attack && <small>This character cannot wield this weapon at its selected size.</small>}
           {item.compositeBow && <label className="weapon-strength-rating">Strength rating
             <input aria-label={`${item.name} Strength rating`} type="number" min="0" max="99"
               value={entry.strengthRating ?? 0} onChange={(event) => updateEntry(entry.itemId, {

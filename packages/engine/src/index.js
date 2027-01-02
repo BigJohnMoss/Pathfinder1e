@@ -1642,6 +1642,8 @@ export function normalizeCharacterDraft(
             quantity: Math.min(999, entry.quantity),
             equipped: entry.equipped === true,
             ...(entry.broken === true ? { broken: true } : {}),
+            ...(entry.weaponSizeDelta === 1 || entry.weaponSizeDelta === 2 ? { weaponSizeDelta: entry.weaponSizeDelta }
+              : entry.jotungrip === true ? { jotungrip: true } : {}),
             ...(Number.isInteger(entry.strengthRating) && entry.strengthRating > 0
               ? { strengthRating: Math.min(99, entry.strengthRating) } : {}),
             ...(Array.isArray(entry.absorptionExpended) ? {

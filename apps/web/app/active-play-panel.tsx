@@ -3346,6 +3346,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         return <article key={attack.id}>
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
+            {attack.jotungrip && <small>Jotungrip uses this weapon one-handed with a −2 attack penalty.</small>}
+            {attack.weaponSizeDelta && <small>Oversized weapon{attack.gripPenalty ? ` · −${attack.gripPenalty} attack penalty` : ""}</small>}
             {improperThrowDistance(attack) && <small>Target is beyond the improvised throw's maximum range.</small>}
             {attack.naturalRider && <small>{attack.naturalRider === "grab" ? "Can attempt grab after a hit." : "Can attempt trip after a hit."}</small>}
             {(treetop?.canLunge || guardianFeline?.form || attack.naturalReach !== undefined) && attack.range === undefined && <small>
