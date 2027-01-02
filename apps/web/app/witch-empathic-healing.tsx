@@ -22,8 +22,9 @@ const conditions = ["Blinded", "Dazed", "Deafened", "Exhausted", "Fatigued", "Fr
 const isInteger = (input: string, minimum: number, maximum: number) =>
   Boolean(input.trim()) && Number.isInteger(Number(input)) && Number(input) >= minimum && Number(input) <= maximum;
 
-export function EmpathicHealing({ effects, diseaseImmune, poisonImmune, restriction, longRestriction, onEffectsChange, onDamage }: {
+export function EmpathicHealing({ effects, diseaseImmune, poisonImmune, immuneConditions = [], restriction, longRestriction, onEffectsChange, onDamage }: {
   effects: ActiveEffect[]; diseaseImmune: boolean; poisonImmune: boolean; restriction?: string; longRestriction?: string;
+  immuneConditions?: string[];
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>; onDamage: (amount: number) => void;
 }) {
   const [patient, setPatient] = useState("");
@@ -69,11 +70,12 @@ export function EmpathicHealing({ effects, diseaseImmune, poisonImmune, restrict
     if (!canResolve) return;
     const save = rollD20Check(Number(modifier));
     const passed = save.natural === 20 || save.natural !== 1 && save.total >= Number(dc);
-    const notes = [Number(damage) ? `${damage} HP damage` : "", condition, other.trim()].filter(Boolean);
+    const immuneToCondition = Boolean(condition) && immuneConditions.includes(condition);
+    const notes = [Number(damage) ? `${damage} HP damage` : "", immuneToCondition ? "" : condition, other.trim()].filter(Boolean);
     const outcome = passed ? "The ally succeeds without transferring any effects."
       : `The witch takes the failed save’s effects${notes.length ? `: ${notes.join(", ")}` : ""}. She does not contract the affliction.`;
     const effectId = consequencePrefix + condition.toLowerCase();
-    const consequence: ActiveEffect | undefined = !passed && condition ? {
+    const consequence: ActiveEffect | undefined = !passed && condition && !immuneToCondition ? {
       id: effectId, name: `${condition} · Empathic Healing`, target: "self", bonus: 0, roundsRemaining: Number(conditionRounds),
       description: "Effect of the patient’s failed save. The witch does not have the poison or disease.",
     } : undefined;
@@ -83,7 +85,7 @@ export function EmpathicHealing({ effects, diseaseImmune, poisonImmune, restrict
       const settled = current.filter(({ id }) => id !== entry.id && id !== consequence?.id);
       return consequence ? [...settled, { ...consequence, roundsRemaining: Math.max(remaining, consequence.roundsRemaining) }].slice(-20) : settled;
     });
-    setResult(`${entry.name} · Save ${save.total} (rolled ${save.natural}) vs. DC ${dc}. ${outcome}`);
+    setResult(`${entry.name} · Save ${save.total} (rolled ${save.natural}) vs. DC ${dc}. ${outcome}${!passed && immuneToCondition ? ` You are immune to ${condition.toLowerCase()}.` : ""}`);
   };
 
   return <section className="class-options" aria-label="Hedge Witch Empathic Healing">

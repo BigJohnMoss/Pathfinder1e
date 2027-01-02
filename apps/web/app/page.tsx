@@ -1555,6 +1555,13 @@ export default function Home() {
   const fearlessKillerFeature = "barbarian-dreadnought-fearless-killer-su-14";
   const fearlessKiller = deadCalmActive && (classLevelMap.barbarian ?? 0) >= 14
     && barbarianFeatures?.some(({ id }) => id === fearlessKillerFeature);
+  const fearlessRage = Boolean(ragePowerRanks("fearless-rage"));
+  const internalFortitudeActive = Boolean(ragePowerRanks("internal-fortitude"));
+  const rageConditionImmunities = useMemo(() => [
+    ...(fearlessKiller || fearlessRage ? ["Shaken", "Frightened"] : []),
+    ...(fearlessKiller ? ["Panicked"] : []),
+    ...(internalFortitudeActive ? ["Sickened", "Nauseated"] : []),
+  ], [fearlessKiller, fearlessRage, internalFortitudeActive]);
   const rageBonusCapacity = barbarianRageAbilityBonus(classLevelMap.barbarian ?? 0, barbarianFeatures);
   const intractableBonus = fearsomeDefenderLevel ? rageBonusCapacity - 2 : 0;
   const fullRageBonus = barbarianRage ? rageBonusCapacity : 0;
@@ -1631,13 +1638,13 @@ export default function Home() {
     if (barbarianRageId && activeEffects.some(({ id }) => id === ragingDrunkNauseaId)) otherConditions.push("Nauseated");
     if (conduitSurgeStaggered(activeEffects) || activeEffects.some(({ id }) => id === cinderDanceStaggeredId)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
-    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused, immuneToFear: fearlessKiller });
+    const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused, immuneConditions: rageConditionImmunities });
     return spiritNegativeLevels ? {
       ...conditions, checkPenalty: conditions.checkPenalty - spiritNegativeLevels,
       initiativePenalty: conditions.initiativePenalty - spiritNegativeLevels,
       actionRestriction: spiritNegativeLevels >= level ? "Negative levels equal or exceed your Hit Dice." : conditions.actionRestriction,
     } : conditions;
-  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, fearlessKiller, level, scarredRagerLevel, shadowboundBlinded, spiritNegativeLevels]);
+  }, [activeEffects, ferocityStaggered, barbarianRage?.roused, barbarianRageId, level, rageConditionImmunities, scarredRagerLevel, shadowboundBlinded, spiritNegativeLevels]);
   const dimensionalCommuneBacklash = activeEffects.some(({ id }) => id === dimensionalCommuneBacklashId);
   const combatAbilities = useMemo(() => ({
     ...abilities,
@@ -7814,6 +7821,8 @@ export default function Home() {
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance),
                   ...selectedArchetypeDefenses.filter(({ sourceFeatureId }) => sourceFeatureId !== "barbarian-mad-dog-damage-reduction-ex-10"),
                   ...oracleCurse.defenses, ...greaterSpirits.defenses, ...iounBonuses.itemDefenses,
+                  ...(fearlessRage ? [{ kind: "immunity" as const, value: 0, qualifier: "shaken and frightened", source: "Fearless Rage" }] : []),
+                  ...(internalFortitudeActive ? [{ kind: "immunity" as const, value: 0, qualifier: "sickened and nauseated", source: "Internal Fortitude" }] : []),
                   ...(invulnerabilityReduction > 0 ? [{ kind: "damageReduction" as const, value: 2 * invulnerabilityReduction, qualifier: "—",
                     condition: "Against nonlethal damage", source: "Invulnerability" }] : []),
                   ...(barbarianDamageReduction > 0 ? [{ kind: "damageReduction" as const, value: barbarianDamageReduction, qualifier: "—",
@@ -7973,6 +7982,7 @@ export default function Home() {
                   improved: feralGnasherLevel >= 6,
                 } : undefined}
                 scarredRagerLevel={scarredRagerLevel}
+                immuneConditions={rageConditionImmunities}
                 burnRiderMovement={burnRiderLevel ? {
                   landSpeed: grappled || pinned ? 0 : landSpeed.speed,
                   mountSpeed: burnRiderMountSpeed,
@@ -8908,7 +8918,7 @@ export default function Home() {
                 effects={activeEffects} restriction={unconsciousFromNonlethal ? "You are unconscious from nonlethal damage."
                   : animistConditions.actionRestriction ?? possessionAttackRestriction}
                 onOptions={setSelectedOptions} onEffects={setActiveEffects} />}
-              {progression.features.some(({ id }) => id === "witch-hedge-witch-empathic-healing-su-8") && <EmpathicHealing effects={activeEffects}
+              {progression.features.some(({ id }) => id === "witch-hedge-witch-empathic-healing-su-8") && <EmpathicHealing effects={activeEffects} immuneConditions={rageConditionImmunities}
                 diseaseImmune={selectedArchetypeDefenses.some(({ kind, qualifier }) => kind === "immunity" && /\bdisease\b/i.test(qualifier))}
                 poisonImmune={selectedArchetypeDefenses.some(({ kind, qualifier }) => kind === "immunity" && /\bpoison\b/i.test(qualifier))}
                 restriction={animistConditions.actionRestriction ?? possessionAttackRestriction} longRestriction={animistConditions.fullRoundRestriction}
@@ -9131,7 +9141,7 @@ export default function Home() {
               {brineDragon?.size === "huge" && <BrineFrightfulPresence hitDice={level} wisdomModifier={combat.abilityModifiers.wisdom}
                 effects={activeEffects} onEffectsChange={setActiveEffects} />}
               {animistConditions.frightened && <p role="status">While frightened, flee from the source of fear if you can.</p>}
-              {animistWrangle && <WrangleCondition level={shamanClassLevel} restriction={animistConditions.actionRestriction}
+              {animistWrangle && <WrangleCondition level={shamanClassLevel} restriction={animistConditions.actionRestriction} immuneConditions={rageConditionImmunities}
                 adjustSelfDuration={(condition, rounds) => scarredToleranceConditions(scarredRagerLevel).includes(condition)
                   ? shortenScarredDuration(rounds) : rounds}
                 diplomacy={skillEntries.find(({ name }) => name === "Diplomacy")?.total ?? 0}
