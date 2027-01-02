@@ -60,8 +60,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Scarred%20Rager"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Terrifying Visage provides separate social rolls and increases the saving throw DC of fear spells and other fear effects. Tolerance records timed conditions, shortens those without saves, and permits one retry at the start of the next turn. Improved Tolerance includes the additional conditions at 5th level. Scarification remains descriptive."
+    "Terrifying Visage provides separate social rolls and increases the saving throw DC of fear spells and other fear effects. Tolerance records timed conditions, shortens those without saves, and permits one retry at the start of the next turn. Improved Tolerance includes the additional conditions at 5th level. Scarification reduces incoming bleed damage up to its per-round limit and tracks one ignored bleed effect per round at 15th level."
   ]
 }

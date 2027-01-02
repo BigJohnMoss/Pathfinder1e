@@ -7791,7 +7791,7 @@ export default function Home() {
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
                 } : undefined}
-                toleranceLevel={scarredRagerLevel}
+                scarredRagerLevel={scarredRagerLevel}
                 giantUnderfoot={knowsGiantUnderfoot ? {
                   raging: Boolean(barbarianRage), size: combatManeuverSize(combatSize).effectiveSize,
                 } : undefined}

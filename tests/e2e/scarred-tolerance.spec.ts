@@ -15,7 +15,7 @@ test("Tolerance halves no-save conditions and permits just one start-of-turn ret
   const duration = page.getByLabel("Original condition duration in rounds", { exact: true });
   const fortitude = page.getByRole("button", { name: /^Fortitude roll, modifier / });
   const original = Number((await fortitude.getAttribute("aria-label"))?.split(" ").at(-1));
-  await expect(condition.locator('option[value="Shaken"]')).toHaveCount(0);
+  await expect(condition.getByRole("option", { name: "Shaken", exact: true })).toHaveCount(0);
   await condition.selectOption("Sickened");
   await duration.fill("5");
   await button("Record condition for Tolerance").click();
