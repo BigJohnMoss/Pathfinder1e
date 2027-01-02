@@ -120,13 +120,15 @@ export function GuardianFelineControls({ level, form, ki, spentStandard, cannotT
   </section>;
 }
 
-export function FormCombatControls({ title, form, landSpeed = 0, canCharge, canRake, riders, onPounce, onRake, onRider }: {
+export function FormCombatControls({ title, form, landSpeed = 0, canCharge, canRake, riders, maximumGrabSizeIncrease = 0, allowOneLimb = true, onPounce, onRake, onRider }: {
   title: string;
   form: { size: CreatureSize; pounce?: boolean; rake?: string };
   landSpeed?: number;
   canCharge?: boolean;
   canRake?: boolean;
   riders: EquipmentAttack[];
+  maximumGrabSizeIncrease?: number;
+  allowOneLimb?: boolean;
   onPounce?: (distance: number) => void;
   onRake?: () => void;
   onRider: (attack: EquipmentAttack, targetSize: CreatureSize, cmd: number, oneLimb: boolean) => void;
@@ -160,12 +162,12 @@ export function FormCombatControls({ title, form, landSpeed = 0, canCharge, canR
       </select></label>
       <label>{title} maneuver target CMD<input type="number" min={1} max={999} value={targetCmd}
         onChange={(event) => setTargetCmd(event.target.value)} /></label>
-      {riders.some(({ naturalRider }) => naturalRider === "grab") && <label className="attack-damage-toggle">
+      {allowOneLimb && riders.some(({ naturalRider }) => naturalRider === "grab") && <label className="attack-damage-toggle">
         <input type="checkbox" checked={oneLimb} onChange={(event) => setOneLimb(event.target.checked)} />Hold with one limb (-20 CMB)
       </label>}
       {riders.map((attack) => <button key={attack.id} type="button"
-        disabled={!validCmd || sizeDifference > (attack.naturalRider === "grab" ? 0 : 1)}
-        onClick={() => onRider(attack, targetSize, cmd, oneLimb)}>
+        disabled={!validCmd || sizeDifference > (attack.naturalRider === "grab" ? maximumGrabSizeIncrease : 1)}
+        onClick={() => onRider(attack, targetSize, cmd, allowOneLimb && oneLimb)}>
           {attack.naturalRider === "grab" ? "Grab" : "Trip"} after {attack.name.toLowerCase()}
         </button>)}
     </div>}

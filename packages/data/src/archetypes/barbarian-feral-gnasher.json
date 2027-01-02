@@ -88,7 +88,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Savage Bite scales with Barbarian level and Hard Head, Big Teeth. Wicked Improvisation applies to natural attacks while raging. Lockjaw, improvised attacks, and exchanging a rage power for Catch Off-Guard remain descriptive."
+    "Savage Bite scales with Barbarian level and Hard Head, Big Teeth. Wicked Improvisation applies to natural attacks while raging. Lockjaw turns Savage Bite hits into Grab checks, increases the eligible target size at levels 9 and 15, and tracks the movement and mouth restrictions once Improved Lockjaw applies. Improvised attacks and exchanging a rage power for Catch Off-Guard remain descriptive."
   ],
   "requirements": [
     { "type": "ancestry", "id": "goblin" }

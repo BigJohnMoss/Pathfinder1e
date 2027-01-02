@@ -147,7 +147,7 @@ export type SpindleRecovery = {
   lastRegrowth?: string[];
 };
 export type GrappleCondition = "none" | "grappled" | "pinning" | "pinned";
-export type GrabHold = "normal" | "one-limb";
+export type GrabHold = "normal" | "one-limb" | "lockjaw";
 export type QuiveringPalmMark = { targetName: string; daysRemaining: number };
 export type Chokehold = {
   constitution: number;

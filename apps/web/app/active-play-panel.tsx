@@ -49,7 +49,7 @@ import { hasteAttackEffectId, refreshHasteAttackEffect } from "./haste-effect";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { AbilityName, ActiveEffect, ActiveEffectTarget, CharacterDraftV1, EnergyType, Chokehold, GrabHold, GrappleCondition, QuiveringPalmMark } from "../../../packages/types/src/index.js";
 import { resolveAttackConcealment, type AttackConcealment } from "../../../packages/engine/src/attack-concealment.js";
-import { abilityNames, confirmCriticalThreat, creatureSizes, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
+import { abilityNames, confirmCriticalThreat, creatureSizes, grabAvoidsGrappledCondition, resolveAttackRoll, resolveCombatManeuver, rollD20Check, rollDice, rollDiceExpression, type CreatureSize } from "../../../packages/engine/src/index.js";
 import type { ConditionalSkillModifier } from "../../../packages/engine/src/index.js";
 import { isManufacturedMeleeWeapon, type EquipmentAttack } from "./equipment-panel";
 import { CombatManeuverControls, maneuverFeatBonus, type ManeuverMasterFlurry, type ManeuverRollInput, type ManeuverStats } from "./combat-maneuver-controls";
@@ -244,7 +244,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, lockjaw, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -369,6 +369,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   fearsomeDefender?: FearsomeDefenderRules;
   burnRiderMovement?: BurnRiderMovement;
   onFireDamage?: () => void;
+  lockjaw?: { attackId: string; size: CreatureSize; maximumSizeIncrease: number; improved: boolean };
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
@@ -596,7 +597,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const effectiveExecutionTarget = elementalExecution && (executionTarget !== "immune-outsider" || elementalExecution.allowsImmuneOutsiders)
     ? executionTarget : "ordinary";
   const executionApplies = effectiveExecutionTarget !== "ordinary";
-  const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && grabHold !== "one-limb");
+  const inGrapple = grappleCondition === "grappled" || (grappleCondition === "pinning" && !grabAvoidsGrappledCondition(grabHold));
+  const lockjawHolding = grabHold === "lockjaw";
   const woodLungeActive = Boolean(treetop?.canLunge && effects.some(({ id }) => id === woodLungeReachId));
   const woodLungeSpent = effects.some(({ id }) => id === woodLungePenaltyId);
   const canStartWoodLunge = Boolean(treetop?.canLunge && !woodLungeSpent && !treetop.madeAttackThisTurn && grappleCondition !== "pinned"
@@ -1739,7 +1741,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         }
       } else if (!neckbreaker && !(maintaining && chokehold)) {
         setStunningPinReady(false);
-        onGrappleConditionChange?.(grabHold === "one-limb" ? "none" : "grappled");
+        onGrappleConditionChange?.(grabAvoidsGrappledCondition(grabHold) ? "none" : "grappled");
       }
 
       if (damageWeapon) {
@@ -1771,6 +1773,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const charging = felineCharge || spiralingChargeDistance !== undefined;
     const reactiveAttack = defenseReaction || options.counterMissChance !== undefined;
     if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction
+      || (lockjawHolding && attack.id === lockjaw?.attackId)
       || ((spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent) && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
     if ((spiralingCharge || drunkenRage || constructHiding) && !reactiveAttack) setChargeTurnUsed(true);
     if (constructHiding?.active) constructHiding.onEnd();
@@ -1899,7 +1902,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       });
     }
     if (hit) {
-      if ((guardianFeline?.form || plantGrabActive || (symbiosisCombatSize && attack.id.startsWith(symbiosisAttackPrefix))) && attack.naturalRider) setNaturalRiderHits((current) =>
+      if ((guardianFeline?.form || plantGrabActive || lockjaw?.attackId === attack.id
+        || (symbiosisCombatSize && attack.id.startsWith(symbiosisAttackPrefix))) && attack.naturalRider) setNaturalRiderHits((current) =>
         current.includes(attack.id) ? current : [...current, attack.id]);
       const multiplier = confirmed ? resolution.criticalMultiplier : 1;
       const strikeDamage = softstrikeDamage || attack.physicalDamageType
@@ -1935,7 +1939,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const maneuverForm = guardianFeline?.form && !guardianFeline.cannotTransform
     ? { size: guardianFeline.form.size, title: "Feline" }
     : plantFormCombat?.constrict && currentHitPoints > nonlethalDamage ? { size: plantFormCombat.size, title: "Plant" } : undefined;
-  const formRiders = maneuverForm || symbiosisCombatSize ? activeAttacks.filter(({ id, naturalRider }) => naturalRiderHits.includes(id)
+  const formRiders = maneuverForm || symbiosisCombatSize || lockjaw ? activeAttacks.filter(({ id, naturalRider }) => naturalRiderHits.includes(id)
     && (naturalRider === "trip" || (naturalRider === "grab" && grappleCondition === "none" && !grabHold))) : [];
   const canFelineMoveAttack = Boolean(guardianFeline?.form && !guardianFeline.cannotTransform && !conditionActionRestriction
     && !felineStandardUsed && !grabHold && grappleCondition === "none" && (maneuvers?.landSpeed ?? 0) > 0);
@@ -1962,13 +1966,16 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     for (const attack of activeAttacks.filter(({ rake }) => rake)) rollAttack(attack);
   };
   const resolveFormRider = (weapon: EquipmentAttack, size: CreatureSize, cmd: number, oneLimb: boolean) => {
-    const form = weapon.id.startsWith(symbiosisAttackPrefix) && symbiosisCombatSize
-      ? { size: symbiosisCombatSize, title: "Symbiosis" } : maneuverForm;
+    const lockjawBite = lockjaw?.attackId === weapon.id ? lockjaw : undefined;
+    const form = lockjawBite ? { size: lockjawBite.size, title: "Lockjaw" }
+      : weapon.id.startsWith(symbiosisAttackPrefix) && symbiosisCombatSize
+        ? { size: symbiosisCombatSize, title: "Symbiosis" } : maneuverForm;
     if (!form || !maneuvers || conditionActionRestriction || !formRiders.some(({ id }) => id === weapon.id)) return;
     const grab = weapon.naturalRider === "grab";
-    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(form.size) > (grab ? 0 : 1)) return;
+    if (creatureSizes.indexOf(size) - creatureSizes.indexOf(form.size) > (grab ? lockjawBite?.maximumSizeIncrease ?? 0 : 1)) return;
     const maneuver = grab ? "grapple" : "trip";
-    const singleLimb = grab && oneLimb;
+    const improvedLockjaw = grab && lockjawBite?.improved;
+    const singleLimb = grab && oneLimb && !improvedLockjaw;
     const modifier = maneuvers.bonus + (weapon.maneuverModifier ?? maneuvers.attackModifier) + meleeManeuverBonus
       + maneuverFeatBonus(maneuvers.featIds, maneuver, "improved") + maneuverFeatBonus(maneuvers.featIds, maneuver, "greater")
       + (maneuvers.maneuverTraining.get(maneuver) ?? 0) + (grab ? 4 : 0) - (singleLimb ? 20 : 0);
@@ -1977,8 +1984,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setNaturalRiderHits((current) => current.filter((id) => id !== weapon.id));
     if (success && grab) {
       setGrappleStartedThisRound(true);
-      onGrabHoldChange?.(singleLimb ? "one-limb" : "normal");
-      onGrappleConditionChange?.(singleLimb ? "none" : "grappled");
+      onGrabHoldChange?.(improvedLockjaw ? "lockjaw" : singleLimb ? "one-limb" : "normal");
+      onGrappleConditionChange?.(improvedLockjaw || singleLimb ? "none" : "grappled");
     }
     recordRoll({ label: `${form.title} ${grab ? "grab" : "trip"}`, formula: `1d20 ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} vs. CMD ${cmd}`,
       rolls: roll.rolls, total: roll.total, outcome: roll.outcome,
@@ -2050,7 +2057,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   });
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction || hatefulAttackRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
-    || spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent || plantTrampleUsed || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+    || spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent || plantTrampleUsed
+    || (lockjawHolding && attack.id === lockjaw?.attackId) || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = conditionFullRoundRestriction
     ?? (ragingDrunkMoveSpent ? "Drinking used your move action this turn." : undefined)
     ?? (giantBaiterMoveSpent ? "Giant Baiter used your move action this turn." : undefined)
@@ -2679,7 +2687,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     </fieldset>}
     {windStep && <WindStepControls distance={windStep.distance + windStepDistanceBonus}
       airborne={windStepAirborne} sustainedRounds={windStepSustainRounds} kiRemaining={windStep.ki?.remaining ?? 0}
-      swiftUsed={swiftMaintenanceSpent} blocked={windStep.movementBlocked || inGrapple || grappleCondition === "pinned"}
+      swiftUsed={swiftMaintenanceSpent} blocked={windStep.movementBlocked || inGrapple || lockjawHolding || grappleCondition === "pinned"}
       windSpeed={windSpeed} onWindChange={setWindSpeed} onMove={useWindStep} onSpendKi={spendWindStepKi}
       onLand={() => onEffectsChange((current) => current.filter(({ id }) => id !== windStepAirborneId))} />}
     {tenetOfLife && <fieldset className="precision-damage-controls">
@@ -2821,7 +2829,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         }} />,
       ] : [])}
       {grabHold && <>
-        <p className="hint">{grabHold === "one-limb" ? "Holding an opponent with one limb." : "Holding an opponent with Grab."}</p>
+        <p className="hint">{lockjawHolding ? "Holding an opponent with Improved Lockjaw. You cannot move or use your mouth except to grapple."
+          : grabHold === "one-limb" ? "Holding an opponent with one limb." : "Holding an opponent with Grab."}</p>
         <button type="button" className="secondary-button" onClick={() => releaseGrapple()}>Release Grab hold</button>
       </>}
       {grappleCondition === "pinned" && <p className="hint">Escape the pin under Combat maneuvers. The pin restricts movement and prevents weapon attacks.</p>}
@@ -3051,9 +3060,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         }))} restriction={chargeRestriction} onCharge={charge} />}
       {guardianFeline?.form && maneuvers && <FormCombatControls title="Feline" form={guardianFeline.form}
         landSpeed={maneuvers.landSpeed} canCharge={canFelineCharge} canRake={canFelineRake}
-        riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
+        riders={formRiders.filter(({ id }) => id !== lockjaw?.attackId && !id.startsWith(symbiosisAttackPrefix))} onPounce={useFelinePounce} onRake={useFelineRake} onRider={resolveFormRider} />}
       {plantFormCombat?.constrict && maneuvers && <FormCombatControls title="Plant" form={plantFormCombat}
-        riders={formRiders.filter(({ id }) => !id.startsWith(symbiosisAttackPrefix))} onRider={resolveFormRider} />}
+        riders={formRiders.filter(({ id }) => id !== lockjaw?.attackId && !id.startsWith(symbiosisAttackPrefix))} onRider={resolveFormRider} />}
+      {lockjaw && maneuvers && <FormCombatControls title="Lockjaw" form={lockjaw}
+        maximumGrabSizeIncrease={lockjaw.maximumSizeIncrease} allowOneLimb={!lockjaw.improved}
+        riders={formRiders.filter(({ id }) => id === lockjaw.attackId)} onRider={resolveFormRider} />}
       {symbiosisCombatSize && maneuvers && <FormCombatControls title="Symbiosis" form={{ size: symbiosisCombatSize }}
         riders={formRiders.filter(({ id }) => id.startsWith(symbiosisAttackPrefix))} onRider={resolveFormRider} />}
       {guardianFeline?.form?.trample && <TrampleControls title="Feline trample" size={guardianFeline.form.size}
