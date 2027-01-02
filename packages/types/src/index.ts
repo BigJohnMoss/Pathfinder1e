@@ -194,6 +194,13 @@ export type GiantBaiterState = {
   action?: "move" | "swift";
 };
 
+export type ScarredToleranceSave = {
+  kind: "fortitude" | "reflex" | "will";
+  dc: number;
+  modifier: number;
+  ready?: true;
+};
+
 export interface ActiveEffect {
   id: string;
   name: string;
@@ -209,6 +216,7 @@ export interface ActiveEffect {
   constructDetection?: Array<{ name: string; detects: boolean }>;
   giantBaiter?: GiantBaiterState;
   giantUnderfoot?: { name: string; armorClass: number };
+  scarredToleranceSave?: ScarredToleranceSave;
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };

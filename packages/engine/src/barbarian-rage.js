@@ -1,6 +1,7 @@
 import { roundsPerMinute } from "./resist-energy.js";
 import { endGiantBaiterTargets } from "./giant-baiter.js";
 import { giantUnderfootId } from "./giant-underfoot.js";
+import { shortenScarredDuration } from "./scarred-tolerance.js";
 
 export const controlledRageId = "barbarian-urban-controlled-rage";
 export const controlledRageAbilities = ["strength", "dexterity", "constitution"];
@@ -69,7 +70,7 @@ export function normalizeBarbarianRage(value) {
   };
 }
 
-export function endBarbarianRage(effects, rageId, tireless, internalFortitude = false, instantDispassion = false) {
+export function endBarbarianRage(effects, rageId, tireless, internalFortitude = false, instantDispassion = false, scarredTolerance = false) {
   const rage = effects.find(({ id }) => id === rageId)?.barbarianRage;
   if (!rage) return effects;
   const remaining = endGiantBaiterTargets(effects.filter(({ id }) => id !== rageId))
@@ -92,6 +93,7 @@ export function endBarbarianRage(effects, rageId, tireless, internalFortitude = 
     });
   }
   if ((tireless || rageId === dreadnoughtRageId) && !roused) return remaining;
+  const fatigueDuration = (roused ? 100 : 2) * roundsSpent;
   return [...remaining.filter(({ id }) => id !== barbarianRageFatigueId && id !== barbarianRageExhaustionId), {
     id: roused ? barbarianRageExhaustionId : barbarianRageFatigueId,
     name: roused ? "Exhausted after Roused Anger" : "Fatigued after Rage",
@@ -99,6 +101,6 @@ export function endBarbarianRage(effects, rageId, tireless, internalFortitude = 
       : "Strength and Dexterity take a −2 penalty. You cannot charge or start Rage.",
     target: "self",
     bonus: 0,
-    roundsRemaining: Math.min(99999, (roused ? 100 : 2) * roundsSpent),
+    roundsRemaining: Math.min(99999, scarredTolerance ? shortenScarredDuration(fatigueDuration) : fatigueDuration),
   }];
 }

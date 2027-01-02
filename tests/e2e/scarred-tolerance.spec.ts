@@ -1,0 +1,74 @@
+import { expect, test } from "@playwright/test";
+
+test("Tolerance halves no-save conditions and permits just one start-of-turn retry", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-scarred-rager");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("2");
+  await actions.click();
+  const condition = combo("Incoming condition");
+  const save = combo("Original saving throw");
+  const duration = page.getByLabel("Original condition duration in rounds", { exact: true });
+  const fortitude = page.getByRole("button", { name: /^Fortitude roll, modifier / });
+  const original = Number((await fortitude.getAttribute("aria-label"))?.split(" ").at(-1));
+  await expect(condition.locator('option[value="Shaken"]')).toHaveCount(0);
+  await condition.selectOption("Sickened");
+  await duration.fill("5");
+  await button("Record condition for Tolerance").click();
+  const sickened = page.getByLabel("Sickened Tolerance rounds remaining", { exact: true });
+  await expect(sickened).toHaveText("2");
+  expect(Number((await fortitude.getAttribute("aria-label"))?.split(" ").at(-1))).toBe(original - 2);
+  await button("Next round").click();
+  await expect(sickened).toHaveText("1");
+  await button("Next round").click();
+  await expect(sickened).toHaveCount(0);
+
+  await save.selectOption("fortitude");
+  await page.getByLabel("Tolerance save DC", { exact: true }).fill("99");
+  await button("Record condition for Tolerance").click();
+  const retry = button("Retry save against Sickened");
+  await expect(retry).toBeDisabled();
+  await button("Next round").click();
+  await expect(retry).toBeEnabled();
+  await retry.click();
+  await expect(sickened).toHaveText("4");
+  await expect(retry).toHaveCount(0);
+  await button("Next round").click();
+  await expect(retry).toHaveCount(0);
+});
+
+test("Improved Tolerance removes fear on a successful retry and shortens Rage fatigue", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-scarred-rager");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("5");
+  await actions.click();
+  await combo("Incoming condition").selectOption("Shaken");
+  await combo("Original saving throw").selectOption("will");
+  await page.getByLabel("Tolerance save DC", { exact: true }).fill("5");
+  await button("Record condition for Tolerance").click();
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await actions.click();
+  const retry = button("Retry save against Shaken");
+  await expect(retry).toBeDisabled();
+  await button("Next round").click();
+  await retry.click();
+  await expect(page.getByLabel("Shaken Tolerance rounds remaining", { exact: true })).toHaveCount(0);
+
+  const start = button("Start Barbarian Rage");
+  await start.click();
+  await button("End Barbarian Rage").click();
+  await expect(start).toBeDisabled();
+  await button("Next round").click();
+  await expect(start).toBeEnabled();
+});

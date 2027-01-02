@@ -15,4 +15,4 @@ export function barbarianRageAbilityBonus(level: number, features?: readonly { i
 export function controlledRageAllocations(bonus: number): ControlledRageAllocation[];
 export function limitControlledRageAllocation(allocation: ControlledRageAllocation | undefined, bonus: number): ControlledRageAllocation;
 export function normalizeBarbarianRage(value: unknown): BarbarianRage | undefined;
-export function endBarbarianRage(effects: ActiveEffect[], rageId: string, tireless: boolean, internalFortitude?: boolean, instantDispassion?: boolean): ActiveEffect[];
+export function endBarbarianRage(effects: ActiveEffect[], rageId: string, tireless: boolean, internalFortitude?: boolean, instantDispassion?: boolean, scarredTolerance?: boolean): ActiveEffect[];
