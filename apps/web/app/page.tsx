@@ -6211,6 +6211,7 @@ export default function Home() {
     nonproficientWeaponIds,
     finesse,
     ratedWeaponTraining,
+    titanMaulerLevel,
   ).map((attack) => {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
@@ -9122,6 +9123,8 @@ export default function Home() {
                 proficiencyRules={selectedArchetypeWeaponProficiencyRules}
                 nonproficientWeaponIds={nonproficientWeaponIds}
                 ratedWeaponTraining={ratedWeaponTraining}
+                titanMaulerLevel={titanMaulerLevel}
+                combatWeaponSize={titanMaulerLevel ? combatSize : ancestry.size}
                 inventory={inventory}
                 temporarilySoundItemIds={temporarilySoundItemIds}
                 coins={coins}
