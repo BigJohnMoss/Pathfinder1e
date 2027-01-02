@@ -14,14 +14,12 @@ const immunityPrefix = "animist-exorcism-immunity-";
 const wardPrefix = "animist-exorcism-ward-";
 export const isWrangledCondition = ({ id }: Pick<ActiveEffect, "id">) => id.startsWith(conditionPrefix);
 
-export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[]; ignoreFatigue?: boolean; immuneToFear?: boolean } = {}) {
+export function transferredConditionPenalties(effects: ActiveEffect[], options: { blinded?: boolean; otherConditions?: string[]; ignoreFatigue?: boolean; immuneConditions?: string[] } = {}) {
   const active = new Set([
     ...effects.filter((effect) => isWrangledCondition(effect) && effect.roundsRemaining > 0).map(({ name }) => name),
     ...(options.otherConditions ?? []),
   ]);
-  if (options.immuneToFear) {
-    for (const fear of ["Shaken", "Frightened", "Panicked"]) active.delete(fear);
-  }
+  for (const condition of options.immuneConditions ?? []) active.delete(condition);
   const sickened = active.has("Sickened");
   const afraid = active.has("Shaken") || active.has("Frightened");
   const exhausted = active.has("Exhausted");
@@ -59,13 +57,14 @@ export function transferredConditionPenalties(effects: ActiveEffect[], options: 
   };
 }
 
-export function WrangleCondition({ level, diplomacy, resource, effects, restriction, adjustSelfDuration, onEffectsChange }: {
+export function WrangleCondition({ level, diplomacy, resource, effects, restriction, adjustSelfDuration, immuneConditions = [], onEffectsChange }: {
   level: number;
   diplomacy: number;
   resource: { used: number; maximum: number | null; onUsedChange: (used: number) => void };
   effects: ActiveEffect[];
   restriction?: string;
   adjustSelfDuration?: (condition: string, rounds: number) => number;
+  immuneConditions?: string[];
   onEffectsChange: Dispatch<SetStateAction<ActiveEffect[]>>;
 }) {
   const [conditionName, setConditionName] = useState("Fatigued");
@@ -98,7 +97,8 @@ export function WrangleCondition({ level, diplomacy, resource, effects, restrict
     }
     const involuntary = margin <= -10;
     const offered = margin >= -5;
-    if (involuntary || offered) onEffectsChange((current) => [...current, {
+    const blocksTransfer = involuntary && immuneConditions.includes(condition.name);
+    if ((involuntary && !blocksTransfer) || offered) onEffectsChange((current) => [...current, {
       id: (involuntary ? conditionPrefix : offerPrefix) + Date.now(),
       name: condition.name,
       target: "self",
@@ -107,18 +107,21 @@ export function WrangleCondition({ level, diplomacy, resource, effects, restrict
       description: involuntary ? "You gain this condition from Wrangle Condition. The target still has it."
         : "You can choose to take this condition from the target.",
     }]);
-    setResult(`${answer} ${involuntary ? "You and the target both have the condition."
+    setResult(`${answer} ${blocksTransfer ? `You are immune to ${condition.name.toLowerCase()}. The condition stays on the target.`
+      : involuntary ? "You and the target both have the condition."
       : offered ? "The condition offers to transfer to you." : "The condition stays on the target."}`);
   };
   const resolveOffer = (accept: boolean) => {
     if (!offer) return;
+    const blocksTransfer = accept && immuneConditions.includes(offer.name);
     onEffectsChange((current) => current.flatMap((effect) => {
       if (effect.id !== offer.id) return [effect];
-      return accept ? [{ ...effect, id: conditionPrefix + effect.id.slice(offerPrefix.length),
+      return accept && !blocksTransfer ? [{ ...effect, id: conditionPrefix + effect.id.slice(offerPrefix.length),
         roundsRemaining: adjustSelfDuration?.(effect.name, effect.roundsRemaining) ?? effect.roundsRemaining,
         description: "You accepted this condition. The original target is free of it." }] : [];
     }));
-    setResult(accept ? `${offer.name} ends on the target and transfers to you.` : "The condition stays on the target.");
+    setResult(blocksTransfer ? `${offer.name} ends on the target. You are immune to the condition.`
+      : accept ? `${offer.name} ends on the target and transfers to you.` : "The condition stays on the target.");
   };
 
   return <section className="class-options" aria-label="Wrangle Condition">

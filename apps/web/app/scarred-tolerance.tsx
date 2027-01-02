@@ -2,13 +2,14 @@ import { useState } from "react";
 import type { ActiveEffect, ScarredToleranceSave } from "../../../packages/types/src/index.js";
 import { scarredToleranceConditions } from "../../../packages/engine/src/scarred-tolerance.js";
 
-export function ScarredTolerance({ level, effects, onRecord, onRetry, onRemove, rollBlocked }: {
+export function ScarredTolerance({ level, effects, onRecord, onRetry, onRemove, rollBlocked, immuneConditions = [] }: {
   level: number;
   effects: ActiveEffect[];
   onRecord: (name: string, rounds: number, save?: ScarredToleranceSave) => void;
   onRetry: (effect: ActiveEffect) => void;
   onRemove: (id: string) => void;
   rollBlocked: boolean;
+  immuneConditions?: string[];
 }) {
   const [pickedCondition, setCondition] = useState("Nauseated");
   const [roundsInput, setRounds] = useState("4");
@@ -17,6 +18,7 @@ export function ScarredTolerance({ level, effects, onRecord, onRetry, onRemove, 
   const [modifierInput, setModifier] = useState("0");
   const conditions = scarredToleranceConditions(level);
   const condition = conditions.includes(pickedCondition) ? pickedCondition : conditions[0];
+  const immune = immuneConditions.includes(condition);
   const rounds = Number(roundsInput);
   const dc = Number(dcInput);
   const modifier = Number(modifierInput);
@@ -42,7 +44,8 @@ export function ScarredTolerance({ level, effects, onRecord, onRetry, onRemove, 
       <label>Situational Tolerance save modifier<input type="number" min="-99" max="99" value={modifierInput}
         onChange={(event) => setModifier(event.currentTarget.value)} /></label>
     </>}
-    <button type="button" disabled={!valid} onClick={() => onRecord(condition, rounds, kind === "none" ? undefined : { kind, dc, modifier })}>
+    {immune && <p>You are immune to {condition.toLowerCase()}.</p>}
+    <button type="button" disabled={!valid || immune} onClick={() => onRecord(condition, rounds, kind === "none" ? undefined : { kind, dc, modifier })}>
       Record condition for Tolerance
     </button>
     {effects.length > 0 && <ul>{effects.map((effect) => <li key={effect.id}>
