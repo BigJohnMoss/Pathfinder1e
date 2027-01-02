@@ -15,19 +15,22 @@ export type BarbarianRageControls = {
   controlled?: { bonus: number; allocation?: ControlledRageAllocation };
   startRestriction?: string;
   tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
-  onStart: (feats: string[], allocation?: ControlledRageAllocation) => void;
+  offLeashWeapons?: { id: string; name: string }[];
+  onStart: (feats: string[], allocation?: ControlledRageAllocation, drawnWeaponId?: string) => void;
   onEnd: () => void;
   onSympathyChange?: (confirmed: boolean) => void;
   onFeed: (defeated: string) => void;
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, offLeashWeapons = [], onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
   const [chosenFeats, setChosenFeats] = useState<string[]>([]);
   const [chosenAllocation, setChosenAllocation] = useState("");
+  const [weaponToDraw, setWeaponToDraw] = useState("");
+  const drawnWeaponId = offLeashWeapons.find(({ id }) => id === weaponToDraw)?.id;
   const allocations = controlled && !rage ? controlledRageAllocations(controlled.bonus) : [];
   const allocation = allocations.find((candidate) => controlledAllocationKey(candidate) === chosenAllocation) ?? allocations[0];
   const eligibleFeats = tactician?.feats ?? [];
@@ -58,7 +61,18 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
           </option>)}
         </select>
       </label>}
-      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => onStart(planned, allocation)}>Start {label}</button>
+      {offLeashWeapons.length > 0 && <label>Off the Leash weapon draw
+        <select aria-label="Off the Leash weapon draw" value={drawnWeaponId ?? ""}
+          onChange={(event) => setWeaponToDraw(event.currentTarget.value)}>
+          <option value="">Start without drawing a weapon</option>
+          {offLeashWeapons.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select>
+        <small>Choose an unconcealed weapon you can draw as you start Rage.</small>
+      </label>}
+      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => {
+        onStart(planned, allocation, drawnWeaponId);
+        setWeaponToDraw("");
+      }}>Start {label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
       {deadCalm && <p>During Dead Calm you can use skills and concentrate. Running and charging are unavailable.</p>}
