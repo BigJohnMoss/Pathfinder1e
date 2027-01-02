@@ -73,6 +73,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Big Game Hunter applies the conditional melee attack and dodge bonuses against a larger opponent. Evade Reach tracks one visible creature's reduced reach against the Titan Mauler and the swift action through the end of the turn. Jotungrip, Massive Weapons, and Titanic Rage remain descriptive."
   ]
 }

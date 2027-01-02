@@ -1504,6 +1504,8 @@ export default function Home() {
   const burnRiderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-shoanti-burn-rider-flame-runner-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
   const hasCinderSight = burnRiderLevel >= 2;
+  const titanMaulerLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-titan-mauler-big-game-hunter-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
   const feralGnasherLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-feral-gnasher-savage-bite-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
   const flameRunnerBonus = 10 + (burnRiderLevel >= 9 ? 10 : 0) + (burnRiderLevel >= 15 ? 10 : 0);
@@ -7866,6 +7868,12 @@ export default function Home() {
                   level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
+                } : undefined}
+                titanMauler={titanMaulerLevel ? {
+                  size: combatManeuverSize(combatSize).effectiveSize as CreatureSize,
+                  armorClass: combat.armorClass.normal, touchArmorClass: combat.armorClass.touch,
+                  dodgeAllowed: !deniedDexterityToAc && !penalizedWhilePinned && !savageLeapFlatFooted,
+                  reachReduction: 5 * Math.floor(titanMaulerLevel / 5),
                 } : undefined}
                 improvised={!gearMelded && (feralGnasherLevel || mastery || catchOffGuard || throwAnything) ? {
                   held: improvisedWeapon, canPickUp: feralGnasherLevel >= 2, catchOffGuard,
