@@ -376,7 +376,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   onFireDamage?: () => void;
   improvised?: { held?: ActiveEffect; canPickUp: boolean; catchOffGuard: boolean };
   titanMauler?: TitanMaulerRules;
-  madDogCombat?: { name: string; level: number; strengthModifier: number; attacksPerRound: number; canReact: boolean };
+  madDogCombat?: { name: string; level: number; strengthModifier: number; speedBonus: number; attacksPerRound: number; canReact: boolean };
   lockjaw?: { attackId: string; size: CreatureSize; maximumSizeIncrease: number; improved: boolean };
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
@@ -3319,7 +3319,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {precisionDamageRules.length === 0 && (improvised?.held || enlargedReach || titanMauler?.reachReduction || (madDogCombat?.level ?? 0) >= 14 || treetop?.canLunge
         || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
       {madDogCombat && <MadDogCombatControls name={madDogCombat.name} level={madDogCombat.level} rageStrength={madDogCombat.strengthModifier}
-        flanking={warBeastFlanking} onFlankingChange={setWarBeastFlanking}
+        rageSpeedBonus={madDogCombat.speedBonus} flanking={warBeastFlanking} onFlankingChange={setWarBeastFlanking}
         canAct={!conditionActionRestriction && !unconsciousFromNonlethal && grappleCondition !== "pinned" && !concealedRewind}
         canFetch={!swiftMaintenanceSpent} fetchResult={ferociousFetch?.description}
         onWarBeastAttack={rollWarBeastAttack} onFetch={commandFerociousFetch}

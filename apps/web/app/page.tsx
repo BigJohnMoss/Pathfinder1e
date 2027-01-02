@@ -183,6 +183,7 @@ import { FeatChoices } from "./feat-choices";
 import { ClassOptions } from "./class-options";
 import { EidolonBuilder } from "./eidolon-builder";
 import { CompanionManager, type CompanionDescriptor } from "./companion-manager";
+import { animalRagePowers } from "./animal-rage-powers";
 import { ArchetypeAutomationStatus } from "./archetype-automation-status";
 import { CombatPanel, ProgressionSummary } from "./character-summary";
 import { RacialSpellLikePanel } from "./racial-spell-like-panel";
@@ -4737,11 +4738,25 @@ export default function Home() {
   const ferociousBeasts = effectiveSelectedOptionIds.includes("rage-power-ferocious-beast")
     ? companionDescriptors.filter(({ kind }) => kind === "animal").map(({ id, label }) => ({ id, name: companions[id]?.name || label })) : [];
   const sharedRageCompanionId = barbarianRage?.ferociousBeast?.companionId;
-  const companionsWithRage = companionDescriptors.map((descriptor) => ({
-    ...descriptor,
-    rageAbilityBonus: sharedRageCompanionId === descriptor.id ? rageBonusCapacity : undefined,
-    rageFatigueRounds: activeEffects.find(({ id }) => id === ferociousBeastFatigueId(descriptor.id))?.roundsRemaining,
-  }));
+  const sharedAnimalRagePowers = sharedRageCompanionId && effectiveSelectedOptionIds.includes("rage-power-ferocious-beast-greater")
+    ? animalRagePowers(classLevelMap.barbarian ?? 0, selectableProgressionFeatures.flatMap((feature) => {
+        if (feature.optionGroupId !== "rage-powers") return [];
+        const option = optionGroups.find(({ id }) => id === feature.optionGroupId)?.options
+          .find(({ id, constantRage }) => constantRage && id === selectedOptions[feature.id]);
+        return option ? [{ option, choice: option.choice && selectedOptions[`${feature.id}-${option.choice.key}`] }] : [];
+      }))
+    : undefined;
+  const companionsWithRage = companionDescriptors.map((descriptor) => {
+    const sharesRage = sharedRageCompanionId === descriptor.id;
+    const powers = sharesRage ? sharedAnimalRagePowers : undefined;
+    return {
+      ...descriptor,
+      damageReduction: descriptor.damageReduction && descriptor.damageReduction + (powers?.extraDamageReduction ?? 0),
+      rageAbilityBonus: sharesRage ? rageBonusCapacity : undefined,
+      rageFatigueRounds: activeEffects.find(({ id }) => id === ferociousBeastFatigueId(descriptor.id))?.roundsRemaining,
+      ragePowers: powers,
+    };
+  });
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -7904,6 +7919,7 @@ export default function Home() {
                 madDogCombat={warBeast && madDogLevel >= 2 ? {
                   name: companions[warBeast.id]?.name || warBeast.label, level: madDogLevel,
                   strengthModifier: sharedRageCompanionId === warBeast.id ? Math.floor(rageBonusCapacity / 2) : 0,
+                  speedBonus: sharedRageCompanionId === warBeast.id ? sharedAnimalRagePowers?.extraSpeed ?? 0 : 0,
                   attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   canReact: !savageLeapFlatFooted || maneuverFeatIds.has("combat-reflexes"),
                 } : undefined}
