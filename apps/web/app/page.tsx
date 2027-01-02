@@ -1811,7 +1811,8 @@ export default function Home() {
   );
   const isStudentOfStone = allSelectedArchetypes.some(({ id }) => id === "monk-student-of-stone");
   const retainedArchetypeFeatSlots = useMemo(() => {
-    const alternatives = archetypeFeatAlternatives.filter((alternative) => alternative.classId === characterClass.id);
+    const alternatives = archetypeFeatAlternatives.filter((alternative) =>
+      alternative.classId === characterClass.id && alternative.restoreReplacedSlots !== false);
     const groups = new Set(alternatives.map((alternative) => alternative.optionGroupId));
     const sources = new Set(alternatives.map((alternative) => alternative.sourceFeatureId));
     const separatelyReplaced = new Set(selectedArchetypes.flatMap((archetype) => archetype.replacements
