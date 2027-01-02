@@ -1538,6 +1538,12 @@ export default function Home() {
   const barbarianRageId = hatefulRagerLevel ? hatefulRageId : deepwaterRagerLevel ? deepwaterRageId : dreadnought ? dreadnoughtRageId
     : controlledRager ? controlledRageId : classLevelMap.barbarian && (madDogLevel >= 4 || barbarianFeatures?.some(({ id }) => id === "rage-1")) ? ordinaryRageId : undefined;
   const barbarianRage = barbarianRageId ? activeEffects.find(({ id }) => id === barbarianRageId)?.barbarianRage : undefined;
+  const barbarianLevel = classLevelMap.barbarian ?? 0;
+  const ragePowerRanks = (optionId: string) => barbarianRage ? barbarianFeatures?.filter(({ id, level, optionGroupId }) =>
+    optionGroupId === "rage-powers" && level <= barbarianLevel && selectedOptions[id] === optionId).length ?? 0 : 0;
+  const swiftFootSpeed = 5 * Math.min(3, ragePowerRanks("swift-foot"));
+  const increasedRageReduction = Math.min(3, ragePowerRanks("increased-damage-reduction"));
+  const quickReflexAttack = Number(ragePowerRanks("quick-reflexes") > 0);
   const harangueGiant = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === harangueGiantFeatureId));
   const knowsGiant = harangueGiant && selectedOptions[giantLanguageOptionId] === "yes";
   const wrastlinBonus = brutishSwamperLevel >= 6 && barbarianRage ? 2 : 0;
@@ -2305,6 +2311,10 @@ export default function Home() {
   const resilienceDr = otherworldlyResilience.find(({ kind }) => kind === "damageReduction")?.value ?? 0;
   const madDogDamageReduction = selectedArchetypeDefenses.find(({ sourceFeatureId }) =>
     sourceFeatureId === "barbarian-mad-dog-damage-reduction-ex-10")?.value ?? 0;
+  const baseBarbarianDamageReduction = Math.max(madDogDamageReduction, barbarianFeatures?.filter(({ progressionKey, level }) =>
+    progressionKey === "damage-reduction" && level <= barbarianLevel).length ?? 0);
+  const barbarianDamageReduction = baseBarbarianDamageReduction > 0
+    ? baseBarbarianDamageReduction + increasedRageReduction : 0;
   const resilienceEnergy = resilienceDr > 0 ? {
     cold: otherworldlyResilience.find(({ qualifier }) => qualifier === "cold")?.value ?? 0,
     electricity: otherworldlyResilience.find(({ qualifier }) => qualifier === "electricity")?.value ?? 0,
@@ -2683,7 +2693,7 @@ export default function Home() {
   const inJungleHome = Boolean(jungleTerrain && (jungleTerrain !== "ranger-terrain-planes" || junglePlane.trim())
     && selectedOptions[jungleHomeOptionId] === "yes");
   const jungleDamageReduction = progression.features.some(({ id }) => id === "barbarian-jungle-rager-damage-reduction-ex-8")
-    ? Math.max(0, Math.floor(((classLevelMap.barbarian ?? 0) - 5) / 3)) : 0;
+    ? Math.max(0, Math.floor((barbarianLevel - 5) / 3)) + increasedRageReduction : 0;
   const hasPlanarOracleCapstone = progression.features.some(({ id }) => id === "oracle-planar-oracle-final-revelation-20");
   const associatedPlane = optionGroups.find(({ id }) => id === "planar-oracle-planes")?.options
     .find(({ id }) => id === selectedOptions["oracle-planar-oracle-associated-plane-1"]);
@@ -2733,7 +2743,9 @@ export default function Home() {
   const barbarianFastMovement = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) => id === "fast-movement-1"));
   const landSpeed = useMemo(() => {
     const primalEnhancement = activeEffects.some(({ id }) => id === primalBlessingSpeedId) ? 20 : 0;
-    const enhancement = Math.max(primalEnhancement, monkFastMovement);
+    const enhancement = Math.max(primalEnhancement, monkFastMovement, swiftFootSpeed);
+    const enhancementSource = enhancement === swiftFootSpeed ? "Swift Foot"
+      : enhancement === primalEnhancement ? "Primal Blessing" : "Monk Fast Movement";
     const calculate = (sprinting: boolean) => characterLandSpeed(
       (formSpeed ?? racialBaseSpeed) + (cinderDanceActive ? 10 : 0),
       armorCategory,
@@ -2745,7 +2757,7 @@ export default function Home() {
         ignoreArmorAndLoadReduction: effectiveRacialTraits.some((trait) => trait.ignoresArmorAndLoadReduction),
         ignoreArmorReduction: (armorCategory === "medium" && armorTraining >= 1)
           || (armorCategory === "heavy" && armorTraining >= 2),
-        enhancement: enhancement ? { bonus: enhancement, source: primalEnhancement > monkFastMovement ? "Primal Blessing" : "Monk Fast Movement" } : undefined,
+        enhancement: enhancement ? { bonus: enhancement, source: enhancementSource } : undefined,
         beforeReductionBonus: kiSpeedBonus ? { bonus: kiSpeedBonus, source: "Ki speed" } : undefined,
         situationalBeforeReductionBonus: sprinting ? { bonus: 10, source: "Sprinter" } : undefined,
         haste: hasteActive,
@@ -2769,7 +2781,7 @@ export default function Home() {
       source: lockjawHolding ? "Improved Lockjaw" : "Transferred condition" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, movementPrevented, lockjawHolding, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed, barbarianFastMovement]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, movementPrevented, lockjawHolding, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed, barbarianFastMovement, swiftFootSpeed]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -5439,7 +5451,6 @@ export default function Home() {
   const ragingTacticianFeatureId = "barbarian-pack-rager-raging-tactician-7";
   const ragingTacticianAction = progression.features.find(({ id }) => id === ragingTacticianFeatureId)
     ?.resourceActions?.find(({ featSelection }) => featSelection?.featType === "teamwork");
-  const barbarianLevel = classLevelMap.barbarian ?? 0;
   const tacticianCount = ragingTacticianAction?.featSelection?.countByLevel.filter(({ level }) => level <= barbarianLevel).at(-1)?.count;
   const tacticianRange = ragingTacticianAction?.activeEffect?.rangeByLevel?.filter(({ level }) => level <= barbarianLevel).at(-1)?.feet;
   const ragingTactician = tacticianCount && tacticianRange ? {
@@ -7784,8 +7795,11 @@ export default function Home() {
                 equipmentAttackPenalty={equipmentAttackPenalty}
                 senses={combatSenses}
                 defenses={[
-                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance), ...selectedArchetypeDefenses, ...oracleCurse.defenses, ...greaterSpirits.defenses,
-                  ...iounBonuses.itemDefenses,
+                  ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance),
+                  ...selectedArchetypeDefenses.filter(({ sourceFeatureId }) => sourceFeatureId !== "barbarian-mad-dog-damage-reduction-ex-10"),
+                  ...oracleCurse.defenses, ...greaterSpirits.defenses, ...iounBonuses.itemDefenses,
+                  ...(barbarianDamageReduction > 0 ? [{ kind: "damageReduction" as const, value: barbarianDamageReduction, qualifier: "—",
+                    source: madDogDamageReduction > 0 ? "Mad Dog" : "Barbarian" }] : []),
                   ...(jungleDamageReduction > 0 ? [
                     { kind: "damageReduction" as const, value: jungleDamageReduction, qualifier: "—", source: "Jungle Rager" },
                     { kind: "damageReduction" as const, value: jungleDamageReduction * 2, qualifier: "—",
@@ -7846,6 +7860,7 @@ export default function Home() {
                   }] : []),
                 ]}
               >
+                {quickReflexAttack > 0 && <p>Quick Reflexes grants one additional attack of opportunity per round.</p>}
                 {(maneuverFeatIds.has("nimble-moves") || maneuverFeatIds.has("acrobatic-steps")) &&
                   <p aria-label="Difficult terrain allowance">Treat up to {(maneuverFeatIds.has("nimble-moves") ? 5 : 0) + (maneuverFeatIds.has("acrobatic-steps") ? 15 : 0)} feet of difficult terrain as normal each round.</p>}
                 {hasPlanarOracleCapstone && associatedPlane && <section aria-label="Planar Oracle Final Revelation">
@@ -7920,7 +7935,7 @@ export default function Home() {
                   name: companions[warBeast.id]?.name || warBeast.label, level: madDogLevel,
                   strengthModifier: sharedRageCompanionId === warBeast.id ? Math.floor(rageBonusCapacity / 2) : 0,
                   speedBonus: sharedRageCompanionId === warBeast.id ? sharedAnimalRagePowers?.extraSpeed ?? 0 : 0,
-                  attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
+                  attacksPerRound: 1 + quickReflexAttack + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   canReact: !savageLeapFlatFooted || maneuverFeatIds.has("combat-reflexes"),
                 } : undefined}
                 titanMauler={titanMaulerLevel ? {
@@ -8153,7 +8168,7 @@ export default function Home() {
                   trapfindingBonus: progression.features.some(({ id }) => id === "trapfinding-1")
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
-                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr, madDogDamageReduction)}
+                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr, barbarianDamageReduction)}
                 jungleDamageReduction={jungleDamageReduction}
                 jungleHomeGround={progression.features.some(({ id }) => id === "barbarian-jungle-rager-home-ground-advantage-ex-2") ? {
                   terrain: jungleTerrain, terrains: jungleTerrains, plane: junglePlane, atHome: inJungleHome,
@@ -8357,7 +8372,7 @@ export default function Home() {
                 counterGrapple={progression.features.some(({ id }) => id === "monk-tetori-counter-grapple-ex-4") ? {
                   level: monkClassLevel,
                   combatReflexes: maneuverFeatIds.has("combat-reflexes"),
-                  attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
+                  attacksPerRound: 1 + quickReflexAttack + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                 } : undefined}
                 maneuvers={spiritWalkActive || soulWalkerActive ? undefined : {
                   bonus: combat.combatManeuverBonus,
@@ -8370,7 +8385,7 @@ export default function Home() {
                     deniesDodge: deniedDexterityToAc || immobilizedOrHelpless,
                   } : undefined,
                   maneuverDefense: progression.features.some(({ id }) => id === "monk-maneuver-master-maneuver-defense-ex-3") ? {
-                    attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
+                    attacksPerRound: 1 + quickReflexAttack + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   } : undefined,
                   toppleGiant,
                   trip: combatManeuverSize(combatSize, progression.features.some(({ id }) => id === "monk-underfoot-adept-underfoot-trip-ex-1")
