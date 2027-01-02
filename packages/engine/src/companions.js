@@ -68,8 +68,8 @@ export function normalizeCompanionState(value) {
       kind,
       optionId: typeof companion.optionId === "string" ? companion.optionId.slice(0, 120) : "",
       name: typeof companion.name === "string" ? companion.name.trim().slice(0, 120) : "",
-      currentHitPoints: Number.isInteger(companion.currentHitPoints) && companion.currentHitPoints >= 0
-        ? Math.min(9999, companion.currentHitPoints)
+      currentHitPoints: Number.isInteger(companion.currentHitPoints)
+        ? Math.max(-9999, Math.min(9999, companion.currentHitPoints))
         : null,
       skillRanks: Object.fromEntries(Object.entries(companion.skillRanks ?? {}).filter(([skill, rank]) => skill && Number.isInteger(rank) && rank >= 0 && rank <= 99)),
       featIds: [...new Set(Array.isArray(companion.featIds) ? companion.featIds.filter(id => typeof id === "string").slice(0, 20) : [])],

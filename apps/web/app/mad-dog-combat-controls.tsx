@@ -7,10 +7,11 @@ const warBeastManeuvers = ["Bull rush", "Drag", "Grapple", "Overrun", "Trip"] as
 export type WarBeastManeuver = typeof warBeastManeuvers[number];
 export type FerociousFetchInput = { cmd: number; cmb: number; speed: number; used: number; approach: number; after: number };
 
-export function MadDogCombatControls({ name, level, flanking, onFlankingChange, canAct, canFetch, fetchResult,
+export function MadDogCombatControls({ name, level, rageStrength, flanking, onFlankingChange, canAct, canFetch, fetchResult,
   onWarBeastAttack, onFetch, opportunityRemaining, availableAttacks, triggered, onTrigger, onOpportunityAttack }: {
   name: string;
   level: number;
+  rageStrength: number;
   flanking: boolean;
   onFlankingChange: (value: boolean) => void;
   canAct: boolean;
@@ -44,6 +45,7 @@ export function MadDogCombatControls({ name, level, flanking, onFlankingChange, 
     && wholeNumber(after, 0, input.speed) && wholeNumber(cmb, -99, 99) && wholeNumber(cmd, 1, 999);
   return <fieldset className="precision-damage-controls">
     <legend>{name} combat</legend>
+    {rageStrength > 0 && <p>Enter the beast's modifiers before Rage. Ferocious Beast adds +{rageStrength} to its Strength-based checks.</p>}
     {level >= 2 && <>
       <label><input type="checkbox" checked={flanking} onChange={(event) => onFlankingChange(event.currentTarget.checked)} />
         You and your war beast flank this opponent

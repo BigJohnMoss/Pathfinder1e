@@ -17,6 +17,12 @@ export const ragingDrunkMoveId = "barbarian-raging-drunk-move";
 export const giveMeFireRoundId = "barbarian-shoanti-burn-rider-give-me-fire";
 export const flameRunnerRoundId = "barbarian-shoanti-burn-rider-flame-runner";
 export const cinderDanceStaggeredId = "barbarian-shoanti-burn-rider-cinder-dance";
+export const ferociousBeastFatiguePrefix = "ferocious-beast-fatigue-";
+export const ferociousBeastFatigueId = (companionId) => (ferociousBeastFatiguePrefix + companionId).slice(0, 80);
+
+export function barbarianRageRoundCost({ titanic, ferociousBeast } = {}) {
+  return 1 + Number(Boolean(titanic)) + (ferociousBeast ? (ferociousBeast.adjacent ? 1 : 2) : 0);
+}
 export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId || id === dreadnoughtRageId || id === controlledRageId;
 export function barbarianRageAbilityBonus(level, features = []) {
   if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;
@@ -58,6 +64,7 @@ export function normalizeBarbarianRage(value) {
   const defeated = [...new Set(value.defeated.slice(0, 250).flatMap((name) =>
     typeof name === "string" && name.trim() ? [name.trim().toLowerCase().slice(0, 60)] : []))];
   const controlledAllocation = normalizeControlledRageAllocation(value.controlledAllocation);
+  const ferociousBeast = value.ferociousBeast;
   return {
     roundsSpent: Math.min(9999, value.roundsSpent),
     extraRounds: Math.min(defeated.length, value.extraRounds),
@@ -70,6 +77,8 @@ export function normalizeBarbarianRage(value) {
     ...(value.brutePaidDaily === true ? { brutePaidDaily: true } : {}),
     ...(value.flameRunnerSpent === true ? { flameRunnerSpent: true } : {}),
     ...(value.titanic === true ? { titanic: true } : {}),
+    ...(typeof ferociousBeast?.companionId === "string" && /^[a-z0-9][a-z0-9-]{0,99}$/.test(ferociousBeast.companionId)
+      ? { ferociousBeast: { companionId: ferociousBeast.companionId, adjacent: ferociousBeast.adjacent === true } } : {}),
     ...(Number.isSafeInteger(value.bruteDrinks) && value.bruteDrinks > 0
       ? { bruteDrinks: Math.min(9999, value.bruteDrinks, value.roundsSpent) } : {}),
   };
@@ -96,6 +105,17 @@ export function endBarbarianRage(effects, rageId, tireless, internalFortitude = 
       id: deadCalmCooldownId, name: "Dead Calm recovery", target: "self", bonus: 0,
       roundsRemaining: roundsPerMinute, description: "Wait one minute before entering Dead Calm again.",
     });
+  }
+  if (rage.ferociousBeast && !tireless) {
+    const id = ferociousBeastFatigueId(rage.ferociousBeast.companionId);
+    const existing = remaining.findIndex((effect) => effect.id === id);
+    const fatigue = {
+      id, name: "Fatigued after Ferocious Beast", target: "allies", bonus: 0,
+      roundsRemaining: Math.max(remaining[existing]?.roundsRemaining ?? 0, Math.min(99999, 2 * roundsSpent)),
+      description: "The animal companion takes a −2 penalty to Strength and Dexterity and cannot run or charge.",
+    };
+    if (existing < 0) remaining.push(fatigue);
+    else remaining[existing] = fatigue;
   }
   const exhausted = roused || titanic;
   if ((tireless || rageId === dreadnoughtRageId) && !exhausted) return remaining;

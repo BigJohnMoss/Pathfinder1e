@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { controlledRageAbilities, controlledRageAllocations } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageRoundCost, controlledRageAbilities, controlledRageAllocations } from "../../../packages/engine/src/barbarian-rage.js";
 import type { BarbarianRage, ControlledRageAllocation } from "../../../packages/types/src/index.js";
 import type { FavoredEnemy } from "./hateful-rager-enemies";
 
@@ -17,14 +17,17 @@ export type BarbarianRageControls = {
   tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
   offLeashWeapons?: { id: string; name: string }[];
   titanicAvailable?: boolean;
-  onStart: (feats: string[], allocation?: ControlledRageAllocation, drawnWeaponId?: string, titanic?: boolean) => void;
+  ferociousBeasts?: { id: string; name: string }[];
+  onBeastAdjacencyChange?: (adjacent: boolean) => void;
+  onStart: (feats: string[], allocation?: ControlledRageAllocation, drawnWeaponId?: string, titanic?: boolean,
+    ferociousBeast?: BarbarianRage["ferociousBeast"]) => void;
   onEnd: () => void;
   onSympathyChange?: (confirmed: boolean) => void;
   onFeed: (defeated: string) => void;
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, offLeashWeapons = [], titanicAvailable, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, offLeashWeapons = [], titanicAvailable, ferociousBeasts = [], onBeastAdjacencyChange, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
@@ -32,6 +35,10 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
   const [chosenAllocation, setChosenAllocation] = useState("");
   const [weaponToDraw, setWeaponToDraw] = useState("");
   const [chooseTitanic, setChooseTitanic] = useState(false);
+  const [chosenBeast, setChosenBeast] = useState("");
+  const [beastAdjacent, setBeastAdjacent] = useState(true);
+  const beast = ferociousBeasts.find(({ id }) => id === chosenBeast) ?? ferociousBeasts[0];
+  const ferociousBeast = beast ? { companionId: beast.id, adjacent: beastAdjacent } : undefined;
   const titanic = Boolean(titanicAvailable && chooseTitanic);
   const activeLabel = rage?.titanic ? "Titanic Rage" : label;
   const drawnWeaponId = offLeashWeapons.find(({ id }) => id === weaponToDraw)?.id;
@@ -75,8 +82,19 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
       </label>}
       {titanicAvailable && <label><input type="checkbox" checked={titanic}
         onChange={(event) => setChooseTitanic(event.currentTarget.checked)} />Use Titanic Rage</label>}
-      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < (titanic ? 2 : 1)} onClick={() => {
-        onStart(planned, allocation, drawnWeaponId, titanic);
+      {beast && <fieldset className="precision-damage-controls">
+        <legend>Ferocious Beast</legend>
+        <label>Raging animal companion
+          <select value={beast.id} onChange={(event) => setChosenBeast(event.currentTarget.value)}>
+            {ferociousBeasts.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+          </select>
+        </label>
+        <label><input type="checkbox" checked={beastAdjacent} onChange={(event) => setBeastAdjacent(event.currentTarget.checked)} />
+          Companion begins or ends its turn adjacent to you
+        </label>
+      </fieldset>}
+      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < barbarianRageRoundCost({ titanic, ferociousBeast })} onClick={() => {
+        onStart(planned, allocation, drawnWeaponId, titanic, ferociousBeast);
         setWeaponToDraw("");
       }}>Start {titanic ? "Titanic Rage" : label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
@@ -85,6 +103,13 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
       {controlled?.allocation && <p>Active bonuses <output aria-label="Controlled Rage active bonuses">{describeControlledAllocation(controlled.allocation)}</output></p>}
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
       {rage.titanic && <p>Titanic Rage spends two daily rounds per round and leaves you exhausted when it ends.</p>}
+      {rage.ferociousBeast && <fieldset className="precision-damage-controls">
+        <legend>Ferocious Beast</legend>
+        <p>Rage is shared with {ferociousBeasts.find(({ id }) => id === rage.ferociousBeast?.companionId)?.name ?? "your animal companion"}.</p>
+        <label><input type="checkbox" checked={rage.ferociousBeast.adjacent} onChange={(event) => onBeastAdjacencyChange?.(event.currentTarget.checked)} />
+          Companion begins or ends its turn adjacent to you
+        </label>
+      </fieldset>}
       <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {activeLabel}</button>
       {tactician && shared.length > 0 && <TacticianSharing feats={shared} range={tactician.range} />}
       {onSympathyChange && <label>

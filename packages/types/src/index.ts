@@ -185,6 +185,7 @@ export type BarbarianRage = {
   bruteDrinks?: number;
   flameRunnerSpent?: true;
   titanic?: true;
+  ferociousBeast?: { companionId: string; adjacent: boolean };
   tacticianFeats?: string[];
   controlledAllocation?: ControlledRageAllocation;
 };
