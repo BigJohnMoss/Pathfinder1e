@@ -1420,6 +1420,8 @@ export function normalizeCharacterDraft(
               ? { scarredToleranceSave: normalizeScarredToleranceSave(effect.scarredToleranceSave) } : {}),
             ...(effect.id.startsWith(improvisedWeaponPrefix) && effect.target === "self" && effect.untilEnded === true
               ? { improvisedWeapon: normalizeImprovisedWeapon(effect.improvisedWeapon) } : {}),
+            ...(effect.target === "enemy" && Number.isSafeInteger(effect.creatureReach) && effect.creatureReach >= 0 && effect.creatureReach <= 999
+              ? { creatureReach: effect.creatureReach } : {}),
             ...(isHeldBreathEffect(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { deepwaterBreath: normalizeDeepwaterBreath(effect.deepwaterBreath) } : {}),
             ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)

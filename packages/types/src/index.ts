@@ -225,6 +225,7 @@ export interface ActiveEffect {
   giantUnderfoot?: { name: string; armorClass: number };
   scarredToleranceSave?: ScarredToleranceSave;
   improvisedWeapon?: ImprovisedWeapon;
+  creatureReach?: number;
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
