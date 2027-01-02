@@ -4720,7 +4720,9 @@ export default function Home() {
           drakePowerLevels: grant.drakePowerLevels,
           drakeSizeLevels: grant.drakeSizeLevels,
           monstrousMountMastery: selectedClassFeatIds.includes("monstrous-mount-mastery") || selectedFeatIds.includes("monstrous-mount-mastery"),
-          rules: [...(grant.rules ?? []), ...(selectedOption?.companionRules ?? [])],
+          rules: [...(grant.rules ?? []), ...(selectedOption?.companionRules ?? []),
+            ...(progressionClass.id === "barbarian" && grant.id === "war-beast" && classLevel >= 5
+              ? ["Improved Drag grants +2 on drag checks and CMD against drag. You do not provoke when you attempt a drag."] : [])],
         });
       }
       for (const adjustment of progressionClass.companionProgressionAdjustments ?? []) {
@@ -4731,6 +4733,7 @@ export default function Home() {
     const prohibitedKinds = new Set(allSelectedArchetypes.flatMap((archetype) => archetype.prohibitedCompanionKinds ?? []));
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
   }, [allSelectedArchetypes, ancestryId, animalSpiritId, classId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, madDogDamageReduction, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
+  const warBeast = companionDescriptors.find(({ id }) => id === "archetype-barbarian-war-beast");
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -7889,6 +7892,11 @@ export default function Home() {
                   level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
+                } : undefined}
+                madDogCombat={warBeast && madDogLevel >= 2 ? {
+                  name: companions[warBeast.id]?.name || warBeast.label, level: madDogLevel,
+                  attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
+                  canReact: !savageLeapFlatFooted || maneuverFeatIds.has("combat-reflexes"),
                 } : undefined}
                 titanMauler={titanMaulerLevel ? {
                   size: combatManeuverSize(combatSize).effectiveSize as CreatureSize,
