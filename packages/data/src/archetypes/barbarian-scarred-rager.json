@@ -51,6 +51,10 @@
       ]
     }
   ],
+  "skillBonusAdjustments": [
+    { "sourceFeatureId": "barbarian-scarred-rager-terrifying-visage-ex-1", "skill": "Intimidate", "minimumLevel": 2, "base": 0, "levelDivisor": 2, "condition": "against humanoids outside barbarian tribes", "checkLabel": "Terrifying Visage" },
+    { "sourceFeatureId": "barbarian-scarred-rager-terrifying-visage-ex-1", "skill": "Diplomacy", "minimumLevel": 2, "base": 0, "levelDivisor": 2, "condition": "when dealing with barbarians", "checkLabel": "Terrifying Visage" }
+  ],
   "source": {
     "title": "Archives of Nethys",
     "page": null,
@@ -58,6 +62,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Terrifying Visage provides separate social rolls and increases the saving throw DC of fear spells and other fear effects. Scarification and both Tolerance features remain descriptive."
   ]
 }

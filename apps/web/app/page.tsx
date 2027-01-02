@@ -123,6 +123,7 @@ import { ectoplasmicAptitudeEffectId, useEctoplasmicAptitude } from "./witch-med
 import { SharedSubconscious, sharedSubconsciousFeatureId, sharedSubconsciousSwiftId } from "./witch-shared-subconscious";
 import { SoulWalker, soulWalkerEffectId, soulWalkerFeatureId, soulWalkerResourceId } from "./witch-soul-walker";
 import { useCurdleThoughts } from "./witch-curdle-thoughts";
+import { TerrifyingVisage } from "./terrifying-visage";
 import { HagCrony, SunderHope, hagCronyEffectId, sunderHopeEffectId } from "./witch-hag-of-gyronna";
 import { InvokePatron, invokePatronActionId, invokePatronArchetypeId, invokePatronResourceId, isPatronInvocation, patronInvocationBonuses } from "./witch-invoke-patron";
 import { Scarshield, scarshieldEffectId, scarshieldEnhancement, scarshieldFeatureId, scarshieldResourceId } from "./witch-scarshield";
@@ -1493,6 +1494,8 @@ export default function Home() {
   const barbarianFeatures = progressionClasses.find(({ id }) => id === "barbarian")?.features;
   const focusedRageLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-primal-hunter-focused-rage-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
+  const hasTerrifyingVisage = Boolean(classLevelMap.barbarian && barbarianFeatures?.some(({ id }) =>
+    id === "barbarian-scarred-rager-terrifying-visage-ex-1"));
   const hasCrowdControl = Boolean(classLevelMap.barbarian)
     && barbarianFeatures?.some(({ id }) => id === "barbarian-urban-barbarian-crowd-control-ex-1");
   const crowdControlAttackBonus = Number(hasCrowdControl && selectedOptions[crowdControlOptionId] === "yes");
@@ -5553,8 +5556,14 @@ export default function Home() {
   const castingEnhancementFor = (entry: CharacterClass) => {
     const enhancement = toxicBlood ? toxicBloodCasting : curdleResource ? curdleCasting
       : ectoplasmicResource && !witchPatronSuspension ? ectoplasmicCasting : undefined;
-    if (!enhancement || spellcastingTradition(entry) === "alchemy") return undefined;
-    return entry.id === "witch" ? enhancement : { ...enhancement, panel: undefined };
+    if (spellcastingTradition(entry) === "alchemy") return undefined;
+    if (!hasTerrifyingVisage) return enhancement && (entry.id === "witch" ? enhancement : { ...enhancement, panel: undefined });
+    return {
+      panel: entry.id === "witch" ? enhancement?.panel : undefined,
+      saveDcBonus: (spell: CharacterSpell) => (enhancement?.saveDcBonus?.(spell) ?? 0)
+        + Number(spellHasDescriptor(spell, "fear") && spell.savingThrow?.trim().toLowerCase() !== "none"),
+      onCast: (spell: CharacterSpell, succeeded: boolean, dc: number) => enhancement?.onCast(spell, succeeded, dc),
+    };
   };
   const jinxWitch = witchClassLevel >= 10 ? progressionClasses.find((entry) => entry.id === "witch"
     && entry.features.some(({ id }) => id === "witch-jinx-witch-jinx-feast-su-10")) : undefined;
@@ -7747,6 +7756,7 @@ export default function Home() {
                   {" · "}touch AC <output aria-label="Touch AC against giant attacks">{combat.armorClass.touch + giantDefenseBonus}</output>.
                 </p>
               </fieldset>}
+              {hasTerrifyingVisage && <TerrifyingVisage />}
               {hasCrowdControl && <CrowdControl adjacent={crowdControlAttackBonus > 0}
                 landSpeed={grappled || pinned || unconsciousForRage ? 0 : landSpeed.speed}
                 onAdjacentChange={(adjacent) => setSelectedOptions((options) => ({
