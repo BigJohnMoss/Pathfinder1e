@@ -354,6 +354,12 @@ export function inferArchetypeFeatAlternatives(archetype, feats) {
       if (ids.length && ids.every(Boolean)) add(feature, exact[2].toLowerCase() === "discovery" ? "alchemist-discoveries" : "investigator-talents", exact[2].toLowerCase() === "discovery" ? 2 : 3, { featChoiceIds: ids });
       continue;
     }
+    const alternateRageFeat = text.match(/\bcan (?:take|select) (?:the )?([^,.]+?)(?: feat)? in place of (?:an? )?rage power\b/i);
+    if (archetype?.classId === "barbarian" && alternateRageFeat) {
+      const featId = featIdByName.get(normalizeName(alternateRageFeat[1]));
+      if (featId) add(feature, "rage-powers", feature.level ?? 2, { featChoiceIds: [featId], restoreReplacedSlots: false });
+      continue;
+    }
     if (/would gain a new rage power,[^.]+instead select a teamwork feat/i.test(text)) {
       add(feature, "rage-powers", 2, { featChoiceTypes: ["teamwork"] });
       continue;
@@ -379,7 +385,7 @@ export function inferArchetypeFeatAlternatives(archetype, feats) {
 const alternativeReplacementSentence = /(?:replaces? (?:the )?(?:normal )?(?:monk )?bonus feats? with|selects? bonus feats? from) the following(?: list)?\s*:/i;
 const alternativeExpansionSentence = /^At\s+\d+(?:st|nd|rd|th)?\s+level,\s*(?:the )?following feats? (?:are (?:also available|added(?: to (?:the|this) list)?)|is added to (?:the|this) list)\s*:/i;
 const alternativeExactSentence = /\bcan select (?:the )?.+? feats?(?:\s*\([^)]*\))? in place of (?:an? )?(?:advanced )?(?:discovery|investigator talent|rogue talent)/i;
-const alternativeClassChoiceSentence = /\b(?:would gain (?:a new rage power|a slayer talent),[^.]+instead select|takes? a bloodline feat,[^.]+(?:choose|select)[^.]+instead)/i;
+const alternativeClassChoiceSentence = /\b(?:would gain (?:a new rage power|a slayer talent),[^.]+instead select|takes? a bloodline feat,[^.]+(?:choose|select)[^.]+instead|can (?:take|select) [^,.]+ in place of (?:an? )?rage power)/i;
 const alternativeQualifierSentence = /^(?:She|He|The [^.]+) (?:must still|must|does not need to|doesn't need to|need not) meet[^.]+prerequisites?|^This (?:ability )?(?:alters?|modifies|replaces?)/i;
 
 export function inferredArchetypeFeatAlternativeDetails(archetype, feats) {
