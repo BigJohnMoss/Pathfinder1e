@@ -286,6 +286,8 @@ import {
   combatSizeModifier,
   combatManeuverSize,
   combatManeuverAbilityModifier,
+  grabAvoidsGrappledCondition,
+  type CreatureSize,
   channelEnergyPolarityOptionIdsForAlignment,
   characterLandSpeed,
   hasteMovementBonus,
@@ -375,6 +377,7 @@ const harangueGiantFeatureId = "barbarian-giant-stalker-harangue-giant-ex-1";
 const giantLanguageOptionId = "barbarian-giant-stalker-knows-giant";
 const harangueGiantCheckId = "barbarian-giant-stalker:" + harangueGiantFeatureId + ":Intimidate";
 
+const goblinBiteAttackId = "goblin-natural-bite";
 const defaultAbilities = {
   strength: 10,
   dexterity: 10,
@@ -1581,7 +1584,8 @@ export default function Home() {
   const intelligenceForSkillRanks = abilities.intelligence - (iounBonuses.abilityEnhancements.intelligence ?? 0);
   const pinned = grappleCondition === "pinned";
   const pinning = grappleCondition === "pinning";
-  const grappled = grappleCondition === "grappled" || (pinning && grabHold !== "one-limb");
+  const grappled = grappleCondition === "grappled" || (pinning && !grabAvoidsGrappledCondition(grabHold));
+  const lockjawHolding = grabHold === "lockjaw";
   const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
@@ -2673,7 +2677,8 @@ export default function Home() {
   const normalClimbSpeed = feline ? feline.climb
     : flowerForm || humanoidShape || ancestry.climbSpeed === undefined ? undefined : ancestry.climbSpeed + (hasBranchRunner ? monkFastMovement / 2 : 0);
   const etherealSpeed = (speed: number) => etherealTravel ? Math.floor(speed / 2) : speed;
-  const conditionAdjustedSpeed = (speed: number) => animistConditions.movementBlocked ? 0
+  const movementPrevented = animistConditions.movementBlocked || lockjawHolding;
+  const conditionAdjustedSpeed = (speed: number) => movementPrevented ? 0
     : etherealSpeed(animistConditions.exhausted ? Math.floor(speed / 2) : speed);
   const bestClimbSpeed = meldedMovement.climb === undefined ? normalClimbSpeed : Math.max(meldedMovement.climb, normalClimbSpeed ?? 0);
   const climbSpeed = bestClimbSpeed === undefined ? undefined
@@ -2740,16 +2745,17 @@ export default function Home() {
     const speed = adjusted.speed + activeSpeedBonus;
     const ironSpeed = (value: number) => ironBodyActive ? Math.floor(value / 2) : value;
     const fatigueSpeed = (value: number) => animistConditions.exhausted ? Math.floor(ironSpeed(value) / 2) : ironSpeed(value);
-    const finalSpeed = (value: number) => animistConditions.movementBlocked ? 0 : etherealTravel ? Math.floor(fatigueSpeed(value) / 2) : fatigueSpeed(value);
+    const finalSpeed = (value: number) => movementPrevented ? 0 : etherealTravel ? Math.floor(fatigueSpeed(value) / 2) : fatigueSpeed(value);
     const adjustments = [...adjusted.adjustments];
     if (activeSpeedBonus) adjustments.push({ label: `${activeSpeedBonus >= 0 ? "+" : ""}${activeSpeedBonus} ft.`, bonus: activeSpeedBonus, source: "Active effect" });
     if (ironBodyActive) adjustments.push({ label: "Half land speed", bonus: ironSpeed(speed) - speed, source: ironBodySource });
     if (animistConditions.exhausted) adjustments.push({ label: "Half land speed", bonus: fatigueSpeed(speed) - ironSpeed(speed), source: "Exhausted" });
-    if (etherealTravel && !animistConditions.movementBlocked) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - fatigueSpeed(speed), source: "Ethereal travel" });
-    if (animistConditions.movementBlocked) adjustments.push({ label: "Movement prevented", bonus: -fatigueSpeed(speed), source: "Transferred condition" });
+    if (etherealTravel && !movementPrevented) adjustments.push({ label: "Half land speed", bonus: finalSpeed(speed) - fatigueSpeed(speed), source: "Ethereal travel" });
+    if (movementPrevented) adjustments.push({ label: "Movement prevented", bonus: -fatigueSpeed(speed),
+      source: lockjawHolding ? "Improved Lockjaw" : "Transferred condition" });
     return { ...adjusted, speed: finalSpeed(speed), adjustments,
       sprintSpeed: hasSprinter && speed > 0 ? finalSpeed(calculate(true).speed + activeSpeedBonus) : undefined };
-  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, animistConditions.movementBlocked, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed, barbarianFastMovement]);
+  }, [activeEffects, allSelectedArchetypes, animistConditions.exhausted, movementPrevented, lockjawHolding, etherealTravel, racialBaseSpeed, armorCategory, armorTraining, classLevelMap, effectiveRacialTraits, equipmentLoad, formSpeed, hasSprinter, hasteActive, ironBodyActive, ironBodySource, kiSpeedBonus, monkFastMovement, oracleCurse.lame, cinderDanceActive, eligibleDrunkenSpeed, barbarianFastMovement]);
   const selectedArchetypeConditionalModifiers = useMemo(
     () => archetypeConditionalModifiers(allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds),
     [allSelectedArchetypes, classLevelMap, combat.abilityModifiers, effectiveSelectedOptionIds],
@@ -5516,7 +5522,7 @@ export default function Home() {
     if (animistConditions.castingRestriction) return () => animistConditions.castingRestriction;
     const brineRestriction = brineDragonActive && !maneuverFeatIds.has("natural-spell");
     const beastRestriction = beastShape && !maneuverFeatIds.has("natural-spell");
-    if (!brineRestriction && !beastRestriction && !animistConditions.paralyzed && !animistConditions.staggered) return undefined;
+    if (!brineRestriction && !beastRestriction && !animistConditions.paralyzed && !animistConditions.staggered && !lockjawHolding) return undefined;
     const divine = spellcastingTradition(entry) === "divine";
     const psychic = spellcastingTradition(entry) === "psychic";
     const eschew = maneuverFeatIds.has("eschew-materials") || progression.features.some(({ name }) => /^Eschew Materials\b/i.test(name));
@@ -5525,6 +5531,8 @@ export default function Home() {
         component.split("/").some((part) => /^(?:M|F|DF)(?:\b|\s)/i.test(part.trim()) || (!psychic && /^[VS](?:\b|\s)/i.test(part.trim()))),
       );
       if (animistConditions.paralyzed && needsNonmentalComponents) return "Paralysis allows only purely mental spells.";
+      if (lockjawHolding && !psychic && (!spell.components || spell.components.some((component) =>
+        component.split("/").some((part) => /^V\b/i.test(part.trim()))))) return "Release Lockjaw before casting spells with verbal components.";
       if (animistConditions.staggered && /full.round|^\s*(?:\d+|one)\s*(?:round|minute|hour|day)/i.test(spell.castingTime ?? ""))
         return "While staggered, you cannot cast a spell that takes a full-round action or longer.";
       if (beastRestriction && (!spell.components || spell.components.some((component) =>
@@ -6261,8 +6269,9 @@ export default function Home() {
     const biteDamage = feralGnasherLevel >= 10 ? (hardHeadBigTeeth ? "1d8" : "1d6")
       : feralGnasherLevel && hardHeadBigTeeth ? "1d6" : "1d4";
     spiritAttacks.push({
-      id: "goblin-natural-bite", name: feralGnasherLevel ? "Savage Bite" : "Bite",
+      id: goblinBiteAttackId, name: feralGnasherLevel ? "Savage Bite" : "Bite",
       damage: biteDamage, critical: feralGnasherLevel >= 10 ? "×3" : "×2",
+      naturalRider: feralGnasherLevel >= 3 ? "grab" : undefined,
       physicalDamageType: "bludgeoning, piercing, and slashing", cannotBeDisarmed: true, naturalAttack: true,
       attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize)
         + bite.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
@@ -7829,6 +7838,12 @@ export default function Home() {
                   level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
+                } : undefined}
+                lockjaw={feralGnasherLevel >= 3 ? {
+                  attackId: goblinBiteAttackId,
+                  size: combatManeuverSize(combatSize).effectiveSize as CreatureSize,
+                  maximumSizeIncrease: 1 + Number(feralGnasherLevel >= 9) + Number(feralGnasherLevel >= 15),
+                  improved: feralGnasherLevel >= 6,
                 } : undefined}
                 scarredRagerLevel={scarredRagerLevel}
                 burnRiderMovement={burnRiderLevel ? {

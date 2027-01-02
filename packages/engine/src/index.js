@@ -952,6 +952,10 @@ export function spellcastingProgression(
   };
 }
 
+export function grabAvoidsGrappledCondition(hold) {
+  return hold === "one-limb" || hold === "lockjaw";
+}
+
 export function normalizeCharacterDraft(
   value,
   {
@@ -1306,12 +1310,12 @@ export function normalizeCharacterDraft(
       ? { grappleCondition: draft.grappleCondition }
       : {}),
     ...((draft.grabHold === "normal" && (draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning"))
-      || (draft.grabHold === "one-limb" && (draft.grappleCondition === undefined || draft.grappleCondition === "none" || draft.grappleCondition === "pinning"))
+      || (grabAvoidsGrappledCondition(draft.grabHold) && (draft.grappleCondition === undefined || draft.grappleCondition === "none" || draft.grappleCondition === "pinning"))
       ? { grabHold: draft.grabHold }
       : {}),
     ...(Number.isInteger(draft.jointLockFatigueRounds) && draft.jointLockFatigueRounds >= 10 && draft.jointLockFatigueRounds <= 20
       && (draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning"
-        || (draft.grabHold === "one-limb" && (!draft.grappleCondition || draft.grappleCondition === "none")))
+        || (grabAvoidsGrappledCondition(draft.grabHold) && (!draft.grappleCondition || draft.grappleCondition === "none")))
       ? { jointLockFatigueRounds: draft.jointLockFatigueRounds }
       : {}),
     ...(draft.grappleCondition === "pinning" && Number.isInteger(draft.chokehold?.constitution)
@@ -1594,7 +1598,7 @@ export function normalizeCharacterDraft(
             ...(effect.weaponEnhancementBonus === true ? { weaponEnhancementBonus: true } : {}),
             ...(effect.heldOpponent === true && effect.target === "enemy" && effect.id.startsWith("whirling-hold-sickened-")
               && (draft.grappleCondition === "grappled" || draft.grappleCondition === "pinning"
-                || (draft.grabHold === "one-limb" && (!draft.grappleCondition || draft.grappleCondition === "none")))
+                || (grabAvoidsGrappledCondition(draft.grabHold) && (!draft.grappleCondition || draft.grappleCondition === "none")))
               ? { heldOpponent: true } : {}),
             ...(Array.isArray(effect.skillIds)
               ? { skillIds: [...new Set(effect.skillIds.filter((id) => typeof id === "string" && /^[A-Za-z][A-Za-z ()]+$/.test(id)))].slice(0, 10) }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { EquipmentAttack } from "./equipment-panel";
 import type { GrabHold, GrappleCondition } from "../../../packages/types/src/index.js";
-import { creatureSizes } from "../../../packages/engine/src/index.js";
+import { creatureSizes, grabAvoidsGrappledCondition } from "../../../packages/engine/src/index.js";
 import { TripTargetControls, useTripTarget, type TripSize } from "./trip-target-controls";
 import { ManeuverDefenseControls, newWhirlwindTarget, WhirlwindTargets, type IncomingManeuver, type WhirlwindTarget } from "./maneuver-master-controls";
 import { SidestepDefense } from "./sidestep-defense";
@@ -221,7 +221,7 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
   const [slamDamageReduction, setSlamDamageReduction] = useState(0);
   const [whirlingHoldImmune, setWhirlingHoldImmune] = useState(false);
   const pinned = stats.grappleCondition === "pinned";
-  const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && stats.grabHold !== "one-limb");
+  const inGrapple = stats.grappleCondition === "grappled" || (stats.grappleCondition === "pinning" && !grabAvoidsGrappledCondition(stats.grabHold));
   const maneuver = maneuvers.find(({ id }) => id === (pinned ? "grapple" : maneuverId)) ?? maneuvers[0];
   const whirlwind = Boolean(masterFlurry?.whirlwind && action === "whirlwind");
   const ordinaryTrip = maneuver.id === "trip" ? stats.trip : undefined;
@@ -366,8 +366,10 @@ export function CombatManeuverControls({ stats, attacks, escapeArtistModifier, g
     (names.some((name) => !name) || new Set(names).size !== names.length) && "Give every threatened opponent a distinct name.",
   ].find((message): message is string => typeof message === "string") : undefined;
   const unconsciousRestriction = unconsciousFromNonlethal ? "You are unconscious from nonlethal damage and cannot start a combat maneuver." : undefined;
+  const lockjawRestriction = stats.grabHold === "lockjaw" && (movingGrapple || requiresMovement(maneuver.id))
+    ? "Release Lockjaw before using a maneuver that moves you." : undefined;
   const actionRestriction = unconsciousRestriction || conditionRestriction || (!escaping && targetAttackRestriction)
-    || flurryRestriction || sweepingRestriction || whirlwindRestriction;
+    || lockjawRestriction || flurryRestriction || sweepingRestriction || whirlwindRestriction;
   const challengeBonus = maneuver.id === "bull-rush" || maneuver.id === "overrun" ? stats.challengedManeuverBonus ?? 0 : 0;
   const dirtyFighter = maneuver.id === "dirty-trick" && action === "single" ? stats.dirtyFighter : undefined;
   const trickConditions = selectedTrickConditions.slice(0, dirtyFighter?.conditionLimit ?? 0);
