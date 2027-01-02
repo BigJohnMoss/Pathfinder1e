@@ -62,6 +62,8 @@ import { GiantBaiter, type GiantBaiterControls } from "./giant-baiter";
 import { GiantUnderfoot } from "./giant-underfoot";
 import { ScarredTolerance } from "./scarred-tolerance";
 import { FearsomeDefender, type FearsomeDefenderRules } from "./fearsome-defender";
+import { ImprovisedWeaponControls } from "./improvised-weapon-controls";
+import { improvisedWeaponPrefix } from "../../../packages/engine/src/improvised-weapon.js";
 import { BurnRiderMovementControls, type BurnRiderMovement } from "./shoanti-burn-rider";
 import { advanceScarredCondition, isScarredCondition, makeScarredCondition, scarredToleranceConditions } from "../../../packages/engine/src/scarred-tolerance.js";
 import { JungleHomeGround, type JungleHomeGroundControls } from "./jungle-home-ground";
@@ -244,7 +246,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, lockjaw, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, lockjaw, improvised, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -369,6 +371,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   fearsomeDefender?: FearsomeDefenderRules;
   burnRiderMovement?: BurnRiderMovement;
   onFireDamage?: () => void;
+  improvised?: { held?: ActiveEffect; canPickUp: boolean; catchOffGuard: boolean };
   lockjaw?: { attackId: string; size: CreatureSize; maximumSizeIncrease: number; improved: boolean };
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
@@ -570,7 +573,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const ignoredBleedEffect = effects.some(({ id }) => id === scarificationIgnoreId);
   const otherActiveEffects = effects.filter((effect) => !effect.sharptoothBleed && effect.id !== giantBaiterEffectId
     && effect.id !== giantUnderfootId && effect.id !== scarificationReductionId && effect.id !== scarificationIgnoreId
-    && effect.id !== giveMeFireRoundId && effect.id !== flameRunnerRoundId && !toleranceEffects.includes(effect));
+    && effect.id !== giveMeFireRoundId && effect.id !== flameRunnerRoundId
+    && effect.id !== improvised?.held?.id && !toleranceEffects.includes(effect));
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -593,6 +597,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   useEffect(() => { setMaterialOpponent(false); }, [planarForm]);
   const [opponentReflex, setOpponentReflex] = useState(0);
   const [targetDistance, setTargetDistance] = useState(5);
+  const [improvisedUnarmedTarget, setImprovisedUnarmedTarget] = useState(false);
+  const [improvisedFlatFootedAc, setImprovisedFlatFootedAc] = useState("");
+  const improperThrowDistance = (attack: EquipmentAttack) => Boolean(
+    attack.id.startsWith(improvisedWeaponPrefix) && attack.range && targetDistance > attack.range * 5,
+  );
   const [executionTarget, setExecutionTarget] = useState<"ordinary" | "elemental" | "immune-outsider">("ordinary");
   const effectiveExecutionTarget = elementalExecution && (executionTarget !== "immune-outsider" || elementalExecution.allowsImmuneOutsiders)
     ? executionTarget : "ordinary";
@@ -1773,7 +1782,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const charging = felineCharge || spiralingChargeDistance !== undefined;
     const reactiveAttack = defenseReaction || options.counterMissChance !== undefined;
     if (concealedRewind || conditionActionRestriction || hatefulAttackRestriction
-      || (lockjawHolding && attack.id === lockjaw?.attackId)
+      || (lockjawHolding && attack.id === lockjaw?.attackId) || improperThrowDistance(attack)
       || ((spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent) && !reactiveAttack) || (!charging && outOfMeleeReach(attack))) return;
     if ((spiralingCharge || drunkenRage || constructHiding) && !reactiveAttack) setChargeTurnUsed(true);
     if (constructHiding?.active) constructHiding.onEnd();
@@ -1800,7 +1809,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setDramaticSlamReady(false);
     setCounterThrowStatus((current) => current === "available" ? current : "spent");
     setNeckbreakerReady(false);
-    const attackModifier = attack.attack + favoredEnemyBonus + (flurryStrike?.attackAdjustment ?? 0) + (charging ? 2 : 0)
+    const rangePenalty = attack.id.startsWith(improvisedWeaponPrefix) && attack.range
+      ? 2 * Math.max(0, Math.ceil(targetDistance / attack.range) - 1) : 0;
+    const attackModifier = attack.attack - rangePenalty + favoredEnemyBonus + (flurryStrike?.attackAdjustment ?? 0) + (charging ? 2 : 0)
       + (ghostwalkActive && !opponentSeesGhostwalk ? 2 : 0) + useSpeakerRollBonus("attack", attack.insightAttackBonus);
     const resolve = (result: ReturnType<typeof rollD20Check>) => resolveRolledAttack(attack, options, attackModifier, result, fistEnergy);
     if (fortuneReady) return resolve(rollFortunateCheck(attackModifier));
@@ -1810,7 +1821,11 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const resolveRolledAttack = (attack: EquipmentAttack, { counterMissChance, stunningAttempt, palmAttempt, flurryStrike,
     defenseReaction, felineCharge, fullAttackNumber, spiralingChargeDistance, drunkenSwingProfile }: AttackOptions, attackModifier: number,
     result: ReturnType<typeof rollD20Check>, fistEnergy: FistEnergy | undefined) => {
-    const resolution = resolveAttackRoll(result, targetArmorClass, attack.critical);
+    const flatFootedAc = Number(improvisedFlatFootedAc);
+    const applyCatchOffGuard = improvised?.catchOffGuard && improvisedUnarmedTarget && attack.range === undefined
+      && attack.id.startsWith(improvisedWeaponPrefix) && Number.isSafeInteger(flatFootedAc) && flatFootedAc >= 1 && flatFootedAc <= 999;
+    const attackTargetAc = applyCatchOffGuard ? Math.max(1, targetArmorClass + flatFootedAc - baseTargetArmorClass) : targetArmorClass;
+    const resolution = resolveAttackRoll(result, attackTargetAc, attack.critical);
     const vision = attackConcealment(attack, spiralingChargeDistance);
     const missChance = Math.max(vision.missChance, counterMissChance ?? 0);
     const firstConcealmentRoll = resolution.hit && missChance ? rollDice(1, 100).total : undefined;
@@ -1825,10 +1840,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setGrabReady(Boolean(maneuvers?.tetoriGrab && attack.id === "unarmed-strike" && hit && !incorporealHit));
     const automatic = criticalThreat && attack.automaticallyConfirmsCriticals;
     const verdict = concealmentMiss ? `Miss from concealment (rolled ${concealment} against ${missChance}%)` : automatic
-      ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
+      ? `Critical confirmed automatically (×${resolution.criticalMultiplier} damage) against AC ${attackTargetAc}`
       : criticalThreat
-        ? `Critical threat against AC ${targetArmorClass}`
-        : `${hit ? "Hit" : "Miss"} against AC ${targetArmorClass}`;
+        ? `Critical threat against AC ${attackTargetAc}`
+        : `${hit ? "Hit" : "Miss"} against AC ${attackTargetAc}`;
     recordRoll({
       label: fullAttackNumber ? `Full attack ${fullAttackNumber} · ${attack.name} attack`
         : spiralingChargeDistance !== undefined ? `Spiraling Charge · ${attack.name} attack`
@@ -1843,6 +1858,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         defenseReaction ? attack.name : undefined,
         verdict,
         favoredEnemyBonus ? `Favored enemy +${favoredEnemyBonus}` : undefined,
+        applyCatchOffGuard ? "Catch Off-Guard" : undefined,
         flurryStrike && stunningAttempt ? stunningAttemptName(stunningAttempt) : undefined,
         flurryStrike ? palmAttempt?.name : undefined,
         fistEnergy ? `Elemental Fist (${fistEnergy})` : undefined,
@@ -1879,8 +1895,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       const confirmationRoll = rollD20Check(confirmationModifier);
       confirmed = confirmCriticalThreat(resolution, confirmationRoll).confirmed;
       const confirmationVerdict = confirmed
-        ? `Critical confirmed (×${resolution.criticalMultiplier} damage) against AC ${targetArmorClass}`
-        : `Critical not confirmed; attack remains a hit against AC ${targetArmorClass}`;
+        ? `Critical confirmed (×${resolution.criticalMultiplier} damage) against AC ${attackTargetAc}`
+        : `Critical not confirmed; attack remains a hit against AC ${attackTargetAc}`;
       recordRoll({
         label: `${attack.name} critical confirmation`,
         formula: `1d20 ${confirmationModifier >= 0 ? "+" : "−"} ${Math.abs(confirmationModifier)} · ${confirmationVerdict}`,
@@ -2058,7 +2074,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const unconsciousFromNonlethal = isUnconsciousFromNonlethal(currentHitPoints, nonlethalDamage);
   const primaryAttackBlocked = (attack: EquipmentAttack) => Boolean(concealedRewind || conditionActionRestriction || hatefulAttackRestriction) || unconsciousFromNonlethal || grappleCondition === "pinned"
     || spiralingChargeSpent || drunkenDrinkSpent || constructHidingActivationSpent || plantTrampleUsed
-    || (lockjawHolding && attack.id === lockjaw?.attackId) || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
+    || (lockjawHolding && attack.id === lockjaw?.attackId) || improperThrowDistance(attack)
+    || (inGrapple && attack.requiresTwoHands) || outOfMeleeReach(attack);
   const fullRoundHpRestriction = conditionFullRoundRestriction
     ?? (ragingDrunkMoveSpent ? "Drinking used your move action this turn." : undefined)
     ?? (giantBaiterMoveSpent ? "Giant Baiter used your move action this turn." : undefined)
@@ -3238,7 +3255,27 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
         </>}
       </fieldset>}
-      {precisionDamageRules.length === 0 && (treetop?.canLunge || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
+      {precisionDamageRules.length === 0 && (improvised?.held || treetop?.canLunge || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
+      {improvised && <ImprovisedWeaponControls held={improvised.held} canPickUp={improvised.canPickUp}
+        blocked={Boolean(conditionActionRestriction || unconsciousFromNonlethal || grappleCondition === "pinned")}
+        onReady={(objectName, weapon, pickedUp) => {
+          const id = improvisedWeaponPrefix + (globalThis.crypto?.randomUUID?.() ?? Date.now());
+          onEffectsChange((current) => [...current.filter((effect) => !effect.id.startsWith(improvisedWeaponPrefix)), {
+            id, name: objectName, target: "self", bonus: 0, roundsRemaining: 1, untilEnded: true,
+            description: "An object readied for use as an improvised weapon.", improvisedWeapon: weapon,
+          }]);
+          if (pickedUp) recordRoll({ label: "Impromptu Armament", formula: "Free action", rolls: [], total: 0,
+            verdict: `Picked up ${objectName}.` });
+        }}
+        onRelease={() => onEffectsChange((current) => current.filter((effect) => !effect.id.startsWith(improvisedWeaponPrefix)))} />}
+      {improvised?.held && improvised.catchOffGuard && <div className="effect-form">
+        <label><input type="checkbox" checked={improvisedUnarmedTarget}
+          onChange={(event) => setImprovisedUnarmedTarget(event.currentTarget.checked)} />Improvised melee target is unarmed</label>
+        {improvisedUnarmedTarget && <label>Flat-footed Armor Class
+          <input type="number" min={1} max={999} step={1} value={improvisedFlatFootedAc}
+            onChange={(event) => setImprovisedFlatFootedAc(event.currentTarget.value)} />
+        </label>}
+      </div>}
       {blinded && <p className="hint">While blinded, treat opponents as having total concealment.</p>}
       {trackConcealment && !blinded && <label>Target concealment
         <select value={targetConcealment} onChange={(event) => setTargetConcealment(event.target.value as AttackConcealment)}>
@@ -3287,6 +3324,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         return <article key={attack.id}>
           <div><strong>{attack.name}</strong><span>Attack {attack.attack >= 0 ? "+" : ""}{attack.attack} · Damage {attack.damage}{attack.damageBonus ? ` ${attack.damageBonus >= 0 ? "+" : ""}${attack.damageBonus}` : ""}{attack.damageType ? ` ${attack.damageType}` : ""}</span><small>Critical {attack.critical}{attack.range ? ` · Range ${attack.range} ft.` : ""}{attack.nonproficiencyPenalty ? ` · Weapon nonproficiency ${attack.nonproficiencyPenalty}` : ""}{nextDamage && nextDamage.multiplier > 1 ? ` · Next damage ×${nextDamage.multiplier}` : ""}{nextDamage?.stunningAttempt && ` · ${stunningAttemptName(nextDamage.stunningAttempt)} hit`}{nextDamage?.palmAttempt?.sequence === palmSequence.current && ` · ${nextDamage.palmAttempt.name} hit`}</small>
             {requiresTwoHands && <small>Requires two hands.</small>}
+            {improperThrowDistance(attack) && <small>Target is beyond the improvised throw's maximum range.</small>}
             {attack.naturalRider && <small>{attack.naturalRider === "grab" ? "Can attempt grab after a hit." : "Can attempt trip after a hit."}</small>}
             {(treetop?.canLunge || guardianFeline?.form || attack.naturalReach !== undefined) && attack.range === undefined && <small>
               {attack.meleeReach ? `${attack.meleeReach}–` : ""}{meleeReach(attack)} ft. melee reach{woodLungeActive && attack.wooden ? " with Wood Affinity" : ""}

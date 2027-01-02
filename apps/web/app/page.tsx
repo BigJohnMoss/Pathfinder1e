@@ -42,6 +42,7 @@ import { CrowdedVessel, PossessedShamanSkills, possessedSkillChoices } from "./p
 import { activeFlowerForm, flowerFormPrefix, FlowersForm, Greentongue } from "./grasping-vine";
 import { activeBrineDragon, brineBreathCooldownId, brineBreathUsedId, BrineDragonBreath, brineDragonFeatureId, brineDragonPrefix, BrineDragonForm, BrineFrightfulPresence, brineNaturalAttacks, brineSpellBlockReason } from "./brine-dragon-form";
 import { impactWeaponDamage } from "../../../packages/engine/src/weapon-impact.js";
+import { improvisedWeaponPrefix, improvisedWeaponProfile } from "../../../packages/engine/src/improvised-weapon.js";
 import { AnimistExorcism, transferredConditionPenalties, WrangleCondition } from "./animist-controls";
 import { AnimistPossession, animistPossessionBody } from "./animist-possession";
 import { PlanarTravel, animistAstralProjectionResourceId, animistEtherealnessResourceId, animistPlanarFeatures, isEtherealTravel, planarTravelSpell } from "./planar-travel";
@@ -6280,9 +6281,34 @@ export default function Home() {
         + bite.damage + selectedArchetypeCombatBonuses.damageRolls,
     });
   }
-  const wickedNaturalBonus = barbarianRage && feralGnasherLevel >= 12 ? 1 + Math.floor((feralGnasherLevel - 12) / 2) : 0;
+  const improvisedWeapon = activeEffects.find((effect) => effect.id.startsWith(improvisedWeaponPrefix) && effect.improvisedWeapon);
+  const mastery = maneuverFeatIds.has("improvised-weapon-mastery");
+  const catchOffGuard = maneuverFeatIds.has("catch-off-guard");
+  const throwAnything = maneuverFeatIds.has("throw-anything");
+  if (improvisedWeapon?.improvisedWeapon && !gearMelded) {
+    const weapon = improvisedWeapon.improvisedWeapon;
+    const strength = combat.abilityModifiers.strength;
+    const requiresTwoHands = weapon.handling === "two-handed";
+    for (const thrown of [false, true]) {
+      const profile = improvisedWeaponProfile(weapon, { mastery, catchOffGuard, throwAnything, thrown });
+      const ability = thrown ? combat.abilityModifiers.dexterity
+        : strength + (weapon.handling === "light" ? finesse?.attack ?? 0 : 0);
+      const damageAbility = !thrown && requiresTwoHands && strength > 0 ? Math.floor(strength * 1.5) : strength;
+      spiritAttacks.push({
+        ...profile, id: `${improvisedWeapon.id}-${thrown ? "thrown" : "melee"}`,
+        name: `${improvisedWeapon.name} (${thrown ? "thrown" : "improvised"})`,
+        attack: combat.baseAttackBonus + ability + combatSizeModifier(combatSize) + profile.nonproficiencyPenalty
+          + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+        damageBonus: damageAbility + selectedArchetypeCombatBonuses.damageRolls,
+        maneuverModifier: meleeAttackModifier + profile.nonproficiencyPenalty
+          + (weapon.handling === "light" ? finesse?.maneuver ?? 0 : 0),
+        requiresTwoHands, physicalDamageType: weapon.damageType,
+      });
+    }
+  }
+  const wickedImprovisationBonus = barbarianRage && feralGnasherLevel >= 12 ? 1 + Math.floor((feralGnasherLevel - 12) / 2) : 0;
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
-    || wickedNaturalBonus
+    || wickedImprovisationBonus
     || brightLightAttackPenalty || crowdControlAttackBonus || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
@@ -6296,7 +6322,8 @@ export default function Home() {
         const feralBonus = attack.range === undefined ? feralMeleeBonus : 0;
         return { ...attack, attack: attack.attack + animistConditions.checkPenalty + brightLightAttackPenalty + crowdControlAttackBonus
           + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
-          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus + (attack.naturalAttack ? wickedNaturalBonus : 0),
+          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus
+            + (attack.naturalAttack || attack.id.startsWith(improvisedWeaponPrefix) ? wickedImprovisationBonus : 0),
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
           ...(reckoningTier >= 2 ? { criticalConfirmationBonus: (attack.criticalConfirmationBonus ?? 0) + 4 } : {}),
@@ -7839,6 +7866,9 @@ export default function Home() {
                   level: barbarianLevel, constitution: combat.abilityModifiers.constitution,
                   raging: Boolean(barbarianRage && !suffocation), armorClass: combat.armorClass.normal + giantDefenseBonus,
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
+                } : undefined}
+                improvised={!gearMelded && (feralGnasherLevel || mastery || catchOffGuard || throwAnything) ? {
+                  held: improvisedWeapon, canPickUp: feralGnasherLevel >= 2, catchOffGuard,
                 } : undefined}
                 lockjaw={feralGnasherLevel >= 3 ? {
                   attackId: goblinBiteAttackId,

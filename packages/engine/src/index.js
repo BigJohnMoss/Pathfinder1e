@@ -51,6 +51,7 @@ import { hideFromConstructsId, normalizeConstructDetection } from "./hide-from-c
 import { giantBaiterEffectId, normalizeGiantBaiter } from "./giant-baiter.js";
 import { giantUnderfootId, normalizeGiantUnderfoot } from "./giant-underfoot.js";
 import { isScarredCondition, normalizeScarredToleranceSave } from "./scarred-tolerance.js";
+import { improvisedWeaponPrefix, normalizeImprovisedWeapon } from "./improvised-weapon.js";
 import { inferArchetypeNatureBondRules, inferredArchetypeNatureBondDetails } from "./archetype-nature-bond.js";
 import { inferArchetypeOmissions, inferredArchetypeOmissionDetails } from "./archetype-omissions.js";
 export { animalCompanionProgression, familiarProgression, normalizeCompanionState } from "./companions.js";
@@ -1417,6 +1418,8 @@ export function normalizeCharacterDraft(
               ? { giantUnderfoot: normalizeGiantUnderfoot(effect.giantUnderfoot) } : {}),
             ...(isScarredCondition(effect) && effect.target === "self" && effect.untilEnded !== true
               ? { scarredToleranceSave: normalizeScarredToleranceSave(effect.scarredToleranceSave) } : {}),
+            ...(effect.id.startsWith(improvisedWeaponPrefix) && effect.target === "self" && effect.untilEnded === true
+              ? { improvisedWeapon: normalizeImprovisedWeapon(effect.improvisedWeapon) } : {}),
             ...(isHeldBreathEffect(effect.id) && effect.target === "self" && effect.untilEnded === true
               ? { deepwaterBreath: normalizeDeepwaterBreath(effect.deepwaterBreath) } : {}),
             ...(effect.target === "allies" && Number.isInteger(effect.summonedHitPoints)
