@@ -16,6 +16,19 @@
     {"id": "goblin-darkvision", "name": "Darkvision", "summary": "See in darkness up to 60 feet.", "sense": {"kind": "darkvision", "range": 60}},
     {"id": "goblin-skilled", "name": "Skilled", "summary": "Gain +4 racial bonuses on Ride and Stealth checks.", "skillBonuses": {"Ride": 4, "Stealth": 4}}
   ],
+  "alternateTraits": [
+    {
+      "id": "goblin-hard-head-big-teeth",
+      "name": "Hard Head, Big Teeth",
+      "summary": "Gain a primary bite attack that deals 1d4 damage.",
+      "replaces": ["goblin-skilled"]
+    }
+  ],
+  "alternateTraitSource": {
+    "title": "Advanced Race Guide",
+    "page": 115,
+    "url": "https://aonprd.com/RacesDisplay.aspx?ItemName=Goblin"
+  },
   "source": {
     "title": "Advanced Race Guide",
     "page": 114,

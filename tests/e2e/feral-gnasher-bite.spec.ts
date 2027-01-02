@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+test("Hard Head, Big Teeth grants one bite and scales Savage Bite without duplicating it", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  const basic = page.getByRole("tab", { name: "Basic info", exact: true });
+  await combo("Ancestry").selectOption("goblin");
+  await combo("Class").selectOption("barbarian");
+  const trait = page.getByRole("checkbox", { name: "Hard Head, Big Teeth", exact: true });
+  await trait.check();
+  await actions.click();
+  const bite = button("Roll Bite attack").locator("xpath=ancestor::article[1]");
+  await expect(bite).toContainText("Damage 1d4");
+  await basic.click();
+  await combo("Archetype").selectOption("barbarian-feral-gnasher");
+  await trait.uncheck();
+  await actions.click();
+  const savageBite = button("Roll Savage Bite attack").locator("xpath=ancestor::article[1]");
+  await expect(savageBite).toContainText("Damage 1d4");
+  await expect(savageBite).toContainText("Critical ×2");
+  await basic.click();
+  await trait.check();
+  await actions.click();
+  await expect(savageBite).toContainText("Damage 1d6");
+  await expect(bite).toHaveCount(0);
+  await basic.click();
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("10");
+  await actions.click();
+  await expect(savageBite).toContainText("Damage 1d8");
+  await expect(savageBite).toContainText("Critical ×3");
+  await button("Save").click();
+  await page.reload();
+  await button("Load").click();
+  await actions.click();
+  await expect(savageBite).toContainText("Damage 1d8");
+  await expect(bite).toHaveCount(0);
+});
+
+test("Wicked Improvisation increases natural damage at its Rage tier only", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  await combo("Ancestry").selectOption("goblin");
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-feral-gnasher");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("14");
+  await actions.click();
+  const savageBite = button("Roll Savage Bite attack").locator("xpath=ancestor::article[1]");
+  const ordinaryDamage = savageBite.getByText(/^Attack .*Damage 1d6$/);
+  await expect(ordinaryDamage).toBeVisible();
+  await button("Start Barbarian Rage").click();
+  await expect(savageBite).toContainText("Damage 1d6 +6");
+  await button("End Barbarian Rage").click();
+  await expect(savageBite).toContainText("Damage 1d6 -1");
+});

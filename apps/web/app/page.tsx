@@ -1500,6 +1500,8 @@ export default function Home() {
   const burnRiderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-shoanti-burn-rider-flame-runner-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
   const hasCinderSight = burnRiderLevel >= 2;
+  const feralGnasherLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-feral-gnasher-savage-bite-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
   const flameRunnerBonus = 10 + (burnRiderLevel >= 9 ? 10 : 0) + (burnRiderLevel >= 15 ? 10 : 0);
   const burnRiderMount = selectedOptions["barbarian-shoanti-burn-rider-mount-4"];
   const burnRiderMountSpeed = burnRiderMount === "shoanti-burn-rider-horse" ? 50 : burnRiderMount === "shoanti-burn-rider-pony" ? 40 : undefined;
@@ -6251,7 +6253,26 @@ export default function Home() {
       maneuverModifier: meleeAttackModifier + bonus.attack + (finesse?.maneuver ?? 0),
     };
   }) : []), ...plantAttacks];
+  const hardHeadBigTeeth = effectiveAlternateRacialTraits.some(({ id }) => id === "goblin-hard-head-big-teeth");
+  if ((feralGnasherLevel || hardHeadBigTeeth) && !gearMelded && !humanoidShape && !hagboundShape) {
+    const bite = equipmentWeaponBonuses.bite ?? { attack: 0, damage: 0 };
+    const strength = combat.abilityModifiers.strength;
+    const onlyNaturalAttack = !spiritAttacks.some(({ id, naturalAttack }) => naturalAttack && id !== unarmedAttack.id);
+    const biteDamage = feralGnasherLevel >= 10 ? (hardHeadBigTeeth ? "1d8" : "1d6")
+      : feralGnasherLevel && hardHeadBigTeeth ? "1d6" : "1d4";
+    spiritAttacks.push({
+      id: "goblin-natural-bite", name: feralGnasherLevel ? "Savage Bite" : "Bite",
+      damage: biteDamage, critical: feralGnasherLevel >= 10 ? "×3" : "×2",
+      physicalDamageType: "bludgeoning, piercing, and slashing", cannotBeDisarmed: true, naturalAttack: true,
+      attack: combat.baseAttackBonus + strength + (finesse?.attack ?? 0) + combatSizeModifier(combatSize)
+        + bite.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
+      damageBonus: (onlyNaturalAttack && strength > 0 ? Math.floor(strength * 1.5) : strength)
+        + bite.damage + selectedArchetypeCombatBonuses.damageRolls,
+    });
+  }
+  const wickedNaturalBonus = barbarianRage && feralGnasherLevel >= 12 ? 1 + Math.floor((feralGnasherLevel - 12) / 2) : 0;
   const combatAttacks = heavensManifestation || warriorWeapon || animistConditions.checkPenalty || animistConditions.weaponDamagePenalty
+    || wickedNaturalBonus
     || brightLightAttackPenalty || crowdControlAttackBonus || dayrunnerAttackPenalty || focusedRangedBonus || feralMeleeBonus || invocationBonuses.revelation || invocationBonuses.reckoning
     ? spiritAttacks.map((attack) => {
         const weaponId = attack.id.startsWith(ancestralWeaponAttackPrefix)
@@ -6265,7 +6286,7 @@ export default function Home() {
         const feralBonus = attack.range === undefined ? feralMeleeBonus : 0;
         return { ...attack, attack: attack.attack + animistConditions.checkPenalty + brightLightAttackPenalty + crowdControlAttackBonus
           + rangedModifier + feralBonus + insightAttackBonus - existingInsight,
-          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus,
+          damageBonus: attack.damageBonus + animistConditions.weaponDamagePenalty + feralBonus + (attack.naturalAttack ? wickedNaturalBonus : 0),
           ...(insightAttackBonus ? { insightAttackBonus } : {}),
           ...(reckoningTier ? { reckoning: true } : {}),
           ...(reckoningTier >= 2 ? { criticalConfirmationBonus: (attack.criticalConfirmationBonus ?? 0) + 4 } : {}),

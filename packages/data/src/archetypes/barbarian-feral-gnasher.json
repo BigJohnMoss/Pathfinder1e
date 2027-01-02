@@ -26,7 +26,7 @@
           "name": "Savage Bite (Ex)",
           "level": 1,
           "type": "archetype",
-          "summary": "At 1st level, a feral gnasher gains a savage bite attack. This is a primary natural attack that deals 1d4 points of damage. If the goblin already has the hard head, big teeth racial trait, the damage increases to 1d6. At 10th level, the damage from a feral gnasher’s bite increases to 1d6 (or 1d8 if the goblin has the hard head, big teeth racial trait) and deals Ã—3 damage on a critical hit. This ability replaces fast movement."
+          "summary": "At 1st level, a feral gnasher gains a savage bite attack. This is a primary natural attack that deals 1d4 points of damage. If the goblin already has the hard head, big teeth racial trait, the damage increases to 1d6. At 10th level, the damage from a feral gnasher’s bite increases to 1d6 (or 1d8 if the goblin has the hard head, big teeth racial trait) and deals ×3 damage on a critical hit. This ability replaces fast movement."
         },
         {
           "id": "barbarian-feral-gnasher-impromptu-armament-ex-2",
@@ -88,7 +88,7 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Savage Bite scales with Barbarian level and Hard Head, Big Teeth. Wicked Improvisation applies to natural attacks while raging. Lockjaw, improvised attacks, and exchanging a rage power for Catch Off-Guard remain descriptive."
   ],
   "requirements": [
     { "type": "ancestry", "id": "goblin" }
