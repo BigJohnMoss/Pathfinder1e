@@ -5,7 +5,7 @@ import type { CharacterDraftV1 } from "../../../packages/types/src/index.js";
 import { CoralFamiliarRecovery } from "./coral-witch";
 
 type CompanionState = NonNullable<CharacterDraftV1["companions"]>[string];
-export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; bonusNaturalAttackDamage?: number; losesAlertness?: boolean; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
+export type CompanionDescriptor = { id: string; kind: CompanionState["kind"]; optionId: string; label: string; effectiveLevel: number; bonusHitPoints?: number; bonusSkillRanks?: number; bonusNaturalArmor?: number; bonusNaturalAttackDamage?: number; damageReduction?: number; losesAlertness?: boolean; drakePowerLevels?: number[]; drakeSizeLevels?: number[]; monstrousMountMastery?: boolean; rules?: string[] };
 
 function CompanionNaturalDamage({ bonus }: { bonus: number }) {
   const [expression, setExpression] = useState("");
@@ -84,6 +84,7 @@ export function CompanionManager({ companions, states, masterHitPoints, onChange
           <label>Current HP<input type="number" disabled={melded} min="0" inputMode="numeric" value={state?.currentHitPoints ?? ""} placeholder={suggestedHp === null ? "—" : String(suggestedHp)} onChange={event => update(descriptor, { currentHitPoints: event.target.value === "" ? null : Math.max(0, Math.min(9999, Number(event.target.value) || 0)) })} /></label>
         </div>
         {animal && <div className="companion-stats"><span><b>{animal.hitDice}</b> HD</span><span><b>+{animal.baseAttackBonus}</b> BAB</span><span><b>+{animal.naturalArmorBonus + (hippogriff?.baseNaturalArmor ?? 0)}</b> natural armour</span><span><b>{animal.feats}</b> feats</span><span><b>{animal.skillRanks + (descriptor.bonusSkillRanks ?? 0)}</b> skill ranks</span><span><b>{animal.bonusTricks}</b> bonus tricks</span>{Boolean(descriptor.bonusHitPoints) && <span><b>+{descriptor.bonusHitPoints}</b> favoured HP</span>}</div>}
+        {Boolean(descriptor.damageReduction) && <p>Damage reduction <output aria-label="Companion damage reduction">{descriptor.damageReduction}/—</output></p>}
         {hippogriff && <div className="companion-stats">
           <span>{hippogriff.size}</span>
           <span>Land {hippogriff.landSpeed} ft.</span>
