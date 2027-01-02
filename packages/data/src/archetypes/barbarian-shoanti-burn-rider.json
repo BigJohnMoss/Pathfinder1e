@@ -2,7 +2,7 @@
   "id": "barbarian-shoanti-burn-rider",
   "name": "Shoanti Burn Rider",
   "classId": "barbarian",
-  "companionGrants": [{ "id": "burn-rider-mount", "kind": "mount", "label": "Burn rider mount (horse or pony)", "optionId": "burn-rider-mount", "minimumLevel": 4, "effectiveLevelAdjustment": -3 }],
+  "companionGrants": [{ "id": "burn-rider-mount", "kind": "mount", "label": "burn rider mount", "optionFeatureId": "barbarian-shoanti-burn-rider-mount-4", "minimumLevel": 4, "effectiveLevelAdjustment": -3 }],
   "summary": "The Shoanti tribes who live in the Cinderlands have turned the deadly emberstorms that plague the region into a rite of passage. A few who survive the experience begin to embrace the adrenaline and surge of joy that comes from dancing along the edge of a whirling firestorm. These thrill-seekers are known as burn riders, and their exploits are celebrated by all Shoanti.",
   "replacesText": "Fast Movement; Uncanny Dodge; Trap Sense; 4th, 8th, 12th, 16th-level Rage Powers; Improved Uncanny Dodge",
   "replacements": [
@@ -43,7 +43,9 @@
           "id": "barbarian-shoanti-burn-rider-mount-4",
           "name": "Mount",
           "level": 4,
-          "type": "archetype",
+          "type": "selectable",
+          "choiceRequired": true,
+          "optionGroupId": "shoanti-burn-rider-mounts",
           "summary": "At 4th level, a burn rider gains a loyal mount. This ability functions like the druid’s animal companion ability (as described in the nature bond class feature), except that the burn rider always gains a horse or pony (though she can gain additional options at the GM’s discretion) and her effective druid level is equal to her Shoanti burn rider level – 3. This ability replaces the rage powers gained at 4th, 8th, 12th, and 16th level."
         },
         {
@@ -70,6 +72,6 @@
   },
   "mechanicalCoverage": "partial",
   "mechanicalNotes": [
-    "Replacement progression is automated. Bespoke effects without a shared builder subsystem remain descriptive."
+    "Cinder Sight bypasses concealed attack miss chances when fire, fog, or smoke is the only obstruction and light is sufficient. The chosen horse or pony advances at barbarian level minus 3. Give Me Fire restores a Rage round when the rider takes fire damage through their defenses, once per round. Flame Runner and Cinder Dance remain descriptive."
   ]
 }

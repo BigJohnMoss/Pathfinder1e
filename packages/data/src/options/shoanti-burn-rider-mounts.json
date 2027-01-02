@@ -1,0 +1,20 @@
+{
+  "id": "shoanti-burn-rider-mounts",
+  "name": "Shoanti Burn Rider Mounts",
+  "classIds": ["barbarian"],
+  "optionDefaults": {
+    "groupId": "shoanti-burn-rider-mounts",
+    "classIds": ["barbarian"],
+    "minimumLevel": 4,
+    "prerequisites": [],
+    "source": {
+      "title": "Inner Sea Combat",
+      "page": 44,
+      "url": "https://aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Shoanti%20Burn%20Rider"
+    }
+  },
+  "options": [
+    { "id": "shoanti-burn-rider-horse", "name": "Horse", "benefit": "Gain a horse mount with an effective druid level equal to your barbarian level minus 3." },
+    { "id": "shoanti-burn-rider-pony", "name": "Pony", "benefit": "Gain a pony mount with an effective druid level equal to your barbarian level minus 3." }
+  ]
+}

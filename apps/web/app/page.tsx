@@ -224,7 +224,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, giveMeFireRoundId, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
@@ -1497,6 +1497,9 @@ export default function Home() {
     ? classLevelMap.barbarian ?? 0 : 0;
   const scarredRagerLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-scarred-rager-terrifying-visage-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
+  const burnRiderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-shoanti-burn-rider-flame-runner-ex-1")
+    ? classLevelMap.barbarian ?? 0 : 0;
+  const hasCinderSight = burnRiderLevel >= 2;
   const hasTerrifyingVisage = scarredRagerLevel > 0;
   const hasScarredTolerance = scarredRagerLevel >= 2;
   const fearsomeDefenderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-fearsome-defender-intractable-ex-1")
@@ -5057,7 +5060,7 @@ export default function Home() {
   const refreshTrackedClassResources = (resourceClassId: string) => {
     if (resourceClassId === "barbarian") {
       setActiveEffects((current) => endGiantBaiterTargets(current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
-        && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId
+        && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId && id !== giveMeFireRoundId
         && id !== hideFromConstructsId && id !== hideFromConstructsActionId && !id.startsWith("drunken-rage-"))));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
@@ -7803,6 +7806,15 @@ export default function Home() {
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
                 } : undefined}
                 scarredRagerLevel={scarredRagerLevel}
+                onFireDamage={burnRiderLevel >= 5 ? () => {
+                  if (!barbarianRage || !barbarianRagePool?.used || activeEffects.some(({ id }) => id === giveMeFireRoundId)) return;
+                  barbarianRagePool.onUsedChange(barbarianRagePool.used - 1);
+                  setActiveEffects((current) => [...current, {
+                    id: giveMeFireRoundId, name: "Give Me Fire", target: "self",
+                    description: "Recovered one round of Rage after taking fire damage this round.",
+                    bonus: 0, roundsRemaining: 1,
+                  }]);
+                } : undefined}
                 fearsomeDefender={fearsomeDefenderLevel ? {
                   intractable: intractableBonus,
                   demoralizeDc: 10 + level + combat.abilityModifiers.wisdom + intractableBonus,
@@ -8349,12 +8361,13 @@ export default function Home() {
                   }] : []),
                 ]}
                 precisionDamageRules={precisionDamageRules}
-                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 || trueSeeingActive || wavesWaterSight ? {
+                attackVision={attackVisionFeats.length || darkLurkerLevel >= 6 || trueSeeingActive || wavesWaterSight || hasCinderSight ? {
                   feats: attackVisionFeats,
                   precisionThroughTotal: darkLurkerLevel >= 6,
                   blindsightRange: darkLurkerLevel >= 20 ? 30 : undefined,
                   trueSeeingRange: trueSeeingActive ? 120 : undefined,
                   fogSight: wavesWaterSight,
+                  cinderSight: hasCinderSight,
                 } : undefined}
                 elementalExecution={progression.features.some(({ id }) => id === "rogue-planar-sneak-elemental-execution-su-4")
                   ? { allowsImmuneOutsiders: (classLevelMap.rogue ?? 0) >= 8 } : undefined}

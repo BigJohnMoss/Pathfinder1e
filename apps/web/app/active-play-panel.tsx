@@ -77,7 +77,7 @@ import { DrunkenRage, type DrunkenRageControls } from "./drunken-rage";
 import { RagingDrunk, type RagingDrunkControls } from "./raging-drunk";
 import { changeDrunkenRage, drunkenDrinkId, drunkenRageDuration, drunkenSpeedId, drunkenSwingCritical, drunkenSwingId, tickDrunkenRage } from "../../../packages/engine/src/drunken-rage.js";
 import { SpiralingCharge, type ChargeMovement, type SpiralingChargeAttack } from "./spiraling-charge";
-import { isBarbarianRageId, ragingDrunkMoveId } from "../../../packages/engine/src/barbarian-rage.js";
+import { giveMeFireRoundId, isBarbarianRageId, ragingDrunkMoveId } from "../../../packages/engine/src/barbarian-rage.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { dazzlingRetryPrefix, DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
@@ -243,7 +243,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, onFireDamage, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -366,12 +366,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   giantUnderfoot?: { raging: boolean; size: CreatureSize };
   scarredRagerLevel?: number;
   fearsomeDefender?: FearsomeDefenderRules;
+  onFireDamage?: () => void;
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
   spiralingCharge?: ChargeMovement[];
   precisionDamageRules?: PrecisionDamageRule[];
-  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean };
+  attackVision?: { feats: string[]; precisionThroughTotal?: boolean; blindsightRange?: number; trueSeeingRange?: number; fogSight?: boolean; cinderSight?: boolean };
   elementalExecution?: { allowsImmuneOutsiders: boolean };
   craftingOppositionSchools?: CraftingOppositionSchool[];
   onCurrentHitPointsChange: (value: number, change: HitPointChange) => void;
@@ -462,7 +463,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [incomingMelee, setIncomingMelee] = useState(false);
   const stoneWard = effects.find(({ id }) => id === selfStoneWardId);
   const [incomingDamageType, setIncomingDamageType] = useState<IncomingDamageType>("physical");
-  const hasTypedDamage = Boolean(stoneWard || ironBodyActive || energyResistances || energyImmunities.length || energyVulnerabilities.length || weaponDamageReduction || jungleDamageReduction);
+  const hasTypedDamage = Boolean(stoneWard || ironBodyActive || energyResistances || energyImmunities.length || energyVulnerabilities.length || weaponDamageReduction || jungleDamageReduction || onFireDamage);
   const damageType = hasTypedDamage && (weaponDamageReduction || !isWeaponDamageType(incomingDamageType)) ? incomingDamageType : "physical";
   useEffect(() => {
     setIncomingDamageType((current) => !hasTypedDamage || (!weaponDamageReduction && isWeaponDamageType(current)) ? "physical" : current);
@@ -566,7 +567,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const ignoredBleedEffect = effects.some(({ id }) => id === scarificationIgnoreId);
   const otherActiveEffects = effects.filter((effect) => !effect.sharptoothBleed && effect.id !== giantBaiterEffectId
     && effect.id !== giantUnderfootId && effect.id !== scarificationReductionId && effect.id !== scarificationIgnoreId
-    && !toleranceEffects.includes(effect));
+    && effect.id !== giveMeFireRoundId && !toleranceEffects.includes(effect));
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -611,6 +612,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const sensoryPerception = selectedSkill === "Perception" && (blinded || conditionSenses?.deafened);
   const [visualConcealment, setVisualConcealment] = useState(false);
   const [fogConcealment, setFogConcealment] = useState(false);
+  const [cinderConcealment, setCinderConcealment] = useState(false);
   const [weatherConcealment, setWeatherConcealment] = useState(false);
   const trackConcealment = Boolean(precisionDamageRules.length || attackVision || seaReaver?.eyesOfTheStorm);
   const attackConcealment = (attack: EquipmentAttack, distance = targetDistance) => resolveAttackConcealment(
@@ -622,6 +624,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       bypass: Boolean((attackVision?.blindsightRange && distance <= attackVision.blindsightRange)
         || (!blinded && visualConcealment && attackVision?.trueSeeingRange && distance <= attackVision.trueSeeingRange)
         || (!blinded && fogConcealment && attackVision?.fogSight)
+        || (!blinded && cinderConcealment && attackVision?.cinderSight)
         || (!blinded && targetConcealment === "partial" && weatherConcealment && seaReaver?.eyesOfTheStorm)),
     },
   );
@@ -1075,11 +1078,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const applicableDr = fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction;
     if (fromAttack && wardApplies) onEffectsChange((current) => consumeStoneWard(current, selfStoneWardId));
     const reducedDamage = Math.max(0, vulnerableDamage - (bypassPhysicalDr || damageBypassesDamageReduction || !physicalDamage ? 0 : applicableDr));
-    applyHitPointDamage(reducedDamage, {
+    const remainingDamage = applyHitPointDamage(reducedDamage, {
       fromAttack,
       precision: resilientBody ? incomingPrecision : 0,
       suppressesRegeneration: damageBypassesRegeneration,
     });
+    if (damageType === "fire" && remainingDamage > 0) onFireDamage?.();
     setDamageBypassesRegeneration(false);
     setIncomingPrecision(0);
   };
@@ -1115,6 +1119,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       }));
       onEffectsChange((current) => current.filter((effect) => !expiringEffects.some((expired) => expired.id === effect.id)));
     }
+    return remainingDamage;
   };
   const takeBleedDamage = () => {
     if (!scarificationLimit || !validBleedAmount) return;
@@ -2641,6 +2646,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         {ignoredBleedEffect ? "Bleed effect ignored this round" : "Ignore one bleed effect this round"}
       </button>}
     </fieldset>}
+    {onFireDamage && effects.some(({ id }) => id === giveMeFireRoundId) && <p role="status">Give Me Fire restored a round of Rage this round.</p>}
     {currentRegeneration > 0 && regenerationSuppression?.currentRound && <p className="hint" role="status">Regeneration is suppressed this round.</p>}
     {currentRegeneration > 0 && regenerationSuppression?.nextRound && <p className="hint" role="status">Regeneration will be suppressed next round.</p>}
     {roundHealingResult && <p role="status">{roundHealingResult}</p>}
@@ -3217,6 +3223,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       {attackVision?.fogSight && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={fogConcealment} onChange={(event) => setFogConcealment(event.target.checked)} />
         Only fog or mist conceals the target and there is enough light to see
+      </label>}
+      {attackVision?.cinderSight && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={cinderConcealment} onChange={(event) => setCinderConcealment(event.currentTarget.checked)} />
+        Only fire, fog, or smoke conceals the target and there is enough light to see
       </label>}
       {attackVision?.trueSeeingRange && !blinded && targetConcealment !== "none" && <label className="attack-damage-toggle">
         <input type="checkbox" checked={visualConcealment} onChange={(event) => setVisualConcealment(event.target.checked)} />
