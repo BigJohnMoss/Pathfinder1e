@@ -376,7 +376,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   onFireDamage?: () => void;
   improvised?: { held?: ActiveEffect; canPickUp: boolean; catchOffGuard: boolean };
   titanMauler?: TitanMaulerRules;
-  madDogCombat?: { name: string; level: number; attacksPerRound: number; canReact: boolean };
+  madDogCombat?: { name: string; level: number; strengthModifier: number; attacksPerRound: number; canReact: boolean };
   lockjaw?: { attackId: string; size: CreatureSize; maximumSizeIncrease: number; improved: boolean };
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
@@ -2096,7 +2096,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     else resolveIncomingManeuver(input, 0);
   };
   const rollWarBeastAttack = (baseModifier: number) => {
-    const modifier = baseModifier + packTactics;
+    const modifier = baseModifier + packTactics + (madDogCombat?.strengthModifier ?? 0);
     const result = rollD20Check(modifier);
     const hit = resolveAttackRoll(result, targetArmorClass).hit;
     recordRoll({ label: "War Beast melee attack", formula: `1d20 ${modifier >= 0 ? "+" : "−"} ${Math.abs(modifier)}${packTactics ? " · Pack Tactics +4" : ""}`,
@@ -2105,7 +2105,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const commandFerociousFetch = ({ cmd, cmb, speed, used, approach, after }: FerociousFetchInput) => {
     if (!madDogCombat || madDogCombat.level < 5 || swiftMaintenanceSpent) return;
     setSwiftMaintenanceSpent(true);
-    const modifier = cmb + 2 + packTactics;
+    const modifier = cmb + 2 + packTactics + madDogCombat.strengthModifier;
     const roll = rollD20Check(modifier);
     const { success } = resolveCombatManeuver(roll, cmd, "drag");
     const availableMovement = speed - used - approach;
@@ -3318,7 +3318,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       </fieldset>}
       {precisionDamageRules.length === 0 && (improvised?.held || enlargedReach || titanMauler?.reachReduction || (madDogCombat?.level ?? 0) >= 14 || treetop?.canLunge
         || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
-      {madDogCombat && <MadDogCombatControls name={madDogCombat.name} level={madDogCombat.level}
+      {madDogCombat && <MadDogCombatControls name={madDogCombat.name} level={madDogCombat.level} rageStrength={madDogCombat.strengthModifier}
         flanking={warBeastFlanking} onFlankingChange={setWarBeastFlanking}
         canAct={!conditionActionRestriction && !unconsciousFromNonlethal && grappleCondition !== "pinned" && !concealedRewind}
         canFetch={!swiftMaintenanceSpent} fetchResult={ferociousFetch?.description}

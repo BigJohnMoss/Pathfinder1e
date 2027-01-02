@@ -225,7 +225,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, cinderDanceStaggeredId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, flameRunnerRoundId, giveMeFireRoundId, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageRoundCost, barbarianRageExhaustionId, barbarianRageFatigueId, cinderDanceStaggeredId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, ferociousBeastFatigueId, ferociousBeastFatiguePrefix, flameRunnerRoundId, giveMeFireRoundId, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
@@ -4734,6 +4734,14 @@ export default function Home() {
     return descriptors.filter((descriptor) => !prohibitedKinds.has(descriptor.kind));
   }, [allSelectedArchetypes, ancestryId, animalSpiritId, classId, classLevelMap, crystalResonanceDr, crystalScion, deepShaman, effectiveSelectedOptionIds, eidolonBaseFormId, favoredClassAlternateBonuses, level, madDogDamageReduction, poisonousFamiliar, primalAnimalResistance, primalWardenAnimal, progressionClasses, selectedClassFeatIds, selectedFeatIds, selectedOptions, shamanClassLevel, sharedIounStones, sharesIounStones, spiritShaman, summonerClassLevel, wornByAnimal]);
   const warBeast = companionDescriptors.find(({ id }) => id === "archetype-barbarian-war-beast");
+  const ferociousBeasts = effectiveSelectedOptionIds.includes("rage-power-ferocious-beast")
+    ? companionDescriptors.filter(({ kind }) => kind === "animal").map(({ id, label }) => ({ id, name: companions[id]?.name || label })) : [];
+  const sharedRageCompanionId = barbarianRage?.ferociousBeast?.companionId;
+  const companionsWithRage = companionDescriptors.map((descriptor) => ({
+    ...descriptor,
+    rageAbilityBonus: sharedRageCompanionId === descriptor.id ? rageBonusCapacity : undefined,
+    rageFatigueRounds: activeEffects.find(({ id }) => id === ferociousBeastFatigueId(descriptor.id))?.roundsRemaining,
+  }));
   const validEidolonEvolutions = eidolonEvolutions.filter(
     (evolution): evolution is typeof evolution & { cost: number } =>
       Number.isFinite(evolution.cost),
@@ -5089,7 +5097,7 @@ export default function Home() {
     if (resourceClassId === "barbarian") {
       setActiveEffects((current) => endGiantBaiterTargets(current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
         && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId && id !== giveMeFireRoundId
-        && id !== flameRunnerRoundId && id !== cinderDanceStaggeredId
+        && id !== flameRunnerRoundId && id !== cinderDanceStaggeredId && !id.startsWith(ferociousBeastFatiguePrefix)
         && id !== hideFromConstructsId && id !== hideFromConstructsActionId && !id.startsWith("drunken-rage-"))));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
@@ -5435,7 +5443,7 @@ export default function Home() {
     if (!barbarianRagePool || !barbarianRageId) return;
     let spent = 0;
     if (barbarianRage) {
-      const roundCost = barbarianRage.titanic ? 2 : 1;
+      const roundCost = barbarianRageRoundCost(barbarianRage);
       const bonusRounds = Math.min(roundCost, barbarianRage.extraRounds);
       const survivingReserve = drunkenRageState?.reserve.filter((rounds) => rounds > 1).length ?? 0;
       const reserveRounds = Math.min(roundCost - bonusRounds, survivingReserve);
@@ -7895,6 +7903,7 @@ export default function Home() {
                 } : undefined}
                 madDogCombat={warBeast && madDogLevel >= 2 ? {
                   name: companions[warBeast.id]?.name || warBeast.label, level: madDogLevel,
+                  strengthModifier: sharedRageCompanionId === warBeast.id ? Math.floor(rageBonusCapacity / 2) : 0,
                   attacksPerRound: 1 + (maneuverFeatIds.has("combat-reflexes") ? Math.max(0, combat.abilityModifiers.dexterity) : 0),
                   canReact: !savageLeapFlatFooted || maneuverFeatIds.has("combat-reflexes"),
                 } : undefined}
@@ -8033,9 +8042,12 @@ export default function Home() {
                   tactician: ragingTactician,
                   offLeashWeapons,
                   titanicAvailable,
-                  onStart: (tacticianFeats, controlledAllocation, drawnWeaponId, chooseTitanic) => {
+                  ferociousBeasts,
+                  onStart: (tacticianFeats, controlledAllocation, drawnWeaponId, chooseTitanic, chosenBeast) => {
                     const titanic = titanicAvailable && chooseTitanic;
-                    const cost = titanic ? 2 : 1;
+                    const ferociousBeast = chosenBeast && ferociousBeasts.some(({ id }) => id === chosenBeast.companionId)
+                      ? chosenBeast : undefined;
+                    const cost = barbarianRageRoundCost({ titanic, ferociousBeast });
                     const reserveRounds = Math.min(cost, drunkenReserve);
                     const dailyCost = cost - reserveRounds;
                     if (barbarianRage || barbarianRageRestriction || barbarianRageRemaining < dailyCost) return;
@@ -8052,11 +8064,16 @@ export default function Home() {
                       barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [],
                         ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && dailyCost ? { brutePaidDaily: true } : {}),
                         ...(titanic ? { titanic: true } : {}),
+                        ...(ferociousBeast ? { ferociousBeast } : {}),
                         ...(tacticianFeats.length ? { tacticianFeats } : {}),
                         ...(controlledRager && controlledAllocation ? { controlledAllocation } : {}) },
                     }]);
                   },
                   onEnd: () => setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion, hasScarredTolerance)),
+                  onBeastAdjacencyChange: (adjacent) => setActiveEffects((current) => current.map((effect) =>
+                    effect.id === barbarianRageId && effect.barbarianRage?.ferociousBeast ? {
+                      ...effect, barbarianRage: { ...effect.barbarianRage, ferociousBeast: { ...effect.barbarianRage.ferociousBeast, adjacent } },
+                    } : effect)),
                   onSympathyChange: hasSympatheticRage ? (confirmed) => setActiveEffects((current) => current.map((effect) =>
                     effect.id === barbarianRageId && effect.barbarianRage
                       ? { ...effect, barbarianRage: { ...effect.barbarianRage, sympathetic: confirmed ? true : undefined } }
@@ -9536,7 +9553,7 @@ export default function Home() {
                 }))}
               />] : [])}
               <CompanionManager
-                companions={companionDescriptors}
+                companions={companionsWithRage}
                 states={companions}
                 meldedWitchFamiliar={meldedFamiliar}
                 masterHitPoints={combat.averageHitPoints}
