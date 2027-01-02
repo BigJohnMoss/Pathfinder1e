@@ -102,6 +102,9 @@ const resistEnergyTimeLabel = (rounds: number) => {
   return [minutes ? `${minutes} min` : "", seconds ? `${seconds} sec` : ""].filter(Boolean).join(" ");
 };
 
+const scarificationReductionId = "scarred-rager-bleed-reduction";
+const scarificationIgnoreId = "scarred-rager-ignore-bleed";
+
 type IncomingEnergy = EnergyType;
 const incomingWeaponDamageTypes = ["bludgeoning", "piercing", "slashing"] as const;
 type WeaponDamageType = typeof incomingWeaponDamageTypes[number];
@@ -239,7 +242,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, toleranceLevel = 0, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -360,7 +363,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   numerianLiberator?: NumerianLiberatorControls;
   giantBaiter?: GiantBaiterControls;
   giantUnderfoot?: { raging: boolean; size: CreatureSize };
-  toleranceLevel?: number;
+  scarredRagerLevel?: number;
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
   deepwaterGrapple?: { constricts: boolean };
@@ -551,9 +554,17 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [bleedTarget, setBleedTarget] = useState("");
   const [canTargetBleed, setCanTargetBleed] = useState(false);
   const ongoingBleed = effects.flatMap((effect) => effect.sharptoothBleed ? [{ effect, bleed: effect.sharptoothBleed }] : []);
-  const toleranceEffects = effects.filter((effect) => isScarredCondition(effect) && scarredToleranceConditions(toleranceLevel).includes(effect.name));
+  const toleranceEffects = effects.filter((effect) => isScarredCondition(effect) && scarredToleranceConditions(scarredRagerLevel).includes(effect.name));
+  const [incomingBleed, setIncomingBleed] = useState("1");
+  const bleedAmount = Number(incomingBleed);
+  const validBleedAmount = Number.isSafeInteger(bleedAmount) && bleedAmount >= 1 && bleedAmount <= 9999;
+  const scarificationLimit = Math.floor(scarredRagerLevel / 3);
+  const scarificationSpent = effects.find(({ id }) => id === scarificationReductionId)?.bonus ?? 0;
+  const scarificationRemaining = Math.max(0, scarificationLimit - scarificationSpent);
+  const ignoredBleedEffect = effects.some(({ id }) => id === scarificationIgnoreId);
   const otherActiveEffects = effects.filter((effect) => !effect.sharptoothBleed && effect.id !== giantBaiterEffectId
-    && effect.id !== giantUnderfootId && !toleranceEffects.includes(effect));
+    && effect.id !== giantUnderfootId && effect.id !== scarificationReductionId && effect.id !== scarificationIgnoreId
+    && !toleranceEffects.includes(effect));
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -1062,21 +1073,29 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const applicableDr = fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction;
     if (fromAttack && wardApplies) onEffectsChange((current) => consumeStoneWard(current, selfStoneWardId));
     const reducedDamage = Math.max(0, vulnerableDamage - (bypassPhysicalDr || damageBypassesDamageReduction || !physicalDamage ? 0 : applicableDr));
-    const sourcedAbsorption = Math.min(sourcedTemporaryHp?.points ?? 0, reducedDamage);
+    applyHitPointDamage(reducedDamage, {
+      fromAttack,
+      precision: resilientBody ? incomingPrecision : 0,
+      suppressesRegeneration: damageBypassesRegeneration,
+    });
+    setDamageBypassesRegeneration(false);
+    setIncomingPrecision(0);
+  };
+  const applyHitPointDamage = (damage: number, { fromAttack = false, precision = 0, suppressesRegeneration = false } = {}) => {
+    const sourcedAbsorption = Math.min(sourcedTemporaryHp?.points ?? 0, damage);
     if (sourcedAbsorption > 0) sourcedTemporaryHp?.spend(sourcedAbsorption);
-    const absorbed = Math.min(temporaryHitPoints, reducedDamage - sourcedAbsorption);
+    const absorbed = Math.min(temporaryHitPoints, damage - sourcedAbsorption);
     const losesLastTemporaryHitPoint = temporaryHitPoints > 0 && absorbed >= temporaryHitPoints;
     const expiringEffects = losesLastTemporaryHitPoint
       ? effects.filter((effect) => effect.expiresWhenTemporaryHitPointsLost)
       : [];
     onTemporaryHitPointsChange(temporaryHitPoints - absorbed);
-    const remainingDamage = reducedDamage - sourcedAbsorption - absorbed;
+    const remainingDamage = damage - sourcedAbsorption - absorbed;
     // Regeneration heals HP on the next eligible round; it does not convert the hit.
-    if (currentRegeneration > 0 && damageBypassesRegeneration && reducedDamage > 0) {
+    if (currentRegeneration > 0 && suppressesRegeneration && damage > 0) {
       onRegenerationSuppressionChange?.((current) => ({ ...current, nextRound: true }));
     }
-    setDamageBypassesRegeneration(false);
-    const convertedDamage = resilientBody ? Math.min(remainingDamage, incomingPrecision) : 0;
+    const convertedDamage = Math.min(remainingDamage, precision);
     const { nonlethalAdded, lethalOverflow } = splitNonlethalDamage({
       incoming: convertedDamage, existing: nonlethalDamage, maximumHp: maximumHitPoints,
       regenerating: regenerationWorking,
@@ -1084,7 +1103,6 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     const lethalDamage = remainingDamage - convertedDamage + lethalOverflow;
     if (nonlethalAdded) onNonlethalDamageChange(Math.min(9999, nonlethalDamage + nonlethalAdded), "damage");
     if (lethalDamage) onCurrentHitPointsChange(Math.max(-9999, currentHitPoints - lethalDamage), "damage");
-    setIncomingPrecision(0);
     if (expiringEffects.length) {
       if (fromAttack) expiringEffects.filter((effect) => effect.retaliationDamage).forEach((effect) => recordRoll({
         label: `${effect.name} retaliation`,
@@ -1095,6 +1113,26 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       }));
       onEffectsChange((current) => current.filter((effect) => !expiringEffects.some((expired) => expired.id === effect.id)));
     }
+  };
+  const takeBleedDamage = () => {
+    if (!scarificationLimit || !validBleedAmount) return;
+    const reduced = Math.min(bleedAmount, scarificationRemaining);
+    if (reduced) onEffectsChange((current) => [...current.filter(({ id }) => id !== scarificationReductionId), {
+      id: scarificationReductionId, name: "Scarification bleed reduction", target: "self",
+      description: "Tracks bleed damage already ignored this round.", bonus: scarificationSpent + reduced, roundsRemaining: 1,
+    }]);
+    const damage = bleedAmount - reduced;
+    if (damage) applyHitPointDamage(damage);
+    recordRoll({ label: "Scarification bleed damage", formula: `${bleedAmount} bleed − ${reduced} ignored`, rolls: [],
+      total: damage, verdict: `${damage} bleed damage before temporary HP.` });
+  };
+  const ignoreBleedEffect = () => {
+    if (scarredRagerLevel < 15 || ignoredBleedEffect) return;
+    onEffectsChange((current) => [...current, {
+      id: scarificationIgnoreId, name: "Scarification bleed effect ignored", target: "self",
+      description: "One bleed effect has been ignored this round.", bonus: 0, roundsRemaining: 1,
+    }]);
+    recordRoll({ label: "Scarification", formula: "One bleed effect this round", rolls: [], total: 0, verdict: "Bleed effect ignored for this round." });
   };
   const heal = () => onCurrentHitPointsChange(Math.min(maximumHitPoints, currentHitPoints + adjustment), "healing");
   const magicalHealingBonus = oneShotEffects("healingReceived").reduce((total, effect) => total + effect.bonus, 0);
@@ -2430,7 +2468,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       breathControl.onCheckResult(dc, success);
     }} />}
     {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
-    {toleranceLevel >= 2 && <ScarredTolerance level={toleranceLevel} effects={toleranceEffects}
+    {scarredRagerLevel >= 2 && <ScarredTolerance level={scarredRagerLevel} effects={toleranceEffects}
       rollBlocked={Boolean(concealedRewind)}
       onRecord={(name, rounds, save) => onEffectsChange((current) => [...current, makeScarredCondition(current, name, rounds, save)])}
       onRetry={(effect) => {
@@ -2588,6 +2626,18 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         {perfectBastionActive ? "Damage is not from the active Bastion of Good target" : "This damage suppresses regeneration"}
       </label>}
     </div>
+    {scarificationLimit > 0 && <fieldset className="precision-damage-controls">
+      <legend>Scarification</legend>
+      <p>Bleed damage you can ignore this round <output aria-label="Bleed reduction remaining">{scarificationRemaining}</output> of {scarificationLimit}</p>
+      <label>Incoming bleed damage
+        <input type="number" min={1} max={9999} step={1} value={incomingBleed}
+          onChange={(event) => setIncomingBleed(event.currentTarget.value)} />
+      </label>
+      <button type="button" className="damage-button" disabled={!validBleedAmount} onClick={takeBleedDamage}>Apply bleed damage</button>
+      {scarredRagerLevel >= 15 && <button type="button" disabled={ignoredBleedEffect} onClick={ignoreBleedEffect}>
+        {ignoredBleedEffect ? "Bleed effect ignored this round" : "Ignore one bleed effect this round"}
+      </button>}
+    </fieldset>}
     {currentRegeneration > 0 && regenerationSuppression?.currentRound && <p className="hint" role="status">Regeneration is suppressed this round.</p>}
     {currentRegeneration > 0 && regenerationSuppression?.nextRound && <p className="hint" role="status">Regeneration will be suppressed next round.</p>}
     {roundHealingResult && <p role="status">{roundHealingResult}</p>}
