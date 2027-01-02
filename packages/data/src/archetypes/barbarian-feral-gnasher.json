@@ -86,9 +86,9 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Feral%20Gnasher"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Savage Bite scales with Barbarian level and Hard Head, Big Teeth. Wicked Improvisation applies to natural attacks while raging. Lockjaw turns Savage Bite hits into Grab checks, increases the eligible target size at levels 9 and 15, and tracks the movement and mouth restrictions once Improved Lockjaw applies. Catch Off-Guard can replace a later rage power while the level 2 slot stays replaced by Impromptu Armament. Picking up and attacking with improvised weapons remain descriptive."
+    "Savage Bite scales with Barbarian level and Hard Head, Big Teeth. Wicked Improvisation applies to natural attacks while raging. Lockjaw turns Savage Bite hits into Grab checks, increases the eligible target size at levels 9 and 15, and tracks the movement and mouth restrictions once Improved Lockjaw applies. Catch Off-Guard can replace a later rage power while the level 2 slot stays replaced by Impromptu Armament. Impromptu Armament readies unattended one-handed objects as a free action. Improvised melee and thrown attacks use the appropriate feat, damage dice, critical profile, and Rage bonus."
   ],
   "requirements": [
     { "type": "ancestry", "id": "goblin" }

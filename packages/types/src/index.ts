@@ -202,6 +202,12 @@ export type ScarredToleranceSave = {
   ready?: true;
 };
 
+export type ImprovisedWeapon = {
+  damage: string;
+  handling: "light" | "one-handed" | "two-handed";
+  damageType: "bludgeoning" | "piercing" | "slashing";
+};
+
 export interface ActiveEffect {
   id: string;
   name: string;
@@ -218,6 +224,7 @@ export interface ActiveEffect {
   giantBaiter?: GiantBaiterState;
   giantUnderfoot?: { name: string; armorClass: number };
   scarredToleranceSave?: ScarredToleranceSave;
+  improvisedWeapon?: ImprovisedWeapon;
   fortuneSpent?: true;
   agonyDc?: number;
   empathicTreatment?: { kind: "poison" | "disease"; affliction: string; careRemaining: number };
