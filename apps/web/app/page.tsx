@@ -1213,7 +1213,14 @@ export default function Home() {
   const grimoire = occultGrimoireState(selectedOptions);
   const grimoireUnavailable = Boolean(hasOccultGrimoire && (gearMelded || grimoire.missing));
   const grimoireBlockReason = grimoireUnavailable ? "Recover or replace the Occult Grimoire to prepare new spells and use Spirit Magic." : undefined;
-  const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? humanoidShape?.size ?? primalBlessingSize(ancestry.size, primalSizeShift);
+  const titanMaulerLevel = progressionClasses.find(({ id }) => id === "barbarian")?.features
+    .some(({ id }) => id === "barbarian-titan-mauler-big-game-hunter-ex-1") ? classLevelMap.barbarian ?? 0 : 0;
+  const titanicAvailable = titanMaulerLevel >= 14 && (!ancestry.type || ancestry.type === "humanoid")
+    && !gearMelded && !humanoidShape && !primalSizeShift;
+  const titanicEnlargement = titanicAvailable && activeEffects.some(({ id, barbarianRage }) =>
+    isBarbarianRageId(id) && barbarianRage?.titanic);
+  const sizeShift = titanicEnlargement ? 1 : primalSizeShift;
+  const combatSize = brineDragon?.size ?? flowerForm?.size ?? feline?.size ?? humanoidShape?.size ?? primalBlessingSize(ancestry.size, sizeShift);
   const effectiveInventory = useMemo(() => {
     if (!temporarilySoundItemIds.size && !gearMelded) return inventory;
     return inventory.map((entry) => {
@@ -1504,8 +1511,6 @@ export default function Home() {
   const burnRiderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-shoanti-burn-rider-flame-runner-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
   const hasCinderSight = burnRiderLevel >= 2;
-  const titanMaulerLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-titan-mauler-big-game-hunter-ex-1")
-    ? classLevelMap.barbarian ?? 0 : 0;
   const feralGnasherLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-feral-gnasher-savage-bite-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
   const flameRunnerBonus = 10 + (burnRiderLevel >= 9 ? 10 : 0) + (burnRiderLevel >= 15 ? 10 : 0);
@@ -1592,10 +1597,10 @@ export default function Home() {
   const grappleCastingCondition = grappled || pinned ? grappleCondition : "none";
   const stranglerLevel = allSelectedArchetypes.some(({ id }) => id === "brawler-strangler") ? classLevelMap.brawler ?? 0 : 0;
   const grappleDexterityPenalty = grappled && stranglerLevel < 2 ? 4 : 0;
-  const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? humanoidShape?.strength ?? 2 * primalSizeShift;
+  const formStrength = brineDragon?.strength ?? flowerForm?.strength ?? feline?.strength ?? humanoidShape?.strength ?? 2 * sizeShift;
   const hagboundStrength = hagboundArchetype ? archetypeAbilityScoreBonuses([hagboundArchetype], classLevelMap).strength : 0;
   const formStrengthAdjustment = formStrength > 0 ? Math.max(0, formStrength - hagboundStrength) : formStrength;
-  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? humanoidShape?.dexterity ?? -2 * primalSizeShift;
+  const formDexterity = flowerForm?.dexterity ?? feline?.dexterity ?? humanoidShape?.dexterity ?? -2 * sizeShift;
   const formConstitution = brineDragon?.constitution ?? flowerForm?.constitution ?? beastShape?.constitution ?? 0;
   const formArmor = Math.max(spiritWarrior ? 4 : 0, brineDragon?.naturalArmor ?? flowerForm?.naturalArmor ?? feline?.naturalArmor ?? 0);
   const formSpeed = brineDragon ? 60 : flowerForm?.speed ?? feline?.speed ?? humanoidShape?.speed;
@@ -5422,19 +5427,22 @@ export default function Home() {
     if (!barbarianRagePool || !barbarianRageId) return;
     let spent = 0;
     if (barbarianRage) {
-      const useDrunkenRound = !barbarianRage.extraRounds && drunkenRageState?.reserve.some((rounds) => rounds > 1);
-      const paidDaily = !barbarianRage.extraRounds && !useDrunkenRound;
-      if (paidDaily && !barbarianRageRemaining) {
+      const roundCost = barbarianRage.titanic ? 2 : 1;
+      const bonusRounds = Math.min(roundCost, barbarianRage.extraRounds);
+      const survivingReserve = drunkenRageState?.reserve.filter((rounds) => rounds > 1).length ?? 0;
+      const reserveRounds = Math.min(roundCost - bonusRounds, survivingReserve);
+      const dailyCost = roundCost - bonusRounds - reserveRounds;
+      if (dailyCost > barbarianRageRemaining) {
         setActiveEffects((current) => endBarbarianRage(current, barbarianRageId, tirelessBarbarianRage, internalFortitude, instantDispassion, hasScarredTolerance));
       } else {
-        spent = Number(paidDaily);
-        setActiveEffects((current) => (useDrunkenRound ? changeDrunkenRage(current, (state) => ({
-          ...state, reserve: state.reserve.slice(1),
+        spent = dailyCost;
+        setActiveEffects((current) => (reserveRounds ? changeDrunkenRage(current, (state) => ({
+          ...state, reserve: state.reserve.slice(reserveRounds),
         })) : current).map((effect) => effect.id === barbarianRageId && effect.barbarianRage ? {
           ...effect,
           barbarianRage: { ...effect.barbarianRage, roundsSpent: effect.barbarianRage.roundsSpent + 1,
-            extraRounds: Math.max(0, effect.barbarianRage.extraRounds - 1), canAttackOtherTargets: undefined,
-            brutePaidDaily: hasRagingDrunk && paidDaily ? true : undefined },
+            extraRounds: Math.max(0, effect.barbarianRage.extraRounds - bonusRounds), canAttackOtherTargets: undefined,
+            brutePaidDaily: hasRagingDrunk && dailyCost ? true : undefined },
         } : effect));
       }
     }
@@ -6114,7 +6122,9 @@ export default function Home() {
   const speakerTouchModifier = combat.baseAttackBonus + combat.abilityModifiers.strength + combatSizeModifier(combatSize)
     + (finesse?.attack ?? 0) + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + animistConditions.checkPenalty
     + brightLightAttackPenalty + crowdControlAttackBonus;
-  const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize, Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel), equipmentWeaponBonuses, finesse);
+  const effectiveUnarmedLevel = Math.max(classLevelMap.monk ?? 0, brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel);
+  const unarmedAttack = unarmedStrikeAttack(combat.baseAttackBonus, combat.abilityModifiers.strength, combatSize,
+    effectiveUnarmedLevel, equipmentWeaponBonuses, finesse);
   const softstrikeDamage = progression.features.some(({ id }) => id === "monk-softstrike-monk-feather-touch-ex-1")
     ? softstrikeUnarmedDamage(combatSize, monkClassLevel, Math.max(brawlerUnarmedDamageLevel, archetypeUnarmedDamageLevel))
     : undefined;
@@ -6140,7 +6150,7 @@ export default function Home() {
   const ancestralAttacks = heldAncestralWeapon && !gearMelded ? equippedWeaponAttacks([
     { itemId: heldAncestralWeapon.id, quantity: 1, equipped: true, enhancementBonus: ancestralProfile.enhancement },
   ], combat.baseAttackBonus, combat.abilityModifiers.strength, combat.abilityModifiers.dexterity,
-  equipmentWeaponBonuses, {}, combatSize, undefined, finesse, ratedWeaponTraining).map((attack) => ({
+  equipmentWeaponBonuses, {}, combatSize, undefined, finesse, ratedWeaponTraining, titanMaulerLevel, titanicEnlargement ? ancestry.size : combatSize).map((attack) => ({
     ...attack, id: ancestralWeaponAttackPrefix + attack.id, name: `Ancestral ${attack.name}`, ghostTouch: ancestralProfile.ghostTouch,
     attack: attack.attack + ancestralAttackBonus + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone)
       + (grappled ? attack.oneHandedFiringPenalty ?? 0 : 0),
@@ -6212,6 +6222,7 @@ export default function Home() {
     finesse,
     ratedWeaponTraining,
     titanMaulerLevel,
+    titanicEnlargement ? ancestry.size : combatSize,
   ).map((attack) => {
     const isKensaiWeapon = attack.id === kensaiWeaponId;
     const modifiedAttack = {
@@ -6229,7 +6240,8 @@ export default function Home() {
     ...(fighterMasteredWeaponId === unarmedAttack.id ? masteredWeaponAttack(unarmedAttack) : unarmedAttack),
     naturalAttack: monkClassLevel > 0 || brawlerUnarmedDamageLevel > 0,
     naturalReach: feline?.reach ?? plantPreset?.reach,
-    ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" } : {}),
+    ...(ironBodyActive ? { damage: String(ancestry.size).toLowerCase() === "small" ? "1d4" : "1d6" }
+      : titanicEnlargement && !effectiveUnarmedLevel && combatSize === "large" ? { damage: "1d4" } : {}),
     attack: unarmedAttack.attack + meleeAttackModifier + grappleAttackPenalty + tenetPenalty + Number(groundedStone),
     maneuverModifier: (unarmedAttack.maneuverModifier ?? 0) + meleeAttackModifier,
     damageBonus: unarmedAttack.damageBonus + selectedArchetypeCombatBonuses.damageRolls + Number(groundedStone),
@@ -6299,6 +6311,7 @@ export default function Home() {
       const damageAbility = !thrown && requiresTwoHands && strength > 0 ? Math.floor(strength * 1.5) : strength;
       spiritAttacks.push({
         ...profile, id: `${improvisedWeapon.id}-${thrown ? "thrown" : "melee"}`,
+        damage: titanicEnlargement && !thrown ? impactWeaponDamage(profile.damage, ancestry.size) : profile.damage,
         name: `${improvisedWeapon.name} (${thrown ? "thrown" : "improvised"})`,
         attack: combat.baseAttackBonus + ability + combatSizeModifier(combatSize) + profile.nonproficiencyPenalty
           + meleeAttackModifier + grappleAttackPenalty + tenetPenalty,
@@ -7875,6 +7888,7 @@ export default function Home() {
                   armorClass: combat.armorClass.normal, touchArmorClass: combat.armorClass.touch,
                   dodgeAllowed: !deniedDexterityToAc && !penalizedWhilePinned && !savageLeapFlatFooted,
                   reachReduction: 5 * Math.floor(titanMaulerLevel / 5),
+                  enlargedReach: titanicEnlargement ? (combatSize === "large" ? 10 : 5) : undefined,
                 } : undefined}
                 improvised={!gearMelded && (feralGnasherLevel || mastery || catchOffGuard || throwAnything) ? {
                   held: improvisedWeapon, canPickUp: feralGnasherLevel >= 2, catchOffGuard,
@@ -8003,20 +8017,26 @@ export default function Home() {
                   startRestriction: barbarianRageRestriction,
                   tactician: ragingTactician,
                   offLeashWeapons,
-                  onStart: (tacticianFeats, controlledAllocation, drawnWeaponId) => {
-                    if (barbarianRage || barbarianRageRestriction || (!drunkenReserve && barbarianRageRemaining < 1)) return;
+                  titanicAvailable,
+                  onStart: (tacticianFeats, controlledAllocation, drawnWeaponId, chooseTitanic) => {
+                    const titanic = titanicAvailable && chooseTitanic;
+                    const cost = titanic ? 2 : 1;
+                    const reserveRounds = Math.min(cost, drunkenReserve);
+                    const dailyCost = cost - reserveRounds;
+                    if (barbarianRage || barbarianRageRestriction || barbarianRageRemaining < dailyCost) return;
                     if (offLeashWeapons.some(({ id }) => id === drawnWeaponId)) {
                       setInventory((current) => current.map((entry) => entry.itemId === drawnWeaponId ? { ...entry, equipped: true } : entry));
                     }
-                    if (!drunkenReserve) barbarianRagePool.onUsedChange(barbarianRagePool.used + 1);
+                    if (dailyCost) barbarianRagePool.onUsedChange(barbarianRagePool.used + dailyCost);
                     setActiveEffects((current) => [
-                      ...endGiantBaiterTargets(drunkenReserve ? changeDrunkenRage(current, (state) => ({
-                        ...state, reserve: state.reserve.slice(1),
+                      ...endGiantBaiterTargets(reserveRounds ? changeDrunkenRage(current, (state) => ({
+                        ...state, reserve: state.reserve.slice(reserveRounds),
                       })) : current).filter(({ id }) => !isBarbarianRageId(id)), {
                       id: barbarianRageId, name: barbarianRageLabel, description: "Rage is active.", target: "self",
                       bonus: 0, roundsRemaining: 1, untilEnded: true,
                       barbarianRage: { roundsSpent: 1, extraRounds: 0, defeated: [],
-                        ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && !drunkenReserve ? { brutePaidDaily: true } : {}),
+                        ...(rousedAnger ? { roused: true } : {}), ...(hasRagingDrunk && dailyCost ? { brutePaidDaily: true } : {}),
+                        ...(titanic ? { titanic: true } : {}),
                         ...(tacticianFeats.length ? { tacticianFeats } : {}),
                         ...(controlledRager && controlledAllocation ? { controlledAllocation } : {}) },
                     }]);
@@ -9125,6 +9145,7 @@ export default function Home() {
                 ratedWeaponTraining={ratedWeaponTraining}
                 titanMaulerLevel={titanMaulerLevel}
                 combatWeaponSize={titanMaulerLevel ? combatSize : ancestry.size}
+                projectileSize={titanicEnlargement ? ancestry.size : undefined}
                 inventory={inventory}
                 temporarilySoundItemIds={temporarilySoundItemIds}
                 coins={coins}

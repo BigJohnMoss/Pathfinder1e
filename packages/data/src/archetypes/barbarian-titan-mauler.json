@@ -71,8 +71,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Titan%20Mauler"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Big Game Hunter applies the conditional melee attack and dodge bonuses against a larger opponent. Evade Reach tracks one visible creature's reduced reach against the Titan Mauler and the swift action through the end of the turn. Jotungrip and Massive Weapons track the equipped weapon's grip, size, attack penalties, damage, weight, and price. Titanic Rage remains descriptive."
+    "Big Game Hunter applies the conditional melee attack and dodge bonuses against a larger opponent. Evade Reach tracks one visible creature's reduced reach against the Titan Mauler and the swift action through the end of the turn. Jotungrip and Massive Weapons track the equipped weapon's grip, size, attack penalties, damage, weight, and price. Titanic Rage applies enlargement, keeps thrown and projectile damage at normal size, spends two Rage rounds per combat round, and causes exhaustion when it ends."
   ]
 }

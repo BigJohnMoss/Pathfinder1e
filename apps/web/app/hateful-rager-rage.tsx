@@ -16,20 +16,24 @@ export type BarbarianRageControls = {
   startRestriction?: string;
   tactician?: { feats: { id: string; name: string }[]; count: number; range: number };
   offLeashWeapons?: { id: string; name: string }[];
-  onStart: (feats: string[], allocation?: ControlledRageAllocation, drawnWeaponId?: string) => void;
+  titanicAvailable?: boolean;
+  onStart: (feats: string[], allocation?: ControlledRageAllocation, drawnWeaponId?: string, titanic?: boolean) => void;
   onEnd: () => void;
   onSympathyChange?: (confirmed: boolean) => void;
   onFeed: (defeated: string) => void;
   onWillOutcome: (success: boolean) => void;
 };
 
-export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, offLeashWeapons = [], onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
+export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canFeed, startRestriction, deadCalm, controlled, tactician, offLeashWeapons = [], titanicAvailable, onStart, onEnd, onSympathyChange, onFeed, enemy }: BarbarianRageControls & {
   enemy?: FavoredEnemy;
 }) {
   const [defeated, setDefeated] = useState("");
   const [chosenFeats, setChosenFeats] = useState<string[]>([]);
   const [chosenAllocation, setChosenAllocation] = useState("");
   const [weaponToDraw, setWeaponToDraw] = useState("");
+  const [chooseTitanic, setChooseTitanic] = useState(false);
+  const titanic = Boolean(titanicAvailable && chooseTitanic);
+  const activeLabel = rage?.titanic ? "Titanic Rage" : label;
   const drawnWeaponId = offLeashWeapons.find(({ id }) => id === weaponToDraw)?.id;
   const allocations = controlled && !rage ? controlledRageAllocations(controlled.bonus) : [];
   const allocation = allocations.find((candidate) => controlledAllocationKey(candidate) === chosenAllocation) ?? allocations[0];
@@ -40,7 +44,7 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
   const creature = defeated.trim().toLowerCase();
   const alreadyDefeated = rage?.defeated.includes(creature);
   return <fieldset>
-    <legend>{label}</legend>
+    <legend>{activeLabel}</legend>
     <p>Daily Rage rounds remaining <output aria-label="Daily Rage rounds remaining">{remaining}</output></p>
     {!rage ? <>
       {planned.length > 0 && <fieldset>
@@ -69,16 +73,19 @@ export function BarbarianRageTracker({ label, rage, remaining, reserve = 0, canF
         </select>
         <small>Choose an unconcealed weapon you can draw as you start Rage.</small>
       </label>}
-      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < 1} onClick={() => {
-        onStart(planned, allocation, drawnWeaponId);
+      {titanicAvailable && <label><input type="checkbox" checked={titanic}
+        onChange={(event) => setChooseTitanic(event.currentTarget.checked)} />Use Titanic Rage</label>}
+      <button type="button" disabled={Boolean(startRestriction) || remaining + reserve < (titanic ? 2 : 1)} onClick={() => {
+        onStart(planned, allocation, drawnWeaponId, titanic);
         setWeaponToDraw("");
-      }}>Start {label}</button>
+      }}>Start {titanic ? "Titanic Rage" : label}</button>
       {startRestriction && <p className="hint">{startRestriction}</p>}
     </> : <>
       {deadCalm && <p>During Dead Calm you can use skills and concentrate. Running and charging are unavailable.</p>}
       {controlled?.allocation && <p>Active bonuses <output aria-label="Controlled Rage active bonuses">{describeControlledAllocation(controlled.allocation)}</output></p>}
       <p>Rounds spent in this Rage <output aria-label="Rounds spent in this Rage">{rage.roundsSpent}</output></p>
-      <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {label}</button>
+      {rage.titanic && <p>Titanic Rage spends two daily rounds per round and leaves you exhausted when it ends.</p>}
+      <button type="button" onClick={() => { setDefeated(""); onEnd(); }}>End {activeLabel}</button>
       {tactician && shared.length > 0 && <TacticianSharing feats={shared} range={tactician.range} />}
       {onSympathyChange && <label>
         <input type="checkbox" checked={rage.sympathetic === true} onChange={(event) => onSympathyChange(event.currentTarget.checked)} />

@@ -620,9 +620,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const woodLungeSpent = effects.some(({ id }) => id === woodLungePenaltyId);
   const canStartWoodLunge = Boolean(treetop?.canLunge && !woodLungeSpent && !treetop.madeAttackThisTurn && grappleCondition !== "pinned"
     && activeAttacks.some(({ wooden, range, requiresTwoHands }) => wooden && range === undefined && (!inGrapple || !requiresTwoHands)));
-  const meleeReach = (attack: EquipmentAttack) => (attack.naturalReach ?? attack.meleeReach ?? 5) + (woodLungeActive && attack.wooden ? 5 : 0);
-  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean((treetop?.canLunge || guardianFeline?.form || plantFormCombat) && attack.range === undefined
-    && (targetDistance > meleeReach(attack) || (attack.meleeReach !== undefined && targetDistance < attack.meleeReach)));
+  const enlargedReach = titanMauler?.enlargedReach;
+  const meleeReach = (attack: EquipmentAttack) => (attack.naturalReach
+    ?? (attack.meleeReach !== undefined ? attack.meleeReach * (enlargedReach ? enlargedReach / 5 : 1) : enlargedReach ?? 5))
+    + (woodLungeActive && attack.wooden ? 5 : 0);
+  const outOfMeleeReach = (attack: EquipmentAttack) => Boolean((enlargedReach || treetop?.canLunge || guardianFeline?.form || plantFormCombat)
+    && attack.range === undefined && (targetDistance > meleeReach(attack)
+      || (attack.meleeReach !== undefined && (enlargedReach ? targetDistance <= enlargedReach : targetDistance < attack.meleeReach))));
   const treetopFreedomActive = effects.some(({ id, target }) =>
     target === "self" && (id === treetopFreedomEffectId || id.startsWith(`${treetopFreedomFeatureId}-resource-spell-`)));
   const targetDistanceControl = <label className="precision-target-distance">Target distance<input aria-label="Target distance in feet"
@@ -3265,7 +3269,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <p className="hint">Unarmed hits deal full damage and grapple the target on a failed Reflex save against DC {ghostTouchGrappleDc}.</p>
         </>}
       </fieldset>}
-      {precisionDamageRules.length === 0 && (improvised?.held || titanMauler?.reachReduction || treetop?.canLunge
+      {precisionDamageRules.length === 0 && (improvised?.held || enlargedReach || titanMauler?.reachReduction || treetop?.canLunge
         || guardianFeline?.form || plantFormCombat || attackVision?.trueSeeingRange) && targetDistanceControl}
       {titanMauler && <TitanMaulerControls rules={titanMauler} targetSize={titanTargetSize} inMelee={titanInMelee}
         hunting={titanHunting} activeEvade={evadeReachActive} distance={targetDistance}
@@ -3350,8 +3354,8 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
             {attack.weaponSizeDelta && <small>Oversized weapon{attack.gripPenalty ? ` · −${attack.gripPenalty} attack penalty` : ""}</small>}
             {improperThrowDistance(attack) && <small>Target is beyond the improvised throw's maximum range.</small>}
             {attack.naturalRider && <small>{attack.naturalRider === "grab" ? "Can attempt grab after a hit." : "Can attempt trip after a hit."}</small>}
-            {(treetop?.canLunge || guardianFeline?.form || attack.naturalReach !== undefined) && attack.range === undefined && <small>
-              {attack.meleeReach ? `${attack.meleeReach}–` : ""}{meleeReach(attack)} ft. melee reach{woodLungeActive && attack.wooden ? " with Wood Affinity" : ""}
+            {(enlargedReach || treetop?.canLunge || guardianFeline?.form || attack.naturalReach !== undefined) && attack.range === undefined && <small>
+              {attack.meleeReach ? `${enlargedReach ? enlargedReach + 5 : attack.meleeReach}–` : ""}{meleeReach(attack)} ft. melee reach{woodLungeActive && attack.wooden ? " with Wood Affinity" : ""}
             </small>}
             {attack.selectableDamageTypes && <label>{attack.name} damage type<select value={attack.physicalDamageType}
               onChange={(event) => {

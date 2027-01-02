@@ -69,6 +69,7 @@ export function normalizeBarbarianRage(value) {
     ...(value.sympathetic === true ? { sympathetic: true } : {}),
     ...(value.brutePaidDaily === true ? { brutePaidDaily: true } : {}),
     ...(value.flameRunnerSpent === true ? { flameRunnerSpent: true } : {}),
+    ...(value.titanic === true ? { titanic: true } : {}),
     ...(Number.isSafeInteger(value.bruteDrinks) && value.bruteDrinks > 0
       ? { bruteDrinks: Math.min(9999, value.bruteDrinks, value.roundsSpent) } : {}),
   };
@@ -79,7 +80,7 @@ export function endBarbarianRage(effects, rageId, tireless, internalFortitude = 
   if (!rage) return effects;
   const remaining = endGiantBaiterTargets(effects.filter(({ id }) => id !== rageId))
     .map((effect) => effect.id === giantUnderfootId ? { ...effect, giantUnderfoot: undefined } : effect);
-  const { roused, roundsSpent, bruteDrinks } = rage;
+  const { roused, roundsSpent, bruteDrinks, titanic } = rage;
   if (bruteDrinks && !internalFortitude) {
     const existing = remaining.findIndex(({ id }) => id === ragingDrunkNauseaId);
     const nausea = {
@@ -96,12 +97,13 @@ export function endBarbarianRage(effects, rageId, tireless, internalFortitude = 
       roundsRemaining: roundsPerMinute, description: "Wait one minute before entering Dead Calm again.",
     });
   }
-  if ((tireless || rageId === dreadnoughtRageId) && !roused) return remaining;
+  const exhausted = roused || titanic;
+  if ((tireless || rageId === dreadnoughtRageId) && !exhausted) return remaining;
   const fatigueDuration = (roused ? 100 : 2) * roundsSpent;
   return [...remaining.filter(({ id }) => id !== barbarianRageFatigueId && id !== barbarianRageExhaustionId), {
-    id: roused ? barbarianRageExhaustionId : barbarianRageFatigueId,
-    name: roused ? "Exhausted after Roused Anger" : "Fatigued after Rage",
-    description: roused ? "Strength and Dexterity take a −6 penalty, and speed is halved."
+    id: exhausted ? barbarianRageExhaustionId : barbarianRageFatigueId,
+    name: roused ? "Exhausted after Roused Anger" : titanic ? "Exhausted after Titanic Rage" : "Fatigued after Rage",
+    description: exhausted ? "Strength and Dexterity take a −6 penalty, and speed is halved."
       : "Strength and Dexterity take a −2 penalty. You cannot charge or start Rage.",
     target: "self",
     bonus: 0,
