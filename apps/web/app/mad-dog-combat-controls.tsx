@@ -7,11 +7,12 @@ const warBeastManeuvers = ["Bull rush", "Drag", "Grapple", "Overrun", "Trip"] as
 export type WarBeastManeuver = typeof warBeastManeuvers[number];
 export type FerociousFetchInput = { cmd: number; cmb: number; speed: number; used: number; approach: number; after: number };
 
-export function MadDogCombatControls({ name, level, rageStrength, flanking, onFlankingChange, canAct, canFetch, fetchResult,
+export function MadDogCombatControls({ name, level, rageStrength, rageSpeedBonus, flanking, onFlankingChange, canAct, canFetch, fetchResult,
   onWarBeastAttack, onFetch, opportunityRemaining, availableAttacks, triggered, onTrigger, onOpportunityAttack }: {
   name: string;
   level: number;
   rageStrength: number;
+  rageSpeedBonus: number;
   flanking: boolean;
   onFlankingChange: (value: boolean) => void;
   canAct: boolean;
@@ -27,6 +28,7 @@ export function MadDogCombatControls({ name, level, rageStrength, flanking, onFl
 }) {
   const [attackBonus, setAttackBonus] = useState("0");
   const [speed, setSpeed] = useState("30");
+  const [usesLandSpeed, setUsesLandSpeed] = useState(true);
   const [usedMovement, setUsedMovement] = useState("0");
   const [targetDistance, setTargetDistance] = useState("15");
   const [approach, setApproach] = useState("10");
@@ -37,7 +39,7 @@ export function MadDogCombatControls({ name, level, rageStrength, flanking, onFl
   const [maneuver, setManeuver] = useState<WarBeastManeuver>("Drag");
   const [threatened, setThreatened] = useState(false);
   const [weaponId, setWeaponId] = useState("");
-  const input = { speed: Number(speed), used: Number(usedMovement), approach: Number(approach), after: Number(after), cmb: Number(cmb), cmd: Number(cmd) };
+  const input = { speed: Number(speed) + (usesLandSpeed ? rageSpeedBonus : 0), used: Number(usedMovement), approach: Number(approach), after: Number(after), cmb: Number(cmb), cmd: Number(cmd) };
   const attack = availableAttacks.find(({ id }) => id === weaponId) ?? availableAttacks[0];
   const withinRange = wholeNumber(targetDistance, 0, 30);
   const canDrag = legalDrag && withinRange && wholeNumber(speed, 5, 999)
@@ -65,6 +67,9 @@ export function MadDogCombatControls({ name, level, rageStrength, flanking, onFl
         <label>War Beast movement speed
           <input type="number" min={5} max={999} step={1} value={speed} onChange={(event) => setSpeed(event.currentTarget.value)} />
         </label>
+        {rageSpeedBonus > 0 && <label><input type="checkbox" checked={usesLandSpeed} onChange={(event) => setUsesLandSpeed(event.currentTarget.checked)} />
+          Use land speed with the +{rageSpeedBonus} ft. Swift Foot bonus
+        </label>}
         <label>War Beast movement already used this turn
           <input type="number" min={0} max={input.speed} step={1} value={usedMovement} onChange={(event) => setUsedMovement(event.currentTarget.value)} />
         </label>

@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+
+test("Greater Ferocious Beast applies constant Rage Powers only while the animal companion rages", async ({ page }) => {
+  await page.goto("/");
+  const combo = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const features = page.getByRole("tab", { name: "Features", exact: true });
+  const actions = page.getByRole("tab", { name: "Actions", exact: true });
+  await combo("Class").selectOption("barbarian");
+  await combo("Archetype").selectOption("barbarian-mad-dog");
+  await page.getByRole("spinbutton", { name: /^Level\b/ }).fill("20");
+  await features.click();
+  await combo("War Beast level 1").selectOption("ranger-animal-companion-wolf");
+  const greater = combo("Rage Power level 8").locator('option[value="rage-power-ferocious-beast-greater"]');
+  await expect(greater).toHaveCount(0);
+  await combo("Rage Power level 4").selectOption("rage-power-ferocious-beast");
+  await combo("Rage Power level 8").selectOption("rage-power-ferocious-beast-greater");
+  await combo("Rage Power level 12").selectOption("swift-foot");
+  await combo("Rage Power level 16").selectOption("increased-damage-reduction");
+  await combo("Rage Power level 20").selectOption("guarded-stance");
+  const companion = page.locator(".companion-card");
+  const reduction = companion.getByLabel("Companion damage reduction", { exact: true });
+  await expect(reduction).toHaveText("4/—");
+  await expect(companion.getByText("Shared Rage Powers", { exact: true })).toHaveCount(0);
+
+  await actions.click();
+  const fetch = button("Command Ferocious Fetch (swift)");
+  await page.getByRole("checkbox", { name: "The target can be dragged and the path is clear" }).check();
+  await page.getByRole("spinbutton", { name: "Movement needed to reach the target" }).fill("30");
+  await expect(fetch).toBeDisabled();
+  await button("Start Barbarian Rage").click();
+  await expect(fetch).toBeEnabled();
+  const landSpeed = page.getByRole("checkbox", { name: "Use land speed with the +5 ft. Swift Foot bonus" });
+  await landSpeed.uncheck();
+  await expect(fetch).toBeDisabled();
+  await landSpeed.check();
+  await expect(fetch).toBeEnabled();
+
+  await features.click();
+  await expect(companion.getByLabel("Companion Rage land speed bonus", { exact: true })).toHaveText("+5 ft.");
+  await expect(companion).toContainText("Increased Damage Reduction");
+  await expect(companion).not.toContainText("Guarded Stance");
+  await expect(reduction).toHaveText("5/—");
+  await actions.click();
+  await button("End Barbarian Rage").click();
+  await features.click();
+  await expect(companion.getByText("Shared Rage Powers", { exact: true })).toHaveCount(0);
+  await expect(reduction).toHaveText("4/—");
+  await expect(companion).not.toContainText("Fatigued");
+});

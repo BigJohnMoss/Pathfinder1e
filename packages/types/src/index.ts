@@ -1265,6 +1265,7 @@ export interface SelectableOption {
   prerequisites: Prerequisite[];
   benefit: string;
   source: SourceRef;
+  constantRage?: boolean;
   featId?: string;
   spellId?: string;
   spellLevel?: number;
