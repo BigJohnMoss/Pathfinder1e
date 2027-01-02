@@ -43,6 +43,39 @@
       ]
     }
   ],
+  "defenseAdjustments": [
+    {
+      "sourceFeatureId": "invulnerable-rager-invulnerability-2", "kind": "damageReduction",
+      "label": "Invulnerability", "qualifier": "—", "minimumLevel": 2, "base": 1,
+      "bonusByLevel": [
+        {"level": 4, "bonus": 2}, {"level": 6, "bonus": 3}, {"level": 8, "bonus": 4},
+        {"level": 10, "bonus": 5}, {"level": 12, "bonus": 6}, {"level": 14, "bonus": 7},
+        {"level": 16, "bonus": 8}, {"level": 18, "bonus": 9}, {"level": 20, "bonus": 10}
+      ]
+    },
+    {
+      "sourceFeatureId": "invulnerable-rager-extreme-endurance-3", "kind": "energyResistance",
+      "label": "Extreme Endurance", "qualifier": "cold", "minimumLevel": 6, "base": 1,
+      "requiredOptionId": "invulnerable-rager-endurance-cold",
+      "bonusByLevel": [{"level": 9, "bonus": 2}, {"level": 12, "bonus": 3}, {"level": 15, "bonus": 4}, {"level": 18, "bonus": 5}]
+    },
+    {
+      "sourceFeatureId": "invulnerable-rager-extreme-endurance-3", "kind": "energyResistance",
+      "label": "Extreme Endurance", "qualifier": "fire", "minimumLevel": 6, "base": 1,
+      "requiredOptionId": "invulnerable-rager-endurance-heat",
+      "bonusByLevel": [{"level": 9, "bonus": 2}, {"level": 12, "bonus": 3}, {"level": 15, "bonus": 4}, {"level": 18, "bonus": 5}]
+    },
+    {
+      "sourceFeatureId": "invulnerable-rager-extreme-endurance-3", "kind": "immunity",
+      "label": "Extreme Endurance", "qualifier": "environmental cold", "minimumLevel": 3, "base": 0,
+      "requiredOptionId": "invulnerable-rager-endurance-cold", "condition": "Within the endure elements temperature range"
+    },
+    {
+      "sourceFeatureId": "invulnerable-rager-extreme-endurance-3", "kind": "immunity",
+      "label": "Extreme Endurance", "qualifier": "environmental heat", "minimumLevel": 3, "base": 0,
+      "requiredOptionId": "invulnerable-rager-endurance-heat", "condition": "Within the endure elements temperature range"
+    }
+  ],
   "source": {
     "title": "Advanced Player's Guide",
     "page": null,
