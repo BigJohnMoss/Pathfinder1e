@@ -62,6 +62,7 @@ import { GiantBaiter, type GiantBaiterControls } from "./giant-baiter";
 import { GiantUnderfoot } from "./giant-underfoot";
 import { ScarredTolerance } from "./scarred-tolerance";
 import { FearsomeDefender, type FearsomeDefenderRules } from "./fearsome-defender";
+import { BurnRiderMovementControls, type BurnRiderMovement } from "./shoanti-burn-rider";
 import { advanceScarredCondition, isScarredCondition, makeScarredCondition, scarredToleranceConditions } from "../../../packages/engine/src/scarred-tolerance.js";
 import { JungleHomeGround, type JungleHomeGroundControls } from "./jungle-home-ground";
 import { giantUnderfootId } from "../../../packages/engine/src/giant-underfoot.js";
@@ -77,7 +78,7 @@ import { DrunkenRage, type DrunkenRageControls } from "./drunken-rage";
 import { RagingDrunk, type RagingDrunkControls } from "./raging-drunk";
 import { changeDrunkenRage, drunkenDrinkId, drunkenRageDuration, drunkenSpeedId, drunkenSwingCritical, drunkenSwingId, tickDrunkenRage } from "../../../packages/engine/src/drunken-rage.js";
 import { SpiralingCharge, type ChargeMovement, type SpiralingChargeAttack } from "./spiraling-charge";
-import { giveMeFireRoundId, isBarbarianRageId, ragingDrunkMoveId } from "../../../packages/engine/src/barbarian-rage.js";
+import { cinderDanceStaggeredId, flameRunnerRoundId, giveMeFireRoundId, isBarbarianRageId, ragingDrunkMoveId } from "../../../packages/engine/src/barbarian-rage.js";
 import { CounterGrappleControls } from "./counter-grapple-controls";
 import { ChokeholdControls } from "./chokehold-controls";
 import { dazzlingRetryPrefix, DramaticSlamControls, type DramaticSlamTarget } from "./dramatic-slam-controls";
@@ -243,7 +244,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, onFireDamage, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -366,6 +367,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   giantUnderfoot?: { raging: boolean; size: CreatureSize };
   scarredRagerLevel?: number;
   fearsomeDefender?: FearsomeDefenderRules;
+  burnRiderMovement?: BurnRiderMovement;
   onFireDamage?: () => void;
   constructHiding?: HideFromConstructsControls;
   sharptoothBleed?: number;
@@ -567,7 +569,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const ignoredBleedEffect = effects.some(({ id }) => id === scarificationIgnoreId);
   const otherActiveEffects = effects.filter((effect) => !effect.sharptoothBleed && effect.id !== giantBaiterEffectId
     && effect.id !== giantUnderfootId && effect.id !== scarificationReductionId && effect.id !== scarificationIgnoreId
-    && effect.id !== giveMeFireRoundId && !toleranceEffects.includes(effect));
+    && effect.id !== giveMeFireRoundId && effect.id !== flameRunnerRoundId && !toleranceEffects.includes(effect));
   const [opponentSeesGhostwalk, setOpponentSeesGhostwalk] = useState(false);
   const ghostwalkActive = effects.some(({ id }) => id === ghostwalkEffectId);
   useEffect(() => { if (!ghostwalkActive) setOpponentSeesGhostwalk(false); }, [ghostwalkActive]);
@@ -686,7 +688,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const [dispelUsedThisRound, setDispelUsedThisRound] = useState(false);
   const activeManeuverFocus = masterFocus ? effects.find(({ id }) => id === reliableManeuverId || id === meditativeManeuverId) : undefined;
   const swiftMaintenanceSpent = swiftActionUsed || giantBaiterState.action === "swift" || Boolean(activeManeuverFocus || drunkenSwing);
-  const [nextSwiftReason, setNextSwiftReason] = useState<"Savage Slam" | "Calming Strike" | "Defensive Aid">();
+  const [nextSwiftReason, setNextSwiftReason] = useState<"Savage Slam" | "Calming Strike" | "Defensive Aid" | "Cinder Dance">();
   const swiftReservedForNextRound = Boolean(nextSwiftReason);
   const [counterThrowStatus, setCounterThrowStatus] = useState<"available" | "readied" | "follow-up" | "spent">("available");
   const [dramaticSlamReady, setDramaticSlamReady] = useState(false);
@@ -1050,7 +1052,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     return { result, rolls, formula };
   };
-  const takeDamage = (incoming = adjustment, fromAttack = damageFromAttack, bypassPhysicalDr = false) => {
+  const takeDamage = (incoming = adjustment, fromAttack = damageFromAttack, bypassPhysicalDr = false, type = damageType) => {
     let amount = !incorporeal || incorporealDamageSource === "full" ? incoming
       : incorporealDamageSource === "corporeal-magic" ? Math.floor(incoming / 2) : 0;
     if (incorporeal && amount < incoming) recordRoll({
@@ -1067,12 +1069,12 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         verdict: negated ? `Fortification negates ${extra} extra damage.` : "The extra damage applies." });
       setFortificationExtra(0);
     }
-    const physicalDamage = damageType === "physical" || isWeaponDamageType(damageType);
-    const trackedEnergy = damageType !== "physical" && damageType !== "other" && !isWeaponDamageType(damageType) ? damageType : undefined;
+    const physicalDamage = type === "physical" || isWeaponDamageType(type);
+    const trackedEnergy = type !== "physical" && type !== "other" && !isWeaponDamageType(type) ? type : undefined;
     const resistance = trackedEnergy ? energyResistances?.[trackedEnergy] ?? 0 : 0;
     const immune = trackedEnergy && energyImmunities.includes(trackedEnergy);
-    const damage = immune || (ironBodyActive && damageType === "electricity") ? 0
-      : ironBodyActive && (damageType === "fire" || damageType === "acid") ? Math.floor(amount / 2)
+    const damage = immune || (ironBodyActive && type === "electricity") ? 0
+      : ironBodyActive && (type === "fire" || type === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
     const vulnerableDamage = trackedEnergy && energyVulnerabilities.includes(trackedEnergy) ? Math.floor(damage * 1.5) : damage;
     const applicableDr = fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction;
@@ -1083,7 +1085,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       precision: resilientBody ? incomingPrecision : 0,
       suppressesRegeneration: damageBypassesRegeneration,
     });
-    if (damageType === "fire" && remainingDamage > 0) onFireDamage?.();
+    if (type === "fire" && remainingDamage > 0) onFireDamage?.();
     setDamageBypassesRegeneration(false);
     setIncomingPrecision(0);
   };
@@ -2476,6 +2478,23 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }} />}
     {seaReaver && <SeaReaverTerrain landSpeed={seaReaver.landSpeed} sureFooted={seaReaver.sureFooted} />}
     {fearsomeDefender && <FearsomeDefender {...fearsomeDefender} />}
+    {burnRiderMovement && <BurnRiderMovementControls {...burnRiderMovement}
+      canAct={!unconsciousFromNonlethal && !actionRestriction}
+      swiftUsed={swiftMaintenanceSpent} nextSwiftReserved={swiftReservedForNextRound}
+      onDance={({ mounted, onOwnTurn, distance, fireDamage, escaped }) => {
+        if (onOwnTurn) setSwiftMaintenanceSpent(true);
+        else setNextSwiftReason("Cinder Dance");
+        if (fireDamage > 0) takeDamage(fireDamage, false, true, "fire");
+        const description = mounted ? "You and your mount are staggered until the end of your next turn."
+          : "You are staggered until the end of your next turn.";
+        onEffectsChange((current) => [...current.filter(({ id }) => id !== cinderDanceStaggeredId), {
+          id: cinderDanceStaggeredId, name: "Cinder Dance", description, target: "self",
+          bonus: 0, roundsRemaining: 2,
+        }]);
+        recordRoll({ label: "Cinder Dance", formula: "Immediate action after a successful Reflex save",
+          rolls: [], total: distance, verdict: `${mounted ? "Your mount moves" : "You move"} ${distance} ft. ${escaped
+            ? "You avoid the fire damage." : `${fireDamage} fire damage before defenses.`} ${description}` });
+      }} />}
     {scarredRagerLevel >= 2 && <ScarredTolerance level={scarredRagerLevel} effects={toleranceEffects}
       rollBlocked={Boolean(concealedRewind)}
       onRecord={(name, rounds, save) => onEffectsChange((current) => [...current, makeScarredCondition(current, name, rounds, save)])}
