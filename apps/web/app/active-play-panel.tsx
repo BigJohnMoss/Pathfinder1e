@@ -249,7 +249,7 @@ function SharedSkillCheck({ rule, bonus, condition, onRollSelf, onRollRecipient 
   </fieldset>;
 }
 
-export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, lockjaw, improvised, titanMauler, madDogCombat, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
+export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilization, temporaryHitPoints, sourcedTemporaryHp, nonlethalDamage = 0, conditionActionRestriction: actionRestriction, conditionFullRoundRestriction: fullRoundRestriction, conditionPreventsCharge = false, dazzlingDisplaySize, conditionSenses, planarForm, incorporeal = false, grappleCondition = "none", grabHold, onGrabHoldChange, chokehold, onChokeholdChange, jointLockFatigueRounds, onJointLockChange, grappleDexterityPenalty = 4, onGrappleConditionChange, passiveDamageReduction = 0, invulnerabilityReduction = 0, jungleDamageReduction = 0, magicDamageReduction = 0, adamantineDamageReduction = 0, energyResistances, energyImmunities = [], energyVulnerabilities = [], weaponDamageReduction, ironBodyActive = false, ironBodySource = "Iron Body", catsLuck, guardianFeline, plantFormCombat, symbiosisCombatSize, symbiosisConstrict, defensiveAid, evasion, ignoresFlatFooted = false, phantomPresence = false, trapSaboteur, attacks, pathfindersPastAttack = false, softstrikeDamage, lifeGivingBlows, wholenessOfBody, healingKi, honeBody, honeSoul, calmingStrike, spiritSense, soulJudgment, treetop, studentOfStone, elementalFist, shaitan, resilientBody = false, tenetOfLife, maneuvers, counterGrapple, ghostTouchGrappleDc, stunningFist, quiveringPalm, monkFlurry, masterFlurry, masterFocus, hurricanePunch, windStep, monkKiActions, onRoundReset, onAdvanceRound, onAdvanceDailyUses, abilityChecks, checks, skills, knowledgeOfAges, rewindTime, movementAcrobatics, effects, recurringHealing = [], regenerationSuppression, onRegenerationSuppressionChange, skillCheckRules = [], favoredEnemies = [], barbarianRage, drunkenRage, ragingDrunk, trapSenseArmorClass, breathControl, seaReaver, tightTunnels, brutishSwamper, jungleHomeGround, numerianLiberator, giantBaiter, giantUnderfoot, scarredRagerLevel = 0, fearsomeDefender, burnRiderMovement, onFireDamage, lockjaw, improvised, titanMauler, madDogCombat, constructHiding, sharptoothBleed = 0, deepwaterGrapple, spiralingCharge, conditionalSkillModifiers = [], precisionDamageRules = [], attackVision, elementalExecution, craftingOppositionSchools = [], onCurrentHitPointsChange, onTemporaryHitPointsChange, onNonlethalDamageChange = () => {}, onEffectsChange }: {
   maximumHitPoints: number;
   currentHitPoints: number;
   stabilization?: { constitution: number; modifier: number; stable: boolean; diehard: boolean; ferocity?: boolean; onRecordStable: () => void };
@@ -275,6 +275,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   grappleDexterityPenalty?: number;
   onGrappleConditionChange?: (condition: GrappleCondition) => void;
   passiveDamageReduction?: number;
+  invulnerabilityReduction?: number;
   jungleDamageReduction?: number;
   magicDamageReduction?: number;
   adamantineDamageReduction?: number;
@@ -489,6 +490,9 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setIncomingDamageType((current) => !hasTypedDamage || (!weaponDamageReduction && isWeaponDamageType(current)) ? "physical" : current);
   }, [hasTypedDamage, weaponDamageReduction]);
   const [damageBypassesDamageReduction, setDamageBypassesDamageReduction] = useState(false);
+  const [incomingNonlethal, setIncomingNonlethal] = useState(false);
+  const nonlethalHit = invulnerabilityReduction > 0 && incomingNonlethal;
+  const nonlethalDr = nonlethalHit ? 2 * invulnerabilityReduction : 0;
   const [damageReductionBypass, setDamageReductionBypass] = useState({ magic: false, chaotic: false, adamantine: false });
   const [fortificationExtra, setFortificationExtra] = useState(0);
   const [preparedElementalFist, setPreparedElementalFist] = useState<PreparedElementalFist>();
@@ -918,7 +922,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
   const currentDamageReduction = Math.max(ordinaryDamageReduction, bypassesWeaponDr ? 0 : weaponDamageReduction?.value ?? 0);
   const wardApplies = Boolean(stoneWard && incomingMelee);
   const wardDamageReduction = wardApplies && !damageReductionBypass.adamantine ? stoneWardDr : 0;
-  const previewDr = Math.max(currentDamageReduction, damageFromAttack ? wardDamageReduction : 0);
+  const previewDr = Math.max(currentDamageReduction, nonlethalDr, damageFromAttack ? wardDamageReduction : 0);
   const resetRoundActions = (reserveSwift = false) => {
     setChargeTurnUsed(false);
     setFullAttackTurn(undefined);
@@ -1096,7 +1100,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     }
     return { result, rolls, formula };
   };
-  const takeDamage = (incoming = adjustment, fromAttack = damageFromAttack, bypassPhysicalDr = false, type = damageType) => {
+  const takeDamage = (incoming = adjustment, fromAttack = damageFromAttack, bypassPhysicalDr = false, type = damageType, nonlethal = false) => {
     let amount = !incorporeal || incorporealDamageSource === "full" ? incoming
       : incorporealDamageSource === "corporeal-magic" ? Math.floor(incoming / 2) : 0;
     if (incorporeal && amount < incoming) recordRoll({
@@ -1121,11 +1125,13 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
       : ironBodyActive && (type === "fire" || type === "acid") ? Math.floor(amount / 2)
         : Math.max(0, amount - resistance);
     const vulnerableDamage = trackedEnergy && energyVulnerabilities.includes(trackedEnergy) ? Math.floor(damage * 1.5) : damage;
-    const applicableDr = fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction;
+    const applicableDr = Math.max(nonlethal ? 2 * invulnerabilityReduction : 0,
+      fromAttack ? Math.max(currentDamageReduction, wardDamageReduction) : ordinaryDamageReduction);
     if (fromAttack && wardApplies) onEffectsChange((current) => consumeStoneWard(current, selfStoneWardId));
     const reducedDamage = Math.max(0, vulnerableDamage - (bypassPhysicalDr || damageBypassesDamageReduction || !physicalDamage ? 0 : applicableDr));
     const remainingDamage = applyHitPointDamage(reducedDamage, {
       fromAttack,
+      nonlethal,
       precision: resilientBody ? incomingPrecision : 0,
       suppressesRegeneration: damageBypassesRegeneration,
     });
@@ -1133,7 +1139,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     setDamageBypassesRegeneration(false);
     setIncomingPrecision(0);
   };
-  const applyHitPointDamage = (damage: number, { fromAttack = false, precision = 0, suppressesRegeneration = false } = {}) => {
+  const applyHitPointDamage = (damage: number, { fromAttack = false, nonlethal = false, precision = 0, suppressesRegeneration = false } = {}) => {
     const sourcedAbsorption = Math.min(sourcedTemporaryHp?.points ?? 0, damage);
     if (sourcedAbsorption > 0) sourcedTemporaryHp?.spend(sourcedAbsorption);
     const absorbed = Math.min(temporaryHitPoints, damage - sourcedAbsorption);
@@ -1147,7 +1153,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
     if (currentRegeneration > 0 && suppressesRegeneration && damage > 0) {
       onRegenerationSuppressionChange?.((current) => ({ ...current, nextRound: true }));
     }
-    const convertedDamage = Math.min(remainingDamage, precision);
+    const convertedDamage = nonlethal ? remainingDamage : Math.min(remainingDamage, precision);
     const { nonlethalAdded, lethalOverflow } = splitNonlethalDamage({
       incoming: convertedDamage, existing: nonlethalDamage, maximumHp: maximumHitPoints,
       regenerating: regenerationWorking,
@@ -2446,7 +2452,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         const evaded = success && evasion.canEvade;
         const improved = !success && evasion.canEvade && evasion.improved;
         const damage = evaded ? 0 : success || improved ? Math.floor(adjustment / 2) : adjustment;
-        if (damage) takeDamage(damage, false, true);
+        if (damage) takeDamage(damage, false, true, damageType, nonlethalHit);
         return `${success ? "Success" : "Failure"} against DC ${reflexDamageDc}. ${evaded
           ? "Evasion avoids all damage." : `${improved ? "Improved Evasion halves the damage. " : ""}${damage} damage before other reductions.`}`;
       });
@@ -2691,7 +2697,7 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
         <input type="number" min={0} max={adjustment} value={Math.min(adjustment, fortificationExtra)}
           onChange={(event) => setFortificationExtra(Math.min(adjustment, Math.max(0, Math.trunc(Number(event.target.value)) || 0)))} />
       </label>}
-      <button type="button" className="damage-button" onClick={() => takeDamage()}>Take {adjustment} damage</button>
+      <button type="button" className="damage-button" onClick={() => takeDamage(adjustment, damageFromAttack, false, damageType, nonlethalHit)}>Take {adjustment} damage</button>
       {evasion && <>
         <label>Incoming Reflex DC<input type="number" min={1} max={999} value={incomingReflexDc}
           onChange={(event) => setIncomingReflexDc(event.target.value)} /></label>
@@ -2714,6 +2720,10 @@ export function ActivePlayPanel({ maximumHitPoints, currentHitPoints, stabilizat
           <option value="corporeal-magic">Corporeal magical attack</option>
           <option value="full">Incorporeal, ghost touch, force, channel energy, or other applicable damage</option>
         </select>
+      </label>}
+      {invulnerabilityReduction > 0 && <label className="attack-damage-toggle">
+        <input type="checkbox" checked={incomingNonlethal} onChange={(event) => setIncomingNonlethal(event.currentTarget.checked)} />
+        Incoming damage is nonlethal
       </label>}
       {jungleDamageReduction > 0 && <label className="attack-damage-toggle">
         <input type="checkbox" checked={damageFromSwarm} onChange={(event) => setDamageFromSwarm(event.currentTarget.checked)} />

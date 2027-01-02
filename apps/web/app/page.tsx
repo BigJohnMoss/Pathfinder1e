@@ -2313,6 +2313,8 @@ export default function Home() {
   const resilienceDr = otherworldlyResilience.find(({ kind }) => kind === "damageReduction")?.value ?? 0;
   const madDogDamageReduction = selectedArchetypeDefenses.find(({ sourceFeatureId }) =>
     sourceFeatureId === "barbarian-mad-dog-damage-reduction-ex-10")?.value ?? 0;
+  const invulnerabilityReduction = selectedArchetypeDefenses.find(({ sourceFeatureId }) =>
+    sourceFeatureId === "invulnerable-rager-invulnerability-2")?.value ?? 0;
   const baseBarbarianDamageReduction = Math.max(madDogDamageReduction, barbarianFeatures?.filter(({ progressionKey, level }) =>
     progressionKey === "damage-reduction" && level <= barbarianLevel).length ?? 0);
   const barbarianDamageReduction = baseBarbarianDamageReduction > 0
@@ -7812,6 +7814,8 @@ export default function Home() {
                   ...ancestryDefenses.filter(({ qualifier }) => qualifier !== "acid" || !improvedAcidResistance),
                   ...selectedArchetypeDefenses.filter(({ sourceFeatureId }) => sourceFeatureId !== "barbarian-mad-dog-damage-reduction-ex-10"),
                   ...oracleCurse.defenses, ...greaterSpirits.defenses, ...iounBonuses.itemDefenses,
+                  ...(invulnerabilityReduction > 0 ? [{ kind: "damageReduction" as const, value: 2 * invulnerabilityReduction, qualifier: "—",
+                    condition: "Against nonlethal damage", source: "Invulnerability" }] : []),
                   ...(barbarianDamageReduction > 0 ? [{ kind: "damageReduction" as const, value: barbarianDamageReduction, qualifier: "—",
                     source: madDogDamageReduction > 0 ? "Mad Dog" : "Barbarian" }] : []),
                   ...(jungleDamageReduction > 0 ? [
@@ -8182,7 +8186,8 @@ export default function Home() {
                   trapfindingBonus: progression.features.some(({ id }) => id === "trapfinding-1")
                     ? Math.max(1, Math.floor((classLevelMap.rogue ?? 0) / 2)) : 0,
                 } : undefined}
-                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr, barbarianDamageReduction)}
+                passiveDamageReduction={Math.max(armorMasteryDefense?.value ?? 0, resilienceDr, barbarianDamageReduction, invulnerabilityReduction)}
+                invulnerabilityReduction={invulnerabilityReduction}
                 jungleDamageReduction={jungleDamageReduction}
                 jungleHomeGround={progression.features.some(({ id }) => id === "barbarian-jungle-rager-home-ground-advantage-ex-2") ? {
                   terrain: jungleTerrain, terrains: jungleTerrains, plane: junglePlane, atHome: inJungleHome,
