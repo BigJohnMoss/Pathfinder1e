@@ -15,6 +15,8 @@ export const barbarianRageExhaustionId = "barbarian-hateful-rager-exhaustion";
 export const ragingDrunkNauseaId = "barbarian-raging-drunk-nausea";
 export const ragingDrunkMoveId = "barbarian-raging-drunk-move";
 export const giveMeFireRoundId = "barbarian-shoanti-burn-rider-give-me-fire";
+export const flameRunnerRoundId = "barbarian-shoanti-burn-rider-flame-runner";
+export const cinderDanceStaggeredId = "barbarian-shoanti-burn-rider-cinder-dance";
 export const isBarbarianRageId = (id) => id === ordinaryRageId || id === hatefulRageId || id === deepwaterRageId || id === dreadnoughtRageId || id === controlledRageId;
 export function barbarianRageAbilityBonus(level, features = []) {
   if (level >= 20 && features.some(({ id }) => id === "mighty-rage-20")) return 8;
@@ -66,6 +68,7 @@ export function normalizeBarbarianRage(value) {
     ...(value.roused === true ? { roused: true } : {}),
     ...(value.sympathetic === true ? { sympathetic: true } : {}),
     ...(value.brutePaidDaily === true ? { brutePaidDaily: true } : {}),
+    ...(value.flameRunnerSpent === true ? { flameRunnerSpent: true } : {}),
     ...(Number.isSafeInteger(value.bruteDrinks) && value.bruteDrinks > 0
       ? { bruteDrinks: Math.min(9999, value.bruteDrinks, value.roundsSpent) } : {}),
   };

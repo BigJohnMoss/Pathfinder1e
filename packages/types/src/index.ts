@@ -181,6 +181,7 @@ export type BarbarianRage = {
   sympathetic?: true;
   brutePaidDaily?: true;
   bruteDrinks?: number;
+  flameRunnerSpent?: true;
   tacticianFeats?: string[];
   controlledAllocation?: ControlledRageAllocation;
 };

@@ -224,7 +224,7 @@ import { CharacterWorkspace } from "./character-workspace";
 import { LevelProgression } from "./level-progression";
 import { MutagenDuration } from "./mutagen-duration";
 import { HatefulRagerEnemies, hatefulRagerEnemies, hatefulRagerEnemyPrefix } from "./hateful-rager-enemies";
-import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, giveMeFireRoundId, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
+import { barbarianRageAbilityBonus, barbarianRageExhaustionId, barbarianRageFatigueId, cinderDanceStaggeredId, controlledRageId, deadCalmCooldownId, deepwaterRageId, dreadnoughtRageId, endBarbarianRage, flameRunnerRoundId, giveMeFireRoundId, hatefulRageId, isBarbarianRageId, limitControlledRageAllocation, ordinaryRageId, ragingDrunkMoveId, ragingDrunkNauseaId } from "../../../packages/engine/src/barbarian-rage.js";
 import { deepwaterSpeechOptionId } from "./strong-lungs";
 import { swamperTerrainOptionId } from "./brutish-swamper";
 import { SunWalker, readBrightLightPenalty, sunWalkerOptionIds } from "./sun-walker";
@@ -1500,6 +1500,9 @@ export default function Home() {
   const burnRiderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-shoanti-burn-rider-flame-runner-ex-1")
     ? classLevelMap.barbarian ?? 0 : 0;
   const hasCinderSight = burnRiderLevel >= 2;
+  const flameRunnerBonus = 10 + (burnRiderLevel >= 9 ? 10 : 0) + (burnRiderLevel >= 15 ? 10 : 0);
+  const burnRiderMount = selectedOptions["barbarian-shoanti-burn-rider-mount-4"];
+  const burnRiderMountSpeed = burnRiderMount === "shoanti-burn-rider-horse" ? 50 : burnRiderMount === "shoanti-burn-rider-pony" ? 40 : undefined;
   const hasTerrifyingVisage = scarredRagerLevel > 0;
   const hasScarredTolerance = scarredRagerLevel >= 2;
   const fearsomeDefenderLevel = barbarianFeatures?.some(({ id }) => id === "barbarian-fearsome-defender-intractable-ex-1")
@@ -1601,7 +1604,7 @@ export default function Home() {
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageFatigueId)) otherConditions.push("Fatigued");
     if (barbarianRageId && activeEffects.some(({ id }) => id === barbarianRageExhaustionId)) otherConditions.push("Exhausted");
     if (barbarianRageId && activeEffects.some(({ id }) => id === ragingDrunkNauseaId)) otherConditions.push("Nauseated");
-    if (conduitSurgeStaggered(activeEffects)) otherConditions.push("Staggered");
+    if (conduitSurgeStaggered(activeEffects) || activeEffects.some(({ id }) => id === cinderDanceStaggeredId)) otherConditions.push("Staggered");
     if (ferocityStaggered) otherConditions.push("Staggered");
     const conditions = transferredConditionPenalties(activeEffects, { blinded: shadowboundBlinded, otherConditions, ignoreFatigue: barbarianRage?.roused, immuneToFear: fearlessKiller });
     return spiritNegativeLevels ? {
@@ -5061,6 +5064,7 @@ export default function Home() {
     if (resourceClassId === "barbarian") {
       setActiveEffects((current) => endGiantBaiterTargets(current.filter(({ id }) => !isBarbarianRageId(id) && id !== barbarianRageFatigueId
         && id !== barbarianRageExhaustionId && id !== ragingDrunkNauseaId && id !== ragingDrunkMoveId && id !== deadCalmCooldownId && id !== giveMeFireRoundId
+        && id !== flameRunnerRoundId && id !== cinderDanceStaggeredId
         && id !== hideFromConstructsId && id !== hideFromConstructsActionId && !id.startsWith("drunken-rage-"))));
     }
     if (["witch", "shaman", "oracle"].includes(resourceClassId)) {
@@ -7806,6 +7810,26 @@ export default function Home() {
                   canDodge: !deniedDexterityToAc && !immobilizedOrHelpless,
                 } : undefined}
                 scarredRagerLevel={scarredRagerLevel}
+                burnRiderMovement={burnRiderLevel ? {
+                  landSpeed: grappled || pinned ? 0 : landSpeed.speed,
+                  mountSpeed: burnRiderMountSpeed,
+                  canDance: burnRiderLevel >= 3,
+                  flameRunner: {
+                    bonus: flameRunnerBonus,
+                    activeBonus: activeEffects.some(({ id }) => id === flameRunnerRoundId) ? flameRunnerBonus : 0,
+                    spent: Boolean(barbarianRage?.flameRunnerSpent),
+                    available: Boolean(barbarianRage),
+                    use: () => setActiveEffects((current) => {
+                      const rage = current.find(({ id }) => id === barbarianRageId)?.barbarianRage;
+                      if (!rage || rage.flameRunnerSpent) return current;
+                      return [...current.filter(({ id }) => id !== flameRunnerRoundId).map((effect) => effect.id === barbarianRageId
+                        ? { ...effect, barbarianRage: { ...rage, flameRunnerSpent: true as const } } : effect), {
+                        id: flameRunnerRoundId, name: "Flame Runner", target: "self", bonus: 0, roundsRemaining: 1,
+                        description: "Your mount gains a burst of speed through the end of this turn.",
+                      }];
+                    }),
+                  },
+                } : undefined}
                 onFireDamage={burnRiderLevel >= 5 ? () => {
                   if (!barbarianRage || !barbarianRagePool?.used || activeEffects.some(({ id }) => id === giveMeFireRoundId)) return;
                   barbarianRagePool.onUsedChange(barbarianRagePool.used - 1);

@@ -70,8 +70,8 @@
     "page": null,
     "url": "https://www.aonprd.com/ArchetypeDisplay.aspx?FixedName=Barbarian%20Shoanti%20Burn%20Rider"
   },
-  "mechanicalCoverage": "partial",
+  "mechanicalCoverage": "full",
   "mechanicalNotes": [
-    "Cinder Sight bypasses concealed attack miss chances when fire, fog, or smoke is the only obstruction and light is sufficient. The chosen horse or pony advances at barbarian level minus 3. Give Me Fire restores a Rage round when the rider takes fire damage through their defenses, once per round. Flame Runner and Cinder Dance remain descriptive."
+    "Cinder Sight bypasses concealed attack miss chances when fire, fog, or smoke is the only obstruction and light is sufficient. The chosen horse or pony advances at barbarian level minus 3. Give Me Fire restores a Rage round when the rider takes fire damage through their defenses, once per round. Flame Runner tracks the mount's burst of speed once per rage. Cinder Dance uses the rider's or mount's speed, the outcome of the Reflex save, and whether the movement ends outside the area to resolve the immediate action, fire damage, and staggered duration."
   ]
 }
